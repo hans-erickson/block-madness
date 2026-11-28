@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fire, step } from '../../src/sim/sim';
 import { createWorld } from '../../src/sim/world';
-import { hit, hpAt, lvl } from './helpers';
+import { hit, hpAt, lvl, X } from './helpers';
 
 describe('hardening (REQ-025)', () => {
   it('gains 1 HP when an orthogonal neighbour breaks', () => {
@@ -34,7 +34,7 @@ describe('spreading (REQ-026)', () => {
     // Breaking (4,2) grows (5,3) — directly above the launcher column 3.
     hit(w, 4, 2);
     w.grid[4][3] = null; // clear the path below
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     const hits: number[] = [];
     while (w.phase === 'flying') for (const e of step(w)) if (e.type === 'break') hits.push(e.id);

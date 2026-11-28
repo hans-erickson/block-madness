@@ -1,7 +1,7 @@
 // Ball physics and collision (DES-004, DEC-003).
 import { SIN_5DEG, normalize, reflect } from './math';
 import {
-  BALL_R, BALL_SPEED, BUMPER_R, CELL, CELL_INSET, COLS, DT, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R,
+  BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R,
   VISIBLE_ROWS, W, cellX, cellY,
   type Ball, type Cell, type MovingWall, type Spider, type World,
 } from './types';
@@ -201,7 +201,7 @@ export function previewPath(w: World, dir: { x: number; y: number }, maxBounces 
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
     split: false, mutation: null, heavyUsed: false, contacts: [], passing: [], portalLock: null,
   };
-  ball.y = 1000 - BALL_R - 0.5;
+  ball.y = LAUNCH_Y - BALL_R - 0.5;
   const pts = [{ x: ball.x, y: ball.y }];
   let bounces = 0;
   const h: Handler = {
@@ -215,7 +215,7 @@ export function previewPath(w: World, dir: { x: number; y: number }, maxBounces 
     stepBall(w, ball, h);
     if (wallBounce) bounces++;
     if (i % 6 === 0 || vx !== ball.vx || vy !== ball.vy) pts.push({ x: ball.x, y: ball.y });
-    if (bounces >= maxBounces || ball.y >= 1000 - BALL_R) break;
+    if (bounces >= maxBounces || ball.y >= LAUNCH_Y - BALL_R) break;
   }
   pts.push({ x: ball.x, y: ball.y });
   return pts;

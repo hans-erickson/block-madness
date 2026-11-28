@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { canFireSecondary, fire, fireSecondary, runShot, step } from '../../src/sim/sim';
 import { createWorld } from '../../src/sim/world';
-import { lvl } from './helpers';
+import { lvl, X } from './helpers';
 
 const L = () => lvl(['9 . . . . . 9', '. . . t1 . . .'], { volley: 8, lowestRow: 4 });
 
 describe('secondary volley (REQ-022)', () => {
   it('arms on trigger break; returned balls can be fired while others fly', () => {
     const w = createWorld(L());
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     let ready = false;
     while (w.phase === 'flying' && w.secondary.pool < 4) {
@@ -31,7 +31,7 @@ describe('secondary volley (REQ-022)', () => {
 
   it('unused, it becomes a free turn: no rows advance', () => {
     const w = createWorld(L());
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     const ev = runShot(w);
     expect(ev.some((e) => e.type === 'freeTurn')).toBe(true);
@@ -43,7 +43,7 @@ describe('secondary volley (REQ-022)', () => {
 
   it('only one secondary per shot', () => {
     const w = createWorld(lvl(['9 . . t1 . . 9', '. . . t1 . . .'], { volley: 8, lowestRow: 4 }));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     while (w.phase === 'flying' && w.secondary.pool < 2) step(w);
     fireSecondary(w, { x: 0.0001, y: -1 });

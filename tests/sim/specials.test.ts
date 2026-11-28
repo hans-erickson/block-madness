@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fire, runShot } from '../../src/sim/sim';
 import { createWorld } from '../../src/sim/world';
 import { Rules } from '../../src/sim/rules';
-import { hit, hpAt, lvl } from './helpers';
+import { hit, hpAt, lvl, X } from './helpers';
 
 describe('bomb (REQ-014)', () => {
   it('damages the 8 surrounding cells by its blast value', () => {
@@ -25,7 +25,7 @@ describe('line laser (REQ-015)', () => {
   it('each pass damages every block in its row; removed after the shot', () => {
     // Laser at row 4 col 3 directly above the launcher; blocks in the same row.
     const w = createWorld(lvl(['. . . 9 . . .', '9 9 . L- . 9 9'], { volley: 4, lowestRow: 4 }));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     // Each of 4 balls passes the laser going up and again coming down: ≥ 4 passes.
@@ -53,7 +53,7 @@ describe('steel (REQ-016)', () => {
   });
   it('reflects balls and does not block clearing', () => {
     const w = createWorld(lvl(['. . . # . . .', '. . . . . . .', '1 . . . . . .']));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     const ev = runShot(w);
     expect(ev.filter((e) => e.type === 'hit').length).toBeGreaterThan(0);

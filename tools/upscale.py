@@ -1,0 +1,55 @@
+# Upscale a 7-column level design to the 15-column grid (DEC-009).
+# Each old row becomes two rows; old column c covers new columns floor(c*15/7) .. floor((c+1)*15/7)-1.
+# Single objects (pickups, lasers, bumpers, portals, spinner hosts, triggers) stay single:
+# they occupy the patch's top-left cell; spinner hosts / triggers fill the rest of the patch with
+# standard blocks of the same HP, other singles leave it empty.
+import re
+
+OLD, NEW = 7, 15
+SINGLE_EMPTY = re.compile(r'^(\+|L-|L\||O|P[a-z])$')
+SINGLE_HOST = re.compile(r'^([pt])(\d+)$')
+
+def span(c):
+    return range(c * NEW // OLD, (c + 1) * NEW // OLD)
+
+def upscale_rows(rows):
+    out = []
+    for row in rows:
+        toks = row.split()
+        assert len(toks) == OLD, row
+        top, bot = ['.'] * NEW, ['.'] * NEW
+        for c, t in enumerate(toks):
+            cols = list(span(c))
+            if t == '.':
+                continue
+            if SINGLE_EMPTY.match(t):
+                top[cols[0]] = t
+                continue
+            m = SINGLE_HOST.match(t)
+            fill = m.group(2) if m else t
+            for k in cols:
+                top[k] = fill
+                bot[k] = fill
+            if m:
+                top[cols[0]] = t
+        out += [' '.join(top), ' '.join(bot)]
+    return out
+
+def upscale_level(d):
+    d = dict(d)
+    d['rows'] = upscale_rows(d['rows'])
+    d['lowestRow'] = d['lowestRow'] * 2
+    if 'walls' in d:
+        d['walls'] = [dict(row=w['row'] * 2 + 1, col=w['col'] * NEW // OLD, len=w['len'] * 2,
+                           route=[min(NEW - w['len'] * 2, c * NEW // OLD) for c in w['route']]) for w in d['walls']]
+    if 'spiders' in d:
+        d['spiders'] = [dict(s, col=s['col'] * NEW // OLD + 1) for s in d['spiders']]
+    return d
+
+if __name__ == '__main__':
+    import json, sys
+    for p in sys.argv[1:]:
+        d = json.load(open(p))
+        json.dump(upscale_level(d), open(p, 'w'), indent=2)
+        open(p, 'a').write('\n')
+        print('upscaled', p)

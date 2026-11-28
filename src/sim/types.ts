@@ -1,24 +1,24 @@
 // World model (DES-003). Pure data; no DOM.
 import type { Rng } from './rng';
 
-export const COLS = 7;
-export const CELL = 100;
-export const W = COLS * CELL; // 700
-export const VISIBLE_ROWS = 9; // rows 0..8
-export const LAUNCH_Y = 1000;
-export const BALL_R = 12;
-export const BALL_SPEED = 2000; // units/s
+export const COLS = 15;
+export const CELL = 48;
+export const W = COLS * CELL; // 720
+export const VISIBLE_ROWS = 20; // rows 0..19
+export const LAUNCH_Y = VISIBLE_ROWS * CELL + 2 * CELL; // 1056
+export const BALL_R = 7;
+export const BALL_SPEED = 1500; // units/s; 6.25 u per step < BALL_R
 export const DT = 1 / 240;
 export const FIRE_INTERVAL_STEPS = 14; // ≈0.06 s
 export const RECALL_AFTER_STEPS = 15 * 240;
-export const CELL_INSET = 3;
-export const SPINNER_R = 38;
-export const BUMPER_R = 30;
-export const PORTAL_R = 30;
-export const PICKUP_R = 26;
-export const SPIDER_R = 22;
-export const SPIDER_SPEED = 250;
-export const SPIDER_HANG_Y = 40;
+export const CELL_INSET = 2;
+export const SPINNER_R = 18;
+export const BUMPER_R = 15;
+export const PORTAL_R = 15;
+export const PICKUP_R = 12;
+export const SPIDER_R = 12;
+export const SPIDER_SPEED = 300;
+export const SPIDER_HANG_Y = 20;
 export const SPINNER_DECAY_STEPS = 3 * 240;
 export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const METER_MAX = 30;

@@ -4,16 +4,16 @@ import { Rules, gameHandler } from '../../src/sim/rules';
 import { fire, runShot } from '../../src/sim/sim';
 import { BALL_SPEED, CELL, cellX, cellY } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
-import { lvl } from './helpers';
+import { X, lvl } from './helpers';
 
 describe('bumpers (REQ-028)', () => {
   it('deflect balls and are indestructible', () => {
     const w = createWorld(lvl(['. . . O . . 9']));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     expect(w.grid[3][3]).toMatchObject({ t: 'bumper' });
-    expect(Math.abs(w.launcherX - 350)).toBeLessThan(5); // came straight back down
+    expect(Math.abs(w.launcherX - X(3))).toBeLessThan(5); // came straight back down
   });
 });
 
@@ -43,14 +43,14 @@ describe('moving walls (REQ-029)', () => {
   it('step along their route once per shot', () => {
     const w = createWorld(L());
     expect(w.walls[0]).toMatchObject({ col: 2, row: 5 });
-    w.launcherX = 50;
+    w.launcherX = X(0);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     expect(w.walls[0]).toMatchObject({ col: 3, row: 4 });
   });
   it('reflect balls and the preview accounts for them', () => {
     const w = createWorld(L());
-    w.launcherX = 250;
+    w.launcherX = X(2);
     const pts = previewPath(w, { x: 0.0001, y: -1 }, 1);
     const top = Math.min(...pts.map((p) => p.y));
     expect(top).toBeGreaterThan(cellY(5) + CELL - 20); // stops at the wall's underside

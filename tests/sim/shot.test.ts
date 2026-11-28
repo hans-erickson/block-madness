@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clampAim, fire, runShot, step } from '../../src/sim/sim';
 import { BALL_R, FIRE_INTERVAL_STEPS, W } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
-import { dirDeg, lvl } from './helpers';
+import { dirDeg, lvl, X } from './helpers';
 
 describe('firing (REQ-003)', () => {
   it('launches N balls in order, equally spaced, same direction', () => {
@@ -62,6 +62,7 @@ describe('pickups (REQ-007)', () => {
   it('+1 pickup grows the next volley', () => {
     // Pickup directly above the launcher (col 3), block elsewhere so the level doesn't clear.
     const w = createWorld(lvl(['1 . . . . . .', '. . . + . . .'], { volley: 5, lowestRow: 4 }));
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     const ev = runShot(w);
     expect(ev.some((e) => e.type === 'pickup')).toBe(true);
@@ -71,7 +72,7 @@ describe('pickups (REQ-007)', () => {
   });
   it('an uncollected pickup that reaches the bottom row is removed without failing', () => {
     const w = createWorld(lvl(['9 . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . +'], { lowestRow: 1 }));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     expect(w.phase).toBe('aiming');
@@ -83,7 +84,7 @@ describe('pickups (REQ-007)', () => {
 describe('advance (REQ-008)', () => {
   it('every grid object moves down one row after a shot', () => {
     const w = createWorld(lvl(['9 . . . . . 9', '. O . . . + .'], { lowestRow: 5 }));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     expect(w.grid[5][0]).toMatchObject({ t: 'block' });
@@ -95,7 +96,7 @@ describe('advance (REQ-008)', () => {
 describe('fail (REQ-009)', () => {
   it('fails when a breakable block enters the bottom row', () => {
     const w = createWorld(lvl(['5 . . . . . .'], { lowestRow: 1 }));
-    w.launcherX = 650;
+    w.launcherX = X(6);
     fire(w, { x: 0.0001, y: -1 });
     const ev = runShot(w);
     expect(w.phase).toBe('failed');
@@ -103,7 +104,7 @@ describe('fail (REQ-009)', () => {
   });
   it('steel reaching the bottom row is removed without failing', () => {
     const w = createWorld(lvl(['9 . . . . . .', '. . . . . . #'], { lowestRow: 1 }));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     expect(w.phase).toBe('aiming');
@@ -114,7 +115,7 @@ describe('fail (REQ-009)', () => {
 describe('clear (REQ-010)', () => {
   it('clears when no breakable blocks remain, even with steel left', () => {
     const w = createWorld(lvl(['# . . 1 . . #']));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     const ev = runShot(w);
     expect(w.phase).toBe('cleared');

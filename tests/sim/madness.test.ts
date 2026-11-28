@@ -3,7 +3,7 @@ import { Rules } from '../../src/sim/rules';
 import { fire, step } from '../../src/sim/sim';
 import { COMBO_WINDOW_STEPS, METER_MAX, type World } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
-import { lvl } from './helpers';
+import { X, lvl } from './helpers';
 
 function breakAt(w: World, r: number, c: number) {
   const rules = new Rules(w, []);
@@ -34,7 +34,7 @@ describe('madness volley (REQ-024)', () => {
     const w = createWorld(lvl(['9 9 9 9 9 9 9'], { volley: 10, lowestRow: 6 }));
     w.meter.value = METER_MAX;
     w.madnessReady = true;
-    w.launcherX = 350;
+    w.launcherX = X(3);
     const ev = fire(w, { x: 0.2, y: -1 });
     expect(ev.some((e) => e.type === 'madness')).toBe(true);
     expect(w.meter.value).toBe(0);
@@ -52,7 +52,7 @@ describe('madness volley (REQ-024)', () => {
   it('split balls do not split again', () => {
     const w = createWorld(lvl(['9 9 9 9 9 9 9', '. . . . . . .', '9 . . . . . 9'], { volley: 1, lowestRow: 4 }));
     w.madnessReady = true;
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     let splits = 0;
     while (w.phase === 'flying') for (const e of step(w)) if (e.type === 'split') splits++;

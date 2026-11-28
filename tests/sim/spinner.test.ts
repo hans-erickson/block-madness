@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { stepBall, type Handler } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
 import { fire, runShot, step } from '../../src/sim/sim';
-import { BALL_SPEED, SPINNER_DECAY_STEPS, cellY, type Spinner } from '../../src/sim/types';
+import { BALL_SPEED, CELL, SPINNER_DECAY_STEPS, cellY, type Spinner } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
-import { hit, lvl } from './helpers';
+import { hit, lvl, X } from './helpers';
 
 const spinnerAt = (w: ReturnType<typeof createWorld>, r: number, c: number) => w.grid[r][c] as Spinner;
 
@@ -17,7 +17,7 @@ describe('spinner reveal (REQ-020)', () => {
   });
   it('is indestructible, advances, and does not block clearing', () => {
     const w = createWorld(lvl(['. . . p1 . . .']));
-    w.launcherX = 350;
+    w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     runShot(w);
     expect(w.phase).toBe('cleared');
@@ -31,14 +31,14 @@ describe('spinner physics (REQ-021)', () => {
     const spawned: never[] = [];
     const h: Handler = gameHandler(w, new Rules(w, ev), ev, spawned);
     const b = makeBall(w, 0);
-    Object.assign(b, { x, y: cellY(4) + 50 + 38 + 20, vx: 0, vy: -BALL_SPEED, state: 'flying' });
+    Object.assign(b, { x, y: cellY(4) + CELL / 2 + 18 + 14, vx: 0, vy: -BALL_SPEED, state: 'flying' });
     for (let i = 0; i < 6; i++) stepBall(w, b, h);
     return b;
   }
   it('a still spinner reflects normally and starts spinning', () => {
     const w = createWorld(lvl(['. . . . . . 9']));
     w.grid[4][3] = { t: 'spinner', id: 999, spin: 0, angle: 0 };
-    const b = shootAt(w, 350);
+    const b = shootAt(w, X(3));
     expect(b.vx).toBeCloseTo(0, 6);
     expect(b.vy).toBeCloseTo(BALL_SPEED, 6);
     expect(spinnerAt(w, 4, 3).spin).toBeGreaterThan(0);
@@ -47,7 +47,7 @@ describe('spinner physics (REQ-021)', () => {
     const run = () => {
       const w = createWorld(lvl(['. . . . . . 9']));
       w.grid[4][3] = { t: 'spinner', id: 999, spin: 1, angle: 0 };
-      return shootAt(w, 350);
+      return shootAt(w, X(3));
     };
     const a = run(), b = run();
     expect(Math.abs(a.vx)).toBeGreaterThan(1);
@@ -56,7 +56,7 @@ describe('spinner physics (REQ-021)', () => {
   it('slows to a stop within 3 s of game time', () => {
     const w = createWorld(lvl(['. . . . . . 9'], { volley: 400 }));
     w.grid[4][3] = { t: 'spinner', id: 999, spin: 1, angle: 0 };
-    w.launcherX = 50; // keep balls away from the spinner
+    w.launcherX = X(0); // keep balls away from the spinner
     fire(w, { x: 0.0001, y: -1 });
     for (let i = 0; i < SPINNER_DECAY_STEPS; i++) step(w);
     expect(spinnerAt(w, 4, 3).spin).toBe(0);

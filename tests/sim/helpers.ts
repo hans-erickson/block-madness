@@ -1,13 +1,22 @@
 import { loadLevel } from '../../src/sim/level';
-import type { Level } from '../../src/sim/types';
+import { CELL, COLS, type Level } from '../../src/sim/types';
 
 /** Build a level from rows (top→bottom) with sensible defaults. */
+/** Rows shorter than COLS are padded with empty cells on the right. */
 export function lvl(rows: string[], opts: Record<string, unknown> = {}): Level {
+  const pad = (r: string) => {
+    const t = r.trim().split(/\s+/);
+    while (t.length < COLS) t.push('.');
+    return t.join(' ');
+  };
   return loadLevel({
     id: 'test', name: 'test', seed: 1, volley: 1, stars: { three: 5, two: 10 }, lowestRow: 4,
-    rows, ...opts,
+    ...opts, rows: rows.map(pad),
   });
 }
+
+/** x of the centre of column c. */
+export const X = (c: number) => c * CELL + CELL / 2;
 
 export const UP = { x: 0, y: -1 };
 /** Unit direction from angle in degrees above horizontal (test-only; uses Math.cos). */
