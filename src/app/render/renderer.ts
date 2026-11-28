@@ -14,7 +14,8 @@ interface Faller { x: number; y: number; vy: number; life: number }
 
 export interface Overlay {
   preview: { x: number; y: number }[] | null;
-  pull: number;
+  aiming: boolean;
+  cancel: boolean;
   aimingSecondary: boolean;
   secondaryReady: number; // pool size, 0 if none
   showFps: number | null;
@@ -49,6 +50,10 @@ function blockColor(b: Block, maxHp: number): string {
     }
   }
 }
+
+/** Scale factor: drawing sizes below were designed for 100-unit cells. */
+const K = CELL / 100;
+const px = (n: number) => n * K;
 
 const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 85%, 62%)`;
 
@@ -104,7 +109,7 @@ export class Renderer {
         const color = e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`;
         for (let i = 0; i < 8 && this.particles.length < 300; i++) {
           const a = (i / 8) * Math.PI * 2 + (e.id % 7);
-          const sp = 200 + ((e.id * (i + 3)) % 200);
+          const sp = px(200 + ((e.id * (i + 3)) % 200));
           this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color });
         }
       } else if (e.type === 'laser') this.flashes.push({ kind: e.dir, r: e.r, c: e.c, life: 0.18 });
@@ -131,7 +136,7 @@ export class Renderer {
     g.fillStyle = PAL.danger;
     g.fillRect(0, cellY(0), W, CELL);
     g.strokeStyle = PAL.dangerLine;
-    g.setLineDash([12, 10]);
+    g.setLineDash([px(12), px(10)]);
     g.beginPath();
     g.moveTo(0, cellY(0) + CELL);
     g.lineTo(W, cellY(0) + CELL);
@@ -155,9 +160,9 @@ export class Renderer {
     if (ov.preview) this.drawPreview(ov.preview, ov.aimingSecondary);
     if (ov.showFps !== null) {
       g.fillStyle = '#8f8';
-      g.font = '24px monospace';
+      g.font = `${px(24) * 2}px monospace`;
       g.textAlign = 'left';
-      g.fillText(`${ov.showFps.toFixed(0)} fps  balls ${w.balls.length}`, 10, 30);
+      g.fillText(`${ov.showFps.toFixed(0)} fps  balls ${w.balls.length}`, 8, px(30) * 2);
     }
   }
 
@@ -173,19 +178,19 @@ export class Renderer {
           case 'pickup': {
             const pr = PICKUP_R * (1 + 0.08 * Math.sin(this.time * 6));
             g.strokeStyle = '#7CFFB2';
-            g.lineWidth = 5;
+            g.lineWidth = px(5);
             g.beginPath(); g.arc(cx, cy, pr, 0, Math.PI * 2); g.stroke();
-            this.text('+1', cx, cy, 24, '#7CFFB2');
+            this.text('+1', cx, cy, px(24), '#7CFFB2');
             break;
           }
           case 'laser': {
             g.strokeStyle = cell.touched ? '#ffef6b' : '#ffd23f';
-            g.lineWidth = 4;
+            g.lineWidth = px(4);
             g.beginPath(); g.arc(cx, cy, PICKUP_R, 0, Math.PI * 2); g.stroke();
-            g.lineWidth = 6;
+            g.lineWidth = px(6);
             g.beginPath();
-            if (cell.dir === 'h') { g.moveTo(cx - 18, cy); g.lineTo(cx + 18, cy); }
-            else { g.moveTo(cx, cy - 18); g.lineTo(cx, cy + 18); }
+            if (cell.dir === 'h') { g.moveTo(cx - px(18), cy); g.lineTo(cx + px(18), cy); }
+            else { g.moveTo(cx, cy - px(18)); g.lineTo(cx, cy + px(18)); }
             g.stroke();
             break;
           }
@@ -197,20 +202,20 @@ export class Renderer {
             for (let i = 0; i < 3; i++) {
               g.rotate((Math.PI * 2) / 3);
               g.beginPath();
-              g.ellipse(0, -SPINNER_R / 2, 9, SPINNER_R / 2, 0, 0, Math.PI * 2);
+              g.ellipse(0, -SPINNER_R / 2, px(9), SPINNER_R / 2, 0, 0, Math.PI * 2);
               g.fill();
             }
             g.fillStyle = '#333';
-            g.beginPath(); g.arc(0, 0, 8, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(0, 0, px(8), 0, Math.PI * 2); g.fill();
             g.restore();
             break;
           }
           case 'bumper': {
             g.strokeStyle = '#a0e7ff';
-            g.lineWidth = 8;
-            g.beginPath(); g.arc(cx, cy, BUMPER_R - 4, 0, Math.PI * 2); g.stroke();
+            g.lineWidth = px(8);
+            g.beginPath(); g.arc(cx, cy, BUMPER_R - px(4), 0, Math.PI * 2); g.stroke();
             g.fillStyle = 'rgba(160,231,255,0.25)';
-            g.beginPath(); g.arc(cx, cy, BUMPER_R - 8, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(cx, cy, BUMPER_R - px(8), 0, Math.PI * 2); g.fill();
             break;
           }
           case 'portal': {
@@ -218,9 +223,9 @@ export class Renderer {
             for (let i = 0; i < 3; i++) {
               g.strokeStyle = col;
               g.globalAlpha = 1 - i * 0.3;
-              g.lineWidth = 4;
+              g.lineWidth = px(4);
               g.beginPath();
-              g.arc(cx, cy, PORTAL_R - i * 8, this.time * (2 + i), this.time * (2 + i) + Math.PI * 1.4);
+              g.arc(cx, cy, PORTAL_R - i * px(8), this.time * (2 + i), this.time * (2 + i) + Math.PI * 1.4);
               g.stroke();
             }
             g.globalAlpha = 1;
@@ -236,51 +241,52 @@ export class Renderer {
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
-    g.roundRect(x, y, s, s, 10);
+    g.roundRect(x, y, s, s, px(10));
     g.fill();
     const cx = x0 + CELL / 2, cy = y0 + CELL / 2;
     g.strokeStyle = 'rgba(0,0,0,0.35)';
-    g.lineWidth = 4;
+    g.lineWidth = px(4);
+    const q = (n: number) => px(n);
     switch (b.kind) {
       case 'steel':
         g.fillStyle = '#4a5160';
-        for (const [dx, dy] of [[14, 14], [s - 14, 14], [14, s - 14], [s - 14, s - 14]]) {
-          g.beginPath(); g.arc(x + dx, y + dy, 5, 0, Math.PI * 2); g.fill();
+        for (const [dx, dy] of [[q(14), q(14)], [s - q(14), q(14)], [q(14), s - q(14)], [s - q(14), s - q(14)]]) {
+          g.beginPath(); g.arc(x + dx, y + dy, q(5), 0, Math.PI * 2); g.fill();
         }
         return;
       case 'bomb':
         g.strokeStyle = '#3b1d00';
-        g.beginPath(); g.moveTo(x + s - 18, y + 8); g.quadraticCurveTo(x + s - 4, y + 2, x + s - 8, y + 16); g.stroke();
+        g.beginPath(); g.moveTo(x + s - q(18), y + q(8)); g.quadraticCurveTo(x + s - q(4), y + q(2), x + s - q(8), y + q(16)); g.stroke();
         break;
       case 'trigger':
         g.strokeStyle = 'rgba(0,40,30,0.6)';
         for (const o of [-10, 6]) {
-          g.beginPath(); g.moveTo(cx - 14, y + 26 + o); g.lineTo(cx, y + 14 + o); g.lineTo(cx + 14, y + 26 + o); g.stroke();
+          g.beginPath(); g.moveTo(cx - q(14), y + q(26 + o)); g.lineTo(cx, y + q(14 + o)); g.lineTo(cx + q(14), y + q(26 + o)); g.stroke();
         }
         break;
       case 'harden':
-        g.strokeRect(x + 7, y + 7, s - 14, s - 14);
+        g.strokeRect(x + q(7), y + q(7), s - q(14), s - q(14));
         break;
       case 'spread':
         g.beginPath();
         for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-          g.moveTo(cx + dx * 26, cy + dy * 26); g.lineTo(cx + dx * 42, cy + dy * 42);
+          g.moveTo(cx + dx * q(26), cy + dy * q(26)); g.lineTo(cx + dx * q(42), cy + dy * q(42));
         }
         g.stroke();
         break;
       case 'chain':
-        g.beginPath(); g.ellipse(x + 14, cy, 8, 5, 0, 0, Math.PI * 2); g.ellipse(x + s - 14, cy, 8, 5, 0, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.ellipse(x + q(14), cy, q(8), q(5), 0, 0, Math.PI * 2); g.ellipse(x + s - q(14), cy, q(8), q(5), 0, 0, Math.PI * 2); g.stroke();
         break;
     }
     if (b.frozen > 0) {
       g.fillStyle = 'rgba(180,230,255,0.45)';
-      g.beginPath(); g.roundRect(x, y, s, s, 10); g.fill();
+      g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
     }
     if (b.hidesSpinner) {
       g.fillStyle = 'rgba(255,209,102,0.35)';
-      g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cx, cy, q(30), 0, Math.PI * 2); g.fill();
     }
-    this.text(String(b.hp), cx, cy + 2, b.hp >= 100 ? 30 : 38, PAL.text);
+    this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
   }
 
   private drawWalls(w: World): void {
@@ -291,15 +297,15 @@ export class Renderer {
       // Route hint.
       g.fillStyle = 'rgba(125,133,151,0.25)';
       for (const c of new Set(m.route)) {
-        g.beginPath(); g.arc(cellX(c) + (m.len * CELL) / 2, y0 + CELL / 2, 5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cellX(c) + (m.len * CELL) / 2, y0 + CELL / 2, px(5), 0, Math.PI * 2); g.fill();
       }
       g.fillStyle = PAL.steel;
       g.beginPath();
-      g.roundRect(cellX(m.col) + CELL_INSET, y0 + CELL_INSET + 30, m.len * CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET - 60, 8);
+      g.roundRect(cellX(m.col) + CELL_INSET, y0 + CELL_INSET + px(30), m.len * CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET - px(60), px(8));
       g.fill();
       g.fillStyle = '#4a5160';
-      g.fillRect(cellX(m.col) + CELL_INSET, y0 + CELL_INSET, m.len * CELL - 2 * CELL_INSET, 30);
-      g.fillRect(cellX(m.col) + CELL_INSET, y0 + CELL - CELL_INSET - 30, m.len * CELL - 2 * CELL_INSET, 30);
+      g.fillRect(cellX(m.col) + CELL_INSET, y0 + CELL_INSET, m.len * CELL - 2 * CELL_INSET, px(30));
+      g.fillRect(cellX(m.col) + CELL_INSET, y0 + CELL - CELL_INSET - px(30), m.len * CELL - 2 * CELL_INSET, px(30));
     }
   }
 
@@ -314,15 +320,15 @@ export class Renderer {
         }
       if (!cells.length) continue;
       g.strokeStyle = PAL.web;
-      g.lineWidth = 2;
+      g.lineWidth = px(2);
       for (const [r, c] of cells) {
         const cx = cellX(c) + CELL / 2, cy = cellY(r) + CELL / 2;
         g.beginPath();
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2;
-          g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * 50, cy + Math.sin(a) * 50);
+          g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * px(50), cy + Math.sin(a) * px(50));
         }
-        for (const rad of [18, 32, 46]) {
+        for (const rad of [px(18), px(32), px(46)]) {
           for (let i = 0; i <= 8; i++) {
             const a = (i / 8) * Math.PI * 2;
             const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
@@ -332,10 +338,10 @@ export class Renderer {
         g.stroke();
       }
       const [r0, c0] = cells[0];
-      const cx = cellX(c0) + CELL / 2, cy = cellY(r0) + CELL - 18;
+      const cx = cellX(c0) + CELL / 2, cy = cellY(r0) + CELL - px(18);
       g.fillStyle = 'rgba(20,20,40,0.8)';
-      g.beginPath(); g.roundRect(cx - 34, cy - 14, 68, 28, 8); g.fill();
-      this.text(`web ${web.hp}${web.held ? ` · ${web.held}●` : ''}`, cx, cy + 1, 17, '#fff');
+      g.beginPath(); g.roundRect(cx - px(40), cy - px(16), px(80), px(32), px(8)); g.fill();
+      this.text(`web ${web.hp}${web.held ? ` · ${web.held}●` : ''}`, cx, cy + 1, px(20), '#fff');
     }
   }
 
@@ -345,13 +351,13 @@ export class Renderer {
       const y = s.y + (s.state === 'webbing' ? off : 0);
       if (s.state !== 'webbing') {
         g.strokeStyle = 'rgba(220,220,240,0.6)';
-        g.lineWidth = 2;
+        g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(s.x, 0); g.lineTo(s.x, y); g.stroke();
       }
       this.spiderBody(s.x, y, s.state === 'descending' ? Math.sin(this.time * 18) * 0.25 : 0);
     }
     for (const f of this.fallers) {
-      f.vy += 1800 * (1 / 60);
+      f.vy += px(1800) * (1 / 60);
       f.y += f.vy * (1 / 60);
       f.life -= 1 / 60;
       g.globalAlpha = Math.max(0, f.life);
@@ -365,6 +371,7 @@ export class Renderer {
     const g = this.ctx;
     g.save();
     g.translate(x, y);
+    g.scale(SPIDER_R / 22, SPIDER_R / 22); // body drawn at radius 22
     if (upsideDown) g.rotate(Math.PI);
     g.strokeStyle = '#2b2b33';
     g.lineWidth = 4;
@@ -379,7 +386,7 @@ export class Renderer {
       }
     }
     g.fillStyle = '#3a2f4f';
-    g.beginPath(); g.ellipse(0, 4, SPIDER_R * 0.7, SPIDER_R * 0.8, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(0, 4, 22 * 0.7, 22 * 0.8, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#4c3d66';
     g.beginPath(); g.arc(0, -12, 10, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ff4466';
@@ -392,9 +399,9 @@ export class Renderer {
     for (const f of this.flashes) {
       f.life -= dt;
       g.globalAlpha = Math.max(0, f.life * 4);
-      if (f.kind === 'h') { g.fillStyle = '#fff36b'; g.fillRect(0, cellY(f.r) + CELL / 2 - 6, W, 12); }
-      else if (f.kind === 'v') { g.fillStyle = '#fff36b'; g.fillRect(cellX(f.c) + CELL / 2 - 6, 0, 12, cellY(0) + CELL); }
-      else { g.fillStyle = '#ffb347'; g.beginPath(); g.arc(cellX(f.c) + CELL / 2, cellY(f.r) + CELL / 2, 150, 0, Math.PI * 2); g.fill(); }
+      if (f.kind === 'h') { g.fillStyle = '#fff36b'; g.fillRect(0, cellY(f.r) + CELL / 2 - px(6), W, px(12)); }
+      else if (f.kind === 'v') { g.fillStyle = '#fff36b'; g.fillRect(cellX(f.c) + CELL / 2 - px(6), 0, px(12), cellY(0) + CELL); }
+      else { g.fillStyle = '#ffb347'; g.beginPath(); g.arc(cellX(f.c) + CELL / 2, cellY(f.r) + CELL / 2, CELL * 1.5, 0, Math.PI * 2); g.fill(); }
     }
     g.globalAlpha = 1;
     this.flashes = this.flashes.filter((f) => f.life > 0);
@@ -414,8 +421,8 @@ export class Renderer {
     for (const b of w.balls) {
       if (b.state !== 'flying' || !b.mutation) continue;
       g.strokeStyle = b.mutation === 'fire' ? '#ff4b3a' : b.mutation === 'ice' ? '#7fd8ff' : '#9a7b5c';
-      g.lineWidth = 4;
-      g.beginPath(); g.arc(b.x, b.y, BALL_R + 3, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(b.x, b.y, BALL_R + 2, 0, Math.PI * 2); g.stroke();
     }
   }
 
@@ -425,10 +432,10 @@ export class Renderer {
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 900 * dt;
+      p.vy += px(900) * dt;
       g.globalAlpha = Math.max(0, p.life * 2);
       g.fillStyle = p.color;
-      g.fillRect(p.x - 5, p.y - 5, 10, 10);
+      g.fillRect(p.x - px(5), p.y - px(5), px(10), px(10));
     }
     g.globalAlpha = 1;
     this.particles = this.particles.filter((p) => p.life > 0);
@@ -437,40 +444,43 @@ export class Renderer {
   private drawLauncher(w: World, ov: Overlay): void {
     const g = this.ctx;
     const x = w.launcherX, y = LAUNCH_Y - BALL_R - 0.5;
+    const L = CELL * 0.55;
     if (w.phase === 'aiming') {
-      g.strokeStyle = '#ffcf5a';
-      g.lineWidth = 6;
+      g.strokeStyle = ov.cancel ? '#ff5a6e' : '#ffcf5a';
+      g.lineWidth = CELL * 0.12;
       g.beginPath();
-      g.moveTo(x - 26, y - 26); g.lineTo(x, y + 6); g.lineTo(x + 26, y - 26);
+      g.moveTo(x - L, y - L); g.lineTo(x, y + BALL_R); g.lineTo(x + L, y - L);
       g.stroke();
       g.fillStyle = w.madnessReady ? PAL.madBall : PAL.ball;
-      g.beginPath(); g.arc(x, y - ov.pull * 10, BALL_R, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x, y, BALL_R, 0, Math.PI * 2); g.fill();
       const n = Math.max(1, w.volley - w.captured);
-      this.text(`×${n}`, x + (x > W - 90 ? -60 : 60), y - 10, 26, '#ffcf5a');
+      this.text(ov.cancel ? 'release to cancel' : `×${n}`, x + (x > W - CELL * 3 ? -CELL * 1.8 : CELL * 1.8), y - CELL * 0.2, CELL * 0.5, ov.cancel ? '#ff5a6e' : '#ffcf5a');
     }
     if (ov.secondaryReady > 0 && w.firstReturnX !== null) {
       const sx = w.firstReturnX;
       const pulse = 1 + 0.15 * Math.sin(this.time * 10);
       g.strokeStyle = '#2fd1a5';
-      g.lineWidth = 5;
-      g.beginPath(); g.arc(sx, y, 26 * pulse, 0, Math.PI * 2); g.stroke();
-      this.text(`2nd ×${ov.secondaryReady}`, sx + (sx > W - 120 ? -80 : 80), y - 10, 24, '#2fd1a5');
+      g.lineWidth = CELL * 0.1;
+      g.beginPath(); g.arc(sx, y, CELL * 0.5 * pulse, 0, Math.PI * 2); g.stroke();
+      this.text(`2nd ×${ov.secondaryReady}`, sx + (sx > W - CELL * 4 ? -CELL * 2 : CELL * 2), y - CELL * 0.2, CELL * 0.5, '#2fd1a5');
     }
   }
 
   private drawPreview(pts: { x: number; y: number }[], secondary: boolean): void {
     const g = this.ctx;
-    g.fillStyle = secondary ? '#2fd1a5' : 'rgba(255,255,255,0.8)';
+    g.fillStyle = secondary ? '#2fd1a5' : 'rgba(255,255,255,0.85)';
+    const gap = CELL * 0.4, rad = CELL * 0.07;
     let acc = 0;
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
       const dx = b.x - a.x, dy = b.y - a.y;
       const l = Math.hypot(dx, dy);
-      for (let d = (24 - acc) % 24; d < l; d += 24) {
+      if (l === 0) continue;
+      for (let d = (gap - acc) % gap; d < l; d += gap) {
         const t = d / l;
-        g.beginPath(); g.arc(a.x + dx * t, a.y + dy * t, 4, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(a.x + dx * t, a.y + dy * t, rad, 0, Math.PI * 2); g.fill();
       }
-      acc = (acc + l) % 24;
+      acc = (acc + l) % gap;
     }
   }
 
