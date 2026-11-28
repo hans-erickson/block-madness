@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "solve": "tsx tools/solve.ts"
+    "solve": "tsx tools/solve.ts",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

@@ -1,0 +1,79 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Drag on the canvas with the mouse, or with real touch events (CDP) on mobile. */
+async function drag(page: Page, from: [number, number], to: [number, number], touch: boolean) {
+  if (!touch) {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 8 });
+    await page.mouse.up();
+    return;
+  }
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from[0], y: from[1] }] });
+  for (let i = 1; i <= 8; i++) {
+    const x = from[0] + ((to[0] - from[0]) * i) / 8, y = from[1] + ((to[1] - from[1]) * i) / 8;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+async function canvasPoint(page: Page, fx: number, fy: number): Promise<[number, number]> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  return [box.x + box.width * fx, box.y + box.height * fy];
+}
+
+test('title → level select → play → aim and fire → shot advances (REQ-035, REQ-037)', async ({ page, isMobile }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Block Madness' })).toBeVisible();
+  await page.getByTestId('play').click();
+  await expect(page.getByTestId('level-1')).toBeEnabled();
+  await expect(page.getByTestId('level-2')).toBeDisabled();
+  await page.getByTestId('level-1').click();
+  await expect(page.locator('.hud')).toContainText('Shot 1');
+  const start = await canvasPoint(page, 0.5, 0.4);
+  await drag(page, start, [start[0] - 20, start[1] + 120], isMobile);
+  await expect(page.locator('.hud')).toContainText('Shot 2', { timeout: 15_000 });
+  // The page never scrolls or zooms during play.
+  expect(await page.evaluate(() => [window.scrollX, window.scrollY, window.visualViewport?.scale ?? 1])).toEqual([0, 0, 1]);
+  expect(errors).toEqual([]);
+});
+
+test('pause offers resume, retry and level select (REQ-035)', async ({ page }) => {
+  await page.goto('/?level=1');
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('resume')).toBeVisible();
+  await expect(page.getByTestId('retry')).toBeVisible();
+  await expect(page.getByTestId('levels')).toBeVisible();
+  await page.getByTestId('resume').click();
+  await expect(page.getByTestId('resume')).toBeHidden();
+});
+
+test('clearing a level shows results with stars (REQ-010, REQ-031)', async ({ page, isMobile }) => {
+  await page.goto('/?level=e2e');
+  const start = await canvasPoint(page, 0.5, 0.5);
+  await drag(page, start, [start[0], start[1] + 150], isMobile);
+  await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('stars')).toHaveText('★★★');
+});
+
+test('all buttons are at least 44 px tap targets (REQ-037)', async ({ page }) => {
+  await page.goto('/?level=1');
+  const buttons = await page.locator('.hud button:visible').all();
+  expect(buttons.length).toBeGreaterThanOrEqual(3);
+  for (const b of buttons) {
+    const box = (await b.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('mute persists across reloads (REQ-034)', async ({ page }) => {
+  await page.goto('/?level=1');
+  await page.getByTestId('mute').click();
+  await expect(page.getByTestId('mute')).toHaveText('🔇');
+  await page.reload();
+  await expect(page.getByTestId('mute')).toHaveText('🔇');
+});

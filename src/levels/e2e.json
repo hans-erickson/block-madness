@@ -1,0 +1,9 @@
+{
+  "id": "e2e",
+  "name": "Smoke Test",
+  "seed": 1,
+  "volley": 1,
+  "stars": { "three": 1, "two": 2 },
+  "lowestRow": 5,
+  "rows": [". . . 1 . . ."]
+}

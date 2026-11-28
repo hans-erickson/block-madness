@@ -15,5 +15,5 @@ export const SOLUTIONS: Record<string, Solution> = Object.fromEntries(
   Object.entries(solutionFiles).map(([k, v]) => [k.match(/(\d\d)\.solution/)![1], v.default]),
 );
 export const EXTRA_LEVELS: Record<string, Level> = Object.fromEntries(
-  Object.entries(extraFiles).map(([k, v]) => [k.match(/\.\/([a-z]+)\.json/)![1], loadLevel(v.default)]),
+  Object.entries(extraFiles).map(([k, v]) => [k.match(/\.\/([a-z0-9]+)\.json/)![1], loadLevel(v.default)]),
 );
