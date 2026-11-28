@@ -3,13 +3,13 @@ import { EXTRA_LEVELS, LEVELS } from '../levels';
 import { canFireSecondary, createWorld, fire, fireSecondary, recall, step } from '../sim/sim';
 import { previewPath } from '../sim/physics';
 import { stars } from '../sim/stars';
-import { METER_MAX, type GameEvent, type Level, type World } from '../sim/types';
+import { BALL_R, LAUNCH_Y, METER_MAX, type GameEvent, type Level, type World } from '../sim/types';
 import { availableBalls } from '../sim/world';
 import type { Aim } from './aim';
 import { AudioFx } from './audio';
 import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
-import { Renderer } from './render/renderer';
+import { LOGICAL_H, LOGICAL_W, Renderer } from './render/renderer';
 import { Store } from './store';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
@@ -64,6 +64,14 @@ export class Game {
     attachAimInput(this.canvas, {
       canAim: () => !!this.world && !this.overlay.visible && !this.stepper.paused &&
         (this.world.phase === 'aiming' || canFireSecondary(this.world)),
+      origin: () => {
+        const w = this.world!;
+        return { x: w.phase === 'flying' ? (w.firstReturnX ?? w.launcherX) : w.launcherX, y: LAUNCH_Y - BALL_R - 0.5 };
+      },
+      toSim: (cx, cy) => {
+        const r = this.canvas.getBoundingClientRect();
+        return { x: ((cx - r.left) * LOGICAL_W) / r.width, y: ((cy - r.top) * LOGICAL_H) / r.height };
+      },
       onAim: (a) => { this.aim = a; },
       onRelease: (a) => this.release(a),
     });
@@ -173,7 +181,7 @@ export class Game {
         ? previewPath(secondary ? { ...w, launcherX: w.firstReturnX ?? w.launcherX } : w, this.aim.dir)
         : null;
       this.renderer.draw(w, {
-        preview, pull: this.aim?.power ?? 0, aimingSecondary: secondary,
+        preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingSecondary: secondary,
         secondaryReady: secondary ? w.secondary.pool : 0, showFps: this.fps,
       }, dt);
     }
