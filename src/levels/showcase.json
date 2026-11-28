@@ -1,0 +1,17 @@
+{
+  "id": "showcase",
+  "name": "Showcase",
+  "seed": 7,
+  "volley": 12,
+  "stars": { "three": 5, "two": 8 },
+  "lowestRow": 3,
+  "hint": "Dev showcase: every mechanic on one board.",
+  "rows": [
+    "h6 s3 c4 c4 b2 L| 9",
+    "Pa . p4 . O . Pa",
+    "f3 i3 . t1 . w3 #",
+    "4 L- 5 . 5 + 4"
+  ],
+  "walls": [{ "row": 2, "col": 0, "len": 2, "route": [0, 1, 2, 1] }],
+  "spiders": [{ "atShot": 1, "col": 6, "webHp": 6, "capture": 2, "span": 2 }]
+}
