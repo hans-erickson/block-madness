@@ -1,0 +1,28 @@
+// Measure frame rate on ?level=stress&fps at ×4 fast-forward in headless Chromium.
+import { chromium } from '@playwright/test';
+import { spawn } from 'node:child_process';
+const server = spawn('npx', ['vite', 'preview', '--port', '4174', '--strictPort'], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 1500));
+const browser = await chromium.launch({ args: ['--enable-gpu-rasterization', '--ignore-gpu-blocklist'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
+  await page.goto('http://127.0.0.1:4174/?level=stress&fps');
+  const box = await page.locator('canvas').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  { const dy = box.height * 0.25; await page.mouse.move(box.x + box.width * 0.5 - 0.15 * dy, box.y + box.height * 0.5 + dy, { steps: 5 }); }
+  await page.mouse.up();
+  for (const speed of [1, 2, 4]) {
+    if (speed > 1) await page.getByTestId('ff').click();
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => new Promise((res) => {
+      const t = []; let last = performance.now();
+      const f = (now) => { t.push(now - last); last = now; if (t.length < 120) requestAnimationFrame(f); else res(t); };
+      requestAnimationFrame(f);
+    }));
+    const balls = await page.evaluate(() => window.__game.world?.balls.length ?? 0);
+    const avg = r.reduce((a, b) => a + b, 0) / r.length;
+    const p95 = [...r].sort((a, b) => a - b)[Math.floor(r.length * 0.95)];
+    console.log(`x${speed}: ${(1000 / avg).toFixed(1)} fps avg, p95 frame ${p95.toFixed(1)} ms, balls in flight ${balls}`);
+  }
+} finally { await browser.close(); server.kill(); }
