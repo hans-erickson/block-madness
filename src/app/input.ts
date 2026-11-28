@@ -17,7 +17,11 @@ export function attachAimInput(canvas: HTMLCanvasElement, h: AimHandlers): void 
     e.preventDefault();
     id = e.pointerId;
     start = { x: e.clientX, y: e.clientY };
-    canvas.setPointerCapture(e.pointerId);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* synthetic pointers can't be captured; dragging still works */
+    }
     last = { dir: null, power: 0 };
     h.onAim(last);
   });
