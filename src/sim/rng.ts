@@ -16,6 +16,11 @@ export class Rng {
   int(n: number): number {
     return Math.floor(this.next() * n);
   }
+  static fromState(s: number): Rng {
+    const r = new Rng(0);
+    r.s = s >>> 0;
+    return r;
+  }
   get state(): number {
     return this.s;
   }

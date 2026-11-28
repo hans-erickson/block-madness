@@ -1,0 +1,88 @@
+// Level solver (DES-017, DEC-007): beam search over launch angles; writes NN.solution.json.
+// Usage: npm run solve -- <NN|all> [--beam 5] [--angles 41] [--max 40]
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { cloneWorld } from '../src/sim/clone';
+import { hashWorld } from '../src/sim/hash';
+import { loadLevel } from '../src/sim/level';
+import { playShot, replay, type ShotInput } from '../src/sim/replay';
+import { VISIBLE_ROWS, isBreakable, type World } from '../src/sim/types';
+import { createWorld } from '../src/sim/world';
+
+const args = process.argv.slice(2);
+const opt = (name: string, def: number) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? Number(args[i + 1]) : def;
+};
+const BEAM = opt('beam', 5);
+const ANGLES = opt('angles', 41);
+const MAX = opt('max', 40);
+const dir = join(import.meta.dirname, '../src/levels');
+
+const dirs: [number, number][] = Array.from({ length: ANGLES }, (_, i) => {
+  const deg = 8 + (164 * i) / (ANGLES - 1);
+  const a = (deg * Math.PI) / 180;
+  return [Number(Math.cos(a).toFixed(6)), Number((-Math.sin(a)).toFixed(6))];
+});
+
+function score(w: World): number {
+  if (w.phase === 'cleared') return -1e9;
+  if (w.phase === 'failed') return Infinity;
+  let hp = 0, lowest = VISIBLE_ROWS + 99, count = 0;
+  w.grid.forEach((row, r) => row.forEach((c) => {
+    if (isBreakable(c)) { hp += c.hp; count++; lowest = Math.min(lowest, r); }
+  }));
+  const danger = Math.max(0, 4 - lowest);
+  return hp + count * 2 + danger * danger * 40 + w.webs.length * 15 - (w.volley - w.captured) * 4;
+}
+
+interface Node { w: World; shots: ShotInput[]; s: number }
+
+function solve(file: string): ShotInput[] | null {
+  const level = loadLevel(JSON.parse(readFileSync(join(dir, file), 'utf8')));
+  let beam: Node[] = [{ w: createWorld(level), shots: [], s: 0 }];
+  for (let depth = 0; depth < MAX; depth++) {
+    const next: Node[] = [];
+    const seen = new Set<string>();
+    for (const n of beam) {
+      for (const d of dirs) {
+        const w = cloneWorld(n.w);
+        const shot: ShotInput = { dir: d };
+        playShot(w, shot);
+        const s = score(w);
+        if (s === Infinity) continue;
+        const shots = [...n.shots, shot];
+        if (w.phase === 'cleared') return shots;
+        const h = hashWorld(w);
+        if (seen.has(h)) continue;
+        seen.add(h);
+        next.push({ w, shots, s });
+      }
+    }
+    if (!next.length) return null;
+    next.sort((a, b) => a.s - b.s);
+    beam = next.slice(0, BEAM);
+    process.stdout.write(`  depth ${depth + 1}: best score ${beam[0].s.toFixed(0)}\r`);
+  }
+  return null;
+}
+
+const target = args.find((a) => !a.startsWith('--') && !/^\d+$/.test(args[args.indexOf(a) - 1] ?? '') ) ?? 'all';
+const files = readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f)).filter((f) => target === 'all' || f === `${target}.json`).sort();
+let failed = 0;
+for (const f of files) {
+  const t0 = Date.now();
+  const shots = solve(f);
+  const id = f.slice(0, 2);
+  if (!shots) {
+    console.log(`${id}: NO SOLUTION within ${MAX} shots (beam ${BEAM}, angles ${ANGLES})`);
+    failed++;
+    continue;
+  }
+  const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  const check = replay(level, { shots });
+  if (check.outcome !== 'cleared') throw new Error(`${id}: solution does not replay to cleared`);
+  writeFileSync(join(dir, `${id}.solution.json`), JSON.stringify({ shots }) + '\n');
+  console.log(`${id}: cleared in ${shots.length} shots (${((Date.now() - t0) / 1000).toFixed(1)}s); level stars = three ${level.stars.three}, two ${level.stars.two}`);
+}
+process.exit(failed ? 1 : 0);
