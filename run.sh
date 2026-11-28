@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Run the Block Madness container.
+#   ./run.sh              start the dev server (npm run dev) on http://localhost:$PORT,
+#                         or an interactive shell if there is no package.json yet
+#   ./run.sh shell        interactive shell in the container
+#   ./run.sh <cmd...>     run an arbitrary command in the container (port still published)
+# Env: PORT (default 5173), BLOCK_MADNESS_IMAGE.
+set -euo pipefail
+
+IMAGE="${BLOCK_MADNESS_IMAGE:-localhost/block-madness-build:latest}"
+PORT="${PORT:-5173}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if ! podman image exists "$IMAGE"; then
+  echo ">> Image $IMAGE not found; building it..."
+  podman build -t "$IMAGE" -f "$ROOT/Containerfile" "$ROOT"
+fi
+
+TTY=()
+[[ -t 0 && -t 1 ]] && TTY=(-it)
+
+run() {
+  podman run --rm "${TTY[@]}" --userns=keep-id -v "$ROOT:/work:Z" -w /work \
+    -p "$PORT:$PORT" -e PORT="$PORT" -e npm_config_cache=/work/.npm-cache \
+    "$IMAGE" "$@"
+}
+
+if [[ "${1:-}" == "shell" ]]; then
+  run bash
+elif [[ $# -gt 0 ]]; then
+  run "$@"
+elif [[ -f "$ROOT/package.json" ]]; then
+  [[ -d "$ROOT/node_modules" ]] || run npm install
+  echo ">> Serving on http://localhost:$PORT"
+  run npm run dev -- --host 0.0.0.0 --port "$PORT"
+else
+  echo ">> No package.json yet; opening a shell instead."
+  run bash
+fi
