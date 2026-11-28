@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .npm-cache/
+.shots/
+test-results/
+playwright-report/

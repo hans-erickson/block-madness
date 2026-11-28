@@ -1,0 +1,191 @@
+// Game controller: wires simulation, input, renderer, audio, HUD and screens.
+import { EXTRA_LEVELS, LEVELS } from '../levels';
+import { canFireSecondary, createWorld, fire, fireSecondary, recall, step } from '../sim/sim';
+import { previewPath } from '../sim/physics';
+import { stars } from '../sim/stars';
+import { METER_MAX, type GameEvent, type Level, type World } from '../sim/types';
+import { availableBalls } from '../sim/world';
+import type { Aim } from './aim';
+import { AudioFx } from './audio';
+import { attachAimInput } from './input';
+import { FixedStepper } from './loop';
+import { Renderer } from './render/renderer';
+import { Store } from './store';
+import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+
+export class Game {
+  private store = new Store();
+  private audio = new AudioFx();
+  private stepper = new FixedStepper();
+  private renderer: Renderer;
+  private hud: Hud;
+  private overlay = new Overlay();
+  private toast = el('div', { class: 'toast' });
+  private canvas = el('canvas');
+  private world: World | null = null;
+  private level: Level | null = null;
+  private levelNo = 0;
+  private aim: Aim | null = null;
+  private resultTimer = 0;
+  private lastT = 0;
+  private fps: number | null;
+  private frames: number[] = [];
+  private nav: Nav;
+
+  constructor(root: HTMLElement) {
+    const params = new URLSearchParams(location.search);
+    this.fps = params.has('fps') ? 0 : null;
+    this.nav = {
+      play: (n) => this.startLevel(n),
+      levels: () => this.showLevels(),
+      title: () => this.showTitle(),
+      resume: () => this.resume(),
+      retry: () => this.levelNo && this.startLevel(this.levelNo),
+      toggleMute: () => { this.toggleMute(); this.showTitle(); },
+    };
+    this.hud = new Hud({
+      pause: () => this.pause(),
+      ff: () => this.cycleSpeed(),
+      recall: () => this.world && recall(this.world),
+      mute: () => this.toggleMute(),
+    });
+    this.audio.muted = this.store.muted;
+    this.hud.setMuted(this.store.muted);
+    this.toast.hidden = true;
+    const stage = el('div', { class: 'stage' }, this.canvas);
+    root.append(el('div', { class: 'game' }, this.hud.root, stage, this.toast, this.overlay.root));
+    this.renderer = new Renderer(this.canvas);
+    const onResize = () => this.renderer.resize();
+    window.addEventListener('resize', onResize);
+    new ResizeObserver(onResize).observe(stage);
+    onResize();
+    root.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
+
+    attachAimInput(this.canvas, {
+      canAim: () => !!this.world && !this.overlay.visible && !this.stepper.paused &&
+        (this.world.phase === 'aiming' || canFireSecondary(this.world)),
+      onAim: (a) => { this.aim = a; },
+      onRelease: (a) => this.release(a),
+    });
+
+    const lvlParam = params.get('level');
+    if (lvlParam && EXTRA_LEVELS[lvlParam]) this.startLevel(0, EXTRA_LEVELS[lvlParam]);
+    else if (lvlParam && Number(lvlParam) >= 1 && Number(lvlParam) <= LEVELS.length) this.startLevel(Number(lvlParam));
+    else this.showTitle();
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  private showTitle(): void {
+    this.world = null;
+    titleScreen(this.overlay, this.nav, this.store.muted);
+  }
+  private showLevels(): void {
+    this.stepper.paused = false;
+    levelSelect(this.overlay, this.nav, LEVELS, (n) => this.store.unlocked(n), (n) => this.store.best(n));
+  }
+
+  startLevel(n: number, custom?: Level): void {
+    const L = custom ?? LEVELS[n - 1];
+    if (!L) return;
+    this.levelNo = n;
+    this.level = L;
+    this.world = createWorld(L);
+    this.renderer.setLevel(this.world);
+    this.stepper.reset();
+    this.stepper.paused = false;
+    this.setSpeed(1);
+    this.resultTimer = 0;
+    this.overlay.hide();
+    this.showToast(L.hint ?? '');
+  }
+
+  private showToast(s: string): void {
+    this.toast.textContent = s;
+    this.toast.hidden = !s;
+  }
+
+  private release(a: Aim): void {
+    const w = this.world;
+    if (!w || !a.dir) return;
+    let ev: GameEvent[] = [];
+    if (w.phase === 'aiming') ev = fire(w, a.dir);
+    else if (canFireSecondary(w)) ev = fireSecondary(w, a.dir);
+    this.showToast('');
+    this.handle(ev);
+  }
+
+  private pause(): void {
+    if (!this.world || this.world.phase === 'cleared' || this.world.phase === 'failed') return;
+    this.stepper.paused = true;
+    pauseScreen(this.overlay, this.nav);
+  }
+  private resume(): void {
+    this.stepper.paused = false;
+    this.overlay.hide();
+  }
+  private cycleSpeed(): void {
+    this.setSpeed(this.stepper.speed === 1 ? 2 : this.stepper.speed === 2 ? 4 : 1);
+  }
+  private setSpeed(s: 1 | 2 | 4): void {
+    this.stepper.speed = s;
+    this.hud.setSpeed(s);
+  }
+  private toggleMute(): void {
+    this.store.muted = !this.store.muted;
+    this.audio.muted = this.store.muted;
+    this.hud.setMuted(this.store.muted);
+  }
+
+  private handle(ev: GameEvent[]): void {
+    if (!ev.length) return;
+    this.renderer.onEvents(ev);
+    this.audio.onEvents(ev);
+  }
+
+  private frame(t: number): void {
+    const dt = this.lastT ? (t - this.lastT) / 1000 : 0;
+    this.lastT = t;
+    if (this.fps !== null && dt > 0) {
+      this.frames.push(dt);
+      if (this.frames.length > 60) this.frames.shift();
+      this.fps = this.frames.length / this.frames.reduce((a, b) => a + b, 0);
+    }
+    const w = this.world;
+    if (w) {
+      const wasFlying = w.phase === 'flying';
+      const n = w.phase === 'flying' ? this.stepper.steps(dt) : 0;
+      const ev: GameEvent[] = [];
+      for (let i = 0; i < n && w.phase === 'flying'; i++) ev.push(...step(w));
+      this.handle(ev);
+      if (wasFlying && w.phase !== 'flying') {
+        this.stepper.reset();
+        this.setSpeed(1);
+        this.aim = null;
+      }
+      if ((w.phase === 'cleared' || w.phase === 'failed') && !this.overlay.visible) {
+        this.resultTimer += dt;
+        if (this.resultTimer > 0.7) this.finish(w);
+      }
+      this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w), w.meter.value / METER_MAX, w.madnessReady);
+      this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);
+      const secondary = canFireSecondary(w);
+      const preview = this.aim?.dir && (w.phase === 'aiming' || secondary)
+        ? previewPath(secondary ? { ...w, launcherX: w.firstReturnX ?? w.launcherX } : w, this.aim.dir)
+        : null;
+      this.renderer.draw(w, {
+        preview, pull: this.aim?.power ?? 0, aimingSecondary: secondary,
+        secondaryReady: secondary ? w.secondary.pool : 0, showFps: this.fps,
+      }, dt);
+    }
+    requestAnimationFrame((tt) => this.frame(tt));
+  }
+
+  private finish(w: World): void {
+    const cleared = w.phase === 'cleared';
+    const s = stars(w.shotsUsed, w.level.stars);
+    if (cleared && this.levelNo > 0) this.store.record(this.levelNo, s);
+    resultScreen(this.overlay, this.nav, {
+      cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < LEVELS.length,
+    });
+  }
+}

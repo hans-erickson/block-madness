@@ -1,0 +1,14 @@
+{
+  "id": 1,
+  "name": "First Bounce",
+  "seed": 101,
+  "volley": 3,
+  "stars": { "three": 4, "two": 6 },
+  "hint": "Drag back anywhere and release to launch.",
+  "lowestRow": 5,
+  "rows": [
+    "2 . 2 . 2 . 2",
+    ". 1 . + . 1 .",
+    "1 1 1 . 1 1 1"
+  ]
+}
