@@ -1,0 +1,40 @@
+{
+  "id": 19,
+  "name": "Gauntlet",
+  "seed": 1019,
+  "volley": 9,
+  "stars": {
+    "three": 7,
+    "two": 11
+  },
+  "lowestRow": 5,
+  "rows": [
+    "58 h29 58 58 58 h29 58",
+    ". 53 . b15 . 53 .",
+    "s19 . + . + . s19",
+    "49 # 49 t15 49 # 49",
+    ". 44 . . . 44 ."
+  ],
+  "walls": [
+    {
+      "row": 4,
+      "col": 0,
+      "len": 1,
+      "route": [
+        0,
+        0,
+        6,
+        6
+      ]
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 4,
+      "col": 2,
+      "webHp": 10,
+      "capture": 2,
+      "span": 2
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": 2,
+  "name": "Gather Up",
+  "seed": 1002,
+  "volley": 2,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 5,
+  "hint": "Green rings add a ball to every shot after this one.",
+  "rows": [
+    "6 6 . 6 . 6 6",
+    ". + . 5 . + .",
+    "5 . 5 + 5 . 5",
+    ". 3 . . . 3 ."
+  ]
+}

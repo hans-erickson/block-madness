@@ -1,0 +1,26 @@
+{
+  "id": 18,
+  "name": "Through the Looking",
+  "seed": 1018,
+  "volley": 8,
+  "stars": {
+    "three": 7,
+    "two": 11
+  },
+  "lowestRow": 5,
+  "rows": [
+    "60 60 60 60 60 60 60",
+    "Pa p43 . c49 . p43 Pa",
+    ". + c49 c49 c49 + .",
+    "49 O . . . O 49"
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 3,
+      "webHp": 10,
+      "capture": 3,
+      "span": 1
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": 12,
+  "name": "Wormholes",
+  "seed": 1012,
+  "volley": 6,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 5,
+  "hint": "A ball entering a portal leaves its twin.",
+  "rows": [
+    "46 46 46 . 46 46 46",
+    "Pa . 46 . 46 . Pb",
+    ". + . # . + .",
+    "Pb . 34 . 34 . Pa"
+  ]
+}

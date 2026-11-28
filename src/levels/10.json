@@ -1,0 +1,18 @@
+{
+  "id": 10,
+  "name": "Spin Cycle",
+  "seed": 1010,
+  "volley": 6,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 5,
+  "hint": "Some blocks hide spinners that scatter your balls.",
+  "rows": [
+    "22 22 22 22 22 22 22",
+    ". p16 . 19 . p16 .",
+    "19 . + . + . 19",
+    ". 16 . p13 . 16 ."
+  ]
+}

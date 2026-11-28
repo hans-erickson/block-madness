@@ -1,0 +1,35 @@
+{
+  "id": 20,
+  "name": "Block Madness",
+  "seed": 1020,
+  "volley": 10,
+  "stars": {
+    "three": 5,
+    "two": 9
+  },
+  "lowestRow": 5,
+  "hint": "Everything at once. Good luck.",
+  "rows": [
+    "29 c24 c24 b8 c24 c24 29",
+    "Pa h16 . O . h16 Pb",
+    "24 . p20 L| p20 . 24",
+    ". + s8 t8 s8 + .",
+    "Pb 22 . . . 22 Pa"
+  ],
+  "spiders": [
+    {
+      "atShot": 2,
+      "col": 0,
+      "webHp": 10,
+      "capture": 2,
+      "span": 2
+    },
+    {
+      "atShot": 5,
+      "col": 6,
+      "webHp": 10,
+      "capture": 2,
+      "span": 2
+    }
+  ]
+}

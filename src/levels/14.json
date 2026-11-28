@@ -1,0 +1,34 @@
+{
+  "id": 14,
+  "name": "Eight Legs",
+  "seed": 1014,
+  "volley": 6,
+  "stars": {
+    "three": 6,
+    "two": 10
+  },
+  "lowestRow": 4,
+  "hint": "Shoot spiders before they land. Webs trap balls until you break them.",
+  "rows": [
+    "22 22 22 22 22 22 22",
+    "20 . 20 . 20 . 20",
+    ". + . 20 . + .",
+    "17 . 17 . 17 . 17"
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 3,
+      "webHp": 6,
+      "capture": 2,
+      "span": 1
+    },
+    {
+      "atShot": 4,
+      "col": 0,
+      "webHp": 8,
+      "capture": 2,
+      "span": 2
+    }
+  ]
+}

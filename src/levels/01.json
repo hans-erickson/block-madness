@@ -1,14 +1,17 @@
 {
   "id": 1,
   "name": "First Bounce",
-  "seed": 101,
+  "seed": 1001,
   "volley": 3,
-  "stars": { "three": 4, "two": 6 },
-  "hint": "Drag back anywhere and release to launch.",
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
   "lowestRow": 5,
+  "hint": "Drag back anywhere and release to launch.",
   "rows": [
-    "2 . 2 . 2 . 2",
-    ". 1 . + . 1 .",
-    "1 1 1 . 1 1 1"
+    "10 . 10 . 10 . 10",
+    ". 6 . . . 6 .",
+    "6 6 6 . 6 6 6"
   ]
 }

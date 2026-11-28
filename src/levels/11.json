@@ -1,0 +1,18 @@
+{
+  "id": 11,
+  "name": "Bumper Crop",
+  "seed": 1011,
+  "volley": 6,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 5,
+  "hint": "Bumpers bounce balls in new directions.",
+  "rows": [
+    "25 25 25 25 25 25 25",
+    ". O . 22 . O .",
+    "22 . + O + . 22",
+    ". 19 . . . 19 ."
+  ]
+}

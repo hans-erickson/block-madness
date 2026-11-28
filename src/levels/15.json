@@ -1,0 +1,19 @@
+{
+  "id": 15,
+  "name": "Madness",
+  "seed": 1015,
+  "volley": 8,
+  "stars": {
+    "three": 6,
+    "two": 10
+  },
+  "lowestRow": 5,
+  "hint": "Break blocks in quick succession to fill the madness meter.",
+  "rows": [
+    "10 10 10 10 10 10 10",
+    "10 10 10 10 10 10 10",
+    ". + . 10 . + .",
+    "7 7 7 7 7 7 7",
+    "7 7 . . . 7 7"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": 4,
+  "name": "Kaboom",
+  "seed": 1004,
+  "volley": 4,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 5,
+  "bombBlast": 5,
+  "hint": "Bombs damage everything around them.",
+  "rows": [
+    "10 10 10 10 10 10 10",
+    "10 b3 10 . 10 b3 10",
+    ". + . b3 . + .",
+    "6 . 6 . 6 . 6"
+  ]
+}

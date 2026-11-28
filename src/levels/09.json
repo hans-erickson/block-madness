@@ -1,0 +1,18 @@
+{
+  "id": 9,
+  "name": "Echo Shot",
+  "seed": 1009,
+  "volley": 5,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 5,
+  "hint": "Break a green chevron to fire again mid-shot \u2014 or keep it for a free turn.",
+  "rows": [
+    "24 24 24 24 24 24 24",
+    ". . . t7 . . .",
+    "21 + 21 . 21 + 21",
+    ". . 17 . 17 . ."
+  ]
+}

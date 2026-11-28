@@ -1,0 +1,18 @@
+{
+  "id": 5,
+  "name": "Line Lasers",
+  "seed": 1005,
+  "volley": 4,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 5,
+  "hint": "Each ball through a laser hits its whole row or column.",
+  "rows": [
+    "23 23 23 . 23 23 23",
+    "20 . L- . L- . 20",
+    "20 20 . L| . 20 20",
+    ". + 17 . 17 + ."
+  ]
+}

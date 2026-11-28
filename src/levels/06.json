@@ -1,0 +1,18 @@
+{
+  "id": 6,
+  "name": "Chain Gang",
+  "seed": 1006,
+  "volley": 5,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 5,
+  "hint": "Linked blocks all break when one of them does.",
+  "rows": [
+    "c25 c25 c25 . 25 25 25",
+    ". . c25 . . + .",
+    "25 . c25 c25 c25 . 25",
+    ". 21 . + . 21 ."
+  ]
+}
