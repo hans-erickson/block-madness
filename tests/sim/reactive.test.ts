@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { fire, step } from '../../src/sim/sim';
+import { createWorld } from '../../src/sim/world';
+import { hit, hpAt, lvl } from './helpers';
+
+describe('hardening (REQ-025)', () => {
+  it('gains 1 HP when an orthogonal neighbour breaks', () => {
+    const w = createWorld(lvl(['. h4 . . . . .', 'h4 1 h4 . . . .', '. h4 . . . . 9'], { lowestRow: 3 }));
+    hit(w, 4, 1);
+    expect([hpAt(w, 5, 1), hpAt(w, 4, 0), hpAt(w, 4, 2), hpAt(w, 3, 1)]).toEqual([5, 5, 5, 5]);
+  });
+  it('does not react to diagonal breaks', () => {
+    const w = createWorld(lvl(['h4 . . . . . .', '. 1 . . . . .'], { lowestRow: 3 }));
+    hit(w, 3, 1);
+    expect(hpAt(w, 4, 0)).toBe(4);
+  });
+});
+
+describe('spreading (REQ-026)', () => {
+  it('immediately grows a HP-1 spread block into an empty neighbour cell', () => {
+    // Spread at (4,1); breaking (4,0) → spread grows up first: (5,1).
+    const w = createWorld(lvl(['. . . . . . .', '1 s3 . . . . .'], { lowestRow: 4 }));
+    hit(w, 4, 0);
+    expect(w.grid[5][1]).toMatchObject({ kind: 'spread', hp: 1 });
+  });
+  it('falls back to the next direction when blocked', () => {
+    const w = createWorld(lvl(['. 9 . . . . .', '1 s3 9 . . . .', '. . . . . . .'], { lowestRow: 3 }));
+    hit(w, 4, 0);
+    // up (5,1) and right (4,2) blocked → down (3,1).
+    expect(w.grid[3][1]).toMatchObject({ kind: 'spread', hp: 1 });
+  });
+  it('new block is solid for balls already in flight', () => {
+    const w = createWorld(lvl(['. . . . . . .', '. . 1 s3 . . .'], { lowestRow: 4 }));
+    // Breaking (4,2) grows (5,3) — directly above the launcher column 3.
+    hit(w, 4, 2);
+    w.grid[4][3] = null; // clear the path below
+    w.launcherX = 350;
+    fire(w, { x: 0.0001, y: -1 });
+    const hits: number[] = [];
+    while (w.phase === 'flying') for (const e of step(w)) if (e.type === 'break') hits.push(e.id);
+    expect(hits.length).toBe(1);
+  });
+});
+
+describe('chain (REQ-027)', () => {
+  it('breaks the whole connected group at once', () => {
+    const w = createWorld(lvl(['c9 c9 . c9 . . .', '. c5 c2 c9 . . 1'], { lowestRow: 3 }));
+    const ev = hit(w, 3, 2, 2);
+    expect(ev.filter((e) => e.type === 'break').length).toBe(6); // all six chain blocks are connected
+    expect(w.grid[4][3]).toBeNull();
+    expect(w.grid[4][0]).toBeNull();
+    expect(hpAt(w, 3, 6)).toBe(1);
+  });
+});
