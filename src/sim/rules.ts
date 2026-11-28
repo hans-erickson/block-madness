@@ -1,0 +1,260 @@
+// Damage and rules pipeline (DES-006), plus webs (DES-012) and the madness meter (DES-011).
+import { T_15DEG, T_40DEG, rotate } from './math';
+import type { Contact, Handler, SolidKind, SolidResult } from './physics';
+import {
+  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MAX_EVENTS_PER_STEP, METER_MAX, PORTAL_R, BALL_R, VISIBLE_ROWS,
+  cellX, cellY,
+  type Ball, type Block, type GameEvent, type Web, type World, isBreakable,
+} from './types';
+import { blockAt, getCell, newId, wallOccupies } from './world';
+
+type Source = 'ball' | 'bomb' | 'laser' | 'chain';
+interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
+
+export class Rules {
+  private queue: Dmg[] = [];
+  private processed = 0;
+  constructor(private w: World, private ev: GameEvent[]) {}
+
+  damage(r: number, c: number, amount: number, source: Source): void {
+    const b = blockAt(this.w, r, c);
+    if (!b) return;
+    this.queue.push({ r, c, id: b.id, amount, source });
+  }
+
+  /** Drain the damage queue FIFO, including cascades. */
+  drain(): void {
+    while (this.queue.length) {
+      if (++this.processed > MAX_EVENTS_PER_STEP) throw new Error('damage cascade exceeded cap');
+      const d = this.queue.shift()!;
+      const b = blockAt(this.w, d.r, d.c);
+      if (!b || b.id !== d.id) continue; // already broken/replaced
+      this.applyDamage(b, d);
+    }
+  }
+
+  private applyDamage(b: Block, d: Dmg): void {
+    if (b.webId !== null) {
+      this.damageWeb(b.webId, 1);
+      return;
+    }
+    if (b.kind === 'steel') return;
+    b.hp -= d.amount;
+    this.ev.push({ type: 'hit', id: b.id });
+    if (b.hp <= 0) this.breakBlock(b, d.r, d.c);
+  }
+
+  breakBlock(b: Block, r: number, c: number): void {
+    const w = this.w;
+    w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 } : null;
+    this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
+    if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });
+
+    if (b.kind === 'bomb') {
+      this.ev.push({ type: 'bomb', r, c });
+      for (let dr = -1; dr <= 1; dr++)
+        for (let dc = -1; dc <= 1; dc++) if (dr || dc) this.damage(r + dr, c + dc, w.level.bombBlast, 'bomb');
+    }
+    if (b.kind === 'chain') {
+      for (const [cr, cc] of this.chainGroup(r, c)) {
+        const cb = blockAt(w, cr, cc)!;
+        this.damage(cr, cc, cb.hp, 'chain');
+      }
+    }
+    if (b.kind === 'trigger' && !w.secondary.armed && !w.secondary.fired) {
+      w.secondary.armed = true;
+      this.ev.push({ type: 'secondaryReady' });
+    }
+    const orth: [number, number][] = [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]];
+    for (const [nr, nc] of orth) {
+      const nb = blockAt(w, nr, nc);
+      if (!nb || nb.frozen > 0 || nb.webId !== null) continue;
+      if (nb.kind === 'harden') { nb.hp += 1; nb.maxHp += 1; }
+    }
+    for (const [nr, nc] of orth) {
+      const nb = blockAt(w, nr, nc);
+      if (!nb || nb.frozen > 0 || nb.webId !== null || nb.kind !== 'spread') continue;
+      this.spreadFrom(nr, nc);
+    }
+    this.meterBreak();
+  }
+
+  /** Orthogonally connected, unwebbed chain blocks reachable from (r, c), excluding (r, c). */
+  private chainGroup(r: number, c: number): [number, number][] {
+    const seen = new Set<string>([`${r},${c}`]);
+    const out: [number, number][] = [];
+    const stack: [number, number][] = [[r, c]];
+    while (stack.length) {
+      const [cr, cc] = stack.pop()!;
+      for (const [nr, nc] of [[cr + 1, cc], [cr, cc + 1], [cr - 1, cc], [cr, cc - 1]] as [number, number][]) {
+        const key = `${nr},${nc}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const nb = blockAt(this.w, nr, nc);
+        if (nb && nb.kind === 'chain' && nb.webId === null) {
+          out.push([nr, nc]);
+          stack.push([nr, nc]);
+        }
+      }
+    }
+    return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  }
+
+  private spreadFrom(r: number, c: number): void {
+    const w = this.w;
+    for (const [nr, nc] of [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]] as [number, number][]) {
+      if (nr < 1 || nr >= VISIBLE_ROWS || nc < 0 || nc >= COLS) continue;
+      if (getCell(w, nr, nc) || wallOccupies(w, nr, nc)) continue;
+      w.grid[nr][nc] = { t: 'block', id: newId(w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0 };
+      return;
+    }
+  }
+
+  private meterBreak(): void {
+    const m = this.w.meter;
+    m.comboLen = this.w.time - m.lastBreak <= COMBO_WINDOW_STEPS ? m.comboLen + 1 : 1;
+    m.lastBreak = this.w.time;
+    if (m.comboLen >= 3 && !this.w.madnessReady) {
+      m.value = Math.min(METER_MAX, m.value + (m.comboLen - 2));
+      if (m.value >= METER_MAX) this.w.madnessReady = true;
+    }
+  }
+
+  damageWeb(webId: number, amount: number): void {
+    const web = this.w.webs.find((x) => x.id === webId);
+    if (!web) return;
+    web.hp -= amount;
+    if (web.hp <= 0) this.breakWeb(web);
+  }
+
+  breakWeb(web: Web): void {
+    const w = this.w;
+    w.webs = w.webs.filter((x) => x !== web);
+    for (const row of w.grid) for (const cell of row) if (cell && cell.t === 'block' && cell.webId === web.id) cell.webId = null;
+    w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
+    w.captured -= web.held;
+    this.ev.push({ type: 'webBreak', webId: web.id });
+  }
+
+  laser(r: number, c: number, dir: 'h' | 'v'): void {
+    this.ev.push({ type: 'laser', r, c, dir });
+    if (dir === 'h') for (let cc = 0; cc < COLS; cc++) this.damage(r, cc, 1, 'laser');
+    else for (let rr = VISIBLE_ROWS - 1; rr >= 0; rr--) this.damage(rr, c, 1, 'laser');
+  }
+}
+
+/** The ball-collision handler that applies game rules (used by sim.step). */
+export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ball[]): Handler {
+  let spinBefore = 0;
+  return {
+    solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
+      spinBefore = 0;
+      if (kind === 'block' && k.cell && k.cell.t === 'block') {
+        const b = k.cell;
+        if (!isNew) return 'reflect';
+        if (b.webId !== null) {
+          const web = w.webs.find((x) => x.id === b.webId);
+          if (web && web.held < web.capture && web.hp > 1) {
+            web.held += 1;
+            w.captured += 1;
+            ball.state = 'captured';
+            ev.push({ type: 'capture', webId: web.id });
+            rules.damageWeb(web.id, 1);
+            rules.drain();
+            return 'absorb';
+          }
+          rules.damage(k.r, k.c, 1, 'ball');
+          rules.drain();
+          return 'reflect';
+        }
+        if (b.kind === 'steel') {
+          ev.push({ type: 'hit', id: b.id });
+          return 'reflect';
+        }
+        const amount = ball.mutation === 'fire' ? 2 : 1;
+        if (ball.mutation === 'ice' && (b.kind === 'harden' || b.kind === 'spread')) b.frozen = 1;
+        const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
+        const pierce = ball.mutation === 'heavy' && !ball.heavyUsed;
+        rules.damage(k.r, k.c, amount, 'ball');
+        rules.drain();
+        if (colored) {
+          ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
+          if (b.kind === 'heavy') ball.heavyUsed = false;
+        }
+        if (pierce) {
+          ball.heavyUsed = true;
+          return 'pass';
+        }
+        return 'reflect';
+      }
+      if (kind === 'spinner' && k.cell && k.cell.t === 'spinner') {
+        spinBefore = k.cell.spin;
+        if (isNew) {
+          k.cell.spin = Math.min(1, k.cell.spin + 0.5);
+          ev.push({ type: 'spinner', id: k.cell.id });
+        }
+        return 'reflect';
+      }
+      if (kind === 'spider' && k.spider) {
+        const s = k.spider;
+        w.spiders = w.spiders.filter((x) => x !== s);
+        ev.push({ type: 'spiderFall', x: s.x, y: s.y });
+        return 'reflect';
+      }
+      return 'reflect';
+    },
+    reflected(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): void {
+      if (kind === 'spinner' && spinBefore > 0 && isNew) {
+        const t = (w.rng.next() * 2 - 1) * spinBefore * T_40DEG;
+        const v = rotate({ x: ball.vx, y: ball.vy }, t);
+        ball.vx = v.x;
+        ball.vy = v.y;
+      }
+      if (kind === 'block' && isNew && w.madness && !ball.split && ball.state === 'flying') {
+        ball.split = true;
+        const v = { x: ball.vx, y: ball.vy };
+        const a = rotate(v, T_15DEG), b = rotate(v, -T_15DEG);
+        ball.vx = a.x;
+        ball.vy = a.y;
+        const twin: Ball = {
+          ...ball, id: newId(w), vx: b.x, vy: b.y, contacts: ball.contacts.concat(k.id), passing: [],
+          split: true,
+        };
+        spawned.push(twin);
+        ev.push({ type: 'split' });
+      }
+    },
+    trigger(kind, k, ball, isNew): void {
+      const cell = k.cell;
+      if (!cell) return;
+      if (kind === 'pickup' && isNew && cell.t === 'pickup') {
+        w.grid[k.r][k.c] = null;
+        w.volley += 1;
+        ev.push({ type: 'pickup', r: k.r, c: k.c });
+      } else if (kind === 'laser' && isNew && cell.t === 'laser') {
+        cell.touched = true;
+        rules.laser(k.r, k.c, cell.dir);
+        rules.drain();
+      } else if (kind === 'portal' && cell.t === 'portal' && ball.portalLock !== cell.id) {
+        const partner = findPortalPartner(w, cell.id, cell.pair);
+        if (!partner) return;
+        const px = cellX(partner.c) + CELL / 2, py = cellY(partner.r) + CELL / 2;
+        const off = PORTAL_R + BALL_R + 1;
+        ball.x = px + (ball.vx / BALL_SPEED) * off;
+        ball.y = py + (ball.vy / BALL_SPEED) * off;
+        ball.portalLock = partner.id;
+      }
+    },
+  };
+}
+
+export function findPortalPartner(w: World, id: number, pair: string): { r: number; c: number; id: number } | null {
+  for (let r = 0; r < w.grid.length; r++)
+    for (let c = 0; c < COLS; c++) {
+      const cell = w.grid[r][c];
+      if (cell && cell.t === 'portal' && cell.pair === pair && cell.id !== id) return { r, c, id: cell.id };
+    }
+  return null;
+}
+
+export { isBreakable };

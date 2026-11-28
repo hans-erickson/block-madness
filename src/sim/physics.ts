@@ -1,0 +1,222 @@
+// Ball physics and collision (DES-004, DEC-003).
+import { SIN_5DEG, normalize, reflect } from './math';
+import {
+  BALL_R, BALL_SPEED, BUMPER_R, CELL, CELL_INSET, COLS, DT, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R,
+  VISIBLE_ROWS, W, cellX, cellY,
+  type Ball, type Cell, type MovingWall, type Spider, type World,
+} from './types';
+
+export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider';
+export type TriggerKind = 'pickup' | 'laser' | 'portal';
+
+export interface Contact {
+  id: number;
+  nx: number;
+  ny: number;
+  depth: number;
+  r: number;
+  c: number;
+  cell: Cell | null;
+  wall: MovingWall | null;
+  spider: Spider | null;
+}
+
+export type SolidResult = 'reflect' | 'pass' | 'absorb';
+
+export interface Handler {
+  solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult;
+  trigger(kind: TriggerKind, k: Contact, ball: Ball, isNew: boolean): void;
+  /** Called after a reflection off a solid, with the final velocity set. */
+  reflected?(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): void;
+}
+
+function rectContact(bx: number, by: number, x0: number, y0: number, x1: number, y1: number) {
+  const qx = bx < x0 ? x0 : bx > x1 ? x1 : bx;
+  const qy = by < y0 ? y0 : by > y1 ? y1 : by;
+  const dx = bx - qx, dy = by - qy;
+  const d2 = dx * dx + dy * dy;
+  if (d2 > 0) {
+    if (d2 >= BALL_R * BALL_R) return null;
+    const d = Math.sqrt(d2);
+    return { nx: dx / d, ny: dy / d, depth: BALL_R - d };
+  }
+  // Centre inside the rectangle: push out along the axis of least penetration.
+  const pl = bx - x0, pr = x1 - bx, pt = by - y0, pb = y1 - by;
+  const m = Math.min(pl, pr, pt, pb);
+  if (m === pt) return { nx: 0, ny: -1, depth: BALL_R + pt };
+  if (m === pb) return { nx: 0, ny: 1, depth: BALL_R + pb };
+  if (m === pl) return { nx: -1, ny: 0, depth: BALL_R + pl };
+  return { nx: 1, ny: 0, depth: BALL_R + pr };
+}
+
+function circleContact(bx: number, by: number, cx: number, cy: number, rad: number) {
+  const dx = bx - cx, dy = by - cy;
+  const d2 = dx * dx + dy * dy;
+  const lim = rad + BALL_R;
+  if (d2 >= lim * lim) return null;
+  const d = Math.sqrt(d2);
+  if (d === 0) return { nx: 0, ny: 1, depth: lim };
+  return { nx: dx / d, ny: dy / d, depth: lim - d };
+}
+
+/** Row index (visible) containing y; may be out of range. */
+export const rowOfY = (y: number) => VISIBLE_ROWS - 1 - Math.floor(y / CELL);
+
+interface Found { kind: SolidKind | TriggerKind; k: Contact }
+
+/** All overlaps for the ball's current position. */
+export function overlaps(w: World, ball: Ball): Found[] {
+  const out: Found[] = [];
+  const br = rowOfY(ball.y), bc = Math.floor(ball.x / CELL);
+  for (let r = br - 1; r <= br + 1; r++) {
+    if (r < 0 || r >= VISIBLE_ROWS || r >= w.grid.length) continue;
+    for (let c = bc - 1; c <= bc + 1; c++) {
+      if (c < 0 || c >= COLS) continue;
+      const cell = w.grid[r][c];
+      if (!cell) continue;
+      const x0 = cellX(c), y0 = cellY(r), cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+      let hit: { nx: number; ny: number; depth: number } | null = null;
+      let kind: Found['kind'];
+      switch (cell.t) {
+        case 'block':
+          kind = 'block';
+          hit = rectContact(ball.x, ball.y, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
+          break;
+        case 'spinner': kind = 'spinner'; hit = circleContact(ball.x, ball.y, cx, cy, SPINNER_R); break;
+        case 'bumper': kind = 'bumper'; hit = circleContact(ball.x, ball.y, cx, cy, BUMPER_R); break;
+        case 'pickup': kind = 'pickup'; hit = circleContact(ball.x, ball.y, cx, cy, PICKUP_R); break;
+        case 'laser': kind = 'laser'; hit = circleContact(ball.x, ball.y, cx, cy, PICKUP_R); break;
+        case 'portal': {
+          kind = 'portal';
+          // Teleport only when the ball centre is inside the portal.
+          const dx = ball.x - cx, dy = ball.y - cy;
+          if (dx * dx + dy * dy < PORTAL_R * PORTAL_R) hit = { nx: 0, ny: 0, depth: 0 };
+          break;
+        }
+      }
+      if (hit) out.push({ kind, k: { id: cell.id, ...hit, r, c, cell, wall: null, spider: null } });
+    }
+  }
+  for (const m of w.walls) {
+    if (m.row < 0 || m.row >= VISIBLE_ROWS) continue;
+    const x0 = cellX(m.col), y0 = cellY(m.row);
+    const hit = rectContact(ball.x, ball.y, x0 + CELL_INSET, y0 + CELL_INSET, x0 + m.len * CELL - CELL_INSET, y0 + CELL - CELL_INSET);
+    if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: m.col, cell: null, wall: m, spider: null } });
+  }
+  for (const s of w.spiders) {
+    if (s.state === 'webbing') continue;
+    const hit = circleContact(ball.x, ball.y, s.x, s.y, SPIDER_R);
+    if (hit) out.push({ kind: 'spider', k: { id: s.id, ...hit, r: rowOfY(s.y), c: s.col, cell: null, wall: null, spider: s } });
+  }
+  return out;
+}
+
+const isSolid = (k: Found['kind']): k is SolidKind =>
+  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider';
+
+/** Keep speed constant and stop near-horizontal paths (DES-004 step 5). */
+export function fixVelocity(ball: Ball): void {
+  const n = normalize({ x: ball.vx, y: ball.vy });
+  let vx = n.x, vy = n.y;
+  if (Math.abs(vy) < SIN_5DEG) {
+    const sy = vy > 0 ? 1 : -1;
+    vy = sy * SIN_5DEG;
+    const sx = vx < 0 ? -1 : 1;
+    vx = sx * Math.sqrt(1 - vy * vy);
+  }
+  ball.vx = vx * BALL_SPEED;
+  ball.vy = vy * BALL_SPEED;
+}
+
+/**
+ * Advance one ball by one step. Returns false if the ball was absorbed (captured).
+ */
+export function stepBall(w: World, ball: Ball, h: Handler): boolean {
+  ball.x += ball.vx * DT;
+  ball.y += ball.vy * DT;
+  let bounced = false;
+
+  // Side walls and ceiling.
+  if (ball.x < BALL_R) { ball.x = BALL_R; if (ball.vx < 0) { ball.vx = -ball.vx; bounced = true; } }
+  else if (ball.x > W - BALL_R) { ball.x = W - BALL_R; if (ball.vx > 0) { ball.vx = -ball.vx; bounced = true; } }
+  if (ball.y < BALL_R) { ball.y = BALL_R; if (ball.vy < 0) { ball.vy = -ball.vy; bounced = true; } }
+
+  const prev = ball.contacts;
+  const touched: number[] = [];
+  const passingNow: number[] = [];
+  const excluded = new Set<number>();
+
+  for (let iter = 0; iter < 3; iter++) {
+    let best: Found | null = null;
+    for (const f of overlaps(w, ball)) {
+      if (!isSolid(f.kind) || excluded.has(f.k.id)) continue;
+      if (!best || f.k.depth > best.k.depth) best = f;
+    }
+    if (!best) break;
+    const kind = best.kind as SolidKind;
+    const k = best.k;
+    const isNew = !prev.includes(k.id);
+    if (!touched.includes(k.id)) touched.push(k.id);
+    if (!isNew && ball.passing.includes(k.id)) {
+      passingNow.push(k.id);
+      excluded.add(k.id);
+      continue;
+    }
+    const res = h.solid(kind, k, ball, isNew);
+    if (res === 'absorb') return false;
+    if (res === 'pass') {
+      passingNow.push(k.id);
+      excluded.add(k.id);
+      continue;
+    }
+    // Reflect: push out, reflect velocity if moving into the surface.
+    ball.x += k.nx * (k.depth + 0.01);
+    ball.y += k.ny * (k.depth + 0.01);
+    const v = { x: ball.vx, y: ball.vy };
+    if (v.x * k.nx + v.y * k.ny < 0) {
+      const rv = reflect(v, { x: k.nx, y: k.ny });
+      ball.vx = rv.x;
+      ball.vy = rv.y;
+      bounced = true;
+      h.reflected?.(kind, k, ball, isNew);
+    }
+    excluded.add(k.id);
+  }
+
+  for (const f of overlaps(w, ball)) {
+    if (isSolid(f.kind)) continue;
+    if (!touched.includes(f.k.id)) touched.push(f.k.id);
+    h.trigger(f.kind as TriggerKind, f.k, ball, !prev.includes(f.k.id));
+  }
+
+  ball.contacts = touched;
+  ball.passing = passingNow;
+  if (bounced) fixVelocity(ball);
+  return true;
+}
+
+/** Trajectory preview (DES-008): path points from the launcher until `maxBounces` solid contacts. */
+export function previewPath(w: World, dir: { x: number; y: number }, maxBounces = 2, maxSteps = 900): { x: number; y: number }[] {
+  const ball: Ball = {
+    id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
+    split: false, mutation: null, heavyUsed: false, contacts: [], passing: [], portalLock: null,
+  };
+  ball.y = 1000 - BALL_R - 0.5;
+  const pts = [{ x: ball.x, y: ball.y }];
+  let bounces = 0;
+  const h: Handler = {
+    solid: () => 'reflect',
+    trigger: () => {},
+    reflected: () => { bounces++; },
+  };
+  for (let i = 0; i < maxSteps; i++) {
+    const vx = ball.vx, vy = ball.vy;
+    const wallBounce = ball.x + vx * DT < BALL_R || ball.x + vx * DT > W - BALL_R || ball.y + vy * DT < BALL_R;
+    stepBall(w, ball, h);
+    if (wallBounce) bounces++;
+    if (i % 6 === 0 || vx !== ball.vx || vy !== ball.vy) pts.push({ x: ball.x, y: ball.y });
+    if (bounces >= maxBounces || ball.y >= 1000 - BALL_R) break;
+  }
+  pts.push({ x: ball.x, y: ball.y });
+  return pts;
+}
