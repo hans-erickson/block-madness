@@ -1,0 +1,129 @@
+// World construction and grid helpers (DES-003, DES-005 retry).
+import { Rng } from './rng';
+import {
+  BALL_R, CELL, COLS, LAUNCH_Y, SPIDER_HANG_Y, VISIBLE_ROWS, W,
+  type Ball, type Block, type Cell, type GameEvent, type Level, type Spider, type World, isBreakable,
+} from './types';
+
+export function newId(w: World): number {
+  return w.nextId++;
+}
+
+function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null {
+  switch (tok.t) {
+    case 'empty': return null;
+    case 'block': return { t: 'block', id: newId(w), kind: tok.kind, hp: tok.hp, maxHp: tok.hp, hidesSpinner: tok.hidesSpinner, webId: null, frozen: 0 };
+    case 'pickup': return { t: 'pickup', id: newId(w) };
+    case 'laser': return { t: 'laser', id: newId(w), dir: tok.dir, touched: false };
+    case 'bumper': return { t: 'bumper', id: newId(w) };
+    case 'portal': return { t: 'portal', id: newId(w), pair: tok.pair };
+  }
+}
+
+export const emptyRow = (): (Cell | null)[] => Array.from({ length: COLS }, () => null);
+
+/** Build a fresh world from level data. Retry = call this again (REQ-011). */
+export function createWorld(level: Level): World {
+  const totalRows = Math.max(VISIBLE_ROWS, level.lowestRow + level.rows.length);
+  const w: World = {
+    level,
+    rng: new Rng(level.seed),
+    nextId: 1,
+    time: 0,
+    shot: 1,
+    shotStart: 0,
+    volley: level.volley,
+    captured: 0,
+    grid: Array.from({ length: totalRows }, emptyRow),
+    walls: [],
+    spiders: [],
+    webs: [],
+    balls: [],
+    launcherX: W / 2,
+    firstReturnX: null,
+    phase: 'aiming',
+    meter: { value: 0, comboLen: 0, lastBreak: -Infinity },
+    madnessReady: false,
+    madness: false,
+    secondary: { armed: false, fired: false, pool: 0 },
+    freeTurn: false,
+    shotsUsed: 0,
+    canRecall: false,
+    lastDir: null,
+  };
+  level.rows.forEach((row, i) => {
+    const r = level.lowestRow + (level.rows.length - 1 - i);
+    row.forEach((tok, c) => (w.grid[r][c] = tokenToCell(w, tok)));
+  });
+  for (const s of level.walls) {
+    w.walls.push({ id: newId(w), row: s.row, col: s.col, len: s.len, route: s.route.slice(), step: 0 });
+  }
+  spawnSpiders(w, []);
+  return w;
+}
+
+/** Spawn spiders scheduled for the current shot (DES-012). */
+export function spawnSpiders(w: World, events: GameEvent[]): void {
+  for (const s of w.level.spiders) {
+    if (s.atShot !== w.shot) continue;
+    const sp: Spider = {
+      id: newId(w), col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y, state: 'hanging',
+      webHp: s.webHp, capture: s.capture, span: s.span, webId: null,
+    };
+    w.spiders.push(sp);
+    events.push({ type: 'spiderSpawn', id: sp.id });
+  }
+}
+
+export function forEachCell(w: World, fn: (cell: Cell, r: number, c: number) => void): void {
+  for (let r = 0; r < w.grid.length; r++) {
+    const row = w.grid[r];
+    for (let c = 0; c < COLS; c++) {
+      const cell = row[c];
+      if (cell) fn(cell, r, c);
+    }
+  }
+}
+
+export function findCell(w: World, id: number): { cell: Cell; r: number; c: number } | null {
+  for (let r = 0; r < w.grid.length; r++)
+    for (let c = 0; c < COLS; c++) {
+      const cell = w.grid[r][c];
+      if (cell && cell.id === id) return { cell, r, c };
+    }
+  return null;
+}
+
+export const getCell = (w: World, r: number, c: number): Cell | null =>
+  r >= 0 && r < w.grid.length && c >= 0 && c < COLS ? w.grid[r][c] : null;
+
+export function breakableCount(w: World): number {
+  let n = 0;
+  forEachCell(w, (cell) => { if (isBreakable(cell)) n++; });
+  return n;
+}
+
+export function totalBreakableHp(w: World): number {
+  let n = 0;
+  forEachCell(w, (cell) => { if (isBreakable(cell)) n += cell.hp; });
+  return n;
+}
+
+export function wallOccupies(w: World, r: number, c: number): boolean {
+  return w.walls.some((m) => m.row === r && c >= m.col && c < m.col + m.len);
+}
+
+export function blockAt(w: World, r: number, c: number): Block | null {
+  const cell = getCell(w, r, c);
+  return cell && cell.t === 'block' ? cell : null;
+}
+
+export function makeBall(w: World, fireAt: number): Ball {
+  return {
+    id: newId(w), x: w.launcherX, y: LAUNCH_Y - BALL_R - 0.5, vx: 0, vy: 0, state: 'queued', fireAt,
+    split: false, mutation: null, heavyUsed: false, contacts: [], passing: [], portalLock: null,
+  };
+}
+
+/** Number of balls the next primary shot will fire (at least 1 so the game can't soft-lock). */
+export const availableBalls = (w: World): number => Math.max(1, w.volley - w.captured);

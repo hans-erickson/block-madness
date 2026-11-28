@@ -1,0 +1,126 @@
+// Level format and loader (DES-007).
+import { COLS, VISIBLE_ROWS, type BlockKind, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+
+export interface LevelError {
+  path: string;
+  message: string;
+}
+
+const KIND_BY_PREFIX: Record<string, BlockKind> = {
+  b: 'bomb', t: 'trigger', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy',
+};
+
+export function parseToken(tok: string): Token | null {
+  if (tok === '.') return { t: 'empty' };
+  if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
+  if (tok === '+') return { t: 'pickup' };
+  if (tok === 'L-') return { t: 'laser', dir: 'h' };
+  if (tok === 'L|') return { t: 'laser', dir: 'v' };
+  if (tok === 'O') return { t: 'bumper' };
+  let m = /^P([a-z])$/.exec(tok);
+  if (m) return { t: 'portal', pair: m[1] };
+  m = /^([1-9][0-9]{0,3})$/.exec(tok);
+  if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false };
+  m = /^p([1-9][0-9]{0,3})$/.exec(tok);
+  if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
+  m = /^([bthscfiw])([1-9][0-9]{0,3})$/.exec(tok);
+  if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
+  return null;
+}
+
+const isInt = (v: unknown, min = -Infinity): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseLevel(json: any): { level: Level; errors: [] } | { level: null; errors: LevelError[] } {
+  const errors: LevelError[] = [];
+  const err = (path: string, message: string) => errors.push({ path, message });
+  if (typeof json !== 'object' || json === null) return { level: null, errors: [{ path: '', message: 'not an object' }] };
+
+  const id = json.id;
+  if (!(isInt(id, 0) || typeof id === 'string')) err('id', 'must be an integer or string');
+  const name = typeof json.name === 'string' ? json.name : (err('name', 'must be a string'), '');
+  const seed = isInt(json.seed, 0) ? json.seed : (err('seed', 'must be a non-negative integer'), 0);
+  const volley = isInt(json.volley, 1) ? json.volley : (err('volley', 'must be an integer ≥ 1'), 1);
+  const bombBlast = json.bombBlast === undefined ? 5 : isInt(json.bombBlast, 1) ? json.bombBlast : (err('bombBlast', 'must be an integer ≥ 1'), 5);
+  const stars = json.stars;
+  if (!stars || !isInt(stars.three, 1) || !isInt(stars.two, 1)) err('stars', 'needs integer three and two ≥ 1');
+  else if (stars.three > stars.two) err('stars', 'three must be ≤ two');
+  const lowestRow = json.lowestRow;
+  if (!isInt(lowestRow, 1) || lowestRow >= VISIBLE_ROWS) err('lowestRow', `must be an integer 1..${VISIBLE_ROWS - 1}`);
+
+  const rows: Token[][] = [];
+  if (!Array.isArray(json.rows) || json.rows.length === 0) err('rows', 'must be a non-empty array');
+  else {
+    json.rows.forEach((row: unknown, i: number) => {
+      if (typeof row !== 'string') return err(`rows[${i}]`, 'must be a string');
+      const toks = row.trim().split(/\s+/);
+      if (toks.length !== COLS) err(`rows[${i}]`, `must have ${COLS} tokens, has ${toks.length}`);
+      const parsed: Token[] = [];
+      toks.forEach((tok, j) => {
+        const p = parseToken(tok);
+        if (!p) err(`rows[${i}][${j}]`, `unknown token "${tok}"`);
+        parsed.push(p ?? { t: 'empty' });
+      });
+      rows.push(parsed);
+    });
+  }
+
+  // Portals in pairs.
+  const portalCounts = new Map<string, number>();
+  rows.flat().forEach((t) => t.t === 'portal' && portalCounts.set(t.pair, (portalCounts.get(t.pair) ?? 0) + 1));
+  for (const [pair, n] of portalCounts) if (n !== 2) err('rows', `portal P${pair} appears ${n} times (needs exactly 2)`);
+
+  if (!rows.flat().some((t) => t.t === 'block' && t.kind !== 'steel')) err('rows', 'needs at least one breakable block');
+
+  // Row index helper: rows[i] sits at visible row lowestRow + (rows.length - 1 - i).
+  const rowAt = (r: number): Token[] | undefined => {
+    const i = rows.length - 1 - (r - (lowestRow ?? 1));
+    return rows[i];
+  };
+
+  const walls: WallSpec[] = [];
+  (json.walls ?? []).forEach((w: any, i: number) => {
+    const p = `walls[${i}]`;
+    if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1) || !Array.isArray(w.route) || w.route.length === 0)
+      return err(p, 'needs integer row ≥ 1, col, len ≥ 1 and a non-empty route');
+    for (const c of [w.col, ...w.route]) {
+      if (!isInt(c, 0) || c + w.len > COLS) err(p, `position ${c} with len ${w.len} leaves the grid`);
+      else {
+        const row = rowAt(w.row);
+        if (row) for (let k = c; k < c + w.len; k++) if (row[k] && row[k].t !== 'empty') err(p, `overlaps a cell at row ${w.row} col ${k}`);
+      }
+    }
+    walls.push({ row: w.row, col: w.col, len: w.len, route: w.route.slice() });
+  });
+
+  const spiders: SpiderSpec[] = [];
+  (json.spiders ?? []).forEach((s: any, i: number) => {
+    const p = `spiders[${i}]`;
+    if (!s || !isInt(s.atShot, 1)) return err(p, 'atShot must be an integer ≥ 1');
+    if (!isInt(s.col, 0) || s.col >= COLS) return err(p, 'col out of range');
+    const webHp = s.webHp === undefined ? 8 : s.webHp;
+    const capture = s.capture === undefined ? 2 : s.capture;
+    const span = s.span === undefined ? 1 : s.span;
+    if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
+    if (!isInt(capture, 0)) return err(p, 'capture must be ≥ 0');
+    if (span !== 1 && span !== 2) return err(p, 'span must be 1 or 2');
+    spiders.push({ atShot: s.atShot, col: s.col, webHp, capture, span });
+  });
+
+  if (errors.length) return { level: null, errors };
+  return {
+    level: {
+      id, name, seed, volley, bombBlast, stars: { three: stars.three, two: stars.two },
+      rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
+    },
+    errors: [],
+  };
+}
+
+/** Parse or throw — for bundled levels that are validated by tests. */
+export function loadLevel(json: unknown): Level {
+  const r = parseLevel(json);
+  if (!r.level) throw new Error('Invalid level: ' + r.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
+  return r.level;
+}

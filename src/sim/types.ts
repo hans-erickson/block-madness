@@ -1,0 +1,189 @@
+// World model (DES-003). Pure data; no DOM.
+import type { Rng } from './rng';
+
+export const COLS = 7;
+export const CELL = 100;
+export const W = COLS * CELL; // 700
+export const VISIBLE_ROWS = 9; // rows 0..8
+export const LAUNCH_Y = 1000;
+export const BALL_R = 12;
+export const BALL_SPEED = 2000; // units/s
+export const DT = 1 / 240;
+export const FIRE_INTERVAL_STEPS = 14; // ≈0.06 s
+export const RECALL_AFTER_STEPS = 15 * 240;
+export const CELL_INSET = 3;
+export const SPINNER_R = 38;
+export const BUMPER_R = 30;
+export const PORTAL_R = 30;
+export const PICKUP_R = 26;
+export const SPIDER_R = 22;
+export const SPIDER_SPEED = 250;
+export const SPIDER_HANG_Y = 40;
+export const SPINNER_DECAY_STEPS = 3 * 240;
+export const COMBO_WINDOW_STEPS = 0.75 * 240;
+export const METER_MAX = 30;
+export const MAX_EVENTS_PER_STEP = 10000;
+
+export type BlockKind =
+  | 'std' | 'bomb' | 'steel' | 'trigger' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy';
+
+export interface Block {
+  t: 'block';
+  id: number;
+  kind: BlockKind;
+  hp: number;
+  maxHp: number;
+  hidesSpinner: boolean;
+  webId: number | null;
+  frozen: number; // turns remaining frozen (ice mutation)
+}
+export interface Pickup { t: 'pickup'; id: number }
+export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
+export interface Spinner { t: 'spinner'; id: number; spin: number; angle: number }
+export interface Bumper { t: 'bumper'; id: number }
+export interface Portal { t: 'portal'; id: number; pair: string }
+export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal;
+
+export interface MovingWall {
+  id: number;
+  row: number;
+  col: number;
+  len: number;
+  route: number[];
+  step: number;
+}
+
+export type SpiderState = 'hanging' | 'descending' | 'webbing' | 'leaving';
+export interface Spider {
+  id: number;
+  col: number;
+  x: number;
+  y: number;
+  state: SpiderState;
+  webHp: number;
+  capture: number;
+  span: 1 | 2;
+  webId: number | null;
+}
+
+export interface Web {
+  id: number;
+  hp: number;
+  maxHp: number;
+  capture: number;
+  held: number;
+  spiderId: number;
+}
+
+export type BallState = 'queued' | 'flying' | 'returned' | 'captured';
+export interface Ball {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  state: BallState;
+  fireAt: number; // step index when a queued ball launches
+  split: boolean;
+  mutation: 'fire' | 'ice' | 'heavy' | null;
+  heavyUsed: boolean;
+  contacts: number[]; // ids touched in the previous step
+  passing: number[]; // solid ids the ball is currently passing through (heavy mutation)
+  portalLock: number | null;
+}
+
+export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
+
+export interface Meter {
+  value: number;
+  comboLen: number;
+  lastBreak: number; // step index; -Infinity if none
+}
+
+export interface Secondary {
+  armed: boolean;
+  fired: boolean;
+  pool: number;
+}
+
+export interface WallSpec { row: number; col: number; len: number; route: number[] }
+export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number; span: 1 | 2 }
+
+export type Token =
+  | { t: 'empty' }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean }
+  | { t: 'pickup' }
+  | { t: 'laser'; dir: 'h' | 'v' }
+  | { t: 'bumper' }
+  | { t: 'portal'; pair: string };
+
+export interface Level {
+  id: number | string;
+  name: string;
+  seed: number;
+  volley: number;
+  stars: { three: number; two: number };
+  bombBlast: number;
+  rows: Token[][]; // top to bottom
+  lowestRow: number;
+  walls: WallSpec[];
+  spiders: SpiderSpec[];
+  hint?: string;
+}
+
+export interface World {
+  level: Level;
+  rng: Rng;
+  nextId: number;
+  time: number; // step counter (game time = time * DT)
+  shot: number; // 1-based shot number currently being aimed/played
+  shotStart: number; // step index when the current shot was fired
+  volley: number;
+  captured: number;
+  grid: (Cell | null)[][]; // [row][col], row 0 = bottom
+  walls: MovingWall[];
+  spiders: Spider[];
+  webs: Web[];
+  balls: Ball[];
+  launcherX: number;
+  firstReturnX: number | null;
+  phase: Phase;
+  meter: Meter;
+  madnessReady: boolean;
+  madness: boolean;
+  secondary: Secondary;
+  freeTurn: boolean;
+  shotsUsed: number;
+  canRecall: boolean;
+  lastDir: { x: number; y: number } | null;
+}
+
+export type GameEvent =
+  | { type: 'launch' }
+  | { type: 'hit'; id: number }
+  | { type: 'break'; id: number; kind: BlockKind; r: number; c: number }
+  | { type: 'pickup'; r: number; c: number }
+  | { type: 'bomb'; r: number; c: number }
+  | { type: 'laser'; r: number; c: number; dir: 'h' | 'v' }
+  | { type: 'web'; webId: number }
+  | { type: 'capture'; webId: number }
+  | { type: 'webBreak'; webId: number }
+  | { type: 'spiderFall'; x: number; y: number }
+  | { type: 'spiderSpawn'; id: number }
+  | { type: 'spinner'; id: number }
+  | { type: 'spinnerReveal'; r: number; c: number }
+  | { type: 'secondaryReady' }
+  | { type: 'madness' }
+  | { type: 'split' }
+  | { type: 'return'; x: number }
+  | { type: 'advance' }
+  | { type: 'freeTurn' }
+  | { type: 'clear' }
+  | { type: 'fail' };
+
+export const isBreakable = (c: Cell | null | undefined): c is Block =>
+  !!c && c.t === 'block' && c.kind !== 'steel';
+
+/** Top-left of cell (r, c) in sim units. */
+export const cellX = (c: number) => c * CELL;
+export const cellY = (r: number) => (VISIBLE_ROWS - 1 - r) * CELL;
