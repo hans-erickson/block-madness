@@ -335,7 +335,7 @@ export class Renderer {
       const cx = cellX(c0) + CELL / 2, cy = cellY(r0) + CELL - 18;
       g.fillStyle = 'rgba(20,20,40,0.8)';
       g.beginPath(); g.roundRect(cx - 34, cy - 14, 68, 28, 8); g.fill();
-      this.text(`🕸 ${web.hp}${web.held ? ` · ${web.held}●` : ''}`, cx, cy + 1, 18, '#fff');
+      this.text(`web ${web.hp}${web.held ? ` · ${web.held}●` : ''}`, cx, cy + 1, 17, '#fff');
     }
   }
 
