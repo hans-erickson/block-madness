@@ -172,7 +172,8 @@ export function step(w: World): GameEvent[] {
   forEachCell(w, (cell) => {
     if (cell.t === 'spinner' && cell.spin > 0) {
       cell.angle += cell.spin * 0.35;
-      cell.spin = Math.max(0, cell.spin - 1 / SPINNER_DECAY_STEPS);
+      const next = cell.spin - 1 / SPINNER_DECAY_STEPS;
+      cell.spin = next < 0.5 / SPINNER_DECAY_STEPS ? 0 : next;
     }
   });
   if (w.time - w.shotStart >= RECALL_AFTER_STEPS) w.canRecall = true;
