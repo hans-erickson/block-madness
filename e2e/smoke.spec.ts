@@ -75,6 +75,8 @@ test('clearing a level shows results with stars (REQ-010, REQ-031)', async ({ pa
   await drag(page, start, [start[0], start[1] + 150], isMobile);
   await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('stars')).toHaveText('★★★');
+  await expect(page.getByTestId('replay')).toBeVisible(); // REQ-035: cleared → Replay, not Retry
+  await expect(page.getByTestId('retry')).toHaveCount(0);
 });
 
 test('all buttons are at least 44 px tap targets (REQ-037)', async ({ page }) => {

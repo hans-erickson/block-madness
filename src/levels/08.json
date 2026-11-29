@@ -8,7 +8,7 @@
     "two": 9
   },
   "lowestRow": 10,
-  "hint": "Vines grow into empty space when a neighbour breaks.",
+  "hint": "Vines grow into empty space when a neighbor breaks.",
   "rows": [
     "s4 s4 . . 6 6 . . 6 6 . . s4 s4 s4",
     "s4 s4 . . 6 6 . . 6 6 . . s4 s4 s4",

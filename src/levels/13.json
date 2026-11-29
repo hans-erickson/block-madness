@@ -8,7 +8,7 @@
     "two": 11
   },
   "lowestRow": 10,
-  "hint": "Walls slide after every shot \u2014 plan around them.",
+  "hint": "Walls slide back and forth while your balls are in flight.",
   "rows": [
     "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
     "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
@@ -24,13 +24,9 @@
       "row": 13,
       "col": 2,
       "len": 4,
-      "route": [
+      "range": [
         2,
-        4,
-        6,
-        8,
-        6,
-        4
+        8
       ]
     }
   ]

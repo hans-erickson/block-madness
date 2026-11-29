@@ -27,7 +27,7 @@ lv('Kaboom', 4, 5, [
   '6 6 6 6 6 6 6',
   '6 b2 6 . 6 b2 6',
   '. + . b2 . + .',
-  '4 . 4 . 4 . 4'], 'Bombs damage everything around them.', bombBlast=5)
+  '4 . 4 . 4 . 4'], 'Bombs damage every block within two cells, and the closest ones most.', bombBlast=5)
 lv('Line Lasers', 4, 5, [
   '7 7 7 . 7 7 7',
   '6 . L- . L- . 6',
@@ -37,17 +37,17 @@ lv('Chain Gang', 5, 5, [
   'c6 c6 c6 . 6 6 6',
   '. . c6 . . + .',
   '6 . c6 c6 c6 . 6',
-  '. 5 . + . 5 .'], 'Linked blocks all break when one of them does.')
+  '. 5 . + . 5 .'], 'Breaking a linked block damages every other block in its chain.')
 lv('Tough Crowd', 5, 5, [
   'h4 5 h4 5 h4 5 h4',
   '. + . h3 . + .',
   '4 h3 4 . 4 h3 4',
-  '. . 3 . 3 . .'], 'Armoured blocks harden whenever a neighbour breaks.')
+  '. . 3 . 3 . .'], 'Armored blocks harden whenever a neighbor breaks.')
 lv('Overgrowth', 6, 5, [
   's3 . 5 . 5 . s3',
   '. . . + . . .',
   '5 s2 . . . s2 5',
-  '. 4 . 4 . 4 .'], 'Vines grow into empty space when a neighbour breaks.')
+  '. 4 . 4 . 4 .'], 'Vines grow into empty space when a neighbor breaks.')
 lv('Echo Shot', 5, 5, [
   '7 7 7 7 7 7 7',
   '. . . t2 . . .',
@@ -72,25 +72,25 @@ lv('Shifting Walls', 7, 5, [
   '9 9 9 9 9 9 9',
   '8 . + . + . 8',
   '. . . . . . .',
-  '7 . 7 . 7 . 7'], 'Walls slide after every shot — plan around them.',
+  '7 . 7 . 7 . 7'], 'Walls slide back and forth while your balls are in flight.',
   walls=[dict(row=6, col=1, len=2, range=[1, 4])])
 lv('Eight Legs', 6, 4, [
   '9 9 9 9 9 9 9',
   '8 . 8 . 8 . 8',
   '. + . 8 . + .',
-  '7 . 7 . 7 . 7'], 'Shoot spiders before they land. Webs trap balls until you break them.',
+  '7 . 7 . 7 . 7'], 'Spiders take three hits. Left alone, they web the first gap they find, and webs trap balls.',
   spiders=[dict(atShot=1, col=3, webHp=6, capture=2), dict(atShot=4, col=0, webHp=8, capture=2)])
 lv('Madness', 8, 5, [
   '3 3 3 3 3 3 3',
   '3 3 3 3 3 3 3',
   '. + . 3 . + .',
   '2 2 2 2 2 2 2',
-  '2 2 . . . 2 2'], 'Break blocks in quick succession to fill the madness meter.')
+  '2 2 . . . 2 2'], 'Quick combos fill the madness meter. Here, madness makes your balls pierce through blocks.')
 lv('Elements', 7, 5, [
   '10 10 10 10 10 10 10',
   '. f3 . i3 . w3 .',
   'h5 . 8 + 8 . s4',
-  '. 7 . . . 7 .'], 'Coloured blocks give balls fire, ice or weight for the rest of the shot.')
+  '. 7 . . . 7 .'], 'Symbol blocks change the balls that hit them: fire sets blocks burning, ice makes them brittle, and weight smashes through.')
 lv('Web and Fire', 8, 5, [
   '10 10 b3 10 b3 10 10',
   '9 . 9 . 9 . 9',
@@ -116,7 +116,7 @@ lv('Block Madness', 10, 5, [
   'Pa h8 . O . h8 Pb',
   '12 . p10 L| p10 . 12',
   '. + s4 t4 s4 + .',
-  'Pb 11 . . . 11 Pa'], 'Everything at once. Good luck.',
+  'Pb 11 . . . 11 Pa'], 'Everything at once, and the madness changes every time. Good luck.',
   spiders=[dict(atShot=2, col=0, webHp=10, capture=2), dict(atShot=5, col=6, webHp=10, capture=2)])
 
 import re, sys

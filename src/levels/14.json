@@ -8,7 +8,7 @@
     "two": 10
   },
   "lowestRow": 8,
-  "hint": "Shoot spiders before they land. Webs trap balls until you break them.",
+  "hint": "Spiders take three hits. Left alone, they web the first gap they find, and webs trap balls.",
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",

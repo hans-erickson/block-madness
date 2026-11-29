@@ -9,8 +9,9 @@ import type { Aim } from './aim';
 import { AudioFx } from './audio';
 import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
-import { LOGICAL_H, LOGICAL_W, Renderer } from './render/renderer';
+import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { Store } from './store';
+import { MADNESS_TEXT } from './madness';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
 export class Game {
@@ -150,6 +151,12 @@ export class Game {
     if (!ev.length) return;
     this.renderer.onEvents(ev);
     this.audio.onEvents(ev);
+    for (const e of ev) {
+      if (e.type === 'madnessReady') {
+        this.hud.madnessBurst(MADNESS_COLOR[e.kind]);
+        this.showToast(MADNESS_TEXT[e.kind]);
+      }
+    }
   }
 
   private frame(t: number): void {
@@ -176,7 +183,7 @@ export class Game {
         this.resultTimer += dt;
         if (this.resultTimer > 0.7) this.finish(w);
       }
-      this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w), w.meter.value / METER_MAX, w.madnessReady);
+      this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w), w.meter.value / METER_MAX, w.madnessReady, MADNESS_COLOR[w.madnessReady ? w.madnessType : (w.madness ?? w.madnessType)]);
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);
       const secondary = canFireSecondary(w);
       const preview = this.aim?.dir && (w.phase === 'aiming' || secondary)

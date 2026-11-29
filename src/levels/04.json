@@ -9,7 +9,7 @@
   },
   "lowestRow": 10,
   "bombBlast": 5,
-  "hint": "Bombs damage everything around them.",
+  "hint": "Bombs damage every block within two cells, and the closest ones most.",
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",

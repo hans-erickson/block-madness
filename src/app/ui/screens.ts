@@ -39,11 +39,22 @@ export class Hud {
     this.muteBtn = button('🔊', h.mute, '', 'mute');
     this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, this.info), this.meter, this.recallBtn, this.ffBtn, this.muteBtn);
   }
-  set(levelNo: number, name: string, shot: number, balls: number, meter: number, ready: boolean): void {
+  set(levelNo: number, name: string, shot: number, balls: number, meter: number, ready: boolean, color: string): void {
     this.name.textContent = `${levelNo}. ${name}`;
     this.info.textContent = `Shot ${shot} · ● ${balls}`;
     this.meterBar.style.width = `${Math.round(meter * 100)}%`;
+    this.meter.style.setProperty('--mad', color);
     this.meter.classList.toggle('ready', ready);
+  }
+  /** "MADNESS!" floats up from the meter and fades (REQ-041). */
+  madnessBurst(color: string): void {
+    const b = el('div', { class: 'mad-burst', 'data-testid': 'mad-burst' }, 'MADNESS!');
+    b.style.color = color;
+    const r = this.meter.getBoundingClientRect(), p = this.root.getBoundingClientRect();
+    b.style.left = `${r.left - p.left + r.width / 2}px`;
+    b.style.top = `${r.top - p.top + r.height}px`;
+    this.root.append(b);
+    setTimeout(() => b.remove(), 1600);
   }
   setSpeed(s: number): void { this.ffBtn.textContent = `×${s}`; }
   setMuted(m: boolean): void { this.muteBtn.textContent = m ? '🔇' : '🔊'; }
@@ -71,7 +82,7 @@ export interface Nav {
 export function titleScreen(o: Overlay, nav: Nav, muted: boolean): void {
   o.show(
     el('h1', {}, 'Block ', el('em', {}, 'Madness')),
-    el('p', {}, 'Pull back, let fly, and break every block before they reach the bottom.'),
+    el('p', {}, 'Aim, let fly, and break every block before it crosses the red line.'),
     el('div', { class: 'row' },
       button('Play', nav.levels, 'primary', 'play'),
       button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound')),
@@ -109,7 +120,7 @@ export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelN
       el('p', {}, `${r.shots} shot${r.shots === 1 ? '' : 's'}`),
       el('div', { class: 'row' },
         ...(r.hasNext ? [button('Next', () => nav.play(r.levelNo + 1), 'primary', 'next')] : []),
-        button('Retry', nav.retry, '', 'retry'),
+        button('Replay', nav.retry, '', 'replay'),
         button('Levels', nav.levels, '', 'levels')),
     );
   } else {

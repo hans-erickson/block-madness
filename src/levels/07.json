@@ -8,7 +8,7 @@
     "two": 11
   },
   "lowestRow": 10,
-  "hint": "Armoured blocks harden whenever a neighbour breaks.",
+  "hint": "Armored blocks harden whenever a neighbor breaks.",
   "rows": [
     "h3 h3 4 4 h3 h3 4 4 h3 h3 4 4 h3 h3 h3",
     "h3 h3 4 4 h3 h3 4 4 h3 h3 4 4 h3 h3 h3",
