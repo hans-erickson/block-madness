@@ -73,7 +73,7 @@ lv('Shifting Walls', 7, 5, [
   '8 . + . + . 8',
   '. . . . . . .',
   '7 . 7 . 7 . 7'], 'Walls slide after every shot — plan around them.',
-  walls=[dict(row=6, col=1, len=2, route=[1, 2, 3, 4, 3, 2])])
+  walls=[dict(row=6, col=1, len=2, range=[1, 4])])
 lv('Eight Legs', 6, 4, [
   '9 9 9 9 9 9 9',
   '8 . 8 . 8 . 8',
@@ -109,7 +109,7 @@ lv('Gauntlet', 9, 5, [
   's4 . + . + . s4',
   '10 # 10 t3 10 # 10',
   '. 9 . . . 9 .'], '',
-  walls=[dict(row=4, col=0, len=1, route=[0, 0, 6, 6])],
+  walls=[dict(row=4, col=0, len=1, range=[0, 6])],
   spiders=[dict(atShot=4, col=2, webHp=10, capture=2)])
 lv('Block Madness', 10, 5, [
   '14 c12 c12 b4 c12 c12 14',

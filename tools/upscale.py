@@ -40,8 +40,10 @@ def upscale_level(d):
     d['rows'] = upscale_rows(d['rows'])
     d['lowestRow'] = d['lowestRow'] * 2
     if 'walls' in d:
-        d['walls'] = [dict(row=w['row'] * 2 + 1, col=w['col'] * NEW // OLD, len=w['len'] * 2,
-                           route=[min(NEW - w['len'] * 2, c * NEW // OLD) for c in w['route']]) for w in d['walls']]
+        up = lambda w, c: min(NEW - w['len'] * 2, c * NEW // OLD)
+        d['walls'] = [dict(row=w['row'] * 2 + 1, col=up(w, w['col']), len=w['len'] * 2,
+                           range=[up(w, w['range'][0]), up(w, w['range'][1])], **({'speed': w['speed']} if 'speed' in w else {}))
+                      for w in d['walls']]
     if 'spiders' in d:
         d['spiders'] = [dict(s, col=s['col'] * NEW // OLD + 1) for s in d['spiders']]
     return d

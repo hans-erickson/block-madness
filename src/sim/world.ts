@@ -1,7 +1,7 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
 import { Rng } from './rng';
 import {
-  BALL_R, CELL, COLS, LAUNCH_Y, SPIDER_HANG_Y, VISIBLE_ROWS, W,
+  BALL_R, CELL, COLS, LAUNCH_Y, SPIDER_HANG_Y, VISIBLE_ROWS, W, cellX,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Spider, type World, isBreakable,
 } from './types';
 
@@ -56,7 +56,7 @@ export function createWorld(level: Level): World {
     row.forEach((tok, c) => (w.grid[r][c] = tokenToCell(w, tok)));
   });
   for (const s of level.walls) {
-    w.walls.push({ id: newId(w), row: s.row, col: s.col, len: s.len, route: s.route.slice(), step: 0 });
+    w.walls.push({ id: newId(w), row: s.row, x: cellX(s.col), len: s.len, min: s.min, max: s.max, speed: s.speed, dir: 1 });
   }
   spawnSpiders(w, []);
   return w;
@@ -110,7 +110,7 @@ export function totalBreakableHp(w: World): number {
 }
 
 export function wallOccupies(w: World, r: number, c: number): boolean {
-  return w.walls.some((m) => m.row === r && c >= m.col && c < m.col + m.len);
+  return w.walls.some((m) => m.row === r && cellX(c) < m.x + m.len * CELL - 1e-6 && cellX(c) + CELL > m.x + 1e-6);
 }
 
 export function blockAt(w: World, r: number, c: number): Block | null {

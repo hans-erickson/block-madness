@@ -99,9 +99,9 @@ export function overlaps(w: World, ball: Ball): Found[] {
   }
   for (const m of w.walls) {
     if (m.row < 0 || m.row >= VISIBLE_ROWS) continue;
-    const x0 = cellX(m.col), y0 = cellY(m.row);
+    const x0 = m.x, y0 = cellY(m.row);
     const hit = rectContact(ball.x, ball.y, x0 + CELL_INSET, y0 + CELL_INSET, x0 + m.len * CELL - CELL_INSET, y0 + CELL - CELL_INSET);
-    if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: m.col, cell: null, wall: m, spider: null } });
+    if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: Math.floor(m.x / CELL), cell: null, wall: m, spider: null } });
   }
   for (const s of w.spiders) {
     if (s.state === 'webbing') continue;

@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { COLS, VISIBLE_ROWS, type BlockKind, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, MADNESS_ORDER, VISIBLE_ROWS, type BlockKind, type MadnessKind, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -43,6 +43,10 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const seed = isInt(json.seed, 0) ? json.seed : (err('seed', 'must be a non-negative integer'), 0);
   const volley = isInt(json.volley, 1) ? json.volley : (err('volley', 'must be an integer ≥ 1'), 1);
   const bombBlast = json.bombBlast === undefined ? 5 : isInt(json.bombBlast, 1) ? json.bombBlast : (err('bombBlast', 'must be an integer ≥ 1'), 5);
+  const chainDamage = json.chainDamage === undefined ? 3 : isInt(json.chainDamage, 1) ? json.chainDamage : (err('chainDamage', 'must be an integer ≥ 1'), 3);
+  const madness: MadnessKind | 'cycle' = json.madness === undefined ? 'split'
+    : json.madness === 'cycle' || MADNESS_ORDER.includes(json.madness) ? json.madness
+    : (err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, cycle`), 'split');
   const stars = json.stars;
   if (!stars || !isInt(stars.three, 1) || !isInt(stars.two, 1)) err('stars', 'needs integer three and two ≥ 1');
   else if (stars.three > stars.two) err('stars', 'three must be ≤ two');
@@ -82,16 +86,21 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const walls: WallSpec[] = [];
   (json.walls ?? []).forEach((w: any, i: number) => {
     const p = `walls[${i}]`;
-    if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1) || !Array.isArray(w.route) || w.route.length === 0)
-      return err(p, 'needs integer row ≥ 1, col, len ≥ 1 and a non-empty route');
-    for (const c of [w.col, ...w.route]) {
+    if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1)) return err(p, 'needs integer row ≥ 1, col and len ≥ 1');
+    // `range: [min, max]` (left-edge columns); an older `route` list is read as its min..max.
+    const src: unknown[] = Array.isArray(w.range) ? w.range : Array.isArray(w.route) ? w.route : [w.col, w.col];
+    if (!src.length || !src.every((c) => isInt(c, 0))) return err(p, 'range must be integer columns');
+    const min = Math.min(...(src as number[])), max = Math.max(...(src as number[]));
+    if (w.col < min || w.col > max) return err(p, 'col must lie within range');
+    const speed = w.speed === undefined ? CELL : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CELL);
+    for (let c = min; c <= max; c++) {
       if (!isInt(c, 0) || c + w.len > COLS) err(p, `position ${c} with len ${w.len} leaves the grid`);
       else {
         const row = rowAt(w.row);
         if (row) for (let k = c; k < c + w.len; k++) if (row[k] && row[k].t !== 'empty') err(p, `overlaps a cell at row ${w.row} col ${k}`);
       }
     }
-    walls.push({ row: w.row, col: w.col, len: w.len, route: w.route.slice() });
+    walls.push({ row: w.row, col: w.col, len: w.len, min, max, speed });
   });
 
   const spiders: SpiderSpec[] = [];
@@ -101,15 +110,17 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (!isInt(s.col, 0) || s.col >= COLS) return err(p, 'col out of range');
     const webHp = s.webHp === undefined ? 8 : s.webHp;
     const capture = s.capture === undefined ? 2 : s.capture;
+    const hp = s.hp === undefined ? 3 : s.hp;
+    if (!isInt(hp, 1)) return err(p, 'hp must be ≥ 1');
     if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
     if (!isInt(capture, 0)) return err(p, 'capture must be ≥ 0');
-    spiders.push({ atShot: s.atShot, col: s.col, webHp, capture });
+    spiders.push({ atShot: s.atShot, col: s.col, webHp, capture, hp });
   });
 
   if (errors.length) return { level: null, errors };
   return {
     level: {
-      id, name, seed, volley, bombBlast, stars: { three: stars.three, two: stars.two },
+      id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
     },
     errors: [],

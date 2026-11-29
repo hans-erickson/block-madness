@@ -48,11 +48,18 @@ export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal;
 export interface MovingWall {
   id: number;
   row: number;
-  col: number;
+  /** Left edge in sim units (continuous; DES-018). */
+  x: number;
   len: number;
-  route: number[];
-  step: number;
+  /** Left-edge column range. */
+  min: number;
+  max: number;
+  speed: number;
+  dir: 1 | -1;
 }
+
+export type MadnessKind = 'split' | 'mirror' | 'mega' | 'pierce' | 'inferno';
+export const MADNESS_ORDER: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno'];
 
 export type SpiderState = 'hanging' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
 export interface Spider {
@@ -112,8 +119,8 @@ export interface Secondary {
   pool: number;
 }
 
-export interface WallSpec { row: number; col: number; len: number; route: number[] }
-export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number }
+export interface WallSpec { row: number; col: number; len: number; min: number; max: number; speed: number }
+export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number; hp: number }
 
 export type Token =
   | { t: 'empty' }
@@ -130,6 +137,8 @@ export interface Level {
   volley: number;
   stars: { three: number; two: number };
   bombBlast: number;
+  chainDamage: number;
+  madness: MadnessKind | 'cycle';
   rows: Token[][]; // top to bottom
   lowestRow: number;
   walls: WallSpec[];

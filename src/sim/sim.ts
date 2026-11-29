@@ -260,10 +260,6 @@ function resolve(w: World, ev: GameEvent[]): void {
     for (const m of w.walls) m.row -= 1;
     ev.push({ type: 'advance' });
   }
-  for (const m of w.walls) {
-    m.step = (m.step + 1) % m.route.length;
-    m.col = m.route[m.step];
-  }
   w.walls = w.walls.filter((m) => m.row > 0);
   for (let c = 0; c < COLS; c++) {
     const cell = w.grid[0][c];

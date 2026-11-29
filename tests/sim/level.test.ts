@@ -41,6 +41,32 @@ describe('level validation', () => {
   it('rejects walls overlapping cells', () =>
     expect(errs({ walls: [{ row: 3, col: 0, len: 1, route: [0] }] })).toMatch(/overlaps/));
   it('rejects bad spiders', () => expect(errs({ spiders: [{ atShot: 0, col: 1 }] })).toMatch(/atShot/));
+  it('rejects a bad spider hp', () => expect(errs({ spiders: [{ atShot: 1, col: 1, hp: 0 }] })).toMatch(/hp/));
+  it('rejects an unknown madness type', () => expect(errs({ madness: 'chaos' })).toMatch(/madness/));
+  it('rejects a bad chainDamage', () => expect(errs({ chainDamage: 0 })).toMatch(/chainDamage/));
+  it('rejects a wall starting outside its range', () =>
+    expect(errs({ walls: [{ row: 1, col: 5, len: 2, range: [0, 3] }] })).toMatch(/within range/));
+});
+
+describe('new level fields (DES-007)', () => {
+  const ok = (patch: Record<string, unknown>) => {
+    const r = parseLevel({ ...base, ...patch });
+    if (!r.level) throw new Error(JSON.stringify(r.errors));
+    return r.level;
+  };
+  it('defaults madness to split, chainDamage to 3, and spider hp to 3', () => {
+    const L = ok({ spiders: [{ atShot: 1, col: 1 }] });
+    expect(L.madness).toBe('split');
+    expect(L.chainDamage).toBe(3);
+    expect(L.spiders[0].hp).toBe(3);
+  });
+  it('reads madness types including cycle', () => {
+    for (const m of ['split', 'mirror', 'mega', 'pierce', 'inferno', 'cycle']) expect(ok({ madness: m }).madness).toBe(m);
+  });
+  it('reads a wall range and speed, and converts an old route to its range', () => {
+    expect(ok({ walls: [{ row: 1, col: 2, len: 2, range: [1, 6], speed: 30 }] }).walls[0]).toEqual({ row: 1, col: 2, len: 2, min: 1, max: 6, speed: 30 });
+    expect(ok({ walls: [{ row: 1, col: 4, len: 2, route: [4, 2, 8] }] }).walls[0]).toMatchObject({ min: 2, max: 8, speed: 48 });
+  });
 });
 
 describe('createWorld (REQ-001)', () => {
