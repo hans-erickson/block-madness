@@ -8,9 +8,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
   await page.goto('http://127.0.0.1:4174/?level=stress&fps');
   const box = await page.locator('canvas').boundingBox();
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  // Point-to-aim: hold at a point above the launcher, direction (-0.05, -1).
+  const lx = box.x + box.width / 2, ly = box.y + box.height * (1049 / 1056), dy = box.height * 0.5;
+  await page.mouse.move(lx - 0.05 * dy, ly - dy);
   await page.mouse.down();
-  { const dy = box.height * 0.25; await page.mouse.move(box.x + box.width * 0.5 - 0.15 * dy, box.y + box.height * 0.5 + dy, { steps: 5 }); }
   await page.mouse.up();
   for (const speed of [1, 2, 4]) {
     if (speed > 1) await page.getByTestId('ff').click();

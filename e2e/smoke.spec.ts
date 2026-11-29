@@ -41,6 +41,24 @@ test('title → level select → play → aim and fire → shot advances (REQ-03
   expect(errors).toEqual([]);
 });
 
+test('aim line stays visible with the pointer near the top of the playfield (REQ-002)', async ({ page }) => {
+  await page.goto('/?level=1');
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+  await page.mouse.down();
+  for (const [fx, fy] of [[0.5, 0.02], [0.05, 0.02], [0.95, 0.05], [0.02, 0.85]]) {
+    await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy, { steps: 4 });
+    await page.waitForTimeout(80);
+    expect(await page.evaluate(() => (window as any).__game.lastPreviewLength)).toBeGreaterThan(2);
+  }
+  // Moving below the launch line shows the cancel state (no preview) and releasing fires nothing.
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.999, { steps: 4 });
+  await page.waitForTimeout(80);
+  expect(await page.evaluate(() => (window as any).__game.lastPreviewLength)).toBe(0);
+  await page.mouse.up();
+  await expect(page.locator('.hud')).toContainText('Shot 1');
+});
+
 test('pause offers resume, retry and level select (REQ-035)', async ({ page }) => {
   await page.goto('/?level=1');
   await page.getByTestId('pause').click();

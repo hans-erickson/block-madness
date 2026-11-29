@@ -51,7 +51,7 @@ button[hidden] { display: none; }
 .levels button:disabled { opacity: 0.35; cursor: default; }
 .stars { font-size: 40px; color: var(--accent); letter-spacing: 6px; }
 .toast {
-  position: absolute; left: 50%; top: calc(var(--hud-h) + 12px); transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%);
   background: rgba(23, 27, 49, 0.92); padding: 8px 14px; border-radius: 10px; font-size: 14px;
   pointer-events: none; z-index: 5; max-width: 90%; text-align: center;
 }

@@ -373,8 +373,8 @@ export class Renderer {
     g.translate(x, y);
     g.scale(SPIDER_R / 22, SPIDER_R / 22); // body drawn at radius 22
     if (upsideDown) g.rotate(Math.PI);
-    g.strokeStyle = '#2b2b33';
-    g.lineWidth = 4;
+    g.strokeStyle = '#cbb8ee';
+    g.lineWidth = 3.5;
     for (const side of [-1, 1]) {
       for (let i = 0; i < 4; i++) {
         const a = -0.9 + i * 0.6 + wiggle * (i % 2 ? 1 : -1);
@@ -385,9 +385,9 @@ export class Renderer {
         g.stroke();
       }
     }
-    g.fillStyle = '#3a2f4f';
+    g.fillStyle = '#8a6fc2';
     g.beginPath(); g.ellipse(0, 4, 22 * 0.7, 22 * 0.8, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#4c3d66';
+    g.fillStyle = '#a58ad8';
     g.beginPath(); g.arc(0, -12, 10, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ff4466';
     g.beginPath(); g.arc(-4, -14, 2.5, 0, Math.PI * 2); g.arc(4, -14, 2.5, 0, Math.PI * 2); g.fill();

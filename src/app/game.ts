@@ -31,6 +31,8 @@ export class Game {
   private fps: number | null;
   private frames: number[] = [];
   private nav: Nav;
+  /** Number of points in the drawn aim preview (0 = none); read by e2e tests. */
+  lastPreviewLength = 0;
 
   constructor(root: HTMLElement) {
     const params = new URLSearchParams(location.search);
@@ -180,6 +182,7 @@ export class Game {
       const preview = this.aim?.dir && (w.phase === 'aiming' || secondary)
         ? previewPath(secondary ? { ...w, launcherX: w.firstReturnX ?? w.launcherX } : w, this.aim.dir)
         : null;
+      this.lastPreviewLength = preview?.length ?? 0;
       this.renderer.draw(w, {
         preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingSecondary: secondary,
         secondaryReady: secondary ? w.secondary.pool : 0, showFps: this.fps,
