@@ -41,7 +41,7 @@ function blockColor(b: Block, maxHp: number): string {
   switch (b.kind) {
     case 'steel': return PAL.steel;
     case 'bomb': return '#ff7a2f';
-    case 'push': return '#c8d2e6';
+    case 'push': return '#4f6fa8';
     case 'fire': return '#ff4b3a';
     case 'ice': return '#7fd8ff';
     case 'heavy': return '#9a7b5c';
@@ -312,8 +312,8 @@ export class Renderer {
         g.beginPath(); g.moveTo(x + s - q(18), y + q(8)); g.quadraticCurveTo(x + s - q(4), y + q(2), x + s - q(8), y + q(16)); g.stroke();
         break;
       case 'push':
-        // Up arrow (REQ-050).
-        g.fillStyle = '#2b3550';
+        // A faint up arrow behind the HP number (REQ-050).
+        g.fillStyle = 'rgba(255,255,255,0.32)';
         g.beginPath();
         g.moveTo(cx, y + q(12)); g.lineTo(cx + q(22), y + q(38)); g.lineTo(cx + q(9), y + q(38));
         g.lineTo(cx + q(9), y + s - q(12)); g.lineTo(cx - q(9), y + s - q(12)); g.lineTo(cx - q(9), y + q(38));

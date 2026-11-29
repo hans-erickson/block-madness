@@ -97,3 +97,43 @@ test('mute persists across reloads (REQ-034)', async ({ page }) => {
   await page.reload();
   await expect(page.getByTestId('mute')).toHaveText('🔇');
 });
+
+test('level select lists every level, fits the screen width, and scrolls vertically (REQ-035)', async ({ page }) => {
+  await page.goto('/');
+  // Unlock everything: a best score for every level.
+  await page.evaluate(() => {
+    const best: Record<string, number> = {};
+    for (let i = 1; i <= 99; i++) best[i] = 2;
+    localStorage.setItem('block-madness.v1', JSON.stringify({ best, muted: true }));
+  });
+  await page.reload();
+  await page.getByTestId('play').click();
+  const n = await page.locator('[data-testid^="level-"]').count();
+  expect(n).toBeGreaterThanOrEqual(20);
+  const last = page.getByTestId(`level-${n}`);
+  await expect(last).toBeEnabled();
+  const m = await page.getByTestId('levels-scroll').evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight, top: e.scrollTop }));
+  expect(m.sw).toBeLessThanOrEqual(m.cw); // no horizontal scrolling
+  if (n > 20) {
+    expect(m.sh).toBeGreaterThan(m.ch);
+    expect(m.top).toBeGreaterThan(0); // scrolled toward the highest unlocked level
+    await expect(page.getByText('Advanced')).toBeVisible();
+  }
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, 0]);
+});
+
+test('an instant reserve can be aimed and fired while balls are in flight (REQ-045)', async ({ page, isMobile }) => {
+  await page.goto('/?level=1');
+  const start = await canvasPoint(page, 0.5, 0.4);
+  await drag(page, start, [start[0] - 20, start[1] + 120], isMobile);
+  await page.evaluate(() => { (window as any).__game.world.instant.held = true; });
+  await expect(page.getByTestId('instant')).toBeVisible();
+  const before = await page.evaluate(() => (window as any).__game.world.balls.length);
+  await drag(page, start, [start[0] + 40, start[1] + 100], isMobile);
+  const after = await page.evaluate(() => ({ n: (window as any).__game.world.balls.length, held: (window as any).__game.world.instant.held }));
+  expect(after.held).toBe(false);
+  expect(after.n).toBeGreaterThan(before);
+  await expect(page.getByTestId('instant')).toHaveCount(0);
+});

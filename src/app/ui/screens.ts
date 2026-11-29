@@ -107,17 +107,30 @@ export function titleScreen(o: Overlay, nav: Nav, muted: boolean): void {
   );
 }
 
+/** Level select: every level in two sections, scrolled to the highest unlocked level (DES-014). */
 export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined): void {
-  const grid = el('div', { class: 'levels' });
-  levels.forEach((L, i) => {
-    const n = i + 1;
-    const b = button('', () => nav.play(n), '', `level-${n}`);
-    b.append(el('span', {}, unlocked(n) ? String(n) : '🔒'), el('small', {}, unlocked(n) ? starStr(best(n) ?? 0) : ''));
-    b.title = L.name;
-    b.disabled = !unlocked(n);
-    grid.append(b);
-  });
-  o.show(el('h2', {}, 'Levels'), grid, el('div', { class: 'row' }, button('Back', nav.title)));
+  const scroll = el('div', { class: 'levels-scroll', 'data-testid': 'levels-scroll' });
+  const sections: [string, number, number][] = [['Basics', 1, Math.min(20, levels.length)]];
+  if (levels.length > 20) sections.push(['Advanced', 21, levels.length]);
+  let last: HTMLButtonElement | null = null;
+  for (const [title, from, to] of sections) {
+    const grid = el('div', { class: 'levels' });
+    for (let n = from; n <= to; n++) {
+      const L = levels[n - 1];
+      const b = button('', () => nav.play(n), '', `level-${n}`);
+      b.append(el('span', {}, unlocked(n) ? String(n) : '🔒'), el('small', {}, unlocked(n) ? starStr(best(n) ?? 0) : ''));
+      b.title = L.name;
+      b.disabled = !unlocked(n);
+      if (unlocked(n)) last = b;
+      grid.append(b);
+    }
+    scroll.append(el('h3', {}, title), grid);
+  }
+  o.show(el('h2', {}, 'Levels'), scroll, el('div', { class: 'row' }, button('Back', nav.title)));
+  if (last) {
+    const target = last;
+    requestAnimationFrame(() => { scroll.scrollTop = Math.max(0, target.offsetTop - scroll.offsetTop - scroll.clientHeight / 2); });
+  }
 }
 
 export function pauseScreen(o: Overlay, nav: Nav): void {
