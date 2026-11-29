@@ -293,7 +293,13 @@ function advanceWalls(w: World): void {
     m.min -= 1; m.max -= 1; m.row -= 1; m.y += CELL;
     if (m.min < 1) { m.min = 1; m.y = Math.min(m.y, vWallTop(1, m.len)); m.row = Math.max(m.row, 1); }
   }
-  w.walls = w.walls.filter((m) => (m.axis === 'h' ? m.row > 0 : m.max >= 1));
+  // A vertical wall held up at row 1 could now overlap objects that moved down into it: it is removed.
+  const overlaps = (m: MovingWall) => {
+    const rTop = VISIBLE_ROWS - 1 - Math.floor(m.y / CELL), rBot = VISIBLE_ROWS - 1 - (Math.ceil((m.y + m.len * CELL) / CELL) - 1);
+    for (let r = rBot; r <= rTop; r++) if (getCell(w, r, m.col)) return true;
+    return false;
+  };
+  w.walls = w.walls.filter((m) => (m.axis === 'h' ? m.row > 0 : m.max >= 1 && !overlaps(m)));
 }
 
 /** Advance the simulation by one fixed step. Only does work while balls are in flight. */

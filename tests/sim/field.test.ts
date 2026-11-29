@@ -126,6 +126,15 @@ describe('vertical moving walls (REQ-049, DES-018)', () => {
     expect(w.walls[0]).toMatchObject({ min: 5, max: 8 });
     expect(bottomRow(w)).toBe(5);
   });
+  it('is removed if, held at row 1, it would overlap something that moved down into it', () => {
+    const w = createWorld(lvl(['. . . . . . . 9', '. . . . . . .', '. . . . . . .'], { lowestRow: 1, volley: 1,
+      walls: [{ axis: 'v', row: 1, col: 7, len: 2, range: [1, 1], speed: 0 }] }));
+    expect(w.walls).toHaveLength(1);
+    w.launcherX = X(2);
+    fire(w, { x: 0.0001, y: -1 });
+    runShot(w); // the block at row 3 moves to row 2, inside the wall held at rows 1–2
+    expect(w.walls).toHaveLength(0);
+  });
   it('the loader checks axis, range, and overlap', () => {
     expect(() => V({ range: [7, 9] })).toThrow(/range/);
     expect(() => lvl(['9 . . . . . 9'], { lowestRow: 6, walls: [{ axis: 'v', row: 6, col: 0, len: 2, range: [6, 7] }] })).toThrow(/overlaps/);
