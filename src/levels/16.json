@@ -4,19 +4,19 @@
   "seed": 1016,
   "volley": 7,
   "stars": {
-    "three": 4,
-    "two": 13
+    "three": 3,
+    "two": 11
   },
   "lowestRow": 10,
   "madness": "inferno",
   "hint": "Symbol blocks change the balls that hit them: fire sets blocks burning, ice makes them brittle, and weight smashes through.",
   "rows": [
-    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
-    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
     ". . f2 f2 . . i2 i2 . . w2 w2 . . .",
     ". . f2 f2 . . i2 i2 . . w2 w2 . . .",
-    "h3 h3 . . 6 6 + . 6 6 6 6 s3 s3 s3",
-    "h3 h3 . . 6 6 . . 6 6 6 6 s3 s3 s3",
+    "h4 h4 . . 6 6 + . 6 6 6 6 s3 s3 s3",
+    "h4 h4 . . 6 6 . . 6 6 6 6 s3 s3 s3",
     ". . 5 5 . . . . . . 5 5 . . .",
     ". . 5 5 . . . . . . 5 5 . . ."
   ]

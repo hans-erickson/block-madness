@@ -10,12 +10,15 @@ try {
   const box = await page.locator('canvas').boundingBox();
   // Point-to-aim: hold at a point above the launcher, direction (-0.05, -1).
   const lx = box.x + box.width / 2, ly = box.y + box.height * (1049 / 1056), dy = box.height * 0.5;
-  await page.mouse.move(lx - 0.05 * dy, ly - dy);
-  await page.mouse.down();
-  await page.mouse.up();
   for (const speed of [1, 2, 4]) {
-    if (speed > 1) await page.getByTestId('ff').click();
-    await page.waitForTimeout(1500);
+    // A fresh level and shot for each speed, so every measurement has a full volley in flight.
+    await page.goto('http://127.0.0.1:4174/?level=stress&fps');
+    await page.waitForTimeout(300);
+    await page.mouse.move(lx - 0.05 * dy, ly - dy);
+    await page.mouse.down();
+    await page.mouse.up();
+    for (let s = 1; s < speed; s *= 2) await page.getByTestId('ff').click();
+    await page.waitForTimeout(1200 / speed); // same game time into the shot at every speed
     const r = await page.evaluate(() => new Promise((res) => {
       const t = []; let last = performance.now();
       const f = (now) => { t.push(now - last); last = now; if (t.length < 120) requestAnimationFrame(f); else res(t); };
