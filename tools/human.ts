@@ -1,0 +1,63 @@
+// Player model for difficulty tuning (DES-017, DEC-010, REQ-040).
+// Each shot: simulate K random aims (10°–170°), keep the one leaving the least HP, then play it with
+// up to ±NOISE° aim error. Reports the clear rate over seeded attempts.
+// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3]
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { cloneWorld } from '../src/sim/clone';
+import { loadLevel } from '../src/sim/level';
+import { playShot } from '../src/sim/replay';
+import { Rng } from '../src/sim/rng';
+import { isBreakable, type Level, type World } from '../src/sim/types';
+import { createWorld } from '../src/sim/world';
+
+export interface ModelOpts { trials?: number; k?: number; noise?: number; seed?: number }
+
+const left = (w: World) => { let s = 0; for (const row of w.grid) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
+const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
+
+/** Fraction of attempts the model clears, and the mean shots of the cleared ones. */
+export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number } {
+  const { trials = 30, k = 4, noise = 3, seed = 12345 } = o;
+  const rng = new Rng(seed);
+  let wins = 0, shotsSum = 0;
+  for (let t = 0; t < trials; t++) {
+    const w = createWorld(level);
+    let n = 0;
+    while (w.phase !== 'cleared' && w.phase !== 'failed' && n < 60) {
+      let best = 90, bestS = Infinity;
+      for (let i = 0; i < k; i++) {
+        const deg = 10 + rng.next() * 160;
+        const c = cloneWorld(w);
+        playShot(c, { dir: aim(deg) });
+        const s = c.phase === 'cleared' ? -1 : c.phase === 'failed' ? 1e9 : left(c);
+        if (s < bestS) { bestS = s; best = deg; }
+      }
+      playShot(w, { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) });
+      n++;
+    }
+    if (w.phase === 'cleared') { wins++; shotsSum += n; }
+  }
+  return { rate: wins / trials, shots: wins ? shotsSum / wins : 0 };
+}
+
+/** Scale every block HP token like tools/levels-src.py does (never below 1). */
+export function scaleLevelJson(json: any, m: number): any {
+  const scale = (tok: string) => {
+    const mm = /^([a-z]?)(\d+)$/.exec(tok);
+    return mm ? `${mm[1]}${Math.max(1, Math.round(Number(mm[2]) * m))}` : tok;
+  };
+  return { ...json, rows: json.rows.map((r: string) => r.split(/\s+/).map(scale).join(' ')) };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const opt = (n: string, d: number) => { const i = args.indexOf(`--${n}`); return i >= 0 ? Number(args[i + 1]) : d; };
+  const only = args.find((a, i) => /^\d\d$/.test(a) && !args[i - 1]?.startsWith('--'));
+  const dir = join(import.meta.dirname, '../src/levels');
+  for (const f of readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
+    const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+    const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3) });
+    console.log(`${f.slice(0, 2)}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') + `  (three-star ${level.stars.three})`);
+  }
+}

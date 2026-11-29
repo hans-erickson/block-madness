@@ -4,7 +4,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from upscale import upscale_level
-D = os.path.join(os.path.dirname(__file__), '..', 'src', 'levels')
+D = os.environ.get('LEVELS_OUT') or os.path.join(os.path.dirname(__file__), '..', 'src', 'levels')
 L = []
 def lv(name, volley, lowest, rows, hint='', **kw):
     L.append(dict(name=name, volley=volley, lowestRow=lowest, rows=rows, hint=hint, **kw))
@@ -129,7 +129,7 @@ def scale(tok, m):
 only = sys.argv[1:]
 for i, l in enumerate(L, 1):
     if only and f'{i:02d}' not in only: continue
-    m = mult.get(f'{i:02d}', 1.0)
+    m = float(os.environ['LEVELS_MULT']) if os.environ.get('LEVELS_MULT') else mult.get(f'{i:02d}', 1.0)
     l = dict(l, rows=[' '.join(scale(t, m) for t in r.split()) for r in l['rows']])
     path = os.path.join(D, f'{i:02d}.json')
     old = json.load(open(path)) if os.path.exists(path) else {}
