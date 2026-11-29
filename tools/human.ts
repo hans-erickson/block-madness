@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
-import { playShot } from '../src/sim/replay';
+import { playShot, type ShotInput } from '../src/sim/replay';
 import { Rng } from '../src/sim/rng';
 import { isBreakable, type Level, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
@@ -16,11 +16,14 @@ export interface ModelOpts { trials?: number; k?: number; noise?: number; seed?:
 const left = (w: World) => { let s = 0; for (const row of w.grid) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
 const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
 
-/** Fraction of attempts the model clears, and the mean shots of the cleared ones. */
-export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number } {
+/**
+ * Fraction of attempts the model clears, the mean shots of the cleared ones, and the mean number of
+ * normal shots per madness volley or instant volley (REQ-046; Infinity if none happened).
+ */
+export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number } {
   const { trials = 30, k = 4, noise = 3, seed = 12345 } = o;
   const rng = new Rng(seed);
-  let wins = 0, shotsSum = 0;
+  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0;
   for (let t = 0; t < trials; t++) {
     const w = createWorld(level);
     let n = 0;
@@ -29,16 +32,20 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       for (let i = 0; i < k; i++) {
         const deg = 10 + rng.next() * 160;
         const c = cloneWorld(w);
-        playShot(c, { dir: aim(deg) });
+        playShot(c, { dir: aim(deg) }, 1, undefined, true);
         const s = c.phase === 'cleared' ? -1 : c.phase === 'failed' ? 1e9 : left(c);
         if (s < bestS) { bestS = s; best = deg; }
       }
-      playShot(w, { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) });
+      const shot: ShotInput = { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) };
+      const before = w.madnessVolleys;
+      playShot(w, shot, 1, undefined, true); // instant reserves: fixed policy along the same (noisy) aim (DEC-014)
       n++;
+      allShots++;
+      madVolleys += (w.madnessVolleys - before) + (shot.instant ? 1 : 0);
     }
     if (w.phase === 'cleared') { wins++; shotsSum += n; }
   }
-  return { rate: wins / trials, shots: wins ? shotsSum / wins : 0 };
+  return { rate: wins / trials, shots: wins ? shotsSum / wins : 0, gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity };
 }
 
 /** Scale every block HP token like tools/levels-src.py does (never below 1). */
@@ -59,6 +66,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const f of readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
     const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
     const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3) });
-    console.log(`${f.slice(0, 2)}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') + `  (three-star ${level.stars.three})`);
+    const mad = Array.isArray(level.madness) ? level.madness.join('+') : level.madness;
+    console.log(`${f.slice(0, 2)}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') +
+      `  (three-star ${level.stars.three}; ${mad} madness every ${Number.isFinite(r.gap) ? (r.gap + 1).toFixed(1) : '–'} shots, gap ${Number.isFinite(r.gap) ? r.gap.toFixed(1) : '–'})`);
   }
 }

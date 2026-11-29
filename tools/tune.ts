@@ -1,4 +1,4 @@
-// Difficulty tuner (DEC-010, REQ-040): binary-search each level's HP multiplier so the player model
+// Difficulty tuner (DEC-010, DEC-016, REQ-040): scan each level's HP multiplier so the player model
 // (tools/human.ts) clears it at the level's target rate. Reads base (×1) levels from a directory
 // written by `LEVELS_OUT=<dir> LEVELS_MULT=1 python3 tools/levels-src.py`; prints "NN multiplier rate".
 // Usage: tsx tools/tune.ts <baseDir> NN [NN …]
@@ -7,7 +7,10 @@ import { join } from 'node:path';
 import { loadLevel } from '../src/sim/level';
 import { clearRate, scaleLevelJson } from './human';
 
-export const target = (n: number) => 0.9 - (0.5 * (n - 1)) / 19; // 90% → 40%
+/** Clear-rate targets (DEC-016): 90% → 40% over levels 1–20, 40% → 30% over 21–50, +10 points on focus levels. */
+export const FOCUS = [21, 23, 25, 27, 29];
+export const target = (n: number) =>
+  (n <= 20 ? 0.9 - (0.5 * (n - 1)) / 19 : 0.4 - (0.1 * (n - 20)) / 30) + (FOCUS.includes(n) ? 0.1 : 0);
 
 const [base, ...ids] = process.argv.slice(2);
 for (const id of ids) {

@@ -48,7 +48,7 @@ function solve(file: string): ShotInput[] | null {
       for (const d of dirs) {
         const w = cloneWorld(n.w);
         const shot: ShotInput = { dir: d };
-        playShot(w, shot);
+        playShot(w, shot, 1, undefined, true); // instant reserves by the fixed policy (DEC-014)
         const s = score(w);
         if (s === Infinity) continue;
         const shots = [...n.shots, shot];
