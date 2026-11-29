@@ -4,15 +4,15 @@
   "seed": 1020,
   "volley": 10,
   "stars": {
-    "three": 4,
-    "two": 16
+    "three": 5,
+    "two": 15
   },
   "lowestRow": 10,
   "madness": "split",
   "hint": "Everything at once. Good luck.",
   "rows": [
-    "15 15 c12 c12 c12 c12 b4 12 c12 c12 c12 c12 15 15 15",
-    "15 15 c12 c12 c12 c12 12 12 c12 c12 c12 c12 15 15 15",
+    "14 14 c12 c12 c12 c12 b4 12 c12 c12 c12 c12 14 14 14",
+    "14 14 c12 c12 c12 c12 12 12 c12 c12 c12 c12 14 14 14",
     "Pa . h8 h8 . . O . . . h8 h8 Pb . .",
     ". . h8 h8 . . . . . . h8 h8 . . .",
     "12 12 . . p10 10 L| . p10 10 . . 12 12 12",

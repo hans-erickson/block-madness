@@ -8,13 +8,13 @@ import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 TUNE = os.path.join(ROOT, 'tools', 'levels-tune.json')
-levels = sys.argv[1:] or [f'{i:02d}' for i in range(1, 21)]
+levels = sys.argv[1:] or [f'{i:02d}' for i in range(1, 51)]
 run = lambda *cmd, **kw: subprocess.run(list(cmd), cwd=ROOT, capture_output=True, text=True, **kw)
 
 os.makedirs(os.path.join(ROOT, '.tune-base'), exist_ok=True)
 run('python3', 'tools/levels-src.py', env=dict(os.environ, LEVELS_OUT='.tune-base', LEVELS_MULT='1'), check=True)
 
-with ThreadPoolExecutor(10) as ex:
+with ThreadPoolExecutor(16) as ex:
     outs = list(ex.map(lambda nn: run('./build.sh', 'npx', 'tsx', 'tools/tune.ts', '.tune-base', nn).stdout, levels))
 mult = json.load(open(TUNE)) if os.path.exists(TUNE) else {}
 for out in outs:
@@ -29,7 +29,7 @@ def solve(nn):
     out = run('./build.sh', 'npm', 'run', 'solve', '--', nn).stdout
     m = re.search(r'cleared in (\d+) shots', out)
     return nn, int(m.group(1)) if m else None
-with ThreadPoolExecutor(10) as ex:
+with ThreadPoolExecutor(16) as ex:
     for nn, shots in ex.map(solve, levels):
         if shots is None: print(nn, 'UNSOLVED by the beam search'); continue
         path = os.path.join(ROOT, 'src', 'levels', f'{nn}.json')
@@ -40,7 +40,7 @@ with ThreadPoolExecutor(10) as ex:
 
 def model(nn):
     return nn, run('./build.sh', 'npx', 'tsx', 'tools/human.ts', nn, '--trials', '100').stdout.strip().splitlines()[-1]
-with ThreadPoolExecutor(10) as ex:
+with ThreadPoolExecutor(16) as ex:
     for nn, line in ex.map(model, levels):
         m = re.search(r'avg ([\d.]+) shots', line)
         path = os.path.join(ROOT, 'src', 'levels', f'{nn}.json')

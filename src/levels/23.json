@@ -4,15 +4,15 @@
   "seed": 1023,
   "volley": 6,
   "stars": {
-    "three": 99,
-    "two": 99
+    "three": 4,
+    "two": 12
   },
   "lowestRow": 8,
   "madness": "split",
   "hint": "Arrow blocks charge your ball. The next block it hits gets pushed up, along with everything stacked on top of it.",
   "rows": [
-    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
-    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     "4 4 . . 4 4 . . 4 4 . . 4 4 4",
     "4 4 . . 4 4 . . 4 4 . . 4 4 4",
     "4 4 . . 4 4 . . 4 4 . . 4 4 4",
