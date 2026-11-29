@@ -18,8 +18,10 @@ export interface Overlay {
   preview: { x: number; y: number }[] | null;
   aiming: boolean;
   cancel: boolean;
-  aimingSecondary: boolean;
-  secondaryReady: number; // pool size, 0 if none
+  /** Aiming the instant reserve during flight (DES-010). */
+  aimingInstant: boolean;
+  /** An instant reserve is held. */
+  instantHeld: boolean;
   showFps: number | null;
 }
 
@@ -39,7 +41,7 @@ function blockColor(b: Block, maxHp: number): string {
   switch (b.kind) {
     case 'steel': return PAL.steel;
     case 'bomb': return '#ff7a2f';
-    case 'trigger': return '#2fd1a5';
+    case 'push': return '#c8d2e6';
     case 'fire': return '#ff4b3a';
     case 'ice': return '#7fd8ff';
     case 'heavy': return '#9a7b5c';
@@ -60,7 +62,7 @@ const px = (n: number) => n * K;
 
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
-  split: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', pierce: '#7dff6a', inferno: '#ff4030',
+  split: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', pierce: '#7dff6a', inferno: '#ff4030', instant: '#ffd23a',
 };
 const ELEMENT_COLOR = { fire: '#ff6a2b', ice: '#8fe3ff', heavy: '#b9a48c' } as const;
 
@@ -198,7 +200,7 @@ export class Renderer {
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
-    if (ov.preview) this.drawPreview(ov.preview, ov.aimingSecondary);
+    if (ov.preview) this.drawPreview(ov.preview, ov.aimingInstant);
     if (ov.showFps !== null) {
       g.fillStyle = '#8f8';
       g.font = `${px(24) * 2}px monospace`;
@@ -299,11 +301,13 @@ export class Renderer {
         g.strokeStyle = '#3b1d00';
         g.beginPath(); g.moveTo(x + s - q(18), y + q(8)); g.quadraticCurveTo(x + s - q(4), y + q(2), x + s - q(8), y + q(16)); g.stroke();
         break;
-      case 'trigger':
-        g.strokeStyle = 'rgba(0,40,30,0.6)';
-        for (const o of [-10, 6]) {
-          g.beginPath(); g.moveTo(cx - q(14), y + q(26 + o)); g.lineTo(cx, y + q(14 + o)); g.lineTo(cx + q(14), y + q(26 + o)); g.stroke();
-        }
+      case 'push':
+        // Up arrow (REQ-050).
+        g.fillStyle = '#2b3550';
+        g.beginPath();
+        g.moveTo(cx, y + q(12)); g.lineTo(cx + q(22), y + q(38)); g.lineTo(cx + q(9), y + q(38));
+        g.lineTo(cx + q(9), y + s - q(12)); g.lineTo(cx - q(9), y + s - q(12)); g.lineTo(cx - q(9), y + q(38));
+        g.lineTo(cx - q(22), y + q(38)); g.closePath(); g.fill();
         break;
       case 'harden':
         g.strokeRect(x + q(7), y + q(7), s - q(14), s - q(14));
@@ -631,7 +635,8 @@ export class Renderer {
 
   private drawBalls(w: World): void {
     const g = this.ctx;
-    const mad = w.madness ? MADNESS_COLOR[w.madness] : null;
+    const mad = w.madness.length ? MADNESS_COLOR[w.madness[0]] : null;
+    const mad2 = w.madness.length > 1 ? MADNESS_COLOR[w.madness[1]] : null;
     const colorOf = (b: World['balls'][number]) => (b.mutation ? ELEMENT_COLOR[b.mutation] : mad ?? PAL.ball);
     // Short trails for madness and element balls.
     g.lineCap = 'round';
@@ -661,6 +666,24 @@ export class Renderer {
       for (const b of bs) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
       g.fill();
     }
+    // Combined madness: a ring in the second type's color (DES-011).
+    if (mad2) {
+      g.strokeStyle = mad2;
+      g.lineWidth = BALL_R * 0.5;
+      g.beginPath();
+      for (const b of w.balls) if (b.state === 'flying' && !b.mutation) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
+      g.stroke();
+    }
+    // Charged balls glow white, pointing up (REQ-050).
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = BALL_R * 0.4;
+    g.beginPath();
+    for (const b of w.balls) {
+      if (b.state !== 'flying' || !b.charged) continue;
+      const rr = b.r + BALL_R * 0.6;
+      g.moveTo(b.x - rr * 0.7, b.y - rr * 0.2); g.lineTo(b.x, b.y - rr); g.lineTo(b.x + rr * 0.7, b.y - rr * 0.2);
+    }
+    g.stroke();
   }
 
   private drawParticles(dt: number): void {
@@ -688,24 +711,27 @@ export class Renderer {
       g.beginPath();
       g.moveTo(x - L, y - L); g.lineTo(x, y + BALL_R); g.lineTo(x + L, y - L);
       g.stroke();
-      g.fillStyle = w.madnessReady ? MADNESS_COLOR[w.madnessType] : PAL.ball;
+      const ready = w.meters.find((m) => m.ready && m.type !== 'instant');
+      g.fillStyle = ready ? MADNESS_COLOR[ready.type] : PAL.ball;
       g.beginPath(); g.arc(x, y, BALL_R, 0, Math.PI * 2); g.fill();
       const n = Math.max(1, w.volley - w.captured);
       this.text(ov.cancel ? 'release to cancel' : `×${n}`, x + (x > W - CELL * 3 ? -CELL * 1.8 : CELL * 1.8), y - CELL * 0.2, CELL * 0.5, ov.cancel ? '#ff5a6e' : '#ffcf5a');
     }
-    if (ov.secondaryReady > 0 && w.firstReturnX !== null) {
-      const sx = w.firstReturnX;
+    if (ov.instantHeld && w.phase === 'flying') {
+      // The instant reserve can be fired now (REQ-045).
+      const sx = w.firstReturnX ?? w.launcherX;
       const pulse = 1 + 0.15 * Math.sin(this.time * 10);
-      g.strokeStyle = '#2fd1a5';
+      g.strokeStyle = MADNESS_COLOR.instant;
       g.lineWidth = CELL * 0.1;
       g.beginPath(); g.arc(sx, y, CELL * 0.5 * pulse, 0, Math.PI * 2); g.stroke();
-      this.text(`2nd ×${ov.secondaryReady}`, sx + (sx > W - CELL * 4 ? -CELL * 2 : CELL * 2), y - CELL * 0.2, CELL * 0.5, '#2fd1a5');
+      const n = Math.max(1, w.volley - w.captured);
+      this.text(`INSTANT ×${n}`, sx + (sx > W - CELL * 4 ? -CELL * 2.4 : CELL * 2.4), y - CELL * 0.2, CELL * 0.5, MADNESS_COLOR.instant);
     }
   }
 
   private drawPreview(pts: { x: number; y: number }[], secondary: boolean): void {
     const g = this.ctx;
-    g.fillStyle = secondary ? '#2fd1a5' : 'rgba(255,255,255,0.85)';
+    g.fillStyle = secondary ? MADNESS_COLOR.instant : 'rgba(255,255,255,0.85)';
     const gap = CELL * 0.4, rad = CELL * 0.07;
     let acc = 0;
     for (let i = 1; i < pts.length; i++) {

@@ -1,9 +1,19 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
 import { Rng } from './rng';
 import {
-  BALL_R, CELL, COLS, LAUNCH_Y, SPIDER_HANG_Y, VISIBLE_ROWS, W, cellX,
+  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, VISIBLE_ROWS, W, cellX,
+  type MadnessKind, type Meter,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Spider, type World, isBreakable,
 } from './types';
+
+/** One meter per madness type of the level (DES-011). */
+export function makeMeters(level: Level): Meter[] {
+  const src: (MadnessKind | 'rotating')[] = Array.isArray(level.madness) ? level.madness : [level.madness];
+  return src.map((source) => {
+    const type = source === 'rotating' ? 'split' : source;
+    return { source, type, value: 0, cap: MADNESS_CAP[type], ready: false };
+  });
+}
 
 export function newId(w: World): number {
   return w.nextId++;
@@ -42,13 +52,11 @@ export function createWorld(level: Level): World {
     launcherX: W / 2,
     firstReturnX: null,
     phase: 'aiming',
-    meter: { value: 0, comboLen: 0, lastBreak: -Infinity },
-    madnessReady: false,
-    madnessType: level.madness === 'cycle' ? 'split' : level.madness,
-    madness: null,
+    meters: makeMeters(level),
+    combo: { len: 0, lastBreak: -Infinity },
+    instant: { held: false, firedThisShot: false },
+    madness: [],
     madnessVolleys: 0,
-    secondary: { armed: false, fired: false, pool: 0 },
-    freeTurn: false,
     shotsUsed: 0,
     canRecall: false,
     allClear: false,
@@ -124,7 +132,7 @@ export function blockAt(w: World, r: number, c: number): Block | null {
 export function makeBall(w: World, fireAt: number): Ball {
   return {
     id: newId(w), x: w.launcherX, y: LAUNCH_Y - BALL_R - 0.5, vx: 0, vy: 0, state: 'queued', fireAt,
-    split: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
+    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
   };
 }
 

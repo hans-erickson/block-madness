@@ -12,7 +12,7 @@ function mechanics(L: Level): Set<string> {
     if (t.t === 'portal') m.add('portal');
     if (t.t === 'block') {
       if (t.hidesSpinner) m.add('spinner');
-      const k = { steel: 'steel', bomb: 'bomb', chain: 'chain', harden: 'harden', spread: 'spread', trigger: 'trigger', fire: 'colored', ice: 'colored', heavy: 'colored' }[t.kind as string];
+      const k = { steel: 'steel', bomb: 'bomb', chain: 'chain', harden: 'harden', spread: 'spread', push: 'push', fire: 'colored', ice: 'colored', heavy: 'colored' }[t.kind as string];
       if (k) m.add(k);
     }
   }
@@ -22,7 +22,7 @@ function mechanics(L: Level): Set<string> {
 }
 
 const INTRO: Record<string, number> = {
-  pickup: 2, steel: 3, bomb: 4, laser: 5, chain: 6, harden: 7, spread: 8, trigger: 9,
+  pickup: 2, steel: 3, bomb: 4, laser: 5, chain: 6, harden: 7, spread: 8,
   spinner: 10, bumper: 11, portal: 12, wall: 13, spider: 14, colored: 16,
 };
 
@@ -63,7 +63,7 @@ describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
   it('madness types: split first, then each other type introduced in order', () => {
     const first = (k: string) => LEVELS.findIndex((L) => L.madness === k) + 1;
     expect(first('split')).toBe(1);
-    expect([first('mirror'), first('mega'), first('pierce'), first('inferno'), first('cycle')]).toEqual([10, 13, 15, 16, 20]);
+    expect([first('mirror'), first('mega'), first('pierce'), first('inferno')]).toEqual([10, 13, 15, 16]);
   });
 });
 

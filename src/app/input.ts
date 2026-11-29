@@ -3,7 +3,7 @@ import { aimAt, type Aim } from './aim';
 
 export interface AimHandlers {
   canAim(): boolean;
-  /** Launch origin in simulation units (launcher, or the secondary volley's launch point). */
+  /** Launch origin in simulation units (launcher, or the instant volley's launch point). */
   origin(): { x: number; y: number };
   /** Convert client (CSS px) coordinates to simulation units. */
   toSim(clientX: number, clientY: number): { x: number; y: number };

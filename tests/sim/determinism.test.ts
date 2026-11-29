@@ -5,16 +5,16 @@ import { lvl } from './helpers';
 const L = lvl(
   [
     'h4 3 b2 . p3 s2 5',
-    '. + . t2 . + .',
+    '. + . 2 . + .',
     'c2 c2 . O . 4 #',
     '2 L- 3 . 3 . 2',
   ],
-  { volley: 6, lowestRow: 4, spiders: [{ atShot: 2, col: 5, webHp: 4 }] },
+  { volley: 6, lowestRow: 4, madness: 'instant', spiders: [{ atShot: 2, col: 5, webHp: 4 }] },
 );
 const sol: Solution = {
   shots: [
     { dir: [0.5, -0.8] },
-    { dir: [-0.3, -0.95], secondary: { atStep: 200, dir: [0.2, -1] } },
+    { dir: [-0.3, -0.95], instant: { atStep: 200, dir: [0.2, -1] } },
     { dir: [0.9, -0.4] },
     { dir: [-0.7, -0.7] },
     { dir: [0.05, -1] },

@@ -50,11 +50,11 @@ lv('Overgrowth', 6, 5, [
   '. 5 . + . 5 .',
   '4 s2 4 . 4 s2 4',
   '. 4 . 4 . 4 .'], 'Vines grow into empty space when a neighbor breaks.')
-lv('Echo Shot', 5, 5, [
-  '7 7 7 7 7 7 7',
-  '. . . t2 . . .',
+lv('Crossfire', 5, 5, [
+  'c7 c7 7 b3/7 7 c7 c7',
+  '. L- . 6 . . .',
   '6 + 6 . 6 + 6',
-  '. . 5 . 5 . .'], 'Break a green chevron to fire again mid-shot — or keep it for a free turn.')
+  '. . 5 L| 5 . .'], 'Set off bombs, lasers, and chains together for big combos.', bombBlast=5)
 lv('Spin Cycle', 6, 5, [
   '7 7 7 7 7 7 7',
   '. p5 . 6 . p5 .',
@@ -96,7 +96,7 @@ lv('Elements', 7, 5, [
 lv('Web and Fire', 8, 5, [
   '10 10 b3/10 10 b3/10 10 10',
   '9 . 9 . 9 . 9',
-  '. + . t3 . + .',
+  '. + . 7 . + .',
   '8 L- . 8 . L- 8'], 'Bombs and lasers tear through webs too.',
   spiders=[dict(atShot=2, col=1, webHp=8, capture=2), dict(atShot=5, col=5, webHp=8, capture=2)])
 lv('Through the Looking', 8, 5, [
@@ -109,7 +109,7 @@ lv('Gauntlet', 9, 5, [
   '12 h6 12 12 12 h6 12',
   '. 11 . b4/8 . 11 .',
   's4 . + . + . s4',
-  '10 # 10 t3 10 # 10',
+  '10 # 10 9 10 # 10',
   '. 9 . . . 9 .'], '',
   walls=[dict(row=4, col=0, len=1, range=[0, 6])],
   spiders=[dict(atShot=4, col=2, webHp=10, capture=2)])
@@ -117,8 +117,8 @@ lv('Block Madness', 10, 5, [
   '14 c12 c12 b4/12 c12 c12 14',
   'Pa h8 . O . h8 Pb',
   '12 . p10 L| p10 . 12',
-  '. + s4 t4 s4 + .',
-  'Pb 11 . . . 11 Pa'], 'Everything at once, and the madness changes every time. Good luck.',
+  '. + s4 9 s4 + .',
+  'Pb 11 . . . 11 Pa'], 'Everything at once. Good luck.',
   spiders=[dict(atShot=2, col=0, webHp=10, capture=2), dict(atShot=5, col=6, webHp=10, capture=2)])
 
 import re, sys
@@ -133,7 +133,7 @@ def scale(tok, m):
     return f"{mm.group(1)}{max(1, round(int(mm.group(2)) * m))}"
 # Madness type per level (DES-011); 1–9 use the default, split.
 MADNESS = {10: 'mirror', 11: 'mirror', 12: 'mirror', 13: 'mega', 14: 'mega', 15: 'pierce', 16: 'inferno',
-           17: 'inferno', 18: 'pierce', 19: 'mega', 20: 'cycle'}
+           17: 'inferno', 18: 'pierce', 19: 'mega', 20: 'split'}
 only = sys.argv[1:]
 for i, l in enumerate(L, 1):
     if only and f'{i:02d}' not in only: continue

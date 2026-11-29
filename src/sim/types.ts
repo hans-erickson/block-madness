@@ -27,11 +27,10 @@ export const SPIDER_CURL_STEPS = 2 * 240; // REQ-017
 export const SPIDER_CRAWL_SPEED = 72; // u/s along the top of the blocks (1.5 cells/s)
 export const SPINNER_DECAY_STEPS = 3 * 240;
 export const COMBO_WINDOW_STEPS = 0.75 * 240;
-export const METER_MAX = 30;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'trigger' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web';
+  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web';
 
 export interface Block {
   t: 'block';
@@ -65,8 +64,17 @@ export interface MovingWall {
   dir: 1 | -1;
 }
 
-export type MadnessKind = 'split' | 'mirror' | 'mega' | 'pierce' | 'inferno';
-export const MADNESS_ORDER: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno'];
+export type MadnessKind = 'split' | 'mirror' | 'mega' | 'pierce' | 'inferno' | 'instant';
+/** Rotating madness order (REQ-047). */
+export const MADNESS_ORDER: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno', 'instant'];
+/** Types that change a shot (and may pair up for multi-madness, REQ-048). */
+export const SHOT_MADNESS: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno'];
+/** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
+export const MADNESS_CAP: Record<MadnessKind, number> = {
+  split: 60, mirror: 60, mega: 72, inferno: 72, instant: 80, pierce: 120,
+};
+/** A level's madness: one type, rotating, or two types (multi-madness). */
+export type MadnessSpec = MadnessKind | 'rotating' | [MadnessKind, MadnessKind];
 
 export type SpiderState = 'hanging' | 'seeking' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
 export interface Spider {
@@ -105,6 +113,10 @@ export interface Ball {
   state: BallState;
   fireAt: number; // step index when a queued ball launches
   split: boolean;
+  /** Extra ball for this shot only (split/mirror twin, instant volley); not part of the volley. */
+  extra: boolean;
+  /** Charged by a push block: the next block it hits is pushed up (REQ-050). */
+  charged: boolean;
   mutation: 'fire' | 'ice' | 'heavy' | null;
   /** Blocks a heavy ball may still smash through this shot. */
   pierce: number;
@@ -118,15 +130,26 @@ export interface Ball {
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
 
 export interface Meter {
-  value: number;
-  comboLen: number;
+  /** The level's type for this meter, or 'rotating'. */
+  source: MadnessKind | 'rotating';
+  /** The type this meter is filling toward. */
+  type: MadnessKind;
+  value: number; // half-points
+  cap: number; // half-points
+  /** Full and waiting to be spent (next shot, or an instant reserve to free up). */
+  ready: boolean;
+}
+
+export interface Combo {
+  len: number;
   lastBreak: number; // step index; -Infinity if none
 }
 
-export interface Secondary {
-  armed: boolean;
-  fired: boolean;
-  pool: number;
+export interface InstantState {
+  /** An instant volley is in reserve (REQ-045). */
+  held: boolean;
+  /** An instant volley was fired during the current shot (half-rate filling, REQ-046). */
+  firedThisShot: boolean;
 }
 
 export interface WallSpec { row: number; col: number; len: number; min: number; max: number; speed: number }
@@ -148,7 +171,7 @@ export interface Level {
   stars: { three: number; two: number };
   bombBlast: number;
   chainDamage: number;
-  madness: MadnessKind | 'cycle';
+  madness: MadnessSpec;
   rows: Token[][]; // top to bottom
   lowestRow: number;
   walls: WallSpec[];
@@ -173,15 +196,12 @@ export interface World {
   launcherX: number;
   firstReturnX: number | null;
   phase: Phase;
-  meter: Meter;
-  madnessReady: boolean;
-  /** Type of the coming madness volley (fixed when the meter fills). */
-  madnessType: MadnessKind;
-  /** Madness type of the shot in flight, or null. */
-  madness: MadnessKind | null;
+  meters: Meter[];
+  combo: Combo;
+  instant: InstantState;
+  /** Madness effects of the shot in flight (none, one, or two). */
+  madness: MadnessKind[];
   madnessVolleys: number;
-  secondary: Secondary;
-  freeTurn: boolean;
   shotsUsed: number;
   canRecall: boolean;
   /** No breakable blocks remain (set mid-shot; REQ-010). */
@@ -208,13 +228,13 @@ export type GameEvent =
   | { type: 'release'; webId: number; n: number }
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
-  | { type: 'secondaryReady' }
-  | { type: 'madness'; kind: MadnessKind }
+  | { type: 'madness'; kinds: MadnessKind[] }
+  | { type: 'instantFire'; n: number }
+  | { type: 'push'; c: number; r0: number; r1: number }
   | { type: 'madnessReady'; kind: MadnessKind }
   | { type: 'split' }
   | { type: 'return'; x: number }
   | { type: 'advance' }
-  | { type: 'freeTurn' }
   | { type: 'allClear' }
   | { type: 'portalWrap'; id: number; c: number }
   | { type: 'clear' }

@@ -4,12 +4,12 @@
   "seed": 1020,
   "volley": 10,
   "stars": {
-    "three": 5,
+    "three": 4,
     "two": 16
   },
   "lowestRow": 10,
-  "madness": "cycle",
-  "hint": "Everything at once, and the madness changes every time. Good luck.",
+  "madness": "split",
+  "hint": "Everything at once. Good luck.",
   "rows": [
     "15 15 c12 c12 c12 c12 b4 12 c12 c12 c12 c12 15 15 15",
     "15 15 c12 c12 c12 c12 12 12 c12 c12 c12 c12 15 15 15",
@@ -17,8 +17,8 @@
     ". . h8 h8 . . . . . . h8 h8 . . .",
     "12 12 . . p10 10 L| . p10 10 . . 12 12 12",
     "12 12 . . 10 10 . . 10 10 . . 12 12 12",
-    ". . + . s4 s4 t4 4 s4 s4 + . . . .",
-    ". . . . s4 s4 4 4 s4 s4 . . . . .",
+    ". . + . s4 s4 9 9 s4 s4 + . . . .",
+    ". . . . s4 s4 9 9 s4 s4 . . . . .",
     "Pb . 11 11 . . . . . . 11 11 Pa . .",
     ". . 11 11 . . . . . . 11 11 . . ."
   ],

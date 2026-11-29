@@ -1,8 +1,8 @@
-// Shot state machine (DES-005), secondary volley (DES-010), madness trigger (DES-011),
+// Shot state machine (DES-005), instant volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { stepBall } from './physics';
-import { Rules, gameHandler } from './rules';
+import { Rules, gameHandler, meterFull, spendMeter } from './rules';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
@@ -23,21 +23,23 @@ export function clampAim(dir: { x: number; y: number }): { x: number; y: number 
 
 const clampX = (x: number) => (x < BALL_R ? BALL_R : x > W - BALL_R ? W - BALL_R : x);
 
-function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number }, startAt: number): void {
+function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number }, startAt: number, extra = false): void {
   for (let i = 0; i < n; i++) {
     const b = makeBall(w, startAt + i * FIRE_INTERVAL_STEPS);
     b.x = x;
     b.vx = dir.x * BALL_SPEED;
     b.vy = dir.y * BALL_SPEED;
-    if (w.madness === 'mega') b.r = 2 * BALL_R;
+    b.extra = extra;
+    if (w.madness.includes('mega')) b.r = 2 * BALL_R;
     w.balls.push(b);
-    if (w.madness === 'mirror') {
-      // The mirrored twin counts only for this shot (REQ-024), like a split twin.
+    if (w.madness.includes('mirror')) {
+      // The mirrored twin counts only for this shot (REQ-024); it can still split (DES-011).
       const t = makeBall(w, b.fireAt);
       t.x = x;
       t.vx = -b.vx;
       t.vy = b.vy;
-      t.split = true;
+      t.r = b.r;
+      t.extra = true;
       w.balls.push(t);
     }
   }
@@ -49,18 +51,21 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   if (w.phase !== 'aiming') return ev;
   const d = clampAim(dir);
   w.lastDir = d;
-  if (w.madnessReady) {
-    w.madness = w.madnessType;
-    w.madnessReady = false;
+  // Every full shot-madness meter applies to this shot; two combine (REQ-024, REQ-048).
+  w.madness = [];
+  for (const m of w.meters) {
+    if (!m.ready || m.type === 'instant') continue;
+    w.madness.push(m.type);
+    spendMeter(m);
+  }
+  if (w.madness.length) {
     w.madnessVolleys += 1;
-    w.meter.value = 0;
-    ev.push({ type: 'madness', kind: w.madness });
+    ev.push({ type: 'madness', kinds: w.madness.slice() });
   }
   w.phase = 'flying';
   w.shotStart = w.time;
   w.firstReturnX = null;
-  w.secondary = { armed: false, fired: false, pool: 0 };
-  w.freeTurn = false;
+  w.instant.firedThisShot = false;
   w.canRecall = false;
   w.shotsUsed += 1;
   queueBalls(w, availableBalls(w), w.launcherX, d, w.time + 1);
@@ -69,17 +74,25 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   return ev;
 }
 
-export const canFireSecondary = (w: World): boolean =>
-  w.phase === 'flying' && w.secondary.armed && !w.secondary.fired && w.secondary.pool > 0;
+/** An instant volley is in reserve and a shot is in flight (REQ-045). */
+export const canFireInstant = (w: World): boolean => w.phase === 'flying' && w.instant.held;
 
-/** Fire the secondary volley from the first ball's landing point (REQ-022). */
-export function fireSecondary(w: World, dir: { x: number; y: number }): GameEvent[] {
-  if (!canFireSecondary(w)) return [];
+/** Where an instant volley launches from: the first landing point, else the shot's launch point. */
+export const instantOrigin = (w: World): number => w.firstReturnX ?? w.launcherX;
+
+/** Fire the instant reserve: a second volley of all the player's balls (DES-010). */
+export function fireInstant(w: World, dir: { x: number; y: number }): GameEvent[] {
+  if (!canFireInstant(w)) return [];
+  const ev: GameEvent[] = [];
   const d = clampAim(dir);
-  const n = w.secondary.pool;
-  w.secondary = { armed: false, fired: true, pool: 0 };
-  queueBalls(w, n, w.firstReturnX ?? w.launcherX, d, w.time + 1);
-  return [{ type: 'launch' }];
+  const n = availableBalls(w);
+  w.instant.held = false;
+  w.instant.firedThisShot = true;
+  queueBalls(w, n, instantOrigin(w), d, w.time + 1, true);
+  ev.push({ type: 'instantFire', n }, { type: 'launch' });
+  // A meter that filled while the reserve was held grants the next reserve now.
+  for (const m of w.meters) if (m.type === 'instant' && m.ready) { m.ready = false; meterFull(w, m, ev); }
+  return ev;
 }
 
 /** Return every ball in flight (REQ-013). */
@@ -252,7 +265,6 @@ export function step(w: World): GameEvent[] {
     if (b.y >= LAUNCH_Y - b.r && b.vy > 0) {
       b.state = 'returned';
       if (w.firstReturnX === null) w.firstReturnX = clampX(b.x);
-      if (w.secondary.armed && !w.secondary.fired) w.secondary.pool += 1;
       ev.push({ type: 'return', x: b.x });
     }
   }
@@ -300,7 +312,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     if (cell.t === 'laser' && cell.touched) w.grid[r][c] = null;
     if (cell.t === 'spinner') cell.spin = 0;
   });
-  w.madness = null;
+  w.madness = [];
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
   // Remaining burn damage is dealt now (DEC-011); frozen blocks thaw at the end of the shot.
   const rules = new Rules(w, ev);
@@ -319,14 +331,10 @@ function resolve(w: World, ev: GameEvent[]): void {
     return;
   }
 
-  w.freeTurn = w.secondary.armed && !w.secondary.fired;
-  if (w.freeTurn) ev.push({ type: 'freeTurn' });
-  else {
-    w.grid.shift();
-    w.grid.push(emptyRow());
-    for (const m of w.walls) m.row -= 1;
-    ev.push({ type: 'advance' });
-  }
+  w.grid.shift();
+  w.grid.push(emptyRow());
+  for (const m of w.walls) m.row -= 1;
+  ev.push({ type: 'advance' });
   w.walls = w.walls.filter((m) => m.row > 0);
   // Portals reaching the bottom row wrap to the top visible row (REQ-028).
   const top = VISIBLE_ROWS - 1;
@@ -343,7 +351,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     const cell = w.grid[0][c];
     if (cell && !isBreakable(cell)) w.grid[0][c] = null;
   }
-  syncSpiders(w, !w.freeTurn);
+  syncSpiders(w, true);
 
   if (w.grid[0].some((cell) => isBreakable(cell))) {
     w.phase = 'failed';
@@ -351,7 +359,6 @@ function resolve(w: World, ev: GameEvent[]): void {
     return;
   }
   w.shot += 1;
-  w.secondary = { armed: false, fired: false, pool: 0 };
   w.canRecall = false;
   w.phase = 'aiming';
   spawnSpiders(w, ev);

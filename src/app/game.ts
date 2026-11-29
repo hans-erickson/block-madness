@@ -1,9 +1,9 @@
 // Game controller: wires simulation, input, renderer, audio, HUD and screens.
 import { EXTRA_LEVELS, LEVELS } from '../levels';
-import { canFireSecondary, createWorld, fire, fireSecondary, recall, step } from '../sim/sim';
+import { canFireInstant, createWorld, fire, fireInstant, instantOrigin, recall, step } from '../sim/sim';
 import { previewPath } from '../sim/physics';
 import { stars } from '../sim/stars';
-import { BALL_R, LAUNCH_Y, METER_MAX, type GameEvent, type Level, type World } from '../sim/types';
+import { BALL_R, LAUNCH_Y, MADNESS_ORDER, type GameEvent, type Level, type World } from '../sim/types';
 import { availableBalls } from '../sim/world';
 import type { Aim } from './aim';
 import { AudioFx } from './audio';
@@ -11,7 +11,7 @@ import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { Store } from './store';
-import { MADNESS_TEXT } from './madness';
+import { madnessText } from './madness';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
 export class Game {
@@ -66,10 +66,10 @@ export class Game {
 
     attachAimInput(this.canvas, {
       canAim: () => !!this.world && !this.overlay.visible && !this.stepper.paused &&
-        (this.world.phase === 'aiming' || canFireSecondary(this.world)),
+        (this.world.phase === 'aiming' || canFireInstant(this.world)),
       origin: () => {
         const w = this.world!;
-        return { x: w.phase === 'flying' ? (w.firstReturnX ?? w.launcherX) : w.launcherX, y: LAUNCH_Y - BALL_R - 0.5 };
+        return { x: w.phase === 'flying' ? instantOrigin(w) : w.launcherX, y: LAUNCH_Y - BALL_R - 0.5 };
       },
       toSim: (cx, cy) => {
         const r = this.canvas.getBoundingClientRect();
@@ -120,7 +120,7 @@ export class Game {
     if (!w || !a.dir) return;
     let ev: GameEvent[] = [];
     if (w.phase === 'aiming') ev = fire(w, a.dir);
-    else if (canFireSecondary(w)) ev = fireSecondary(w, a.dir);
+    else if (canFireInstant(w)) ev = fireInstant(w, a.dir);
     this.showToast('');
     this.handle(ev);
   }
@@ -152,9 +152,14 @@ export class Game {
     this.renderer.onEvents(ev);
     this.audio.onEvents(ev);
     for (const e of ev) {
-      if (e.type === 'madnessReady') {
-        this.hud.madnessBurst(MADNESS_COLOR[e.kind]);
-        this.showToast(MADNESS_TEXT[e.kind]);
+      if (e.type === 'madnessReady' && this.world) {
+        const w = this.world;
+        const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'rotating')));
+        const rot = w.meters[i]?.source === 'rotating';
+        // A rotating meter has already moved on when Instant is granted; otherwise it moves on when spent.
+        const next = rot ? (e.kind === 'instant' ? w.meters[i].type : MADNESS_ORDER[(MADNESS_ORDER.indexOf(e.kind) + 1) % MADNESS_ORDER.length]) : undefined;
+        this.hud.madnessBurst(MADNESS_COLOR[e.kind], i);
+        this.showToast(madnessText(e.kind, w.level.madness, next));
       }
     }
   }
@@ -183,16 +188,17 @@ export class Game {
         this.resultTimer += dt;
         if (this.resultTimer > 0.7) this.finish(w);
       }
-      this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w), w.meter.value / METER_MAX, w.madnessReady, MADNESS_COLOR[w.madnessReady ? w.madnessType : (w.madness ?? w.madnessType)]);
+      this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w),
+        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type] })), w.instant.held);
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);
-      const secondary = canFireSecondary(w);
-      const preview = this.aim?.dir && (w.phase === 'aiming' || secondary)
-        ? previewPath(secondary ? { ...w, launcherX: w.firstReturnX ?? w.launcherX } : w, this.aim.dir)
+      const instant = canFireInstant(w);
+      const preview = this.aim?.dir && (w.phase === 'aiming' || instant)
+        ? previewPath(instant ? { ...w, launcherX: instantOrigin(w) } : w, this.aim.dir)
         : null;
       this.lastPreviewLength = preview?.length ?? 0;
       this.renderer.draw(w, {
-        preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingSecondary: secondary,
-        secondaryReady: secondary ? w.secondary.pool : 0, showFps: this.fps,
+        preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingInstant: instant && this.aim !== null,
+        instantHeld: w.instant.held, showFps: this.fps,
       }, dt);
     }
     requestAnimationFrame((tt) => this.frame(tt));

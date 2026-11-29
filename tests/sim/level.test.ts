@@ -16,7 +16,7 @@ describe('level tokens', () => {
     expect(parseToken('7')).toEqual({ t: 'block', kind: 'std', hp: 7, hidesSpinner: false });
     expect(parseToken('p4')).toEqual({ t: 'block', kind: 'std', hp: 4, hidesSpinner: true });
     expect(parseToken('#')).toMatchObject({ kind: 'steel' });
-    const kinds = { b: 'bomb', t: 'trigger', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy' };
+    const kinds = { b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy' };
     for (const [p, k] of Object.entries(kinds)) expect(parseToken(`${p}3`)).toMatchObject({ kind: k, hp: 3 });
     expect(parseToken('+')).toEqual({ t: 'pickup' });
     expect(parseToken('L-')).toEqual({ t: 'laser', dir: 'h' });
@@ -60,8 +60,15 @@ describe('new level fields (DES-007)', () => {
     expect(L.chainDamage).toBe(3);
     expect(L.spiders[0].hp).toBe(3);
   });
-  it('reads madness types including cycle', () => {
-    for (const m of ['split', 'mirror', 'mega', 'pierce', 'inferno', 'cycle']) expect(ok({ madness: m }).madness).toBe(m);
+  it('reads madness types, rotating (and its old name cycle), and multi-madness pairs', () => {
+    for (const m of ['split', 'mirror', 'mega', 'pierce', 'inferno', 'instant', 'rotating']) expect(ok({ madness: m }).madness).toBe(m);
+    expect(ok({ madness: 'cycle' }).madness).toBe('rotating');
+    expect(ok({ madness: ['mega', 'pierce'] }).madness).toEqual(['mega', 'pierce']);
+  });
+  it('rejects bad multi-madness pairs and trigger tokens', () => {
+    expect(errs({ madness: ['mega', 'mega'] })).toMatch(/madness/);
+    expect(errs({ madness: ['instant', 'mega'] })).toMatch(/madness/);
+    expect(errs({ madness: ['mega'] })).toMatch(/madness/);
   });
   it('reads a wall range and speed, and converts an old route to its range', () => {
     expect(ok({ walls: [{ row: 1, col: 2, len: 2, range: [1, 6], speed: 30 }] }).walls[0]).toEqual({ row: 1, col: 2, len: 2, min: 1, max: 6, speed: 30 });

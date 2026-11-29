@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, MADNESS_ORDER, VISIBLE_ROWS, type BlockKind, type MadnessKind, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, MADNESS_ORDER, SHOT_MADNESS, VISIBLE_ROWS, type BlockKind, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -7,7 +7,7 @@ export interface LevelError {
 }
 
 const KIND_BY_PREFIX: Record<string, BlockKind> = {
-  b: 'bomb', t: 'trigger', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy',
+  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy',
 };
 
 export function parseToken(tok: string): Token | null {
@@ -23,9 +23,20 @@ export function parseToken(tok: string): Token | null {
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false };
   m = /^p([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
-  m = /^([bthscfiw])([1-9][0-9]{0,3})$/.exec(tok);
+  m = /^([buhscfiw])([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
   return null;
+}
+
+/** One type, 'rotating' ('cycle' is the old name), or two different shot types (DES-007). */
+function parseMadness(v: unknown, err: (p: string, m: string) => void): MadnessSpec {
+  if (v === undefined) return 'split';
+  if (v === 'rotating' || v === 'cycle') return 'rotating';
+  if (typeof v === 'string' && (MADNESS_ORDER as string[]).includes(v)) return v as MadnessSpec;
+  if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => (SHOT_MADNESS as string[]).includes(k)))
+    return [v[0], v[1]] as MadnessSpec;
+  err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, rotating, or two different of ${SHOT_MADNESS.join(', ')}`);
+  return 'split';
 }
 
 const isInt = (v: unknown, min = -Infinity): v is number =>
@@ -44,9 +55,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const volley = isInt(json.volley, 1) ? json.volley : (err('volley', 'must be an integer ≥ 1'), 1);
   const bombBlast = json.bombBlast === undefined ? 5 : isInt(json.bombBlast, 1) ? json.bombBlast : (err('bombBlast', 'must be an integer ≥ 1'), 5);
   const chainDamage = json.chainDamage === undefined ? 3 : isInt(json.chainDamage, 1) ? json.chainDamage : (err('chainDamage', 'must be an integer ≥ 1'), 3);
-  const madness: MadnessKind | 'cycle' = json.madness === undefined ? 'split'
-    : json.madness === 'cycle' || MADNESS_ORDER.includes(json.madness) ? json.madness
-    : (err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, cycle`), 'split');
+  const madness = parseMadness(json.madness, err);
   const stars = json.stars;
   if (!stars || !isInt(stars.three, 1) || !isInt(stars.two, 1)) err('stars', 'needs integer three and two ≥ 1');
   else if (stars.three > stars.two) err('stars', 'three must be ≤ two');

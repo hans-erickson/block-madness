@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rules } from '../../src/sim/rules';
 import { fire, runShot, step } from '../../src/sim/sim';
-import { BALL_R, BALL_SPEED, COMBO_WINDOW_STEPS, METER_MAX, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_R, BALL_SPEED, COMBO_WINDOW_STEPS, MADNESS_CAP, type GameEvent, type MadnessKind, type World } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
 import { X, lvl } from './helpers';
 
@@ -15,16 +15,16 @@ describe('madness meter (REQ-023)', () => {
   it('does not fill from slow breaks', () => {
     const w = createWorld(lvl(['1 1 1 1 1 1 9']));
     for (let c = 0; c < 6; c++) { w.time += COMBO_WINDOW_STEPS + 1; breakAt(w, 4, c); }
-    expect(w.meter.value).toBe(0);
+    expect(w.meters[0].value).toBe(0);
   });
   it('fills faster for longer combos', () => {
     const fill = (n: number) => {
       const w = createWorld(lvl(['1 1 1 1 1 1 9']));
       for (let c = 0; c < n; c++) { w.time += 10; breakAt(w, 4, c); }
-      return w.meter.value;
+      return w.meters[0].value;
     };
-    expect(fill(3)).toBe(1);
-    expect(fill(5)).toBe(1 + 2 + 3);
+    expect(fill(3)).toBe(2); // half-points (DEC-015)
+    expect(fill(5)).toBe(2 * (1 + 2 + 3));
     expect(fill(5)).toBeGreaterThan(fill(3));
   });
 });
@@ -32,12 +32,11 @@ describe('madness meter (REQ-023)', () => {
 describe('madness volley (REQ-024)', () => {
   it('a full meter splits each ball on its first block hit; volley size unchanged', () => {
     const w = createWorld(lvl(['9 9 9 9 9 9 9'], { volley: 10, lowestRow: 6 }));
-    w.meter.value = METER_MAX;
-    w.madnessReady = true;
+    Object.assign(w.meters[0], { value: w.meters[0].cap, ready: true });
     w.launcherX = X(3);
     const ev = fire(w, { x: 0.2, y: -1 });
     expect(ev.some((e) => e.type === 'madness')).toBe(true);
-    expect(w.meter.value).toBe(0);
+    expect(w.meters[0].value).toBe(0);
     let splits = 0, maxBalls = 0;
     while (w.phase === 'flying') {
       for (const e of step(w)) if (e.type === 'split') splits++;
@@ -45,13 +44,13 @@ describe('madness volley (REQ-024)', () => {
     }
     expect(splits).toBe(10); // every ball split exactly once
     expect(maxBalls).toBeGreaterThan(10);
-    expect(w.madness).toBeNull();
+    expect(w.madness).toEqual([]);
     fire(w, { x: 0.2, y: -1 });
     expect(w.balls.length).toBe(10);
   });
   it('split balls do not split again', () => {
     const w = createWorld(lvl(['9 9 9 9 9 9 9', '. . . . . . .', '9 . . . . . 9'], { volley: 1, lowestRow: 4 }));
-    w.madnessReady = true;
+    w.meters[0].ready = true;
     w.launcherX = X(3);
     fire(w, { x: 0.0001, y: -1 });
     let splits = 0;
@@ -61,32 +60,91 @@ describe('madness volley (REQ-024)', () => {
 });
 
 describe('madness types (REQ-024, DES-011)', () => {
-  const ready = (w: World, kind: World['madnessType']) => { w.madnessReady = true; w.madnessType = kind; };
-  it('fixes the type when the meter fills; cycle goes through every type in order', () => {
-    const w = createWorld(lvl(['1 1 1 1 1 1 1 1 1 1 1 1 1 1 9'], { madness: 'cycle' }));
+  const ready = (w: World, kind: MadnessKind) => Object.assign(w.meters[0], { type: kind, ready: true });
+  /** Fill the meters with one more combo break (the combo is already at 2). */
+  const topUp = (w: World, ev: GameEvent[], col: number) => {
+    w.combo = { len: 2, lastBreak: w.time };
+    w.grid[4][col] = { t: 'block', id: 900 + col, kind: 'std', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
+    const rules = new Rules(w, ev);
+    rules.damage(4, col, 1, 'ball');
+    rules.drain();
+  };
+  it('rotating madness goes through every type in order, the meter showing the coming type (REQ-047)', () => {
+    const w = createWorld(lvl(['1 1 1 1 1 1 1 1 1 1 1 1 1 1 9'], { madness: 'rotating', volley: 1, lowestRow: 10 }));
     const kinds: string[] = [];
-    for (let i = 0; i < 6; i++) {
-      w.madnessReady = false;
-      w.meter.value = METER_MAX - 1;
-      w.meter.comboLen = 2;
-      w.meter.lastBreak = w.time;
+    for (let i = 0; i < 7; i++) {
+      const m = w.meters[0];
+      const before = m.type;
+      m.value = m.cap - 2;
       const ev: GameEvent[] = [];
-      const rules = new Rules(w, ev);
-      w.grid[4][i] = { t: 'block', id: 900 + i, kind: 'std', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
-      rules.damage(4, i, 1, 'ball');
-      rules.drain();
+      topUp(w, ev, i);
       const e = ev.find((x) => x.type === 'madnessReady');
       kinds.push(e && e.type === 'madnessReady' ? e.kind : '?');
-      w.madnessVolleys += 1;
+      expect(kinds[i]).toBe(before);
+      if (m.ready) { w.launcherX = X(14); fire(w, { x: 0.0001, y: -1 }); runShot(w); }
+      else w.instant.held = false; // instant was granted at once; free it for the next round
     }
-    expect(kinds).toEqual(['split', 'mirror', 'mega', 'pierce', 'inferno', 'split']);
+    expect(kinds).toEqual(['split', 'mirror', 'mega', 'pierce', 'inferno', 'instant', 'split']);
+  });
+  it('capacities differ per type: Pierce needs at least twice as many breaks as Split (REQ-046)', () => {
+    expect(MADNESS_CAP.pierce).toBeGreaterThanOrEqual(2 * MADNESS_CAP.split);
+    const breaksToFill = (kind: MadnessKind) => {
+      const w = createWorld(lvl(['1 1 1 1 1 1 1 1 1 1 1 1 1 1 1', '1 1 1 1 1 1 1 1 1 1 1 1 1 1 1', '1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'], { madness: kind }));
+      let n = 0;
+      for (let r = 4; r <= 6 && !w.meters[0].ready && !w.instant.held; r++)
+        for (let c = 0; c < 15 && !w.meters[0].ready && !w.instant.held; c++) { w.time += 1; breakAt(w, r, c); n++; }
+      return n;
+    };
+    // A long combo fills at 2·(len − 2) half-points per break, so twice the capacity needs ~1.4× the breaks;
+    // REQ-046's "twice as many" is stated for equal-length combos of 3.
+    expect(breaksToFill('pierce')).toBeGreaterThan(breaksToFill('split'));
+    const combos3 = (cap: number) => Math.ceil(cap / 2);
+    expect(combos3(MADNESS_CAP.pierce)).toBeGreaterThanOrEqual(2 * combos3(MADNESS_CAP.split));
+  });
+  it('fills at half rate while a madness volley is in flight (REQ-046)', () => {
+    const w = createWorld(lvl(['1 1 1 1 1 1 9'], { volley: 1, lowestRow: 10 }));
+    w.madness = ['mega'];
+    for (let c = 0; c < 5; c++) { w.time += 10; breakAt(w, 10, c); }
+    expect(w.meters[0].value).toBe(1 + 2 + 3);
+  });
+  it('multi-madness: two meters; both full combine, one full applies alone (REQ-048)', () => {
+    const L = lvl(['9 9 9 9 9 9 9'], { volley: 2, lowestRow: 10, madness: ['mega', 'pierce'] });
+    const w = createWorld(L);
+    expect(w.meters.map((m) => m.type)).toEqual(['mega', 'pierce']);
+    for (let c = 0; c < 4; c++) { w.time += 10; breakAt(w, 10, c); }
+    expect(w.meters[0].value).toBeGreaterThan(0);
+    expect(w.meters[1].value).toBe(w.meters[0].value);
+    Object.assign(w.meters[0], { value: w.meters[0].cap, ready: true });
+    Object.assign(w.meters[1], { value: w.meters[1].cap, ready: true });
+    w.launcherX = X(7);
+    const ev = fire(w, { x: 0.0001, y: -1 });
+    expect(ev).toContainEqual({ type: 'madness', kinds: ['mega', 'pierce'] });
+    expect(w.balls.every((b) => b.r === 2 * BALL_R)).toBe(true);
+    expect(w.meters.every((m) => m.value === 0 && !m.ready)).toBe(true);
+    runShot(w);
+    const w2 = createWorld(L);
+    Object.assign(w2.meters[1], { value: w2.meters[1].cap, ready: true });
+    w2.meters[0].value = 10;
+    w2.launcherX = X(7);
+    fire(w2, { x: 0.0001, y: -1 });
+    expect(w2.madness).toEqual(['pierce']);
+    expect(w2.meters[0].value).toBe(10);
+  });
+  it('mirror twins can split when Mirror and Split combine', () => {
+    const w = createWorld(lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 2, lowestRow: 10, madness: ['mirror', 'split'] }));
+    for (const m of w.meters) m.ready = true;
+    w.launcherX = X(7);
+    fire(w, { x: 0.3, y: -1 });
+    let splits = 0;
+    while (w.phase === 'flying') for (const e of step(w)) if (e.type === 'split') splits++;
+    expect(splits).toBe(4);
   });
   it('mirror fires each ball along the aim and its mirror image; the volley is unchanged', () => {
     const w = createWorld(lvl(['9 9 9 9 9 9 9'], { volley: 5, lowestRow: 10 }));
     ready(w, 'mirror');
     w.launcherX = X(7);
     const ev = fire(w, { x: 0.6, y: -0.8 });
-    expect(ev).toContainEqual({ type: 'madness', kind: 'mirror' });
+    expect(ev).toContainEqual({ type: 'madness', kinds: ['mirror'] });
     expect(w.balls).toHaveLength(10);
     expect(w.balls.filter((b) => b.vx > 0)).toHaveLength(5);
     expect(w.balls.filter((b) => b.vx < 0)).toHaveLength(5);

@@ -25,6 +25,9 @@ html, body {
 .meter { width: 70px; height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; flex: none; }
 .meter > i { display: block; height: 100%; width: 0; background: var(--mad); transition: width .2s; }
 .meter { position: relative; }
+.meters { display: flex; flex-direction: column; gap: 3px; align-items: center; flex: none; }
+.meters .meter + .meter { height: 9px; }
+.instant-badge { font: 800 10px/1 system-ui, sans-serif; color: #1a1400; background: #ffd23a; border-radius: 4px; padding: 2px 5px; animation: mad-pulse .7s ease-in-out infinite alternate; --mad: #ffd23a; }
 .meter.ready { animation: mad-pulse .7s ease-in-out infinite alternate; }
 @keyframes mad-pulse {
   from { box-shadow: 0 0 4px var(--mad); transform: scale(1); }

@@ -19,12 +19,15 @@ export function button(label: string, onClick: () => void, cls = '', testId = ''
 
 const starStr = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
+export interface HudMeter { fill: number; ready: boolean; color: string }
+
 export class Hud {
   root: HTMLDivElement;
   private name = el('b');
   private info = el('span');
-  private meterBar = el('i');
-  private meter = el('div', { class: 'meter', title: 'Madness meter' }, this.meterBar);
+  private meterBox = el('div', { class: 'meters' });
+  private meters: HTMLDivElement[] = [];
+  private instantBadge = el('span', { class: 'instant-badge', 'data-testid': 'instant' }, 'INSTANT');
   ffBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
   muteBtn: HTMLButtonElement;
@@ -37,20 +40,35 @@ export class Hud {
     this.recallBtn.title = 'Recall balls';
     this.recallBtn.hidden = true;
     this.muteBtn = button('🔊', h.mute, '', 'mute');
-    this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, this.info), this.meter, this.recallBtn, this.ffBtn, this.muteBtn);
+    this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, this.info), this.meterBox, this.recallBtn, this.ffBtn, this.muteBtn);
   }
-  set(levelNo: number, name: string, shot: number, balls: number, meter: number, ready: boolean, color: string): void {
+  /** One bar per madness meter (two on multi-madness levels), and the instant reserve badge. */
+  set(levelNo: number, name: string, shot: number, balls: number, meters: HudMeter[], instant: boolean): void {
     this.name.textContent = `${levelNo}. ${name}`;
     this.info.textContent = `Shot ${shot} · ● ${balls}`;
-    this.meterBar.style.width = `${Math.round(meter * 100)}%`;
-    this.meter.style.setProperty('--mad', color);
-    this.meter.classList.toggle('ready', ready);
+    while (this.meters.length < meters.length) {
+      const m = el('div', { class: 'meter', title: 'Madness meter', 'data-testid': 'meter' }, el('i'));
+      this.meters.push(m);
+      this.meterBox.append(m);
+    }
+    while (this.meters.length > meters.length) this.meters.pop()!.remove();
+    meters.forEach((m, i) => {
+      const d = this.meters[i];
+      (d.firstChild as HTMLElement).style.width = `${Math.round(m.fill * 100)}%`;
+      d.style.setProperty('--mad', m.color);
+      d.classList.toggle('ready', m.ready);
+    });
+    if (instant !== this.instantBadge.isConnected) {
+      if (instant) this.meterBox.append(this.instantBadge);
+      else this.instantBadge.remove();
+    }
   }
-  /** "MADNESS!" floats up from the meter and fades (REQ-041). */
-  madnessBurst(color: string): void {
+  /** "MADNESS!" floats up from a meter and fades (REQ-041). */
+  madnessBurst(color: string, index = 0): void {
     const b = el('div', { class: 'mad-burst', 'data-testid': 'mad-burst' }, 'MADNESS!');
     b.style.color = color;
-    const r = this.meter.getBoundingClientRect(), p = this.root.getBoundingClientRect();
+    const anchor = this.meters[index] ?? this.meterBox;
+    const r = anchor.getBoundingClientRect(), p = this.root.getBoundingClientRect();
     b.style.left = `${r.left - p.left + r.width / 2}px`;
     b.style.top = `${r.top - p.top + r.height}px`;
     this.root.append(b);

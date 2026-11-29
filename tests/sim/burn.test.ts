@@ -53,8 +53,7 @@ describe('burning (REQ-044)', () => {
   });
   it('inferno madness ignites every block a ball hits', () => {
     const w = createWorld(lvl(['. . . . . . . 9'], { lowestRow: 15, volley: 1 }));
-    w.madnessReady = true;
-    w.madnessType = 'inferno';
+    Object.assign(w.meters[0], { type: 'inferno', ready: true });
     w.launcherX = X(7);
     fire(w, { x: 0.0001, y: -1 });
     let lit = false;

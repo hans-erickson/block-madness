@@ -2,12 +2,37 @@
 import { T_15DEG, T_40DEG, rotate } from './math';
 import { fixVelocity, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
-  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MAX_EVENTS_PER_STEP, METER_MAX, PORTAL_R, VISIBLE_ROWS,
+  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MADNESS_CAP, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
-  type Ball, type Block, type GameEvent, type Web, type World, isBreakable,
+  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
 import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS, SPIDER_CURL_STEPS } from './types';
+
+/** A meter reached its capacity (DES-010, DES-011). */
+export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
+  m.value = m.cap;
+  m.ready = true;
+  if (m.type === 'instant') {
+    if (w.instant.held) return; // waits, full, until the reserve is fired (REQ-045)
+    w.instant.held = true;
+    spendMeter(m);
+    ev.push({ type: 'madnessReady', kind: 'instant' });
+    return;
+  }
+  ev.push({ type: 'madnessReady', kind: m.type });
+}
+
+/** Empty a meter; a rotating meter moves on to the next type (REQ-047). */
+export function spendMeter(m: Meter): void {
+  m.value = 0;
+  m.ready = false;
+  if (m.source === 'rotating') {
+    m.type = MADNESS_ORDER[(MADNESS_ORDER.indexOf(m.type) + 1) % MADNESS_ORDER.length] as MadnessKind;
+    m.cap = MADNESS_CAP[m.type];
+  }
+}
+
 
 type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
@@ -78,10 +103,6 @@ export class Rules {
       // The rest of the chain loses chainDamage; blocks broken by it don't pass it on (REQ-027).
       for (const [cr, cc] of this.chainGroup(r, c)) this.damage(cr, cc, w.level.chainDamage, 'chain');
     }
-    if (b.kind === 'trigger' && !w.secondary.armed && !w.secondary.fired) {
-      w.secondary.armed = true;
-      this.ev.push({ type: 'secondaryReady' });
-    }
     const orth: [number, number][] = [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]];
     for (const [nr, nc] of orth) {
       const nb = blockAt(w, nr, nc);
@@ -130,18 +151,18 @@ export class Rules {
     }
   }
 
+  /** Combo breaks fill every meter; half rate during madness or after an instant volley (DES-011, REQ-046). */
   private meterBreak(): void {
-    const m = this.w.meter;
-    m.comboLen = this.w.time - m.lastBreak <= COMBO_WINDOW_STEPS ? m.comboLen + 1 : 1;
-    m.lastBreak = this.w.time;
-    if (m.comboLen >= 3 && !this.w.madnessReady) {
-      m.value = Math.min(METER_MAX, m.value + (m.comboLen - 2));
-      if (m.value >= METER_MAX) {
-        const L = this.w.level.madness;
-        this.w.madnessReady = true;
-        this.w.madnessType = L === 'cycle' ? MADNESS_ORDER[this.w.madnessVolleys % MADNESS_ORDER.length] : L;
-        this.ev.push({ type: 'madnessReady', kind: this.w.madnessType });
-      }
+    const w = this.w, c = w.combo;
+    c.len = w.time - c.lastBreak <= COMBO_WINDOW_STEPS ? c.len + 1 : 1;
+    c.lastBreak = w.time;
+    if (c.len < 3) return;
+    const half = w.madness.length > 0 || w.instant.firedThisShot;
+    const gain = half ? c.len - 2 : 2 * (c.len - 2);
+    for (const m of w.meters) {
+      if (m.ready) continue;
+      m.value = Math.min(m.cap, m.value + gain);
+      if (m.value >= m.cap) meterFull(w, m, this.ev);
     }
   }
 
@@ -165,6 +186,9 @@ export class Rules {
         this.ev.push({ type: 'break', id: cell.id, kind: 'web', r, c });
       } else cell.webId = null;
     }));
+    // The spider falls off its broken web, as when it loses its last HP (REQ-019).
+    const sp = w.spiders.find((s) => s.id === web.spiderId);
+    if (sp) this.ev.push({ type: 'spiderFall', x: sp.x, y: sp.y });
     w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
     w.captured -= web.held;
     this.ev.push({ type: 'webBreak', webId: web.id });
@@ -224,17 +248,17 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'hit', id: b.id });
           return 'reflect';
         }
-        const amount = w.madness === 'mega' ? 2 : 1;
+        const amount = w.madness.includes('mega') ? 2 : 1;
         const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
-        const madPierce = w.madness === 'pierce' && w.time - ball.fireAt < PIERCE_STEPS;
+        const madPierce = w.madness.includes('pierce') && w.time - ball.fireAt < PIERCE_STEPS;
         const heavyPierce = ball.mutation === 'heavy' && ball.pierce > 0;
         rules.damage(k.r, k.c, amount, 'ball');
         rules.drain();
         const still = blockAt(w, k.r, k.c);
         if (still && still.id === b.id) {
           if (element === 'ice') still.frozen = 1;
-          if (element === 'fire' || w.madness === 'inferno') rules.ignite(k.r, k.c);
+          if (element === 'fire' || w.madness.includes('inferno')) rules.ignite(k.r, k.c);
         }
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
@@ -278,7 +302,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.vx = v.x;
         ball.vy = v.y;
       }
-      if (kind === 'block' && isNew && w.madness === 'split' && !ball.split && ball.state === 'flying') {
+      if (kind === 'block' && isNew && w.madness.includes('split') && !ball.split && ball.state === 'flying') {
         ball.split = true;
         const v = { x: ball.vx, y: ball.vy };
         const a = rotate(v, T_15DEG), b = rotate(v, -T_15DEG);
@@ -286,7 +310,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.vy = a.y;
         const twin: Ball = {
           ...ball, id: newId(w), vx: b.x, vy: b.y, contacts: ball.contacts.concat(k.id), passing: [],
-          split: true,
+          split: true, extra: true,
         };
         spawned.push(twin);
         ev.push({ type: 'split' });
