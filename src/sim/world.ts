@@ -12,7 +12,7 @@ export function newId(w: World): number {
 function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null {
   switch (tok.t) {
     case 'empty': return null;
-    case 'block': return { t: 'block', id: newId(w), kind: tok.kind, hp: tok.hp, maxHp: tok.hp, hidesSpinner: tok.hidesSpinner, webId: null, frozen: 0 };
+    case 'block': return { t: 'block', id: newId(w), kind: tok.kind, hp: tok.hp, maxHp: tok.hp, hidesSpinner: tok.hidesSpinner, webId: null, frozen: 0, burn: 0 };
     case 'pickup': return { t: 'pickup', id: newId(w) };
     case 'laser': return { t: 'laser', id: newId(w), dir: tok.dir, touched: false };
     case 'bumper': return { t: 'bumper', id: newId(w) };
@@ -44,7 +44,9 @@ export function createWorld(level: Level): World {
     phase: 'aiming',
     meter: { value: 0, comboLen: 0, lastBreak: -Infinity },
     madnessReady: false,
-    madness: false,
+    madnessType: level.madness === 'cycle' ? 'split' : level.madness,
+    madness: null,
+    madnessVolleys: 0,
     secondary: { armed: false, fired: false, pool: 0 },
     freeTurn: false,
     shotsUsed: 0,
@@ -121,7 +123,7 @@ export function blockAt(w: World, r: number, c: number): Block | null {
 export function makeBall(w: World, fireAt: number): Ball {
   return {
     id: newId(w), x: w.launcherX, y: LAUNCH_Y - BALL_R - 0.5, vx: 0, vy: 0, state: 'queued', fireAt,
-    split: false, mutation: null, heavyUsed: false, contacts: [], passing: [], portalLock: null,
+    split: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
   };
 }
 

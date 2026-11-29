@@ -2,11 +2,12 @@
 import { T_15DEG, T_40DEG, rotate } from './math';
 import { fixVelocity, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
-  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MAX_EVENTS_PER_STEP, METER_MAX, PORTAL_R, BALL_R, VISIBLE_ROWS,
+  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MAX_EVENTS_PER_STEP, METER_MAX, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
   type Ball, type Block, type GameEvent, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
+import { HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS } from './types';
 
 type Source = 'ball' | 'bomb' | 'laser' | 'chain';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
@@ -109,7 +110,7 @@ export class Rules {
     for (const [nr, nc] of [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]] as [number, number][]) {
       if (nr < 1 || nr >= VISIBLE_ROWS || nc < 0 || nc >= COLS) continue;
       if (getCell(w, nr, nc) || wallOccupies(w, nr, nc)) continue;
-      w.grid[nr][nc] = { t: 'block', id: newId(w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0 };
+      w.grid[nr][nc] = { t: 'block', id: newId(w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
       return;
     }
   }
@@ -120,7 +121,12 @@ export class Rules {
     m.lastBreak = this.w.time;
     if (m.comboLen >= 3 && !this.w.madnessReady) {
       m.value = Math.min(METER_MAX, m.value + (m.comboLen - 2));
-      if (m.value >= METER_MAX) this.w.madnessReady = true;
+      if (m.value >= METER_MAX) {
+        const L = this.w.level.madness;
+        this.w.madnessReady = true;
+        this.w.madnessType = L === 'cycle' ? MADNESS_ORDER[this.w.madnessVolleys % MADNESS_ORDER.length] : L;
+        this.ev.push({ type: 'madnessReady', kind: this.w.madnessType });
+      }
     }
   }
 
@@ -203,18 +209,20 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'hit', id: b.id });
           return 'reflect';
         }
-        const amount = ball.mutation === 'fire' ? 2 : 1;
+        const amount = w.madness === 'mega' ? 2 : 1;
         if (ball.mutation === 'ice' && (b.kind === 'harden' || b.kind === 'spread')) b.frozen = 1;
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
-        const pierce = ball.mutation === 'heavy' && !ball.heavyUsed;
+        const madPierce = w.madness === 'pierce' && w.time - ball.fireAt < PIERCE_STEPS;
+        const heavyPierce = ball.mutation === 'heavy' && ball.pierce > 0;
         rules.damage(k.r, k.c, amount, 'ball');
         rules.drain();
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
-          if (b.kind === 'heavy') ball.heavyUsed = false;
+          if (b.kind === 'heavy') ball.pierce = HEAVY_PIERCE;
         }
-        if (pierce) {
-          ball.heavyUsed = true;
+        if (madPierce) return 'pass';
+        if (heavyPierce) {
+          ball.pierce -= 1;
           return 'pass';
         }
         return 'reflect';
@@ -242,7 +250,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.vx = v.x;
         ball.vy = v.y;
       }
-      if (kind === 'block' && isNew && w.madness && !ball.split && ball.state === 'flying') {
+      if (kind === 'block' && isNew && w.madness === 'split' && !ball.split && ball.state === 'flying') {
         ball.split = true;
         const v = { x: ball.vx, y: ball.vy };
         const a = rotate(v, T_15DEG), b = rotate(v, -T_15DEG);
@@ -271,7 +279,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         const partner = findPortalPartner(w, cell.id, cell.pair);
         if (!partner) return;
         const px = cellX(partner.c) + CELL / 2, py = cellY(partner.r) + CELL / 2;
-        const off = PORTAL_R + BALL_R + 1;
+        const off = PORTAL_R + ball.r + 1;
         ball.x = px + (ball.vx / BALL_SPEED) * off;
         ball.y = py + (ball.vy / BALL_SPEED) * off;
         ball.portalLock = partner.id;

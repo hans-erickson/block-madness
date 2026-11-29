@@ -30,29 +30,29 @@ export interface Handler {
   reflected?(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): void;
 }
 
-function rectContact(bx: number, by: number, x0: number, y0: number, x1: number, y1: number) {
+function rectContact(bx: number, by: number, R: number, x0: number, y0: number, x1: number, y1: number) {
   const qx = bx < x0 ? x0 : bx > x1 ? x1 : bx;
   const qy = by < y0 ? y0 : by > y1 ? y1 : by;
   const dx = bx - qx, dy = by - qy;
   const d2 = dx * dx + dy * dy;
   if (d2 > 0) {
-    if (d2 >= BALL_R * BALL_R) return null;
+    if (d2 >= R * R) return null;
     const d = Math.sqrt(d2);
-    return { nx: dx / d, ny: dy / d, depth: BALL_R - d };
+    return { nx: dx / d, ny: dy / d, depth: R - d };
   }
   // Centre inside the rectangle: push out along the axis of least penetration.
   const pl = bx - x0, pr = x1 - bx, pt = by - y0, pb = y1 - by;
   const m = Math.min(pl, pr, pt, pb);
-  if (m === pt) return { nx: 0, ny: -1, depth: BALL_R + pt };
-  if (m === pb) return { nx: 0, ny: 1, depth: BALL_R + pb };
-  if (m === pl) return { nx: -1, ny: 0, depth: BALL_R + pl };
-  return { nx: 1, ny: 0, depth: BALL_R + pr };
+  if (m === pt) return { nx: 0, ny: -1, depth: R + pt };
+  if (m === pb) return { nx: 0, ny: 1, depth: R + pb };
+  if (m === pl) return { nx: -1, ny: 0, depth: R + pl };
+  return { nx: 1, ny: 0, depth: R + pr };
 }
 
-function circleContact(bx: number, by: number, cx: number, cy: number, rad: number) {
+function circleContact(bx: number, by: number, R: number, cx: number, cy: number, rad: number) {
   const dx = bx - cx, dy = by - cy;
   const d2 = dx * dx + dy * dy;
-  const lim = rad + BALL_R;
+  const lim = rad + R;
   if (d2 >= lim * lim) return null;
   const d = Math.sqrt(d2);
   if (d === 0) return { nx: 0, ny: 1, depth: lim };
@@ -80,12 +80,12 @@ export function overlaps(w: World, ball: Ball): Found[] {
       switch (cell.t) {
         case 'block':
           kind = 'block';
-          hit = rectContact(ball.x, ball.y, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
+          hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
           break;
-        case 'spinner': kind = 'spinner'; hit = circleContact(ball.x, ball.y, cx, cy, SPINNER_R); break;
-        case 'bumper': kind = 'bumper'; hit = circleContact(ball.x, ball.y, cx, cy, BUMPER_R); break;
-        case 'pickup': kind = 'pickup'; hit = circleContact(ball.x, ball.y, cx, cy, PICKUP_R); break;
-        case 'laser': kind = 'laser'; hit = circleContact(ball.x, ball.y, cx, cy, PICKUP_R); break;
+        case 'spinner': kind = 'spinner'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, SPINNER_R); break;
+        case 'bumper': kind = 'bumper'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, BUMPER_R); break;
+        case 'pickup': kind = 'pickup'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R); break;
+        case 'laser': kind = 'laser'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R); break;
         case 'portal': {
           kind = 'portal';
           // Teleport only when the ball centre is inside the portal.
@@ -100,12 +100,12 @@ export function overlaps(w: World, ball: Ball): Found[] {
   for (const m of w.walls) {
     if (m.row < 0 || m.row >= VISIBLE_ROWS) continue;
     const x0 = m.x, y0 = cellY(m.row);
-    const hit = rectContact(ball.x, ball.y, x0 + CELL_INSET, y0 + CELL_INSET, x0 + m.len * CELL - CELL_INSET, y0 + CELL - CELL_INSET);
+    const hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + m.len * CELL - CELL_INSET, y0 + CELL - CELL_INSET);
     if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: Math.floor(m.x / CELL), cell: null, wall: m, spider: null } });
   }
   for (const s of w.spiders) {
     if (s.state === 'webbing') continue;
-    const hit = circleContact(ball.x, ball.y, s.x, s.y, SPIDER_R);
+    const hit = circleContact(ball.x, ball.y, ball.r, s.x, s.y, SPIDER_R);
     if (hit) out.push({ kind: 'spider', k: { id: s.id, ...hit, r: rowOfY(s.y), c: s.col, cell: null, wall: null, spider: s } });
   }
   return out;
@@ -137,9 +137,10 @@ export function stepBall(w: World, ball: Ball, h: Handler): boolean {
   let bounced = false;
 
   // Side walls and ceiling.
-  if (ball.x < BALL_R) { ball.x = BALL_R; if (ball.vx < 0) { ball.vx = -ball.vx; bounced = true; } }
-  else if (ball.x > W - BALL_R) { ball.x = W - BALL_R; if (ball.vx > 0) { ball.vx = -ball.vx; bounced = true; } }
-  if (ball.y < BALL_R) { ball.y = BALL_R; if (ball.vy < 0) { ball.vy = -ball.vy; bounced = true; } }
+  const R = ball.r;
+  if (ball.x < R) { ball.x = R; if (ball.vx < 0) { ball.vx = -ball.vx; bounced = true; } }
+  else if (ball.x > W - R) { ball.x = W - R; if (ball.vx > 0) { ball.vx = -ball.vx; bounced = true; } }
+  if (ball.y < R) { ball.y = R; if (ball.vy < 0) { ball.vy = -ball.vy; bounced = true; } }
 
   const prev = ball.contacts;
   const touched: number[] = [];
@@ -199,7 +200,7 @@ export function stepBall(w: World, ball: Ball, h: Handler): boolean {
 export function previewPath(w: World, dir: { x: number; y: number }, maxBounces = 2, maxSteps = 900): { x: number; y: number }[] {
   const ball: Ball = {
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
-    split: false, mutation: null, heavyUsed: false, contacts: [], passing: [], portalLock: null,
+    split: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
   };
   ball.y = LAUNCH_Y - BALL_R - 0.5;
   const pts = [{ x: ball.x, y: ball.y }];

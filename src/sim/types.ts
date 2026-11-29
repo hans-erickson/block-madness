@@ -8,6 +8,8 @@ export const VISIBLE_ROWS = 20; // rows 0..19
 export const LAUNCH_Y = VISIBLE_ROWS * CELL + 2 * CELL; // 1056
 export const BALL_R = 7;
 export const BALL_SPEED = 1500; // units/s; 6.25 u per step < BALL_R
+export const PIERCE_STEPS = 240; // Pierce madness: first second of a ball's flight
+export const HEAVY_PIERCE = 3; // blocks a heavy ball smashes through
 export const DT = 1 / 240;
 export const FIRE_INTERVAL_STEPS = 14; // ≈0.06 s
 export const RECALL_AFTER_STEPS = 15 * 240;
@@ -36,7 +38,9 @@ export interface Block {
   maxHp: number;
   hidesSpinner: boolean;
   webId: number | null;
-  frozen: number; // turns remaining frozen (ice mutation)
+  frozen: number; // frozen for the rest of the shot (ice), > 0 = frozen
+  /** Steps of burning left (REQ-044); 0 = not burning. */
+  burn: number;
 }
 export interface Pickup { t: 'pickup'; id: number }
 export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
@@ -99,7 +103,10 @@ export interface Ball {
   fireAt: number; // step index when a queued ball launches
   split: boolean;
   mutation: 'fire' | 'ice' | 'heavy' | null;
-  heavyUsed: boolean;
+  /** Blocks a heavy ball may still smash through this shot. */
+  pierce: number;
+  /** Collision radius (BALL_R, or 2·BALL_R for Mega madness). */
+  r: number;
   contacts: number[]; // ids touched in the previous step
   passing: number[]; // solid ids the ball is currently passing through (heavy mutation)
   portalLock: number | null;
@@ -165,7 +172,11 @@ export interface World {
   phase: Phase;
   meter: Meter;
   madnessReady: boolean;
-  madness: boolean;
+  /** Type of the coming madness volley (fixed when the meter fills). */
+  madnessType: MadnessKind;
+  /** Madness type of the shot in flight, or null. */
+  madness: MadnessKind | null;
+  madnessVolleys: number;
   secondary: Secondary;
   freeTurn: boolean;
   shotsUsed: number;
@@ -190,7 +201,8 @@ export type GameEvent =
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'secondaryReady' }
-  | { type: 'madness' }
+  | { type: 'madness'; kind: MadnessKind }
+  | { type: 'madnessReady'; kind: MadnessKind }
   | { type: 'split' }
   | { type: 'return'; x: number }
   | { type: 'advance' }

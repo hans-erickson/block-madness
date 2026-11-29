@@ -29,7 +29,17 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
     b.x = x;
     b.vx = dir.x * BALL_SPEED;
     b.vy = dir.y * BALL_SPEED;
+    if (w.madness === 'mega') b.r = 2 * BALL_R;
     w.balls.push(b);
+    if (w.madness === 'mirror') {
+      // The mirrored twin counts only for this shot (REQ-024), like a split twin.
+      const t = makeBall(w, b.fireAt);
+      t.x = x;
+      t.vx = -b.vx;
+      t.vy = b.vy;
+      t.split = true;
+      w.balls.push(t);
+    }
   }
 }
 
@@ -40,10 +50,11 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   const d = clampAim(dir);
   w.lastDir = d;
   if (w.madnessReady) {
-    w.madness = true;
+    w.madness = w.madnessType;
     w.madnessReady = false;
+    w.madnessVolleys += 1;
     w.meter.value = 0;
-    ev.push({ type: 'madness' });
+    ev.push({ type: 'madness', kind: w.madness });
   }
   w.phase = 'flying';
   w.shotStart = w.time;
@@ -158,7 +169,7 @@ function stepSpiders(w: World, ev: GameEvent[]): void {
 /** The spider becomes a web block in the hole (REQ-018). */
 function makeWeb(w: World, s: Spider, r: number, c: number, ev: GameEvent[]): void {
   const id = newId(w);
-  w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp: s.webHp, maxHp: s.webHp, hidesSpinner: false, webId: id, frozen: 0 };
+  w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp: s.webHp, maxHp: s.webHp, hidesSpinner: false, webId: id, frozen: 0, burn: 0 };
   w.webs.push({ id, hp: s.webHp, maxHp: s.webHp, capture: s.capture, held: 0, spiderId: s.id });
   s.state = 'webbing';
   s.webId = id;
@@ -202,10 +213,10 @@ export function step(w: World): GameEvent[] {
     if (!alive) continue;
     if (b.portalLock !== null) {
       const p = findPortal(w, b.portalLock);
-      const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + BALL_R;
+      const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + b.r;
       if (!p || dx * dx + dy * dy > lim * lim) b.portalLock = null;
     }
-    if (b.y >= LAUNCH_Y - BALL_R && b.vy > 0) {
+    if (b.y >= LAUNCH_Y - b.r && b.vy > 0) {
       b.state = 'returned';
       if (w.firstReturnX === null) w.firstReturnX = clampX(b.x);
       if (w.secondary.armed && !w.secondary.fired) w.secondary.pool += 1;
@@ -243,7 +254,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     if (cell.t === 'laser' && cell.touched) w.grid[r][c] = null;
     if (cell.t === 'spinner') cell.spin = 0;
   });
-  w.madness = false;
+  w.madness = null;
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
 
   if (breakableCount(w) === 0) {

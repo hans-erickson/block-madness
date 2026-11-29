@@ -9,7 +9,7 @@ export type Sfx =
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
   web: 'web', capture: 'web', webBreak: 'break', spiderFall: 'spiderFall', spiderSpawn: null, spiderLand: null, release: 'pickup',
-  spinner: 'spinner', spinnerReveal: 'spinner', secondaryReady: 'secondary', madness: 'madness',
+  spinner: 'spinner', spinnerReveal: 'spinner', secondaryReady: 'secondary', madness: 'madness', madnessReady: 'madness',
   split: null, return: null, advance: null, freeTurn: 'secondary', clear: 'clear', fail: 'fail',
 };
 
