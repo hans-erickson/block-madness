@@ -42,6 +42,18 @@ describe('spreading (REQ-026)', () => {
   });
 });
 
+describe('spread clusters (REQ-026)', () => {
+  it('breaking a spread block does not make its spread neighbours grow', () => {
+    const w = createWorld(lvl(['. . . . . . .', '. s1 s3 . . . .', '. s3 s3 . . . .', '. . . . . . 9'], { lowestRow: 3 }));
+    const ev = hit(w, 5, 1);
+    expect(ev.filter((e) => e.type === 'break')).toHaveLength(1);
+    expect(w.grid[5][1]).toBeNull();
+    let spreads = 0;
+    w.grid.forEach((row) => row.forEach((c) => { if (c && c.t === 'block' && c.kind === 'spread') spreads++; }));
+    expect(spreads).toBe(3);
+  });
+});
+
 describe('chain (REQ-027)', () => {
   it('breaks the whole connected group at once', () => {
     const w = createWorld(lvl(['c9 c9 . c9 . . .', '. c5 c2 c9 . . 1'], { lowestRow: 3 }));

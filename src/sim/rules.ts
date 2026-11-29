@@ -71,10 +71,13 @@ export class Rules {
       if (!nb || nb.frozen > 0 || nb.webId !== null) continue;
       if (nb.kind === 'harden') { nb.hp += 1; nb.maxHp += 1; }
     }
-    for (const [nr, nc] of orth) {
-      const nb = blockAt(w, nr, nc);
-      if (!nb || nb.frozen > 0 || nb.webId !== null || nb.kind !== 'spread') continue;
-      this.spreadFrom(nr, nc);
+    // Spreading is triggered by non-spreading neighbours only, so a spread cluster can be cleared (REQ-026).
+    if (b.kind !== 'spread') {
+      for (const [nr, nc] of orth) {
+        const nb = blockAt(w, nr, nc);
+        if (!nb || nb.frozen > 0 || nb.webId !== null || nb.kind !== 'spread') continue;
+        this.spreadFrom(nr, nc);
+      }
     }
     this.meterBreak();
   }
