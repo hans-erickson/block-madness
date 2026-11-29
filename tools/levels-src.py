@@ -47,7 +47,7 @@ lv('Tough Crowd', 5, 5, [
 lv('Overgrowth', 6, 5, [
   '5 5 5 5 5 5 5',
   '5 s3 5 . 5 s3 5',
-  '. 5 . + . 5 .',
+  '. 5 . 4 . 5 .',
   '4 s2 4 . 4 s2 4',
   '. 4 . 4 . 4 .'], 'Vines grow into empty space when a neighbor breaks.')
 lv('Crossfire', 5, 5, [
