@@ -9,6 +9,8 @@ export const LAUNCH_Y = VISIBLE_ROWS * CELL + 2 * CELL; // 1056
 export const BALL_R = 7;
 export const BALL_SPEED = 1500; // units/s; 6.25 u per step < BALL_R
 export const PIERCE_STEPS = 240; // Pierce madness: first second of a ball's flight
+export const BURN_STEPS = 3 * 240; // REQ-044: burns for 3 s
+export const BURN_TICK = 240; // 1 HP per second
 export const HEAVY_PIERCE = 3; // blocks a heavy ball smashes through
 export const DT = 1 / 240;
 export const FIRE_INTERVAL_STEPS = 14; // ≈0.06 s
@@ -187,6 +189,8 @@ export interface World {
 export type GameEvent =
   | { type: 'launch' }
   | { type: 'hit'; id: number }
+  | { type: 'dmg'; r: number; c: number; amount: number }
+  | { type: 'ignite'; r: number; c: number }
   | { type: 'break'; id: number; kind: BlockKind; r: number; c: number }
   | { type: 'pickup'; r: number; c: number }
   | { type: 'bomb'; r: number; c: number }

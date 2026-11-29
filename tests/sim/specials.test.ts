@@ -5,18 +5,22 @@ import { Rules } from '../../src/sim/rules';
 import { hit, hpAt, lvl, X } from './helpers';
 
 describe('bomb (REQ-014)', () => {
-  it('damages the 8 surrounding cells by its blast value', () => {
-    const w = createWorld(lvl(['9 9 9 . . . .', '9 b1 9 . . . .', '9 9 9 . . . 9'], { lowestRow: 3 }));
-    hit(w, 4, 1);
-    expect(w.grid[4][1]).toBeNull();
-    for (const [r, c] of [[5, 0], [5, 1], [5, 2], [4, 0], [4, 2], [3, 0], [3, 1], [3, 2]]) expect(hpAt(w, r, c)).toBe(4);
-    expect(hpAt(w, 3, 6)).toBe(9);
+  it('deals its blast at distance 1 and half (rounded up) at distance 2', () => {
+    const w = createWorld(lvl(['9 9 9 9 9 9 .', '9 9 9 9 9 9 .', '9 9 b1 9 9 9 .', '9 9 9 9 9 9 .', '9 9 9 9 9 9 .'], { lowestRow: 3 }));
+    const ev = hit(w, 5, 2);
+    expect(w.grid[5][2]).toBeNull();
+    for (const [r, c] of [[6, 1], [6, 2], [6, 3], [5, 1], [5, 3], [4, 1], [4, 2], [4, 3]]) expect(hpAt(w, r, c)).toBe(4);
+    for (const [r, c] of [[7, 0], [7, 4], [3, 2], [5, 0], [5, 4], [3, 4]]) expect(hpAt(w, r, c)).toBe(6);
+    for (const c of [5]) expect(hpAt(w, 5, c)).toBe(9); // three cells away
+    expect(ev).toContainEqual({ type: 'dmg', r: 6, c: 1, amount: 5 });
+    expect(ev).toContainEqual({ type: 'dmg', r: 7, c: 0, amount: 3 });
   });
   it('uses the per-level blast and chain-reacts other bombs', () => {
-    const w = createWorld(lvl(['b1 b3 . 5 . . .'], { lowestRow: 3, bombBlast: 3 }));
+    const w = createWorld(lvl(['b1 b3 . 5 . . 5'], { lowestRow: 3, bombBlast: 3 }));
     const ev = hit(w, 3, 0);
     expect(w.grid[3][1]).toBeNull(); // second bomb broken by 3 damage
-    expect(hpAt(w, 3, 3)).toBe(5); // two cells away from first bomb, one from... col 3 is 2 from col 1 → untouched
+    expect(hpAt(w, 3, 3)).toBe(3); // 3 cells from the first bomb (untouched), 2 from the second (−2)
+    expect(hpAt(w, 3, 6)).toBe(5);
     expect(ev.filter((e) => e.type === 'bomb').length).toBe(2);
   });
 });

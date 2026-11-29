@@ -7,9 +7,9 @@ import {
   type Ball, type Block, type GameEvent, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS } from './types';
+import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS } from './types';
 
-type Source = 'ball' | 'bomb' | 'laser' | 'chain';
+type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
 
 export class Rules {
@@ -37,31 +37,46 @@ export class Rules {
 
   private applyDamage(b: Block, d: Dmg): void {
     if (b.webId !== null) {
+      if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount: 1 });
       this.damageWeb(b.webId, 1);
       return;
     }
     if (b.kind === 'steel') return;
-    b.hp -= d.amount;
+    const amount = b.frozen > 0 ? d.amount * 2 : d.amount; // ice: frozen blocks take double (REQ-030)
+    b.hp -= amount;
     this.ev.push({ type: 'hit', id: b.id });
-    if (b.hp <= 0) this.breakBlock(b, d.r, d.c);
+    if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount }); // REQ-042
+    if (b.hp <= 0) this.breakBlock(b, d.r, d.c, d.source);
   }
 
-  breakBlock(b: Block, r: number, c: number): void {
+  /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
+  ignite(r: number, c: number): void {
+    const b = blockAt(this.w, r, c);
+    if (!b || b.kind === 'steel' || b.webId !== null) return;
+    if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
+    b.burn = BURN_STEPS;
+  }
+
+  breakBlock(b: Block, r: number, c: number, source: Source = 'ball'): void {
     const w = this.w;
     w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 } : null;
     this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });
 
     if (b.kind === 'bomb') {
+      // Full blast at distance 1, half (rounded up) at distance 2 (REQ-014).
       this.ev.push({ type: 'bomb', r, c });
-      for (let dr = -1; dr <= 1; dr++)
-        for (let dc = -1; dc <= 1; dc++) if (dr || dc) this.damage(r + dr, c + dc, w.level.bombBlast, 'bomb');
+      const half = Math.ceil(w.level.bombBlast / 2);
+      for (let dr = 2; dr >= -2; dr--)
+        for (let dc = -2; dc <= 2; dc++) {
+          if (!dr && !dc) continue;
+          const far = Math.abs(dr) === 2 || Math.abs(dc) === 2;
+          this.damage(r + dr, c + dc, far ? half : w.level.bombBlast, 'bomb');
+        }
     }
-    if (b.kind === 'chain') {
-      for (const [cr, cc] of this.chainGroup(r, c)) {
-        const cb = blockAt(w, cr, cc)!;
-        this.damage(cr, cc, cb.hp, 'chain');
-      }
+    if (b.kind === 'chain' && source !== 'chain') {
+      // The rest of the chain loses chainDamage; blocks broken by it don't pass it on (REQ-027).
+      for (const [cr, cc] of this.chainGroup(r, c)) this.damage(cr, cc, w.level.chainDamage, 'chain');
     }
     if (b.kind === 'trigger' && !w.secondary.armed && !w.secondary.fired) {
       w.secondary.armed = true;
@@ -210,12 +225,17 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           return 'reflect';
         }
         const amount = w.madness === 'mega' ? 2 : 1;
-        if (ball.mutation === 'ice' && (b.kind === 'harden' || b.kind === 'spread')) b.frozen = 1;
+        const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
         const madPierce = w.madness === 'pierce' && w.time - ball.fireAt < PIERCE_STEPS;
         const heavyPierce = ball.mutation === 'heavy' && ball.pierce > 0;
         rules.damage(k.r, k.c, amount, 'ball');
         rules.drain();
+        const still = blockAt(w, k.r, k.c);
+        if (still && still.id === b.id) {
+          if (element === 'ice') still.frozen = 1;
+          if (element === 'fire' || w.madness === 'inferno') rules.ignite(k.r, k.c);
+        }
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
           if (b.kind === 'heavy') ball.pierce = HEAVY_PIERCE;

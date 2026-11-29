@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { stepBall } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
-import { BALL_SPEED, CELL, cellX, cellY } from '../../src/sim/types';
+import { BALL_SPEED, BURN_STEPS, CELL, cellX, cellY } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
-import { hpAt, lvl } from './helpers';
+import { hit, hpAt, lvl } from './helpers';
 
 function shootUp(w: ReturnType<typeof createWorld>, x: number, y: number, mutation: 'fire' | 'ice' | 'heavy' | null = null) {
   const ev: never[] = [];
@@ -14,26 +14,43 @@ function shootUp(w: ReturnType<typeof createWorld>, x: number, y: number, mutati
   return b;
 }
 
-describe('ball mutations (REQ-030)', () => {
+describe('element balls (REQ-030)', () => {
   const x = cellX(3) + CELL / 2;
-  it('fire block gives the ball fire; its next hit deals 2', () => {
+  it('a fire block gives the ball fire; the next block it hits loses 1 HP and starts burning', () => {
     const w = createWorld(lvl(['. . . 9 . . .', '. . . . . . .', '. . . f1 . . .'], { lowestRow: 3 }));
     const b = shootUp(w, x, cellY(3) + CELL + 30);
     expect(b.mutation).toBe('fire');
     const w2 = createWorld(lvl(['. . . 9 . . .'], { lowestRow: 4 }));
     shootUp(w2, x, cellY(4) + CELL + 30, 'fire');
-    expect(hpAt(w2, 4, 3)).toBe(7);
+    expect(w2.grid[4][3]).toMatchObject({ hp: 8, burn: BURN_STEPS });
   });
-  it('ice freezes a hardening block it hits', () => {
-    const w = createWorld(lvl(['. . . h5 . . .'], { lowestRow: 4 }));
+  it('an ice ball freezes the block it hits; a frozen block takes double damage', () => {
+    const w = createWorld(lvl(['. . . 6 . . .'], { lowestRow: 4 }));
     shootUp(w, x, cellY(4) + CELL + 30, 'ice');
-    expect(w.grid[4][3]).toMatchObject({ frozen: 1, hp: 4 });
+    expect(w.grid[4][3]).toMatchObject({ frozen: 1, hp: 5 });
+    hit(w, 4, 3);
+    expect(hpAt(w, 4, 3)).toBe(3);
   });
-  it('heavy pierces one block per shot', () => {
-    const w = createWorld(lvl(['. . . 9 . . .', '. . . 9 . . .'], { lowestRow: 4 }));
-    const b = shootUp(w, x, cellY(4) + CELL + 30, 'heavy');
-    expect(hpAt(w, 4, 3)).toBe(8); // pierced
-    expect(hpAt(w, 5, 3)).toBe(8); // hit and reflected
+  it('a frozen hardening block does not harden', () => {
+    const w = createWorld(lvl(['. . h5 1 . . .'], { lowestRow: 4 }));
+    (w.grid[4][2] as { frozen: number }).frozen = 1;
+    hit(w, 4, 3);
+    expect(hpAt(w, 4, 2)).toBe(5);
+  });
+  it('a heavy ball smashes through the next 3 blocks, then bounces', () => {
+    const w = createWorld(lvl(['. . . 9 . . .', '. . . 9 . . .', '. . . 9 . . .', '. . . 9 . . .'], { lowestRow: 4 }));
+    const h = gameHandler(w, new Rules(w, []), [], []);
+    const b = makeBall(w, 0);
+    Object.assign(b, { x, y: cellY(4) + CELL + 30, vx: 0, vy: -BALL_SPEED, state: 'flying', mutation: 'heavy', pierce: 3 });
+    for (let i = 0; i < 200 && b.vy < 0; i++) stepBall(w, b, h);
+    // At the moment it first bounces: three blocks smashed through, the fourth hit and bounced off.
     expect(b.vy).toBeGreaterThan(0);
+    expect([4, 5, 6, 7].map((r) => hpAt(w, r, 3))).toEqual([8, 8, 8, 8]);
+    expect(b.pierce).toBe(0);
+  });
+  it('hitting a heavy block arms 3 smashes', () => {
+    const w = createWorld(lvl(['. . . w9 . . .'], { lowestRow: 4 }));
+    const b = shootUp(w, x, cellY(4) + CELL + 30);
+    expect(b).toMatchObject({ mutation: 'heavy', pierce: 3 });
   });
 });

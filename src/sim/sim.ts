@@ -4,7 +4,7 @@ import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { stepBall } from './physics';
 import { Rules, gameHandler } from './rules';
 import {
-  BALL_R, BALL_SPEED, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
+  BALL_R, BALL_SPEED, BURN_TICK, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
   cellX, cellY,
   type Ball, type GameEvent, type Spider, type World, isBreakable,
@@ -226,6 +226,13 @@ export function step(w: World): GameEvent[] {
   if (spawned.length) w.balls.push(...spawned);
   w.balls = w.balls.filter((b) => b.state === 'flying' || b.state === 'queued');
 
+  // Burning blocks lose 1 HP per second of game time (REQ-044).
+  forEachCell(w, (cell, r, c) => {
+    if (cell.t !== 'block' || cell.burn <= 0) return;
+    cell.burn -= 1;
+    if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn');
+  });
+  rules.drain();
   stepSpiders(w, ev);
   forEachCell(w, (cell) => {
     if (cell.t === 'spinner' && cell.spin > 0) {
@@ -256,6 +263,16 @@ function resolve(w: World, ev: GameEvent[]): void {
   });
   w.madness = null;
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
+  // Remaining burn damage is dealt now (DEC-011); frozen blocks thaw at the end of the shot.
+  const rules = new Rules(w, ev);
+  forEachCell(w, (cell, r, c) => {
+    if (cell.t !== 'block' || cell.burn <= 0) return;
+    const n = Math.ceil(cell.burn / BURN_TICK);
+    cell.burn = 0;
+    rules.damage(r, c, n, 'burn');
+  });
+  rules.drain();
+  forEachCell(w, (cell) => { if (cell.t === 'block') cell.frozen = 0; });
 
   if (breakableCount(w) === 0) {
     w.phase = 'cleared';
@@ -283,7 +300,6 @@ function resolve(w: World, ev: GameEvent[]): void {
     ev.push({ type: 'fail' });
     return;
   }
-  forEachCell(w, (cell) => { if (cell.t === 'block' && cell.frozen > 0) cell.frozen -= 1; });
   w.shot += 1;
   w.secondary = { armed: false, fired: false, pool: 0 };
   w.canRecall = false;

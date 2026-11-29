@@ -55,12 +55,24 @@ describe('spread clusters (REQ-026)', () => {
 });
 
 describe('chain (REQ-027)', () => {
-  it('breaks the whole connected group at once', () => {
-    const w = createWorld(lvl(['c9 c9 . c9 . . .', '. c5 c2 c9 . . 1'], { lowestRow: 3 }));
-    const ev = hit(w, 3, 2, 2);
-    expect(ev.filter((e) => e.type === 'break').length).toBe(6); // all six chain blocks are connected
-    expect(w.grid[4][3]).toBeNull();
-    expect(w.grid[4][0]).toBeNull();
+  it('breaking one costs every other block in the chain the chain damage', () => {
+    const w = createWorld(lvl(['c5 c5 c5 c5 . . 1'], { lowestRow: 3 }));
+    const ev = hit(w, 3, 0, 5);
+    expect(w.grid[3][0]).toBeNull();
+    expect([1, 2, 3].map((c) => hpAt(w, 3, c))).toEqual([2, 2, 2]);
+    expect(ev.filter((e) => e.type === 'dmg')).toHaveLength(3);
     expect(hpAt(w, 3, 6)).toBe(1);
+  });
+  it('blocks broken by chain damage do not pass it on', () => {
+    const w = createWorld(lvl(['c2 c2 c2 . c9 . .'], { lowestRow: 3 }));
+    const ev = hit(w, 3, 0, 2);
+    expect(ev.filter((e) => e.type === 'break')).toHaveLength(3);
+    expect(ev.filter((e) => e.type === 'dmg')).toHaveLength(2);
+    expect(hpAt(w, 3, 4)).toBe(9); // not connected
+  });
+  it('uses the per-level chain damage', () => {
+    const w = createWorld(lvl(['c1 c9 . . . . .'], { lowestRow: 3, chainDamage: 5 }));
+    hit(w, 3, 0);
+    expect(hpAt(w, 3, 1)).toBe(4);
   });
 });
