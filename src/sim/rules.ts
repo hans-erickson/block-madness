@@ -221,7 +221,9 @@ export class Rules {
 }
 
 /** The ball-collision handler that applies game rules (used by sim.step). */
-export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ball[]): Handler {
+export interface PushReq { r: number; c: number; id: number }
+
+export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ball[], pushes: PushReq[] = []): Handler {
   let spinBefore = 0;
   return {
     solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
@@ -229,6 +231,11 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
+        if (ball.charged) {
+          // A charged ball pushes the block it hits (and the stack above it) up after this step (DES-019).
+          ball.charged = false;
+          pushes.push({ r: k.r, c: k.c, id: b.id });
+        }
         if (b.webId !== null) {
           const web = w.webs.find((x) => x.id === b.webId);
           if (web && web.held < web.capture && web.hp > 1) {
@@ -264,6 +271,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
           if (b.kind === 'heavy') ball.pierce = HEAVY_PIERCE;
         }
+        if (b.kind === 'push') ball.charged = true; // REQ-050
         if (madPierce) return 'pass';
         if (heavyPierce) {
           ball.pierce -= 1;

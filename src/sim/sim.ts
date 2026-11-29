@@ -2,7 +2,7 @@
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { stepBall } from './physics';
-import { Rules, gameHandler, meterFull, spendMeter } from './rules';
+import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
@@ -242,6 +242,34 @@ function stepWalls(w: World): void {
   }
 }
 
+/**
+ * Push the stack of objects at (r, c) and above up one cell, if the cell above the stack is free of
+ * objects, walls, and balls, and inside the visible grid (DES-019, DEC-017, REQ-050).
+ */
+function push(w: World, p: PushReq, ev: GameEvent[]): void {
+  const { c } = p;
+  let r0 = p.r;
+  if (getCell(w, r0, c)?.id !== p.id) r0 += 1; // the hit broke the block: push what was above it
+  if (!getCell(w, r0, c)) return;
+  let r1 = r0;
+  while (r1 + 1 < w.grid.length && getCell(w, r1 + 1, c)) r1++;
+  const t = r1 + 1;
+  if (t >= VISIBLE_ROWS || wallOccupies(w, t, c)) return;
+  const x0 = cellX(c), y0 = cellY(t);
+  for (const b of w.balls) {
+    if (b.state !== 'flying') continue;
+    const nx = Math.max(x0, Math.min(b.x, x0 + CELL)), ny = Math.max(y0, Math.min(b.y, y0 + CELL));
+    if ((b.x - nx) ** 2 + (b.y - ny) ** 2 < b.r * b.r) return;
+  }
+  for (let r = r1; r >= r0; r--) w.grid[r + 1][c] = w.grid[r][c];
+  w.grid[r0][c] = null;
+  // Spiders standing on top of the stack ride up with it; webbed ones follow their block.
+  for (const s of w.spiders)
+    if ((s.state === 'crawling' || s.state === 'settling') && s.lane === t && colOf(s.x) === c) { s.lane += 1; s.y -= CELL; }
+  syncSpiders(w, false);
+  ev.push({ type: 'push', c, r0, r1 });
+}
+
 /** A vertical wall slides up (dir +1) and down its column between its bottom-row range (REQ-049). */
 function stepVWall(w: World, m: MovingWall): void {
   const top = vWallTop(m.max, m.len), bottom = vWallTop(m.min, m.len); // smallest and largest y
@@ -276,7 +304,8 @@ export function step(w: World): GameEvent[] {
   const spawned: Ball[] = [];
   const rules = new Rules(w, ev, spawned);
   stepWalls(w);
-  const h = gameHandler(w, rules, ev, spawned);
+  const pushes: PushReq[] = [];
+  const h = gameHandler(w, rules, ev, spawned, pushes);
 
   for (const b of w.balls) if (b.state === 'queued' && b.fireAt <= w.time) b.state = 'flying';
 
@@ -297,6 +326,7 @@ export function step(w: World): GameEvent[] {
   }
   if (spawned.length) w.balls.push(...spawned);
   w.balls = w.balls.filter((b) => b.state === 'flying' || b.state === 'queued');
+  for (const p of pushes) push(w, p, ev);
 
   // Burning blocks lose 1 HP per second of game time (REQ-044).
   forEachCell(w, (cell, r, c) => {

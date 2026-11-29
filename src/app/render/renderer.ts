@@ -76,6 +76,8 @@ export class Renderer {
   private fallers: Faller[] = [];
   private blasts: Blast[] = [];
   private floaters: Floater[] = [];
+  /** Pushed stacks sliding up (REQ-050): k goes 1 → 0 over 0.15 s. */
+  private slides: { c: number; r0: number; r1: number; k: number }[] = [];
   private shake = 0;
   private advanceT = 0; // 0..1 tween for row advance
   private time = 0;
@@ -115,6 +117,7 @@ export class Renderer {
     this.fallers = [];
     this.blasts = [];
     this.floaters = [];
+    this.slides = [];
     this.shake = 0;
     this.advanceT = 0;
   }
@@ -137,6 +140,7 @@ export class Renderer {
         this.floaters.push({ text: 'Success!', x: W / 2, y: LOGICAL_H * 0.42, t: 0, life: 1.6, color: '#7CFFB2', size: CELL * 1.6, pop: true });
       else if (e.type === 'spiderFall') this.fallers.push({ x: e.x, y: e.y, vy: 0, life: 1.2 });
       else if (e.type === 'advance') this.advanceT = 1;
+      else if (e.type === 'push') this.slides.push({ c: e.c, r0: e.r0 + 1, r1: e.r1 + 1, k: 1 });
     }
   }
 
@@ -189,7 +193,7 @@ export class Renderer {
     const off = -CELL * this.advanceT * this.advanceT;
     g.save();
     g.translate(0, off);
-    this.drawCells(w);
+    this.drawCells(w, dt);
     this.drawWalls(w);
     this.drawWebs(w);
     g.restore();
@@ -209,13 +213,19 @@ export class Renderer {
     }
   }
 
-  private drawCells(w: World): void {
+  private drawCells(w: World, dt = 0): void {
     const g = this.ctx;
+    for (const s of this.slides) s.k = Math.max(0, s.k - dt / 0.15);
+    this.slides = this.slides.filter((s) => s.k > 0);
+    const slide = (r: number, c: number) => {
+      for (const s of this.slides) if (s.c === c && r >= s.r0 && r <= s.r1) return CELL * s.k * s.k;
+      return 0;
+    };
     for (let r = 0; r < Math.min(VISIBLE_ROWS + 1, w.grid.length); r++) {
       for (let c = 0; c < COLS; c++) {
         const cell = w.grid[r][c];
         if (!cell) continue;
-        const x0 = cellX(c), y0 = cellY(r), cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+        const x0 = cellX(c), y0 = cellY(r) + (this.slides.length ? slide(r, c) : 0), cx = x0 + CELL / 2, cy = y0 + CELL / 2;
         switch (cell.t) {
           case 'block': this.drawBlock(cell, x0, y0, r); break;
           case 'pickup': {

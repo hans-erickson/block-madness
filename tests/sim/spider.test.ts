@@ -185,6 +185,7 @@ describe('web blocks (REQ-018, REQ-019)', () => {
     expect(w.grid[10][c]).toBeNull();
     expect(w.webs).toHaveLength(0);
     expect(w.spiders).toHaveLength(0);
+    expect(ev.some((e) => e.type === 'spiderFall')).toBe(true); // it falls off its broken web (REQ-019)
     expect(w.captured).toBe(0);
     const freed = w.balls.filter((b) => b.state === 'flying');
     expect(freed).toHaveLength(2);
