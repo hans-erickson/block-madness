@@ -96,6 +96,8 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   (json.walls ?? []).forEach((w: any, i: number) => {
     const p = `walls[${i}]`;
     if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1)) return err(p, 'needs integer row ≥ 1, col and len ≥ 1');
+    if (w.axis !== undefined && w.axis !== 'h' && w.axis !== 'v') return err(p, 'axis must be "h" or "v"');
+    if (w.axis === 'v') return vWall(w, p);
     // `range: [min, max]` (left-edge columns); an older `route` list is read as its min..max.
     const src: unknown[] = Array.isArray(w.range) ? w.range : Array.isArray(w.route) ? w.route : [w.col, w.col];
     if (!src.length || !src.every((c) => isInt(c, 0))) return err(p, 'range must be integer columns');
@@ -109,8 +111,22 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
         if (row) for (let k = c; k < c + w.len; k++) if (row[k] && row[k].t !== 'empty') err(p, `overlaps a cell at row ${w.row} col ${k}`);
       }
     }
-    walls.push({ row: w.row, col: w.col, len: w.len, min, max, speed });
+    walls.push({ axis: 'h', row: w.row, col: w.col, len: w.len, min, max, speed });
   });
+  /** A vertical wall: `row` is its bottom row, `range` the bottom-row range (REQ-049). */
+  function vWall(w: any, p: string): void {
+    const src: unknown[] = Array.isArray(w.range) ? w.range : [w.row, w.row];
+    if (src.length !== 2 || !src.every((r) => isInt(r, 1))) return void err(p, 'range must be two rows ≥ 1');
+    const min = Math.min(...(src as number[])), max = Math.max(...(src as number[]));
+    if (w.row < min || w.row > max) return void err(p, 'row must lie within range');
+    if (w.col >= COLS) return void err(p, 'col out of range');
+    const speed = w.speed === undefined ? CELL : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CELL);
+    for (let r = w.row; r < w.row + w.len; r++) {
+      const row = rowAt(r);
+      if (row && row[w.col] && row[w.col].t !== 'empty') err(p, `overlaps a cell at row ${r} col ${w.col}`);
+    }
+    walls.push({ axis: 'v', row: w.row, col: w.col, len: w.len, min, max, speed });
+  }
 
   const spiders: SpiderSpec[] = [];
   (json.spiders ?? []).forEach((s: any, i: number) => {

@@ -6,8 +6,8 @@ import { Rules, gameHandler, meterFull, spendMeter } from './rules';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
-  cellX, cellY,
-  type Ball, type GameEvent, type Spider, type World, isBreakable,
+  cellX, cellY, vWallTop,
+  type Ball, type GameEvent, type MovingWall, type Spider, type World, isBreakable,
 } from './types';
 import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, makeBall, newId, spawnSpiders, wallOccupies } from './world';
 
@@ -228,6 +228,7 @@ function syncSpiders(w: World, advanced: boolean): void {
 function stepWalls(w: World): void {
   for (const m of w.walls) {
     if (m.speed <= 0 || m.max <= m.min) continue;
+    if (m.axis === 'v') { stepVWall(w, m); continue; }
     const lo = cellX(m.min), hi = cellX(m.max);
     let nx = m.x + m.dir * m.speed * DT;
     if (nx <= lo) nx = lo;
@@ -239,6 +240,32 @@ function stepWalls(w: World): void {
     m.x = nx;
     if (nx === lo || nx === hi) m.dir = nx === lo ? 1 : -1;
   }
+}
+
+/** A vertical wall slides up (dir +1) and down its column between its bottom-row range (REQ-049). */
+function stepVWall(w: World, m: MovingWall): void {
+  const top = vWallTop(m.max, m.len), bottom = vWallTop(m.min, m.len); // smallest and largest y
+  let ny = m.y - m.dir * m.speed * DT;
+  if (ny <= top) ny = top;
+  if (ny >= bottom) ny = bottom;
+  // Rows the wall would cover (row r spans y ∈ [cellY(r), cellY(r) + CELL)).
+  const rTop = VISIBLE_ROWS - 1 - Math.floor(ny / CELL), rBot = VISIBLE_ROWS - 1 - (Math.ceil((ny + m.len * CELL) / CELL) - 1);
+  let blocked = false;
+  for (let r = rBot; r <= rTop; r++) if (getCell(w, r, m.col)) blocked = true;
+  if (blocked) { m.dir = m.dir === 1 ? -1 : 1; return; }
+  m.y = ny;
+  m.row = rBot;
+  if (ny === top || ny === bottom) m.dir = ny === top ? -1 : 1;
+}
+
+/** After rows advance: walls move down one row with the grid (DES-018). */
+function advanceWalls(w: World): void {
+  for (const m of w.walls) {
+    if (m.axis === 'h') { m.row -= 1; continue; }
+    m.min -= 1; m.max -= 1; m.row -= 1; m.y += CELL;
+    if (m.min < 1) { m.min = 1; m.y = Math.min(m.y, vWallTop(1, m.len)); m.row = Math.max(m.row, 1); }
+  }
+  w.walls = w.walls.filter((m) => (m.axis === 'h' ? m.row > 0 : m.max >= 1));
 }
 
 /** Advance the simulation by one fixed step. Only does work while balls are in flight. */
@@ -333,9 +360,8 @@ function resolve(w: World, ev: GameEvent[]): void {
 
   w.grid.shift();
   w.grid.push(emptyRow());
-  for (const m of w.walls) m.row -= 1;
+  advanceWalls(w);
   ev.push({ type: 'advance' });
-  w.walls = w.walls.filter((m) => m.row > 0);
   // Portals reaching the bottom row wrap to the top visible row (REQ-028).
   const top = VISIBLE_ROWS - 1;
   for (let c = 0; c < COLS; c++) {

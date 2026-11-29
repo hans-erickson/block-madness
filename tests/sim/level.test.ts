@@ -71,7 +71,7 @@ describe('new level fields (DES-007)', () => {
     expect(errs({ madness: ['mega'] })).toMatch(/madness/);
   });
   it('reads a wall range and speed, and converts an old route to its range', () => {
-    expect(ok({ walls: [{ row: 1, col: 2, len: 2, range: [1, 6], speed: 30 }] }).walls[0]).toEqual({ row: 1, col: 2, len: 2, min: 1, max: 6, speed: 30 });
+    expect(ok({ walls: [{ row: 1, col: 2, len: 2, range: [1, 6], speed: 30 }] }).walls[0]).toEqual({ axis: 'h', row: 1, col: 2, len: 2, min: 1, max: 6, speed: 30 });
     expect(ok({ walls: [{ row: 1, col: 4, len: 2, route: [4, 2, 8] }] }).walls[0]).toMatchObject({ min: 2, max: 8, speed: 48 });
   });
 });

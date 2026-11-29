@@ -1,13 +1,13 @@
 # Upscale a 7-column level design to the 15-column grid (DEC-009).
 # Each old row becomes two rows; old column c covers new columns floor(c*15/7) .. floor((c+1)*15/7)-1.
-# Single objects (pickups, lasers, bumpers, portals, spinner hosts, triggers, bombs) stay single:
-# they occupy the patch's top-left cell; spinner hosts / triggers fill the rest of the patch with
+# Single objects (pickups, lasers, bumpers, portals, spinner hosts, push blocks, bombs) stay single:
+# they occupy the patch's top-left cell; spinner hosts / push blocks fill the rest of the patch with
 # standard blocks of the same HP, other singles leave it empty.
 import re
 
 OLD, NEW = 7, 15
 SINGLE_EMPTY = re.compile(r'^(\+|L-|L\||O|P[a-z])$')
-SINGLE_HOST = re.compile(r'^([pt])(\d+)$')
+SINGLE_HOST = re.compile(r'^([pu])(\d+)$')
 # A bomb stays single (DEC-013): `bN/M` = bomb with HP N, the rest of its patch standard blocks with HP M.
 BOMB = re.compile(r'^b(\d+)(?:/(\d+))?$')
 
@@ -49,8 +49,14 @@ def upscale_level(d):
     d['lowestRow'] = d['lowestRow'] * 2
     if 'walls' in d:
         up = lambda w, c: min(NEW - w['len'] * 2, c * NEW // OLD)
-        d['walls'] = [dict(row=w['row'] * 2 + 1, col=up(w, w['col']), len=w['len'] * 2,
-                           range=[up(w, w['range'][0]), up(w, w['range'][1])], **({'speed': w['speed']} if 'speed' in w else {}))
+        sp = lambda w: {'speed': w['speed']} if 'speed' in w else {}
+        mid = lambda c: list(span(c))[len(span(c)) // 2]
+        # Horizontal walls sit in the top row of their sketch row's pair; vertical walls (axis "v") take the
+        # middle column of their sketch column and twice the rows (bottom row r → 2r).
+        d['walls'] = [dict(axis='v', row=w['row'] * 2, col=mid(w['col']), len=w['len'] * 2,
+                           range=[w['range'][0] * 2, w['range'][1] * 2], **sp(w)) if w.get('axis') == 'v' else
+                      dict(row=w['row'] * 2 + 1, col=up(w, w['col']), len=w['len'] * 2,
+                           range=[up(w, w['range'][0]), up(w, w['range'][1])], **sp(w))
                       for w in d['walls']]
     if 'spiders' in d:
         d['spiders'] = [dict(s, col=s['col'] * NEW // OLD + 1) for s in d['spiders']]

@@ -1,7 +1,7 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
 import { Rng } from './rng';
 import {
-  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, VISIBLE_ROWS, W, cellX,
+  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect,
   type MadnessKind, type Meter,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Spider, type World, isBreakable,
 } from './types';
@@ -67,7 +67,10 @@ export function createWorld(level: Level): World {
     row.forEach((tok, c) => (w.grid[r][c] = tokenToCell(w, tok)));
   });
   for (const s of level.walls) {
-    w.walls.push({ id: newId(w), row: s.row, x: cellX(s.col), len: s.len, min: s.min, max: s.max, speed: s.speed, dir: 1 });
+    w.walls.push({
+      id: newId(w), axis: s.axis, row: s.row, col: s.col, x: cellX(s.col), y: vWallTop(s.row, s.len),
+      len: s.len, min: s.min, max: s.max, speed: s.speed, dir: 1,
+    });
   }
   spawnSpiders(w, []);
   return w;
@@ -121,7 +124,11 @@ export function totalBreakableHp(w: World): number {
 }
 
 export function wallOccupies(w: World, r: number, c: number): boolean {
-  return w.walls.some((m) => m.row === r && cellX(c) < m.x + m.len * CELL - 1e-6 && cellX(c) + CELL > m.x + 1e-6);
+  const x0 = cellX(c), y0 = cellY(r), e = 1e-6;
+  return w.walls.some((m) => {
+    const q = wallRect(m);
+    return x0 < q.x1 - e && x0 + CELL > q.x0 + e && y0 < q.y1 - e && y0 + CELL > q.y0 + e;
+  });
 }
 
 export function blockAt(w: World, r: number, c: number): Block | null {

@@ -53,11 +53,19 @@ export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal;
 
 export interface MovingWall {
   id: number;
+  /** Horizontal walls slide along a row; vertical walls slide up and down a column (DES-018). */
+  axis: 'h' | 'v';
+  /** Horizontal: its row. Vertical: its current bottom row (rounded down), kept for reference. */
   row: number;
-  /** Left edge in sim units (continuous; DES-018). */
+  /** Vertical: its column. */
+  col: number;
+  /** Horizontal: left edge in sim units (continuous). */
   x: number;
+  /** Vertical: top edge in sim units (continuous). */
+  y: number;
+  /** Length (horizontal) or height (vertical) in cells. */
   len: number;
-  /** Left-edge column range. */
+  /** Horizontal: left-edge column range. Vertical: bottom-row range. */
   min: number;
   max: number;
   speed: number;
@@ -152,7 +160,7 @@ export interface InstantState {
   firedThisShot: boolean;
 }
 
-export interface WallSpec { row: number; col: number; len: number; min: number; max: number; speed: number }
+export interface WallSpec { axis: 'h' | 'v'; row: number; col: number; len: number; min: number; max: number; speed: number }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number; hp: number }
 
 export type Token =
@@ -242,6 +250,15 @@ export type GameEvent =
 
 export const isBreakable = (c: Cell | null | undefined): c is Block =>
   !!c && c.t === 'block' && c.kind !== 'steel';
+
+/** Rectangle of a moving wall in sim units. */
+export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {
+  if (m.axis === 'v') { const x0 = cellX(m.col); return { x0, y0: m.y, x1: x0 + CELL, y1: m.y + m.len * CELL }; }
+  const y0 = cellY(m.row);
+  return { x0: m.x, y0, x1: m.x + m.len * CELL, y1: y0 + CELL };
+}
+/** Top edge y of a vertical wall whose bottom row is `r`. */
+export const vWallTop = (r: number, len: number) => cellY(r + len - 1);
 
 /** Top-left of cell (r, c) in sim units. */
 export const cellX = (c: number) => c * CELL;

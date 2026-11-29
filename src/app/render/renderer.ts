@@ -419,45 +419,63 @@ export class Renderer {
   private drawWalls(w: World): void {
     const g = this.ctx;
     for (const m of w.walls) {
-      if (m.row >= VISIBLE_ROWS) continue;
-      const y0 = cellY(m.row), cy = y0 + CELL / 2;
-      const wd = m.len * CELL - 2 * CELL_INSET, x = m.x + CELL_INSET, y = y0 + CELL_INSET, h = CELL - 2 * CELL_INSET;
-      // Rail showing the wall's range of travel.
-      const r0 = cellX(m.min) + px(10), r1 = cellX(m.max) + m.len * CELL - px(10);
-      g.strokeStyle = 'rgba(150,160,185,0.35)';
-      g.lineWidth = px(6);
-      g.beginPath(); g.moveTo(r0, cy); g.lineTo(r1, cy); g.stroke();
-      g.fillStyle = 'rgba(150,160,185,0.5)';
-      for (const rx of [r0, r1]) { g.beginPath(); g.arc(rx, cy, px(7), 0, Math.PI * 2); g.fill(); }
-      // Beam body with a metallic gradient.
-      const grad = g.createLinearGradient(0, y, 0, y + h);
-      grad.addColorStop(0, '#c9d0de'); grad.addColorStop(0.5, '#7d869b'); grad.addColorStop(1, '#4b5264');
-      g.fillStyle = grad;
-      g.beginPath(); g.roundRect(x, y, wd, h, px(10)); g.fill();
-      // Hazard stripes along the top and bottom bands.
+      if (m.axis === 'h' && m.row >= VISIBLE_ROWS) continue;
       g.save();
-      g.beginPath(); g.rect(x + px(14), y + px(6), wd - px(28), px(18)); g.rect(x + px(14), y + h - px(24), wd - px(28), px(18)); g.clip();
-      g.fillStyle = '#ffc93c';
-      g.fillRect(x, y, wd, h);
-      g.fillStyle = '#232631';
-      for (let sx = x - h; sx < x + wd + h; sx += px(28)) {
-        g.beginPath(); g.moveTo(sx, y + h); g.lineTo(sx + px(14), y + h); g.lineTo(sx + px(14) + h, y); g.lineTo(sx + h, y); g.fill();
+      // Draw in a local frame where the wall travels along +x (DES-013): vertical walls are the same
+      // beam turned upright, local x measured upward from the bottom of row 0.
+      let bx: number, r0: number, r1: number;
+      if (m.axis === 'h') {
+        g.translate(0, cellY(m.row) + CELL / 2);
+        bx = m.x; r0 = cellX(m.min); r1 = cellX(m.max) + m.len * CELL;
+      } else {
+        const base = cellY(0) + CELL;
+        g.translate(cellX(m.col) + CELL / 2, base);
+        g.rotate(-Math.PI / 2);
+        bx = base - (m.y + m.len * CELL); r0 = m.min * CELL; r1 = (m.max + m.len) * CELL;
       }
+      this.drawBeam(bx, m.len * CELL, r0, r1, m.max > m.min ? m.dir : 0);
       g.restore();
-      // End caps and rivets.
-      g.fillStyle = '#353a48';
-      g.beginPath(); g.roundRect(x, y, px(12), h, px(6)); g.roundRect(x + wd - px(12), y, px(12), h, px(6)); g.fill();
-      g.fillStyle = '#dfe4ee';
-      for (const rx of [x + px(6), x + wd - px(6)]) for (const ry of [y + px(12), y + h - px(12)]) { g.beginPath(); g.arc(rx, ry, px(3), 0, Math.PI * 2); g.fill(); }
-      // Chevrons showing the direction of travel.
-      if (m.max > m.min) {
-        g.strokeStyle = 'rgba(255,255,255,0.85)';
-        g.lineWidth = px(5);
-        const mid = x + wd / 2;
-        for (const k of [-1, 0, 1]) {
-          const ax = mid + k * px(22);
-          g.beginPath(); g.moveTo(ax - m.dir * px(7), cy - px(9)); g.lineTo(ax + m.dir * px(7), cy); g.lineTo(ax - m.dir * px(7), cy + px(9)); g.stroke();
-        }
+    }
+  }
+
+  /** A machine-like beam from local x = bx, `len` long, centred on y = 0, with a rail from r0 to r1. */
+  private drawBeam(bx: number, len: number, r0: number, r1: number, dir: number): void {
+    const g = this.ctx;
+    const wd = len - 2 * CELL_INSET, x = bx + CELL_INSET, h = CELL - 2 * CELL_INSET, y = -h / 2;
+    // Rail showing the range of travel.
+    g.strokeStyle = 'rgba(150,160,185,0.35)';
+    g.lineWidth = px(6);
+    g.beginPath(); g.moveTo(r0 + px(10), 0); g.lineTo(r1 - px(10), 0); g.stroke();
+    g.fillStyle = 'rgba(150,160,185,0.5)';
+    for (const rx of [r0 + px(10), r1 - px(10)]) { g.beginPath(); g.arc(rx, 0, px(7), 0, Math.PI * 2); g.fill(); }
+    // Beam body with a metallic gradient.
+    const grad = g.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, '#c9d0de'); grad.addColorStop(0.5, '#7d869b'); grad.addColorStop(1, '#4b5264');
+    g.fillStyle = grad;
+    g.beginPath(); g.roundRect(x, y, wd, h, px(10)); g.fill();
+    // Hazard stripes along both long bands.
+    g.save();
+    g.beginPath(); g.rect(x + px(14), y + px(6), wd - px(28), px(18)); g.rect(x + px(14), y + h - px(24), wd - px(28), px(18)); g.clip();
+    g.fillStyle = '#ffc93c';
+    g.fillRect(x, y, wd, h);
+    g.fillStyle = '#232631';
+    for (let sx = x - h; sx < x + wd + h; sx += px(28)) {
+      g.beginPath(); g.moveTo(sx, y + h); g.lineTo(sx + px(14), y + h); g.lineTo(sx + px(14) + h, y); g.lineTo(sx + h, y); g.fill();
+    }
+    g.restore();
+    // End caps and rivets.
+    g.fillStyle = '#353a48';
+    g.beginPath(); g.roundRect(x, y, px(12), h, px(6)); g.roundRect(x + wd - px(12), y, px(12), h, px(6)); g.fill();
+    g.fillStyle = '#dfe4ee';
+    for (const rx of [x + px(6), x + wd - px(6)]) for (const ry of [y + px(12), y + h - px(12)]) { g.beginPath(); g.arc(rx, ry, px(3), 0, Math.PI * 2); g.fill(); }
+    // Chevrons showing the direction of travel.
+    if (dir) {
+      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.lineWidth = px(5);
+      const mid = x + wd / 2;
+      for (const k of [-1, 0, 1]) {
+        const ax = mid + k * px(22);
+        g.beginPath(); g.moveTo(ax - dir * px(7), -px(9)); g.lineTo(ax + dir * px(7), 0); g.lineTo(ax - dir * px(7), px(9)); g.stroke();
       }
     }
   }

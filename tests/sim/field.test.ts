@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { previewPath, stepBall } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
 import { fire, recall, runShot, step } from '../../src/sim/sim';
-import { BALL_SPEED, CELL, cellX, cellY } from '../../src/sim/types';
-import { createWorld, makeBall } from '../../src/sim/world';
+import { BALL_SPEED, CELL, VISIBLE_ROWS, cellX, cellY, type World } from '../../src/sim/types';
+import { createWorld, makeBall, wallOccupies } from '../../src/sim/world';
 import { X, lvl } from './helpers';
 
 describe('bumpers (REQ-028)', () => {
@@ -78,6 +78,58 @@ describe('moving walls (REQ-029, DES-018)', () => {
     const pts = previewPath(w, { x: 0.0001, y: -1 }, 1);
     const top = Math.min(...pts.map((p) => p.y));
     expect(top).toBeGreaterThan(cellY(5) + CELL - 20); // stops at the wall's underside
+  });
+});
+
+describe('vertical moving walls (REQ-049, DES-018)', () => {
+  // A 3-tall wall in column 7 with its bottom between rows 6 and 9.
+  const V = (opts: Record<string, unknown> = {}) =>
+    lvl(['9 . . . . . 9'], { lowestRow: 4, volley: 3, walls: [{ axis: 'v', row: 6, col: 7, len: 3, range: [6, 9], ...opts }] });
+  const bottomRow = (w: World) => VISIBLE_ROWS - 1 - (Math.ceil((w.walls[0].y + w.walls[0].len * CELL) / CELL) - 1);
+  it('moves continuously along its column within its range while balls fly, and not while aiming', () => {
+    const w = createWorld(V({ speed: 480 }));
+    const y0 = w.walls[0].y;
+    expect(y0).toBe(cellY(8));
+    step(w);
+    expect(w.walls[0].y).toBe(y0);
+    w.launcherX = X(2);
+    fire(w, { x: 0.0001, y: -1 });
+    const ys: number[] = [];
+    while (w.phase === 'flying') { step(w); if (w.phase === 'flying') ys.push(w.walls[0].y); }
+    expect(ys[0]).toBeLessThan(y0); // moving up first
+    expect(Math.min(...ys)).toBe(cellY(11)); // top at row 11 = bottom row 9
+    expect(Math.max(...ys)).toBeLessThanOrEqual(cellY(8));
+    expect(new Set(ys.map((y) => Math.round(y))).size).toBeGreaterThan(20); // continuous, not stepwise
+  });
+  it('occupies the cells it covers and reflects balls', () => {
+    const w = createWorld(V());
+    expect(wallOccupies(w, 6, 7) && wallOccupies(w, 8, 7)).toBe(true);
+    expect(wallOccupies(w, 9, 7) || wallOccupies(w, 6, 8)).toBe(false);
+    w.launcherX = X(7);
+    const pts = previewPath(w, { x: 0.0001, y: -1 }, 1);
+    expect(Math.min(...pts.map((p) => p.y))).toBeGreaterThan(cellY(6) + CELL - 20); // stops at its underside
+  });
+  it('turns around at a block in its column', () => {
+    const w = createWorld(lvl(['. . . . . . . 9', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .'],
+      { lowestRow: 4, volley: 3, walls: [{ axis: 'v', row: 4, col: 7, len: 2, range: [4, 12], speed: 480 }] }));
+    w.launcherX = X(2);
+    fire(w, { x: 0.0001, y: -1 });
+    let minY = Infinity;
+    while (w.phase === 'flying') { step(w); minY = Math.min(minY, w.walls[0].y); }
+    expect(minY).toBeGreaterThanOrEqual(cellY(8)); // never enters the block at row 9
+  });
+  it('moves down with the rows, range and all', () => {
+    const w = createWorld(V({ speed: 0 }));
+    w.launcherX = X(2);
+    fire(w, { x: 0.0001, y: -1 });
+    runShot(w);
+    expect(w.walls[0]).toMatchObject({ min: 5, max: 8 });
+    expect(bottomRow(w)).toBe(5);
+  });
+  it('the loader checks axis, range, and overlap', () => {
+    expect(() => V({ range: [7, 9] })).toThrow(/range/);
+    expect(() => lvl(['9 . . . . . 9'], { lowestRow: 6, walls: [{ axis: 'v', row: 6, col: 0, len: 2, range: [6, 7] }] })).toThrow(/overlaps/);
+    expect(() => V({ axis: 'x' })).toThrow(/axis/);
   });
 });
 

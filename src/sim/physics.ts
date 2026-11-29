@@ -3,7 +3,7 @@ import { SIN_5DEG, normalize, reflect } from './math';
 import {
   BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R,
   VISIBLE_ROWS, W, cellX, cellY,
-  type Ball, type Cell, type MovingWall, type Spider, type World,
+  type Ball, type Cell, type MovingWall, type Spider, type World, wallRect,
 } from './types';
 
 export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider';
@@ -98,10 +98,10 @@ export function overlaps(w: World, ball: Ball): Found[] {
     }
   }
   for (const m of w.walls) {
-    if (m.row < 0 || m.row >= VISIBLE_ROWS) continue;
-    const x0 = m.x, y0 = cellY(m.row);
-    const hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + m.len * CELL - CELL_INSET, y0 + CELL - CELL_INSET);
-    if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: Math.floor(m.x / CELL), cell: null, wall: m, spider: null } });
+    const q = wallRect(m);
+    if (q.y1 <= 0 || q.y0 >= VISIBLE_ROWS * CELL) continue;
+    const hit = rectContact(ball.x, ball.y, ball.r, q.x0 + CELL_INSET, q.y0 + CELL_INSET, q.x1 - CELL_INSET, q.y1 - CELL_INSET);
+    if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: Math.floor(q.x0 / CELL), cell: null, wall: m, spider: null } });
   }
   for (const s of w.spiders) {
     if (s.state === 'webbing') continue;
