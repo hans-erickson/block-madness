@@ -2,7 +2,7 @@
   "id": 5,
   "name": "Line Lasers",
   "seed": 1005,
-  "volley": 4,
+  "volley": 3,
   "stars": {
     "three": 3,
     "two": 10
@@ -10,8 +10,8 @@
   "lowestRow": 10,
   "hint": "Each ball through a laser hits its whole row or column.",
   "rows": [
-    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
-    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
     "2 2 L- . 2 2 . . 2 2 2 2 2 2 2",
     "2 2 . . 2 2 . . 2 2 2 2 2 2 2",
     "2 2 2 2 L| . 2 2 . . 2 2 2 2 2",

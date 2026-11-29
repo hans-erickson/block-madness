@@ -29,7 +29,7 @@ lv('Kaboom', 4, 5, [
   '. + . 5 . + .',
   '5 5 5 5 5 b3/5 5',
   '4 . 4 b3/4 4 . 4'], 'Bombs damage every block within two cells, and the closest ones most.', bombBlast=5)
-lv('Line Lasers', 4, 5, [
+lv('Line Lasers', 3, 5, [
   '7 7 7 7 7 7 7',
   '6 L- 6 . 6 6 6',
   '6 6 L| 6 . 6 6',

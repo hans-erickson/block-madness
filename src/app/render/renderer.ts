@@ -516,8 +516,10 @@ export class Renderer {
       if (s.state !== 'webbing') {
         // Hit points as pips above the spider.
         g.fillStyle = curled ? 'rgba(255,255,255,0.4)' : '#ff8fb0';
+        // Above the spider, or below it when it hangs at the top edge.
+        const py = y - SPIDER_R - px(16) < px(10) ? y + SPIDER_R + px(18) : y - SPIDER_R - px(16);
         for (let i = 0; i < s.hp; i++) {
-          g.beginPath(); g.arc(s.x + (i - (s.hp - 1) / 2) * px(16), y - SPIDER_R - px(16), px(5), 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(s.x + (i - (s.hp - 1) / 2) * px(16), py, px(5), 0, Math.PI * 2); g.fill();
         }
       }
     }
