@@ -87,7 +87,7 @@ lv('Madness', 8, 5, [
   '3 3 3 3 3 3 3',
   '. + . 3 . + .',
   '2 2 2 2 2 2 2',
-  '2 2 . . . 2 2'], 'Quick combos fill the madness meter. Here, madness makes your balls pierce through blocks.')
+  '2 2 . . . 2 2'], 'Quick combos fill the madness meter. Here, Meteor madness sends your balls smashing straight through blocks.')
 lv('Elements', 7, 5, [
   '10 10 10 10 10 10 10',
   '. f3 . i3 . w3 .',
@@ -121,7 +121,7 @@ lv('Block Madness', 10, 5, [
   'Pb 11 . . . 11 Pa'], 'Everything at once. Good luck.',
   spiders=[dict(atShot=2, col=0, webHp=10, capture=2), dict(atShot=5, col=6, webHp=10, capture=2)])
 
-# --- Levels 21–50: advanced mechanics (DEC-016). Focus levels: instant 21, push 23, vertical walls 25,
+# --- Levels 21–50: advanced mechanics (DEC-016). Focus levels: mutual 21, push 23, vertical walls 25,
 # rotating madness 27, multi-madness 29; then combinations with rising difficulty. ---
 V = lambda col, row, ln, lo, hi, **k: dict(axis='v', col=col, row=row, len=ln, range=[lo, hi], **k)
 H = lambda row, col, ln, lo, hi, **k: dict(row=row, col=col, len=ln, range=[lo, hi], **k)
@@ -131,7 +131,7 @@ lv('Second Wind', 6, 5, [
   '4 4 4 4 4 4 4',
   '3 3 . 3 . 3 3',
   '. + 3 3 3 + .',
-  '2 2 . . . 2 2'], 'Instant madness! Once the gold meter fills, you get a second volley: aim and release while your balls are in flight.')
+  '2 2 . . . 2 2'], 'Mutual madness! Once the gold meter fills, you get a second volley: aim and release while your balls are in flight.')
 lv('Webslinger', 7, 5, [
   '6 6 6 6 6 6 6',
   '5 . 5 . 5 . 5',
@@ -278,7 +278,7 @@ lv('Pinball', 13, 5, [
   '13 O p12 . p12 O 13',
   '. 12 . . . 12 .'], '',
   walls=[V(3, 2, 2, 1, 7)])
-lv('Inferno Tower', 13, 5, [
+lv('Magma Tower', 13, 5, [
   '16 h8 16 16 16 h8 16',
   '15 s6 15 f6 15 s6 15',
   '. 14 . + . 14 .',
@@ -333,14 +333,14 @@ def scale(tok, m):
     if not mm or tok.startswith('P'): return tok
     return f"{mm.group(1)}{max(1, round(int(mm.group(2)) * m))}"
 # Madness type per level (DES-011); 1–9 use the default, split.
-MADNESS = {10: 'mirror', 11: 'mirror', 12: 'mirror', 13: 'mega', 14: 'mega', 15: 'pierce', 16: 'inferno',
-           17: 'inferno', 18: 'pierce', 19: 'mega', 20: 'split',
-           21: 'instant', 22: 'instant', 23: 'split', 24: 'mirror', 25: 'mega', 26: 'pierce', 27: 'rotating',
-           28: 'rotating', 29: ['split', 'mirror'], 30: ['mega', 'inferno'], 31: 'instant', 32: 'rotating',
-           33: ['mirror', 'mega'], 34: 'instant', 35: ['mirror', 'split'], 36: 'rotating', 37: 'mega',
-           38: 'instant', 39: ['inferno', 'split'], 40: 'rotating', 41: 'pierce', 42: ['mega', 'pierce'],
-           43: 'instant', 44: 'rotating', 45: ['inferno', 'mirror'], 46: 'instant', 47: 'rotating',
-           48: ['split', 'mega'], 49: ['split', 'pierce'], 50: 'rotating'}
+MADNESS = {10: 'mirror', 11: 'mirror', 12: 'mirror', 13: 'mega', 14: 'mega', 15: 'meteor', 16: 'magma',
+           17: 'magma', 18: 'meteor', 19: 'mega', 20: 'mitosis',
+           21: 'mutual', 22: 'mutual', 23: 'mitosis', 24: 'mirror', 25: 'mega', 26: 'meteor', 27: 'rotating',
+           28: 'rotating', 29: ['mitosis', 'mirror'], 30: ['mega', 'magma'], 31: 'mutual', 32: 'rotating',
+           33: ['mirror', 'mega'], 34: 'mutual', 35: ['mirror', 'mitosis'], 36: 'rotating', 37: 'mega',
+           38: 'mutual', 39: ['magma', 'mitosis'], 40: 'rotating', 41: 'meteor', 42: ['mega', 'meteor'],
+           43: 'mutual', 44: 'rotating', 45: ['magma', 'mirror'], 46: 'mutual', 47: 'rotating',
+           48: ['mitosis', 'mega'], 49: ['mitosis', 'meteor'], 50: 'rotating'}
 only = sys.argv[1:]
 for i, l in enumerate(L, 1):
     if only and f'{i:02d}' not in only: continue

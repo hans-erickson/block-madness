@@ -2,12 +2,12 @@
 import type { MadnessKind, MadnessSpec } from '../sim/types';
 
 export const MADNESS_TEXT: Record<MadnessKind, string> = {
-  split: 'Split madness! On your next shot, every ball splits in two on its first hit.',
+  mitosis: 'Mitosis madness! On your next shot, every ball splits in two on its first hit.',
   mirror: 'Mirror madness! Your next shot also fires a mirror-image volley.',
   mega: 'Mega madness! Your next shot fires giant balls that deal double damage.',
-  pierce: 'Pierce madness! For their first second, your next shot’s balls smash straight through blocks.',
-  inferno: 'Inferno madness! Every block your next shot hits catches fire.',
-  instant: 'Instant madness! Aim and release while your balls are in flight to fire a second volley of all your balls.',
+  meteor: 'Meteor madness! For their first second, your next shot’s balls smash straight through blocks.',
+  magma: 'Magma madness! Every block your next shot hits catches fire.',
+  mutual: 'Mutual madness! Aim and release while your balls are in flight to fire a second volley of all your balls.',
 };
 
 /** Extra line for multi-madness and rotating levels (REQ-047, REQ-048). */

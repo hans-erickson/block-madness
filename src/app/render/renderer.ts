@@ -18,10 +18,10 @@ export interface Overlay {
   preview: { x: number; y: number }[] | null;
   aiming: boolean;
   cancel: boolean;
-  /** Aiming the instant reserve during flight (DES-010). */
-  aimingInstant: boolean;
-  /** An instant reserve is held. */
-  instantHeld: boolean;
+  /** Aiming the mutual reserve during flight (DES-010). */
+  aimingMutual: boolean;
+  /** An mutual reserve is held. */
+  mutualHeld: boolean;
   showFps: number | null;
 }
 
@@ -62,7 +62,7 @@ const px = (n: number) => n * K;
 
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
-  split: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', pierce: '#7dff6a', inferno: '#ff4030', instant: '#ffd23a',
+  mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#7dff6a', magma: '#ff4030', mutual: '#ffd23a',
 };
 const ELEMENT_COLOR = { fire: '#ff6a2b', ice: '#8fe3ff', heavy: '#b9a48c' } as const;
 
@@ -204,7 +204,7 @@ export class Renderer {
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
-    if (ov.preview) this.drawPreview(ov.preview, ov.aimingInstant);
+    if (ov.preview) this.drawPreview(ov.preview, ov.aimingMutual);
     if (ov.showFps !== null) {
       g.fillStyle = '#8f8';
       g.font = `${px(24) * 2}px monospace`;
@@ -739,27 +739,27 @@ export class Renderer {
       g.beginPath();
       g.moveTo(x - L, y - L); g.lineTo(x, y + BALL_R); g.lineTo(x + L, y - L);
       g.stroke();
-      const ready = w.meters.find((m) => m.ready && m.type !== 'instant');
+      const ready = w.meters.find((m) => m.ready && m.type !== 'mutual');
       g.fillStyle = ready ? MADNESS_COLOR[ready.type] : PAL.ball;
       g.beginPath(); g.arc(x, y, BALL_R, 0, Math.PI * 2); g.fill();
       const n = Math.max(1, w.volley - w.captured);
       this.text(ov.cancel ? 'release to cancel' : `×${n}`, x + (x > W - CELL * 3 ? -CELL * 1.8 : CELL * 1.8), y - CELL * 0.2, CELL * 0.5, ov.cancel ? '#ff5a6e' : '#ffcf5a');
     }
-    if (ov.instantHeld && w.phase === 'flying') {
-      // The instant reserve can be fired now (REQ-045).
+    if (ov.mutualHeld && w.phase === 'flying') {
+      // The mutual reserve can be fired now (REQ-045).
       const sx = w.firstReturnX ?? w.launcherX;
       const pulse = 1 + 0.15 * Math.sin(this.time * 10);
-      g.strokeStyle = MADNESS_COLOR.instant;
+      g.strokeStyle = MADNESS_COLOR.mutual;
       g.lineWidth = CELL * 0.1;
       g.beginPath(); g.arc(sx, y, CELL * 0.5 * pulse, 0, Math.PI * 2); g.stroke();
       const n = Math.max(1, w.volley - w.captured);
-      this.text(`INSTANT ×${n}`, sx + (sx > W - CELL * 4 ? -CELL * 2.4 : CELL * 2.4), y - CELL * 0.2, CELL * 0.5, MADNESS_COLOR.instant);
+      this.text(`MUTUAL ×${n}`, sx + (sx > W - CELL * 4 ? -CELL * 2.4 : CELL * 2.4), y - CELL * 0.2, CELL * 0.5, MADNESS_COLOR.mutual);
     }
   }
 
   private drawPreview(pts: { x: number; y: number }[], secondary: boolean): void {
     const g = this.ctx;
-    g.fillStyle = secondary ? MADNESS_COLOR.instant : 'rgba(255,255,255,0.85)';
+    g.fillStyle = secondary ? MADNESS_COLOR.mutual : 'rgba(255,255,255,0.85)';
     const gap = CELL * 0.4, rad = CELL * 0.07;
     let acc = 0;
     for (let i = 1; i < pts.length; i++) {

@@ -51,9 +51,9 @@ describe('burning (REQ-044)', () => {
     runShot(w);
     expect(w.phase).toBe('cleared');
   });
-  it('inferno madness ignites every block a ball hits', () => {
+  it('magma madness ignites every block a ball hits', () => {
     const w = createWorld(lvl(['. . . . . . . 9'], { lowestRow: 15, volley: 1 }));
-    Object.assign(w.meters[0], { type: 'inferno', ready: true });
+    Object.assign(w.meters[0], { type: 'magma', ready: true });
     w.launcherX = X(7);
     fire(w, { x: 0.0001, y: -1 });
     let lit = false;

@@ -124,16 +124,16 @@ test('level select lists every level, fits the screen width, and scrolls vertica
   expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, 0]);
 });
 
-test('an instant reserve can be aimed and fired while balls are in flight (REQ-045)', async ({ page, isMobile }) => {
+test('an mutual reserve can be aimed and fired while balls are in flight (REQ-045)', async ({ page, isMobile }) => {
   await page.goto('/?level=1');
   const start = await canvasPoint(page, 0.5, 0.4);
   await drag(page, start, [start[0] - 20, start[1] + 120], isMobile);
-  await page.evaluate(() => { (window as any).__game.world.instant.held = true; });
-  await expect(page.getByTestId('instant')).toBeVisible();
+  await page.evaluate(() => { (window as any).__game.world.mutual.held = true; });
+  await expect(page.getByTestId('mutual')).toBeVisible();
   const before = await page.evaluate(() => (window as any).__game.world.balls.length);
   await drag(page, start, [start[0] + 40, start[1] + 100], isMobile);
-  const after = await page.evaluate(() => ({ n: (window as any).__game.world.balls.length, held: (window as any).__game.world.instant.held }));
+  const after = await page.evaluate(() => ({ n: (window as any).__game.world.balls.length, held: (window as any).__game.world.mutual.held }));
   expect(after.held).toBe(false);
   expect(after.n).toBeGreaterThan(before);
-  await expect(page.getByTestId('instant')).toHaveCount(0);
+  await expect(page.getByTestId('mutual')).toHaveCount(0);
 });

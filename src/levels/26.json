@@ -8,7 +8,7 @@
     "two": 12
   },
   "lowestRow": 10,
-  "madness": "pierce",
+  "madness": "meteor",
   "hint": "One wall slides sideways. The other rides up and down.",
   "rows": [
     "9 9 9 9 9 9 . . 9 9 9 9 9 9 9",

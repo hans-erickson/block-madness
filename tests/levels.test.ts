@@ -22,16 +22,16 @@ function mechanics(L: Level): Set<string> {
   const mad = L.madness;
   if (Array.isArray(mad)) m.add('multi');
   else if (mad === 'rotating') m.add('rotating');
-  else if (mad === 'instant') m.add('instant');
+  else if (mad === 'mutual') m.add('mutual');
   return m;
 }
 
 const INTRO: Record<string, number> = {
   pickup: 2, steel: 3, bomb: 4, laser: 5, chain: 6, harden: 7, spread: 8,
   spinner: 10, bumper: 11, portal: 12, wall: 13, spider: 14, colored: 16,
-  instant: 21, push: 23, vwall: 25, rotating: 27, multi: 29,
+  mutual: 21, push: 23, vwall: 25, rotating: 27, multi: 29,
 };
-const ADVANCED = ['instant', 'push', 'vwall', 'rotating', 'multi'];
+const ADVANCED = ['mutual', 'push', 'vwall', 'rotating', 'multi'];
 
 describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
   const at = (L: Level, r: number, c: number) => L.rows[r]?.[c];
@@ -69,8 +69,8 @@ describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
   it('level 14, the spiders level, has three spiders', () => expect(LEVELS[13].spiders).toHaveLength(3));
   it('madness types: split first, then each other type introduced in order', () => {
     const first = (k: string) => LEVELS.findIndex((L) => L.madness === k) + 1;
-    expect(first('split')).toBe(1);
-    expect([first('mirror'), first('mega'), first('pierce'), first('inferno')]).toEqual([10, 13, 15, 16]);
+    expect(first('mitosis')).toBe(1);
+    expect([first('mirror'), first('mega'), first('meteor'), first('magma')]).toEqual([10, 13, 15, 16]);
   });
 });
 

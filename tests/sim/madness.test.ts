@@ -82,24 +82,24 @@ describe('madness types (REQ-024, DES-011)', () => {
       kinds.push(e && e.type === 'madnessReady' ? e.kind : '?');
       expect(kinds[i]).toBe(before);
       if (m.ready) { w.launcherX = X(14); fire(w, { x: 0.0001, y: -1 }); runShot(w); }
-      else w.instant.held = false; // instant was granted at once; free it for the next round
+      else w.mutual.held = false; // mutual was granted at once; free it for the next round
     }
-    expect(kinds).toEqual(['split', 'mirror', 'mega', 'pierce', 'inferno', 'instant', 'split']);
+    expect(kinds).toEqual(['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'mitosis']);
   });
-  it('capacities differ per type: Pierce needs at least twice as many breaks as Split (REQ-046)', () => {
-    expect(MADNESS_CAP.pierce).toBeGreaterThanOrEqual(2 * MADNESS_CAP.split);
+  it('capacities differ per type: Meteor needs at least twice as many breaks as Mitosis (REQ-046)', () => {
+    expect(MADNESS_CAP.meteor).toBeGreaterThanOrEqual(2 * MADNESS_CAP.mitosis);
     const breaksToFill = (kind: MadnessKind) => {
       const w = createWorld(lvl(['1 1 1 1 1 1 1 1 1 1 1 1 1 1 1', '1 1 1 1 1 1 1 1 1 1 1 1 1 1 1', '1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'], { madness: kind }));
       let n = 0;
-      for (let r = 4; r <= 6 && !w.meters[0].ready && !w.instant.held; r++)
-        for (let c = 0; c < 15 && !w.meters[0].ready && !w.instant.held; c++) { w.time += 1; breakAt(w, r, c); n++; }
+      for (let r = 4; r <= 6 && !w.meters[0].ready && !w.mutual.held; r++)
+        for (let c = 0; c < 15 && !w.meters[0].ready && !w.mutual.held; c++) { w.time += 1; breakAt(w, r, c); n++; }
       return n;
     };
     // A long combo fills at 2·(len − 2) half-points per break, so twice the capacity needs ~1.4× the breaks;
     // REQ-046's "twice as many" is stated for equal-length combos of 3.
-    expect(breaksToFill('pierce')).toBeGreaterThan(breaksToFill('split'));
+    expect(breaksToFill('meteor')).toBeGreaterThan(breaksToFill('mitosis'));
     const combos3 = (cap: number) => Math.ceil(cap / 2);
-    expect(combos3(MADNESS_CAP.pierce)).toBeGreaterThanOrEqual(2 * combos3(MADNESS_CAP.split));
+    expect(combos3(MADNESS_CAP.meteor)).toBeGreaterThanOrEqual(2 * combos3(MADNESS_CAP.mitosis));
   });
   it('fills at half rate while a madness volley is in flight (REQ-046)', () => {
     const w = createWorld(lvl(['1 1 1 1 1 1 9'], { volley: 1, lowestRow: 10 }));
@@ -108,9 +108,9 @@ describe('madness types (REQ-024, DES-011)', () => {
     expect(w.meters[0].value).toBe(1 + 2 + 3);
   });
   it('multi-madness: two meters; both full combine, one full applies alone (REQ-048)', () => {
-    const L = lvl(['9 9 9 9 9 9 9'], { volley: 2, lowestRow: 10, madness: ['mega', 'pierce'] });
+    const L = lvl(['9 9 9 9 9 9 9'], { volley: 2, lowestRow: 10, madness: ['mega', 'meteor'] });
     const w = createWorld(L);
-    expect(w.meters.map((m) => m.type)).toEqual(['mega', 'pierce']);
+    expect(w.meters.map((m) => m.type)).toEqual(['mega', 'meteor']);
     for (let c = 0; c < 4; c++) { w.time += 10; breakAt(w, 10, c); }
     expect(w.meters[0].value).toBeGreaterThan(0);
     expect(w.meters[1].value).toBe(w.meters[0].value);
@@ -118,7 +118,7 @@ describe('madness types (REQ-024, DES-011)', () => {
     Object.assign(w.meters[1], { value: w.meters[1].cap, ready: true });
     w.launcherX = X(7);
     const ev = fire(w, { x: 0.0001, y: -1 });
-    expect(ev).toContainEqual({ type: 'madness', kinds: ['mega', 'pierce'] });
+    expect(ev).toContainEqual({ type: 'madness', kinds: ['mega', 'meteor'] });
     expect(w.balls.every((b) => b.r === 2 * BALL_R)).toBe(true);
     expect(w.meters.every((m) => m.value === 0 && !m.ready)).toBe(true);
     runShot(w);
@@ -127,11 +127,11 @@ describe('madness types (REQ-024, DES-011)', () => {
     w2.meters[0].value = 10;
     w2.launcherX = X(7);
     fire(w2, { x: 0.0001, y: -1 });
-    expect(w2.madness).toEqual(['pierce']);
+    expect(w2.madness).toEqual(['meteor']);
     expect(w2.meters[0].value).toBe(10);
   });
-  it('mirror twins can split when Mirror and Split combine', () => {
-    const w = createWorld(lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 2, lowestRow: 10, madness: ['mirror', 'split'] }));
+  it('mirror twins can split when Mirror and Mitosis combine', () => {
+    const w = createWorld(lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 2, lowestRow: 10, madness: ['mirror', 'mitosis'] }));
     for (const m of w.meters) m.ready = true;
     w.launcherX = X(7);
     fire(w, { x: 0.3, y: -1 });
@@ -168,7 +168,7 @@ describe('madness types (REQ-024, DES-011)', () => {
   it('pierce balls pass through blocks during their first second, damaging each once', () => {
     // A column of three 9s straight above the launcher, reached well within 1 s.
     const w = createWorld(lvl(['. . . . . . . 9', '. . . . . . . 9', '. . . . . . . 9'], { volley: 1, lowestRow: 15 }));
-    ready(w, 'pierce');
+    ready(w, 'meteor');
     w.launcherX = X(7);
     fire(w, { x: 0.0001, y: -1 });
     let hits = 0;
@@ -179,7 +179,7 @@ describe('madness types (REQ-024, DES-011)', () => {
   });
   it('pierce ends after the first second: later contacts bounce', () => {
     const w = createWorld(lvl(['. . . . . . . 9'], { volley: 1, lowestRow: 15 }));
-    ready(w, 'pierce');
+    ready(w, 'meteor');
     w.launcherX = X(7);
     fire(w, { x: 0.0001, y: -1 });
     step(w);

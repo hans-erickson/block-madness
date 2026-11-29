@@ -7,17 +7,17 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, METEOR_STEPS, SPIDER_CURL_STEPS } from './types';
 
 /** A meter reached its capacity (DES-010, DES-011). */
 export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
   m.value = m.cap;
   m.ready = true;
-  if (m.type === 'instant') {
-    if (w.instant.held) return; // waits, full, until the reserve is fired (REQ-045)
-    w.instant.held = true;
+  if (m.type === 'mutual') {
+    if (w.mutual.held) return; // waits, full, until the reserve is fired (REQ-045)
+    w.mutual.held = true;
     spendMeter(m);
-    ev.push({ type: 'madnessReady', kind: 'instant' });
+    ev.push({ type: 'madnessReady', kind: 'mutual' });
     return;
   }
   ev.push({ type: 'madnessReady', kind: m.type });
@@ -151,13 +151,13 @@ export class Rules {
     }
   }
 
-  /** Combo breaks fill every meter; half rate during madness or after an instant volley (DES-011, REQ-046). */
+  /** Combo breaks fill every meter; half rate during madness or after an mutual volley (DES-011, REQ-046). */
   private meterBreak(): void {
     const w = this.w, c = w.combo;
     c.len = w.time - c.lastBreak <= COMBO_WINDOW_STEPS ? c.len + 1 : 1;
     c.lastBreak = w.time;
     if (c.len < 3) return;
-    const half = w.madness.length > 0 || w.instant.firedThisShot;
+    const half = w.madness.length > 0 || w.mutual.firedThisShot;
     const gain = half ? c.len - 2 : 2 * (c.len - 2);
     for (const m of w.meters) {
       if (m.ready) continue;
@@ -258,21 +258,21 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         const amount = w.madness.includes('mega') ? 2 : 1;
         const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
-        const madPierce = w.madness.includes('pierce') && w.time - ball.fireAt < PIERCE_STEPS;
+        const madMeteor = w.madness.includes('meteor') && w.time - ball.fireAt < METEOR_STEPS;
         const heavyPierce = ball.mutation === 'heavy' && ball.pierce > 0;
         rules.damage(k.r, k.c, amount, 'ball');
         rules.drain();
         const still = blockAt(w, k.r, k.c);
         if (still && still.id === b.id) {
           if (element === 'ice') still.frozen = 1;
-          if (element === 'fire' || w.madness.includes('inferno')) rules.ignite(k.r, k.c);
+          if (element === 'fire' || w.madness.includes('magma')) rules.ignite(k.r, k.c);
         }
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
           if (b.kind === 'heavy') ball.pierce = HEAVY_PIERCE;
         }
         if (b.kind === 'push') ball.charged = true; // REQ-050
-        if (madPierce) return 'pass';
+        if (madMeteor) return 'pass';
         if (heavyPierce) {
           ball.pierce -= 1;
           return 'pass';
@@ -310,7 +310,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.vx = v.x;
         ball.vy = v.y;
       }
-      if (kind === 'block' && isNew && w.madness.includes('split') && !ball.split && ball.state === 'flying') {
+      if (kind === 'block' && isNew && w.madness.includes('mitosis') && !ball.split && ball.state === 'flying') {
         ball.split = true;
         const v = { x: ball.vx, y: ball.vy };
         const a = rotate(v, T_15DEG), b = rotate(v, -T_15DEG);

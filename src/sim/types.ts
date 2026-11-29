@@ -8,7 +8,7 @@ export const VISIBLE_ROWS = 20; // rows 0..19
 export const LAUNCH_Y = VISIBLE_ROWS * CELL + 2 * CELL; // 1056
 export const BALL_R = 7;
 export const BALL_SPEED = 1500; // units/s; 6.25 u per step < BALL_R
-export const PIERCE_STEPS = 240; // Pierce madness: first second of a ball's flight
+export const METEOR_STEPS = 240; // Meteor madness: first second of a ball's flight
 export const BURN_STEPS = 3 * 240; // REQ-044: burns for 3 s
 export const BURN_TICK = 240; // 1 HP per second
 export const HEAVY_PIERCE = 3; // blocks a heavy ball smashes through
@@ -72,14 +72,14 @@ export interface MovingWall {
   dir: 1 | -1;
 }
 
-export type MadnessKind = 'split' | 'mirror' | 'mega' | 'pierce' | 'inferno' | 'instant';
+export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual';
 /** Rotating madness order (REQ-047). */
-export const MADNESS_ORDER: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno', 'instant'];
+export const MADNESS_ORDER: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual'];
 /** Types that change a shot (and may pair up for multi-madness, REQ-048). */
-export const SHOT_MADNESS: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno'];
+export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
 export const MADNESS_CAP: Record<MadnessKind, number> = {
-  split: 60, mirror: 60, mega: 72, inferno: 72, instant: 80, pierce: 120,
+  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120,
 };
 /** A level's madness: one type, rotating, or two types (multi-madness). */
 export type MadnessSpec = MadnessKind | 'rotating' | [MadnessKind, MadnessKind];
@@ -121,7 +121,7 @@ export interface Ball {
   state: BallState;
   fireAt: number; // step index when a queued ball launches
   split: boolean;
-  /** Extra ball for this shot only (split/mirror twin, instant volley); not part of the volley. */
+  /** Extra ball for this shot only (split/mirror twin, mutual volley); not part of the volley. */
   extra: boolean;
   /** Charged by a push block: the next block it hits is pushed up (REQ-050). */
   charged: boolean;
@@ -144,7 +144,7 @@ export interface Meter {
   type: MadnessKind;
   value: number; // half-points
   cap: number; // half-points
-  /** Full and waiting to be spent (next shot, or an instant reserve to free up). */
+  /** Full and waiting to be spent (next shot, or an mutual reserve to free up). */
   ready: boolean;
 }
 
@@ -153,10 +153,10 @@ export interface Combo {
   lastBreak: number; // step index; -Infinity if none
 }
 
-export interface InstantState {
-  /** An instant volley is in reserve (REQ-045). */
+export interface MutualState {
+  /** An mutual volley is in reserve (REQ-045). */
   held: boolean;
-  /** An instant volley was fired during the current shot (half-rate filling, REQ-046). */
+  /** An mutual volley was fired during the current shot (half-rate filling, REQ-046). */
   firedThisShot: boolean;
 }
 
@@ -206,7 +206,7 @@ export interface World {
   phase: Phase;
   meters: Meter[];
   combo: Combo;
-  instant: InstantState;
+  mutual: MutualState;
   /** Madness effects of the shot in flight (none, one, or two). */
   madness: MadnessKind[];
   madnessVolleys: number;
@@ -237,7 +237,7 @@ export type GameEvent =
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
-  | { type: 'instantFire'; n: number }
+  | { type: 'mutualFire'; n: number }
   | { type: 'push'; c: number; r0: number; r1: number }
   | { type: 'madnessReady'; kind: MadnessKind }
   | { type: 'split' }

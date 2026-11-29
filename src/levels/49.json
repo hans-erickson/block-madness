@@ -10,8 +10,8 @@
   "lowestRow": 10,
   "bombBlast": 6,
   "madness": [
-    "split",
-    "pierce"
+    "mitosis",
+    "meteor"
   ],
   "rows": [
     "18 18 h9 h9 b5 18 c16 c16 b5 18 h9 h9 18 18 18",

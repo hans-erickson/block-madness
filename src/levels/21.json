@@ -8,8 +8,8 @@
     "two": 14
   },
   "lowestRow": 10,
-  "madness": "instant",
-  "hint": "Instant madness! Once the gold meter fills, you get a second volley: aim and release while your balls are in flight.",
+  "madness": "mutual",
+  "hint": "Mutual madness! Once the gold meter fills, you get a second volley: aim and release while your balls are in flight.",
   "rows": [
     "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
     "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",

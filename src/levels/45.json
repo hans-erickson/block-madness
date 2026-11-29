@@ -1,6 +1,6 @@
 {
   "id": 45,
-  "name": "Inferno Tower",
+  "name": "Magma Tower",
   "seed": 1045,
   "volley": 13,
   "stars": {
@@ -9,7 +9,7 @@
   },
   "lowestRow": 10,
   "madness": [
-    "inferno",
+    "magma",
     "mirror"
   ],
   "rows": [

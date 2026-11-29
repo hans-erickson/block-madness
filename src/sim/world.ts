@@ -10,7 +10,7 @@ import {
 export function makeMeters(level: Level): Meter[] {
   const src: (MadnessKind | 'rotating')[] = Array.isArray(level.madness) ? level.madness : [level.madness];
   return src.map((source) => {
-    const type = source === 'rotating' ? 'split' : source;
+    const type = source === 'rotating' ? 'mitosis' : source;
     return { source, type, value: 0, cap: MADNESS_CAP[type], ready: false };
   });
 }
@@ -54,7 +54,7 @@ export function createWorld(level: Level): World {
     phase: 'aiming',
     meters: makeMeters(level),
     combo: { len: 0, lastBreak: -Infinity },
-    instant: { held: false, firedThisShot: false },
+    mutual: { held: false, firedThisShot: false },
     madness: [],
     madnessVolleys: 0,
     shotsUsed: 0,

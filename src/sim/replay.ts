@@ -1,13 +1,13 @@
 // Solution replays (DES-017).
 import { hashWorld } from './hash';
-import { canFireInstant, fire, fireInstant, recall, step } from './sim';
+import { canFireMutual, fire, fireMutual, recall, step } from './sim';
 import type { Level, World } from './types';
 import { createWorld } from './world';
 
 export interface ShotInput {
   dir: [number, number];
-  /** Fire the instant reserve `atStep` steps after the shot was fired (DES-010). */
-  instant?: { atStep: number; dir: [number, number] };
+  /** Fire the mutual reserve `atStep` steps after the shot was fired (DES-010). */
+  mutual?: { atStep: number; dir: [number, number] };
 }
 export interface Solution { shots: ShotInput[] }
 
@@ -19,9 +19,9 @@ export interface ReplayResult {
 
 /**
  * Play one shot to resolution. `batch` groups steps as the game loop would (fast-forward).
- * With `auto`, an instant reserve is fired by the fixed policy (DEC-014): once the first ball has
+ * With `auto`, an mutual reserve is fired by the fixed policy (DEC-014): once the first ball has
  * returned (and the volley has left), along `autoDir` (default the shot's direction); the moment is
- * recorded in `s.instant` so the solution replays exactly.
+ * recorded in `s.mutual` so the solution replays exactly.
  */
 export function playShot(w: World, s: ShotInput, batch = 1, maxSteps = 240 * 120, auto = false, autoDir?: [number, number]): void {
   fire(w, { x: s.dir[0], y: s.dir[1] });
@@ -29,11 +29,11 @@ export function playShot(w: World, s: ShotInput, batch = 1, maxSteps = 240 * 120
   while (w.phase === 'flying' && n < maxSteps) {
     for (let i = 0; i < batch && w.phase === 'flying'; i++, n++) {
       const at = w.time - w.shotStart;
-      if (s.instant && at === s.instant.atStep && canFireInstant(w)) fireInstant(w, { x: s.instant.dir[0], y: s.instant.dir[1] });
-      else if (auto && !s.instant && canFireInstant(w) && w.firstReturnX !== null && !w.balls.some((b) => b.state === 'queued')) {
+      if (s.mutual && at === s.mutual.atStep && canFireMutual(w)) fireMutual(w, { x: s.mutual.dir[0], y: s.mutual.dir[1] });
+      else if (auto && !s.mutual && canFireMutual(w) && w.firstReturnX !== null && !w.balls.some((b) => b.state === 'queued')) {
         const d = autoDir ?? s.dir;
-        s.instant = { atStep: at, dir: d };
-        fireInstant(w, { x: d[0], y: d[1] });
+        s.mutual = { atStep: at, dir: d };
+        fireMutual(w, { x: d[0], y: d[1] });
       }
       step(w);
       if (w.canRecall) recall(w);

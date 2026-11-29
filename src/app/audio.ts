@@ -3,13 +3,13 @@ import type { GameEvent } from '../sim/types';
 
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
-  | 'instant' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail';
+  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
   web: 'web', capture: 'web', webBreak: 'break', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
-  spinner: 'spinner', spinnerReveal: 'spinner', instantFire: 'instant', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
+  spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
 
@@ -24,7 +24,7 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   web: [{ f: 300, f2: 220, type: 'sine', dur: 0.15, gain: 0.15 }],
   spiderFall: [{ f: 900, f2: 120, type: 'triangle', dur: 0.4, gain: 0.15 }],
   spinner: [{ f: 400, f2: 900, type: 'square', dur: 0.08, gain: 0.05 }],
-  instant: [{ f: 520, f2: 1040, type: 'square', dur: 0.12, gain: 0.1 }, { f: 780, f2: 1560, type: 'sine', dur: 0.2, gain: 0.12 }],
+  mutual: [{ f: 520, f2: 1040, type: 'square', dur: 0.12, gain: 0.1 }, { f: 780, f2: 1560, type: 'sine', dur: 0.2, gain: 0.12 }],
   push: [{ f: 180, f2: 420, type: 'triangle', dur: 0.14, gain: 0.16 }, { f: 0, type: 'noise', dur: 0.06, gain: 0.06 }],
   madness: [{ f: 200, f2: 1200, type: 'sawtooth', dur: 0.5, gain: 0.12 }],
   madnessReady: [{ f: 392, f2: 784, type: 'square', dur: 0.18, gain: 0.1 }, { f: 523, f2: 1046, type: 'square', dur: 0.3, gain: 0.1 }, { f: 0, type: 'noise', dur: 0.25, gain: 0.08 }],

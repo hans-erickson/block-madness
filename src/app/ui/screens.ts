@@ -27,7 +27,7 @@ export class Hud {
   private info = el('span');
   private meterBox = el('div', { class: 'meters' });
   private meters: HTMLDivElement[] = [];
-  private instantBadge = el('span', { class: 'instant-badge', 'data-testid': 'instant' }, 'INSTANT');
+  private mutualBadge = el('span', { class: 'mutual-badge', 'data-testid': 'mutual' }, 'MUTUAL');
   ffBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
   muteBtn: HTMLButtonElement;
@@ -42,8 +42,8 @@ export class Hud {
     this.muteBtn = button('🔊', h.mute, '', 'mute');
     this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, this.info), this.meterBox, this.recallBtn, this.ffBtn, this.muteBtn);
   }
-  /** One bar per madness meter (two on multi-madness levels), and the instant reserve badge. */
-  set(levelNo: number, name: string, shot: number, balls: number, meters: HudMeter[], instant: boolean): void {
+  /** One bar per madness meter (two on multi-madness levels), and the mutual reserve badge. */
+  set(levelNo: number, name: string, shot: number, balls: number, meters: HudMeter[], mutual: boolean): void {
     this.name.textContent = `${levelNo}. ${name}`;
     this.info.textContent = `Shot ${shot} · ● ${balls}`;
     while (this.meters.length < meters.length) {
@@ -58,9 +58,9 @@ export class Hud {
       d.style.setProperty('--mad', m.color);
       d.classList.toggle('ready', m.ready);
     });
-    if (instant !== this.instantBadge.isConnected) {
-      if (instant) this.meterBox.append(this.instantBadge);
-      else this.instantBadge.remove();
+    if (mutual !== this.mutualBadge.isConnected) {
+      if (mutual) this.meterBox.append(this.mutualBadge);
+      else this.mutualBadge.remove();
     }
   }
   /** "MADNESS!" floats up from a meter and fades (REQ-041). */

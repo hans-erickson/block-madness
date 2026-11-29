@@ -9,7 +9,7 @@
   },
   "lowestRow": 8,
   "bombBlast": 5,
-  "madness": "instant",
+  "madness": "mutual",
   "rows": [
     "7 7 7 7 b4 7 7 7 7 7 b4 7 7 7 7",
     "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",

@@ -30,13 +30,13 @@ export function parseToken(tok: string): Token | null {
 
 /** One type, 'rotating' ('cycle' is the old name), or two different shot types (DES-007). */
 function parseMadness(v: unknown, err: (p: string, m: string) => void): MadnessSpec {
-  if (v === undefined) return 'split';
+  if (v === undefined) return 'mitosis';
   if (v === 'rotating' || v === 'cycle') return 'rotating';
   if (typeof v === 'string' && (MADNESS_ORDER as string[]).includes(v)) return v as MadnessSpec;
   if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => (SHOT_MADNESS as string[]).includes(k)))
     return [v[0], v[1]] as MadnessSpec;
   err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, rotating, or two different of ${SHOT_MADNESS.join(', ')}`);
-  return 'split';
+  return 'mitosis';
 }
 
 const isInt = (v: unknown, min = -Infinity): v is number =>

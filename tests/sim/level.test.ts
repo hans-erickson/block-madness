@@ -56,18 +56,18 @@ describe('new level fields (DES-007)', () => {
   };
   it('defaults madness to split, chainDamage to 3, and spider hp to 3', () => {
     const L = ok({ spiders: [{ atShot: 1, col: 1 }] });
-    expect(L.madness).toBe('split');
+    expect(L.madness).toBe('mitosis');
     expect(L.chainDamage).toBe(3);
     expect(L.spiders[0].hp).toBe(3);
   });
   it('reads madness types, rotating (and its old name cycle), and multi-madness pairs', () => {
-    for (const m of ['split', 'mirror', 'mega', 'pierce', 'inferno', 'instant', 'rotating']) expect(ok({ madness: m }).madness).toBe(m);
+    for (const m of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'rotating']) expect(ok({ madness: m }).madness).toBe(m);
     expect(ok({ madness: 'cycle' }).madness).toBe('rotating');
-    expect(ok({ madness: ['mega', 'pierce'] }).madness).toEqual(['mega', 'pierce']);
+    expect(ok({ madness: ['mega', 'meteor'] }).madness).toEqual(['mega', 'meteor']);
   });
   it('rejects bad multi-madness pairs and trigger tokens', () => {
     expect(errs({ madness: ['mega', 'mega'] })).toMatch(/madness/);
-    expect(errs({ madness: ['instant', 'mega'] })).toMatch(/madness/);
+    expect(errs({ madness: ['mutual', 'mega'] })).toMatch(/madness/);
     expect(errs({ madness: ['mega'] })).toMatch(/madness/);
   });
   it('reads a wall range and speed, and converts an old route to its range', () => {

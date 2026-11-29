@@ -18,7 +18,7 @@ const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180
 
 /**
  * Fraction of attempts the model clears, the mean shots of the cleared ones, and the mean number of
- * normal shots per madness volley or instant volley (REQ-046; Infinity if none happened).
+ * normal shots per madness volley or mutual volley (REQ-046; Infinity if none happened).
  */
 export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number } {
   const { trials = 30, k = 4, noise = 3, seed = 12345 } = o;
@@ -38,10 +38,10 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       }
       const shot: ShotInput = { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) };
       const before = w.madnessVolleys;
-      playShot(w, shot, 1, undefined, true); // instant reserves: fixed policy along the same (noisy) aim (DEC-014)
+      playShot(w, shot, 1, undefined, true); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
       n++;
       allShots++;
-      madVolleys += (w.madnessVolleys - before) + (shot.instant ? 1 : 0);
+      madVolleys += (w.madnessVolleys - before) + (shot.mutual ? 1 : 0);
     }
     if (w.phase === 'cleared') { wins++; shotsSum += n; }
   }

@@ -1,6 +1,6 @@
 // Game controller: wires simulation, input, renderer, audio, HUD and screens.
 import { EXTRA_LEVELS, LEVELS } from '../levels';
-import { canFireInstant, createWorld, fire, fireInstant, instantOrigin, recall, step } from '../sim/sim';
+import { canFireMutual, createWorld, fire, fireMutual, mutualOrigin, recall, step } from '../sim/sim';
 import { previewPath } from '../sim/physics';
 import { stars } from '../sim/stars';
 import { BALL_R, LAUNCH_Y, MADNESS_ORDER, type GameEvent, type Level, type World } from '../sim/types';
@@ -66,10 +66,10 @@ export class Game {
 
     attachAimInput(this.canvas, {
       canAim: () => !!this.world && !this.overlay.visible && !this.stepper.paused &&
-        (this.world.phase === 'aiming' || canFireInstant(this.world)),
+        (this.world.phase === 'aiming' || canFireMutual(this.world)),
       origin: () => {
         const w = this.world!;
-        return { x: w.phase === 'flying' ? instantOrigin(w) : w.launcherX, y: LAUNCH_Y - BALL_R - 0.5 };
+        return { x: w.phase === 'flying' ? mutualOrigin(w) : w.launcherX, y: LAUNCH_Y - BALL_R - 0.5 };
       },
       toSim: (cx, cy) => {
         const r = this.canvas.getBoundingClientRect();
@@ -120,7 +120,7 @@ export class Game {
     if (!w || !a.dir) return;
     let ev: GameEvent[] = [];
     if (w.phase === 'aiming') ev = fire(w, a.dir);
-    else if (canFireInstant(w)) ev = fireInstant(w, a.dir);
+    else if (canFireMutual(w)) ev = fireMutual(w, a.dir);
     this.showToast('');
     this.handle(ev);
   }
@@ -156,8 +156,8 @@ export class Game {
         const w = this.world;
         const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'rotating')));
         const rot = w.meters[i]?.source === 'rotating';
-        // A rotating meter has already moved on when Instant is granted; otherwise it moves on when spent.
-        const next = rot ? (e.kind === 'instant' ? w.meters[i].type : MADNESS_ORDER[(MADNESS_ORDER.indexOf(e.kind) + 1) % MADNESS_ORDER.length]) : undefined;
+        // A rotating meter has already moved on when Mutual is granted; otherwise it moves on when spent.
+        const next = rot ? (e.kind === 'mutual' ? w.meters[i].type : MADNESS_ORDER[(MADNESS_ORDER.indexOf(e.kind) + 1) % MADNESS_ORDER.length]) : undefined;
         this.hud.madnessBurst(MADNESS_COLOR[e.kind], i);
         this.showToast(madnessText(e.kind, w.level.madness, next));
       }
@@ -189,16 +189,16 @@ export class Game {
         if (this.resultTimer > 0.7) this.finish(w);
       }
       this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w),
-        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type] })), w.instant.held);
+        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type] })), w.mutual.held);
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);
-      const instant = canFireInstant(w);
-      const preview = this.aim?.dir && (w.phase === 'aiming' || instant)
-        ? previewPath(instant ? { ...w, launcherX: instantOrigin(w) } : w, this.aim.dir)
+      const mutual = canFireMutual(w);
+      const preview = this.aim?.dir && (w.phase === 'aiming' || mutual)
+        ? previewPath(mutual ? { ...w, launcherX: mutualOrigin(w) } : w, this.aim.dir)
         : null;
       this.lastPreviewLength = preview?.length ?? 0;
       this.renderer.draw(w, {
-        preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingInstant: instant && this.aim !== null,
-        instantHeld: w.instant.held, showFps: this.fps,
+        preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingMutual: mutual && this.aim !== null,
+        mutualHeld: w.mutual.held, showFps: this.fps,
       }, dt);
     }
     requestAnimationFrame((tt) => this.frame(tt));

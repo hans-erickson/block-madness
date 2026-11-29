@@ -1,4 +1,4 @@
-// Shot state machine (DES-005), instant volley (DES-010), madness volleys (DES-011),
+// Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { stepBall } from './physics';
@@ -54,7 +54,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   // Every full shot-madness meter applies to this shot; two combine (REQ-024, REQ-048).
   w.madness = [];
   for (const m of w.meters) {
-    if (!m.ready || m.type === 'instant') continue;
+    if (!m.ready || m.type === 'mutual') continue;
     w.madness.push(m.type);
     spendMeter(m);
   }
@@ -65,7 +65,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   w.phase = 'flying';
   w.shotStart = w.time;
   w.firstReturnX = null;
-  w.instant.firedThisShot = false;
+  w.mutual.firedThisShot = false;
   w.canRecall = false;
   w.shotsUsed += 1;
   queueBalls(w, availableBalls(w), w.launcherX, d, w.time + 1);
@@ -74,24 +74,24 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   return ev;
 }
 
-/** An instant volley is in reserve and a shot is in flight (REQ-045). */
-export const canFireInstant = (w: World): boolean => w.phase === 'flying' && w.instant.held;
+/** An mutual volley is in reserve and a shot is in flight (REQ-045). */
+export const canFireMutual = (w: World): boolean => w.phase === 'flying' && w.mutual.held;
 
-/** Where an instant volley launches from: the first landing point, else the shot's launch point. */
-export const instantOrigin = (w: World): number => w.firstReturnX ?? w.launcherX;
+/** Where an mutual volley launches from: the first landing point, else the shot's launch point. */
+export const mutualOrigin = (w: World): number => w.firstReturnX ?? w.launcherX;
 
-/** Fire the instant reserve: a second volley of all the player's balls (DES-010). */
-export function fireInstant(w: World, dir: { x: number; y: number }): GameEvent[] {
-  if (!canFireInstant(w)) return [];
+/** Fire the mutual reserve: a second volley of all the player's balls (DES-010). */
+export function fireMutual(w: World, dir: { x: number; y: number }): GameEvent[] {
+  if (!canFireMutual(w)) return [];
   const ev: GameEvent[] = [];
   const d = clampAim(dir);
   const n = availableBalls(w);
-  w.instant.held = false;
-  w.instant.firedThisShot = true;
-  queueBalls(w, n, instantOrigin(w), d, w.time + 1, true);
-  ev.push({ type: 'instantFire', n }, { type: 'launch' });
+  w.mutual.held = false;
+  w.mutual.firedThisShot = true;
+  queueBalls(w, n, mutualOrigin(w), d, w.time + 1, true);
+  ev.push({ type: 'mutualFire', n }, { type: 'launch' });
   // A meter that filled while the reserve was held grants the next reserve now.
-  for (const m of w.meters) if (m.type === 'instant' && m.ready) { m.ready = false; meterFull(w, m, ev); }
+  for (const m of w.meters) if (m.type === 'mutual' && m.ready) { m.ready = false; meterFull(w, m, ev); }
   return ev;
 }
 
