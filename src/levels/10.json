@@ -8,6 +8,7 @@
     "two": 12
   },
   "lowestRow": 10,
+  "madness": "mirror",
   "hint": "Some blocks hide spinners that scatter your balls.",
   "rows": [
     "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",

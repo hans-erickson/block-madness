@@ -26,6 +26,47 @@ const INTRO: Record<string, number> = {
   spinner: 10, bumper: 11, portal: 12, wall: 13, spider: 14, colored: 16,
 };
 
+describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
+  const at = (L: Level, r: number, c: number) => L.rows[r]?.[c];
+  const breakable = (t: Level['rows'][number][number] | undefined) => !!t && t.t === 'block' && t.kind !== 'steel';
+  it('every bomb has at least 3 HP', () => {
+    for (const L of LEVELS) for (const t of L.rows.flat()) if (t.t === 'block' && t.kind === 'bomb') expect(t.hp, `level ${L.id}`).toBeGreaterThanOrEqual(3);
+  });
+  it('every laser crosses breakable blocks', () => {
+    for (const L of LEVELS) L.rows.forEach((row, r) => row.forEach((t, c) => {
+      if (t.t !== 'laser') return;
+      const line = t.dir === 'h' ? row : L.rows.map((rr) => rr[c]);
+      expect(line.some(breakable), `level ${L.id} laser at ${r},${c}`).toBe(true);
+    }));
+  });
+  it('every cluster of spreading blocks touches a non-spreading breakable block', () => {
+    for (const L of LEVELS) {
+      const isSpread = (r: number, c: number) => { const t = at(L, r, c); return !!t && t.t === 'block' && t.kind === 'spread'; };
+      const seen = new Set<string>();
+      L.rows.forEach((row, r) => row.forEach((_, c) => {
+        if (!isSpread(r, c) || seen.has(`${r},${c}`)) return;
+        let touches = false;
+        const stack = [[r, c]];
+        seen.add(`${r},${c}`);
+        while (stack.length) {
+          const [cr, cc] = stack.pop()!;
+          for (const [nr, nc] of [[cr - 1, cc], [cr + 1, cc], [cr, cc - 1], [cr, cc + 1]]) {
+            if (isSpread(nr, nc)) { if (!seen.has(`${nr},${nc}`)) { seen.add(`${nr},${nc}`); stack.push([nr, nc]); } }
+            else if (breakable(at(L, nr, nc))) touches = true;
+          }
+        }
+        expect(touches, `level ${L.id} vine cluster at ${r},${c}`).toBe(true);
+      }));
+    }
+  });
+  it('level 14, the spiders level, has three spiders', () => expect(LEVELS[13].spiders).toHaveLength(3));
+  it('madness types: split first, then each other type introduced in order', () => {
+    const first = (k: string) => LEVELS.findIndex((L) => L.madness === k) + 1;
+    expect(first('split')).toBe(1);
+    expect([first('mirror'), first('mega'), first('pierce'), first('inferno'), first('cycle')]).toEqual([10, 13, 15, 16, 20]);
+  });
+});
+
 describe('campaign levels (REQ-033)', () => {
   it('has exactly 20 levels with ids 1..20', () => {
     expect(LEVELS).toHaveLength(20);

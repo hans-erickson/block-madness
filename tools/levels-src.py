@@ -25,14 +25,15 @@ lv('Iron Rows', 4, 5, [
   '3 . . 3 . . 3'], 'Steel never breaks — and you never need to break it.')
 lv('Kaboom', 4, 5, [
   '6 6 6 6 6 6 6',
-  '6 b2 6 . 6 b2 6',
-  '. + . b2 . + .',
-  '4 . 4 . 4 . 4'], 'Bombs damage every block within two cells, and the closest ones most.', bombBlast=5)
+  '6 b3/6 6 . 6 6 6',
+  '. + . 5 . + .',
+  '5 5 5 5 5 b3/5 5',
+  '4 . 4 b3/4 4 . 4'], 'Bombs damage every block within two cells, and the closest ones most.', bombBlast=5)
 lv('Line Lasers', 4, 5, [
-  '7 7 7 . 7 7 7',
-  '6 . L- . L- . 6',
-  '6 6 . L| . 6 6',
-  '. + 5 . 5 + .'], 'Each ball through a laser hits its whole row or column.')
+  '7 7 7 7 7 7 7',
+  '6 L- 6 . 6 6 6',
+  '6 6 L| 6 . 6 6',
+  '. + 5 L- 5 + .'], 'Each ball through a laser hits its whole row or column.')
 lv('Chain Gang', 5, 5, [
   'c6 c6 c6 . 6 6 6',
   '. . c6 . . + .',
@@ -44,9 +45,10 @@ lv('Tough Crowd', 5, 5, [
   '4 h3 4 . 4 h3 4',
   '. . 3 . 3 . .'], 'Armored blocks harden whenever a neighbor breaks.')
 lv('Overgrowth', 6, 5, [
-  's3 . 5 . 5 . s3',
-  '. . . + . . .',
-  '5 s2 . . . s2 5',
+  '5 5 5 5 5 5 5',
+  '5 s3 5 . 5 s3 5',
+  '. 5 . + . 5 .',
+  '4 s2 4 . 4 s2 4',
   '. 4 . 4 . 4 .'], 'Vines grow into empty space when a neighbor breaks.')
 lv('Echo Shot', 5, 5, [
   '7 7 7 7 7 7 7',
@@ -79,7 +81,7 @@ lv('Eight Legs', 6, 4, [
   '8 . 8 . 8 . 8',
   '. + . 8 . + .',
   '7 . 7 . 7 . 7'], 'Spiders take three hits. Left alone, they web the first gap they find, and webs trap balls.',
-  spiders=[dict(atShot=1, col=3, webHp=6, capture=2), dict(atShot=4, col=0, webHp=8, capture=2)])
+  spiders=[dict(atShot=1, col=3, webHp=6, capture=2), dict(atShot=2, col=6, webHp=6, capture=2), dict(atShot=4, col=0, webHp=8, capture=2)])
 lv('Madness', 8, 5, [
   '3 3 3 3 3 3 3',
   '3 3 3 3 3 3 3',
@@ -89,10 +91,10 @@ lv('Madness', 8, 5, [
 lv('Elements', 7, 5, [
   '10 10 10 10 10 10 10',
   '. f3 . i3 . w3 .',
-  'h5 . 8 + 8 . s4',
+  'h5 . 8 + 8 8 s4',
   '. 7 . . . 7 .'], 'Symbol blocks change the balls that hit them: fire sets blocks burning, ice makes them brittle, and weight smashes through.')
 lv('Web and Fire', 8, 5, [
-  '10 10 b3 10 b3 10 10',
+  '10 10 b3/10 10 b3/10 10 10',
   '9 . 9 . 9 . 9',
   '. + . t3 . + .',
   '8 L- . 8 . L- 8'], 'Bombs and lasers tear through webs too.',
@@ -105,14 +107,14 @@ lv('Through the Looking', 8, 5, [
   spiders=[dict(atShot=3, col=3, webHp=10, capture=3)])
 lv('Gauntlet', 9, 5, [
   '12 h6 12 12 12 h6 12',
-  '. 11 . b3 . 11 .',
+  '. 11 . b4/8 . 11 .',
   's4 . + . + . s4',
   '10 # 10 t3 10 # 10',
   '. 9 . . . 9 .'], '',
   walls=[dict(row=4, col=0, len=1, range=[0, 6])],
   spiders=[dict(atShot=4, col=2, webHp=10, capture=2)])
 lv('Block Madness', 10, 5, [
-  '14 c12 c12 b4 c12 c12 14',
+  '14 c12 c12 b4/12 c12 c12 14',
   'Pa h8 . O . h8 Pb',
   '12 . p10 L| p10 . 12',
   '. + s4 t4 s4 + .',
@@ -123,9 +125,15 @@ import re, sys
 TUNE = os.path.join(os.path.dirname(__file__), 'levels-tune.json')
 mult = json.load(open(TUNE)) if os.path.exists(TUNE) else {}
 def scale(tok, m):
+    b = re.fullmatch(r'b(\d+)(?:/(\d+))?', tok)
+    if b:  # a bomb keeps its own HP; only its filler blocks scale (DEC-013)
+        return f"b{b.group(1)}/{max(1, round(int(b.group(2) or b.group(1)) * m))}"
     mm = re.fullmatch(r'([a-z]?)(\d+)', tok)
     if not mm or tok.startswith('P'): return tok
     return f"{mm.group(1)}{max(1, round(int(mm.group(2)) * m))}"
+# Madness type per level (DES-011); 1–9 use the default, split.
+MADNESS = {10: 'mirror', 11: 'mirror', 12: 'mirror', 13: 'mega', 14: 'mega', 15: 'pierce', 16: 'inferno',
+           17: 'inferno', 18: 'pierce', 19: 'mega', 20: 'cycle'}
 only = sys.argv[1:]
 for i, l in enumerate(L, 1):
     if only and f'{i:02d}' not in only: continue
@@ -136,6 +144,7 @@ for i, l in enumerate(L, 1):
     out = dict(id=i, name=l['name'], seed=1000 + i, volley=l['volley'],
                stars=old.get('stars', dict(three=99, two=99)), lowestRow=l['lowestRow'])
     if l.get('bombBlast'): out['bombBlast'] = l['bombBlast']
+    if i in MADNESS: out['madness'] = MADNESS[i]
     if l['hint']: out['hint'] = l['hint']
     out['rows'] = l['rows']
     for k in ('walls', 'spiders'):

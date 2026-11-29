@@ -8,6 +8,7 @@
     "two": 10
   },
   "lowestRow": 8,
+  "madness": "mega",
   "hint": "Spiders take three hits. Left alone, they web the first gap they find, and webs trap balls.",
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
@@ -23,6 +24,12 @@
     {
       "atShot": 1,
       "col": 7,
+      "webHp": 6,
+      "capture": 2
+    },
+    {
+      "atShot": 2,
+      "col": 13,
       "webHp": 6,
       "capture": 2
     },

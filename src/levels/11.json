@@ -8,6 +8,7 @@
     "two": 10
   },
   "lowestRow": 10,
+  "madness": "mirror",
   "hint": "Bumpers bounce balls in new directions.",
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",

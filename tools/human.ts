@@ -44,6 +44,7 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
 /** Scale every block HP token like tools/levels-src.py does (never below 1). */
 export function scaleLevelJson(json: any, m: number): any {
   const scale = (tok: string) => {
+    if (/^b\d+$/.test(tok)) return tok; // bombs keep their HP (DEC-013)
     const mm = /^([a-z]?)(\d+)$/.exec(tok);
     return mm ? `${mm[1]}${Math.max(1, Math.round(Number(mm[2]) * m))}` : tok;
   };

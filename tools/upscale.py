@@ -1,6 +1,6 @@
 # Upscale a 7-column level design to the 15-column grid (DEC-009).
 # Each old row becomes two rows; old column c covers new columns floor(c*15/7) .. floor((c+1)*15/7)-1.
-# Single objects (pickups, lasers, bumpers, portals, spinner hosts, triggers) stay single:
+# Single objects (pickups, lasers, bumpers, portals, spinner hosts, triggers, bombs) stay single:
 # they occupy the patch's top-left cell; spinner hosts / triggers fill the rest of the patch with
 # standard blocks of the same HP, other singles leave it empty.
 import re
@@ -8,6 +8,8 @@ import re
 OLD, NEW = 7, 15
 SINGLE_EMPTY = re.compile(r'^(\+|L-|L\||O|P[a-z])$')
 SINGLE_HOST = re.compile(r'^([pt])(\d+)$')
+# A bomb stays single (DEC-013): `bN/M` = bomb with HP N, the rest of its patch standard blocks with HP M.
+BOMB = re.compile(r'^b(\d+)(?:/(\d+))?$')
 
 def span(c):
     return range(c * NEW // OLD, (c + 1) * NEW // OLD)
@@ -24,6 +26,12 @@ def upscale_rows(rows):
                 continue
             if SINGLE_EMPTY.match(t):
                 top[cols[0]] = t
+                continue
+            b = BOMB.match(t)
+            if b:
+                for k in cols:
+                    top[k] = bot[k] = b.group(2) or b.group(1)
+                top[cols[0]] = f'b{b.group(1)}'
                 continue
             m = SINGLE_HOST.match(t)
             fill = m.group(2) if m else t

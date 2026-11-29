@@ -8,10 +8,11 @@
     "two": 16
   },
   "lowestRow": 10,
+  "madness": "cycle",
   "hint": "Everything at once, and the madness changes every time. Good luck.",
   "rows": [
-    "17 17 c14 c14 c14 c14 b5 b5 c14 c14 c14 c14 17 17 17",
-    "17 17 c14 c14 c14 c14 b5 b5 c14 c14 c14 c14 17 17 17",
+    "17 17 c14 c14 c14 c14 b4 14 c14 c14 c14 c14 17 17 17",
+    "17 17 c14 c14 c14 c14 14 14 c14 c14 c14 c14 17 17 17",
     "Pa . h9 h9 . . O . . . h9 h9 Pb . .",
     ". . h9 h9 . . . . . . h9 h9 . . .",
     "14 14 . . p12 12 L| . p12 12 . . 14 14 14",
