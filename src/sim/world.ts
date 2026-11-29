@@ -51,6 +51,7 @@ export function createWorld(level: Level): World {
     freeTurn: false,
     shotsUsed: 0,
     canRecall: false,
+    allClear: false,
     lastDir: null,
   };
   level.rows.forEach((row, i) => {

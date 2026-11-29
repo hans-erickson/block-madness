@@ -184,6 +184,8 @@ export interface World {
   freeTurn: boolean;
   shotsUsed: number;
   canRecall: boolean;
+  /** No breakable blocks remain (set mid-shot; REQ-010). */
+  allClear: boolean;
   lastDir: { x: number; y: number } | null;
 }
 
@@ -213,6 +215,8 @@ export type GameEvent =
   | { type: 'return'; x: number }
   | { type: 'advance' }
   | { type: 'freeTurn' }
+  | { type: 'allClear' }
+  | { type: 'portalWrap'; id: number; c: number }
   | { type: 'clear' }
   | { type: 'fail' };
 

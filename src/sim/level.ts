@@ -93,7 +93,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     const min = Math.min(...(src as number[])), max = Math.max(...(src as number[]));
     if (w.col < min || w.col > max) return err(p, 'col must lie within range');
     const speed = w.speed === undefined ? CELL : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CELL);
-    for (let c = min; c <= max; c++) {
+    for (const c of [w.col]) { // only the start must be clear; in flight the wall turns at blocks (DES-018)
       if (!isInt(c, 0) || c + w.len > COLS) err(p, `position ${c} with len ${w.len} leaves the grid`);
       else {
         const row = rowAt(w.row);

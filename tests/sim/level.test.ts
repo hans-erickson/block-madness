@@ -39,7 +39,7 @@ describe('level validation', () => {
   it('rejects walls leaving the grid', () =>
     expect(errs({ walls: [{ row: 1, col: 13, len: 3, route: [13] }] })).toMatch(/leaves the grid/));
   it('rejects walls overlapping cells', () =>
-    expect(errs({ walls: [{ row: 3, col: 0, len: 1, route: [0] }] })).toMatch(/overlaps/));
+    expect(errs({ walls: [{ row: 3, col: 0, len: 1, range: [0, 4] }] })).toMatch(/overlaps/));
   it('rejects bad spiders', () => expect(errs({ spiders: [{ atShot: 0, col: 1 }] })).toMatch(/atShot/));
   it('rejects a bad spider hp', () => expect(errs({ spiders: [{ atShot: 1, col: 1, hp: 0 }] })).toMatch(/hp/));
   it('rejects an unknown madness type', () => expect(errs({ madness: 'chaos' })).toMatch(/madness/));

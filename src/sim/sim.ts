@@ -211,6 +211,23 @@ function syncSpiders(w: World, advanced: boolean): void {
   w.spiders = w.spiders.filter((s) => s.state !== 'crawling' && s.state !== 'settling' || s.lane >= 1);
 }
 
+/** Moving walls slide back and forth while balls are in flight (DES-018, REQ-029). */
+function stepWalls(w: World): void {
+  for (const m of w.walls) {
+    if (m.speed <= 0 || m.max <= m.min) continue;
+    const lo = cellX(m.min), hi = cellX(m.max);
+    let nx = m.x + m.dir * m.speed * DT;
+    if (nx <= lo) nx = lo;
+    if (nx >= hi) nx = hi;
+    const c0 = Math.floor(nx / CELL), c1 = Math.ceil((nx + m.len * CELL) / CELL) - 1;
+    let blocked = false;
+    for (let c = c0; c <= c1; c++) if (getCell(w, m.row, c)) blocked = true;
+    if (blocked) { m.dir = m.dir === 1 ? -1 : 1; continue; }
+    m.x = nx;
+    if (nx === lo || nx === hi) m.dir = nx === lo ? 1 : -1;
+  }
+}
+
 /** Advance the simulation by one fixed step. Only does work while balls are in flight. */
 export function step(w: World): GameEvent[] {
   const ev: GameEvent[] = [];
@@ -218,6 +235,7 @@ export function step(w: World): GameEvent[] {
   w.time += 1;
   const spawned: Ball[] = [];
   const rules = new Rules(w, ev, spawned);
+  stepWalls(w);
   const h = gameHandler(w, rules, ev, spawned);
 
   for (const b of w.balls) if (b.state === 'queued' && b.fireAt <= w.time) b.state = 'flying';
@@ -257,6 +275,12 @@ export function step(w: World): GameEvent[] {
     }
   });
   if (w.time - w.shotStart >= RECALL_AFTER_STEPS) w.canRecall = true;
+  if (!w.allClear && breakableCount(w) === 0) {
+    // Nothing left to break: say so and offer Recall at once (REQ-010, REQ-013).
+    w.allClear = true;
+    w.canRecall = true;
+    ev.push({ type: 'allClear' });
+  }
   if (w.balls.length === 0) resolve(w, ev);
   return ev;
 }
@@ -304,6 +328,17 @@ function resolve(w: World, ev: GameEvent[]): void {
     ev.push({ type: 'advance' });
   }
   w.walls = w.walls.filter((m) => m.row > 0);
+  // Portals reaching the bottom row wrap to the top visible row (REQ-028).
+  const top = VISIBLE_ROWS - 1;
+  for (let c = 0; c < COLS; c++) {
+    const cell = w.grid[0][c];
+    if (!cell || cell.t !== 'portal') continue;
+    w.grid[0][c] = null;
+    for (let d = 0; d < COLS; d++) {
+      const to = [c - d, c + d].find((cc) => cc >= 0 && cc < COLS && !w.grid[top][cc] && !wallOccupies(w, top, cc));
+      if (to !== undefined) { w.grid[top][to] = cell; ev.push({ type: 'portalWrap', id: cell.id, c: to }); break; }
+    }
+  }
   for (let c = 0; c < COLS; c++) {
     const cell = w.grid[0][c];
     if (cell && !isBreakable(cell)) w.grid[0][c] = null;
