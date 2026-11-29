@@ -1,0 +1,35 @@
+{
+  "id": 25,
+  "name": "Elevator",
+  "seed": 1025,
+  "volley": 7,
+  "stars": {
+    "three": 99,
+    "two": 99
+  },
+  "lowestRow": 10,
+  "madness": "mega",
+  "hint": "Some walls ride up and down. Time your shots through the gaps.",
+  "rows": [
+    "7 7 7 7 7 7 . . 7 7 7 7 7 7 7",
+    "7 7 7 7 7 7 . . 7 7 7 7 7 7 7",
+    "6 6 6 6 . . . . . . 6 6 6 6 6",
+    "6 6 6 6 . . . . . . 6 6 6 6 6",
+    ". . + . 6 6 . . 6 6 + . . . .",
+    ". . . . 6 6 . . 6 6 . . . . .",
+    "5 5 5 5 5 5 . . 5 5 5 5 5 5 5",
+    "5 5 5 5 5 5 . . 5 5 5 5 5 5 5"
+  ],
+  "walls": [
+    {
+      "axis": "v",
+      "row": 2,
+      "col": 7,
+      "len": 4,
+      "range": [
+        2,
+        14
+      ]
+    }
+  ]
+}

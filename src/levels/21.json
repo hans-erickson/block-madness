@@ -1,0 +1,23 @@
+{
+  "id": 21,
+  "name": "Second Wind",
+  "seed": 1021,
+  "volley": 6,
+  "stars": {
+    "three": 99,
+    "two": 99
+  },
+  "lowestRow": 10,
+  "madness": "instant",
+  "hint": "Instant madness! Once the gold meter fills, you get a second volley: aim and release while your balls are in flight.",
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "3 3 3 3 . . 3 3 . . 3 3 3 3 3",
+    "3 3 3 3 . . 3 3 . . 3 3 3 3 3",
+    ". . + . 3 3 3 3 3 3 + . . . .",
+    ". . . . 3 3 3 3 3 3 . . . . .",
+    "2 2 2 2 . . . . . . 2 2 2 2 2",
+    "2 2 2 2 . . . . . . 2 2 2 2 2"
+  ]
+}

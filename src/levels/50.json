@@ -1,0 +1,59 @@
+{
+  "id": 50,
+  "name": "Total Madness",
+  "seed": 1050,
+  "volley": 15,
+  "stars": {
+    "three": 99,
+    "two": 99
+  },
+  "lowestRow": 8,
+  "bombBlast": 6,
+  "madness": "rotating",
+  "hint": "Every mechanic, and the madness never sits still. Good luck.",
+  "rows": [
+    "18 18 c16 c16 c16 c16 b5 18 c16 c16 c16 c16 18 18 18",
+    "18 18 c16 c16 c16 c16 18 18 c16 c16 c16 c16 18 18 18",
+    "Pa . h9 h9 . . O . . . h9 h9 Pb . .",
+    ". . h9 h9 . . . . . . h9 h9 . . .",
+    "17 17 . . p15 15 L| . p15 15 . . 17 17 17",
+    "17 17 . . 15 15 . . 15 15 . . 17 17 17",
+    ". . + . s6 s6 u8 8 s6 s6 + . . . .",
+    ". . . . s6 s6 8 8 s6 s6 . . . . .",
+    "Pb . 16 16 . . . . . . 16 16 Pa . .",
+    ". . 16 16 . . . . . . 16 16 . . .",
+    "15 15 . . 15 15 . . 15 15 . . 15 15 15",
+    "15 15 . . 15 15 . . 15 15 . . 15 15 15"
+  ],
+  "walls": [
+    {
+      "row": 7,
+      "col": 0,
+      "len": 4,
+      "range": [
+        0,
+        10
+      ]
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 2,
+      "col": 1,
+      "webHp": 12,
+      "capture": 2
+    },
+    {
+      "atShot": 4,
+      "col": 13,
+      "webHp": 12,
+      "capture": 2
+    },
+    {
+      "atShot": 6,
+      "col": 7,
+      "webHp": 14,
+      "capture": 2
+    }
+  ]
+}

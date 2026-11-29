@@ -1,0 +1,37 @@
+{
+  "id": 22,
+  "name": "Webslinger",
+  "seed": 1022,
+  "volley": 7,
+  "stars": {
+    "three": 99,
+    "two": 99
+  },
+  "lowestRow": 10,
+  "madness": "instant",
+  "hint": "Save a second volley for tearing open webs.",
+  "rows": [
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "5 5 . . 5 5 . . 5 5 . . 5 5 5",
+    "5 5 . . 5 5 . . 5 5 . . 5 5 5",
+    ". . + . . . 5 5 . . + . . . .",
+    ". . . . . . 5 5 . . . . . . .",
+    "4 4 4 4 . . . . . . 4 4 4 4 4",
+    "4 4 4 4 . . . . . . 4 4 4 4 4"
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 3,
+      "webHp": 7,
+      "capture": 2
+    },
+    {
+      "atShot": 3,
+      "col": 11,
+      "webHp": 7,
+      "capture": 2
+    }
+  ]
+}

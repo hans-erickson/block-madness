@@ -1,0 +1,28 @@
+{
+  "id": 29,
+  "name": "Double Trouble",
+  "seed": 1029,
+  "volley": 8,
+  "stars": {
+    "three": 99,
+    "two": 99
+  },
+  "lowestRow": 8,
+  "madness": [
+    "split",
+    "mirror"
+  ],
+  "hint": "Multi-madness: two meters, two kinds of madness. When both are full, your next shot gets both.",
+  "rows": [
+    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    "6 6 . . 6 6 6 6 6 6 . . 6 6 6",
+    "6 6 . . 6 6 6 6 6 6 . . 6 6 6",
+    ". . + . . . . . . . + . . . .",
+    ". . . . . . . . . . . . . . .",
+    "5 5 5 5 5 5 . . 5 5 5 5 5 5 5",
+    "5 5 5 5 5 5 . . 5 5 5 5 5 5 5",
+    "4 4 . . . . 4 4 . . . . 4 4 4",
+    "4 4 . . . . 4 4 . . . . 4 4 4"
+  ]
+}

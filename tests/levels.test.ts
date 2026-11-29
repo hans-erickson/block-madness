@@ -16,15 +16,22 @@ function mechanics(L: Level): Set<string> {
       if (k) m.add(k);
     }
   }
-  if (L.walls.length) m.add('wall');
+  if (L.walls.some((w) => w.axis === 'h')) m.add('wall');
+  if (L.walls.some((w) => w.axis === 'v')) m.add('vwall');
   if (L.spiders.length) m.add('spider');
+  const mad = L.madness;
+  if (Array.isArray(mad)) m.add('multi');
+  else if (mad === 'rotating') m.add('rotating');
+  else if (mad === 'instant') m.add('instant');
   return m;
 }
 
 const INTRO: Record<string, number> = {
   pickup: 2, steel: 3, bomb: 4, laser: 5, chain: 6, harden: 7, spread: 8,
   spinner: 10, bumper: 11, portal: 12, wall: 13, spider: 14, colored: 16,
+  instant: 21, push: 23, vwall: 25, rotating: 27, multi: 29,
 };
+const ADVANCED = ['instant', 'push', 'vwall', 'rotating', 'multi'];
 
 describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
   const at = (L: Level, r: number, c: number) => L.rows[r]?.[c];
@@ -68,9 +75,18 @@ describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
 });
 
 describe('campaign levels (REQ-033)', () => {
-  it('has exactly 20 levels with ids 1..20', () => {
-    expect(LEVELS).toHaveLength(20);
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  it('has exactly 50 levels with ids 1..50', () => {
+    expect(LEVELS).toHaveLength(50);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  });
+
+  it('each advanced mechanic has a focus level with a hint and is combined in at least two later levels', () => {
+    for (const mech of ADVANCED) {
+      const n = INTRO[mech];
+      expect(LEVELS[n - 1].hint, `${mech} focus level hint`).toBeTruthy();
+      const later = LEVELS.slice(n).filter((L) => mechanics(L).has(mech) && mechanics(L).size > 1);
+      expect(later.length, mech).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('introduces each mechanic in its focus level before combining it', () => {

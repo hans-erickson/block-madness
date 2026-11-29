@@ -1,4 +1,4 @@
-# Source of truth for the 20 campaign levels; writes src/levels/NN.json.
+# Source of truth for the 50 campaign levels; writes src/levels/NN.json.
 # Designs are written on a 7-column sketch grid and upscaled to 15 columns (tools/upscale.py, DEC-009).
 # Run: python3 tools/levels-src.py   (stars are filled in afterwards from solver results)
 import json, os, sys
@@ -121,6 +121,207 @@ lv('Block Madness', 10, 5, [
   'Pb 11 . . . 11 Pa'], 'Everything at once. Good luck.',
   spiders=[dict(atShot=2, col=0, webHp=10, capture=2), dict(atShot=5, col=6, webHp=10, capture=2)])
 
+# --- Levels 21–50: advanced mechanics (DEC-016). Focus levels: instant 21, push 23, vertical walls 25,
+# rotating madness 27, multi-madness 29; then combinations with rising difficulty. ---
+V = lambda col, row, ln, lo, hi, **k: dict(axis='v', col=col, row=row, len=ln, range=[lo, hi], **k)
+H = lambda row, col, ln, lo, hi, **k: dict(row=row, col=col, len=ln, range=[lo, hi], **k)
+S = lambda at, col, web=8, cap=2, **k: dict(atShot=at, col=col, webHp=web, capture=cap, **k)
+
+lv('Second Wind', 6, 5, [
+  '4 4 4 4 4 4 4',
+  '3 3 . 3 . 3 3',
+  '. + 3 3 3 + .',
+  '2 2 . . . 2 2'], 'Instant madness! Once the gold meter fills, you get a second volley: aim and release while your balls are in flight.')
+lv('Webslinger', 7, 5, [
+  '6 6 6 6 6 6 6',
+  '5 . 5 . 5 . 5',
+  '. + . 5 . + .',
+  '4 4 . . . 4 4'], 'Save a second volley for tearing open webs.',
+  spiders=[S(1, 1, 7), S(3, 5, 7)])
+lv('Uplift', 6, 4, [
+  '5 5 5 5 5 5 5',
+  '4 . 4 . 4 . 4',
+  '4 . 4 . 4 . 4',
+  '. u3 . u3 . u3 .',
+  '3 + . . . + 3'], 'Arrow blocks charge your ball. The next block it hits gets pushed up, along with everything stacked on top of it.')
+lv('Rising Vines', 7, 4, [
+  '6 6 6 6 6 6 6',
+  '5 s3 5 . 5 s3 5',
+  '. 5 . u4 . 5 .',
+  '5 . 5 + 5 . 5',
+  '. u3 . 4 . u3 .'], 'Push the pile up to buy time, but watch the vines.')
+lv('Elevator', 7, 5, [
+  '7 7 7 . 7 7 7',
+  '6 6 . . . 6 6',
+  '. + 6 . 6 + .',
+  '5 5 5 . 5 5 5'], 'Some walls ride up and down. Time your shots through the gaps.',
+  walls=[V(3, 1, 2, 1, 7)])
+lv('Crossroads', 8, 5, [
+  '8 8 8 . 8 8 8',
+  '7 . 7 . 7 . 7',
+  '. + . . . + .',
+  '7 7 . . . 7 7',
+  '. 6 6 . 6 6 .'], 'One wall slides sideways. The other rides up and down.',
+  walls=[H(3, 0, 2, 0, 5), V(3, 5, 2, 4, 7)])
+lv('Roulette', 8, 4, [
+  '6 6 6 6 6 6 6',
+  '5 5 . 5 . 5 5',
+  '. + 5 5 5 + .',
+  '4 4 4 . 4 4 4',
+  '3 . 3 . 3 . 3'], 'Rotating madness: the meter changes type every time it refills. Its color shows what is coming.')
+lv('Wheel of Fortune', 8, 5, [
+  '8 8 8 . 8 8 8',
+  'Pa . 7 O 7 . Pb',
+  '. + . 7 . + .',
+  'Pb 6 . . . 6 Pa'], '')
+lv('Double Trouble', 8, 4, [
+  '7 7 7 7 7 7 7',
+  '6 . 6 6 6 . 6',
+  '. + . . . + .',
+  '5 5 5 . 5 5 5',
+  '4 . . 4 . . 4'], 'Multi-madness: two meters, two kinds of madness. When both are full, your next shot gets both.')
+lv('Twin Engines', 9, 5, [
+  '9 9 9 9 9 9 9',
+  '8 . 8 . 8 . 8',
+  '. . . . . . .',
+  '. + 7 7 7 + .',
+  '6 6 . . . 6 6'], '',
+  walls=[H(7, 0, 2, 0, 5)])
+lv('Push and Shove', 9, 4, [
+  '8 8 b4/8 8 8 b4/8 8',
+  '7 . 7 . 7 . 7',
+  '7 u4 7 + 7 u4 7',
+  '. 6 . 6 . 6 .',
+  '5 . u3 . u3 . 5'], '', bombBlast=5)
+lv('Spider Lift', 9, 5, [
+  '9 9 9 9 9 9 9',
+  '8 8 . 8 . 8 8',
+  '. u4 8 + 8 u4 .',
+  '7 7 . 7 . 7 7'], '',
+  spiders=[S(1, 3, 8), S(4, 0, 8)])
+lv('Lockstep', 10, 5, [
+  'c8 . c8 c8 c8 . c8',
+  '8 . 8 + 8 . 8',
+  'c7 . c7 . c7 . c7',
+  '7 . 7 7 7 . 7',
+  '6 . . 6 . . 6'], '',
+  walls=[V(1, 2, 2, 1, 7), V(5, 6, 2, 1, 7)])
+lv('Firewall', 10, 5, [
+  '10 10 10 . 10 10 10',
+  'f4 . 9 . 9 . i4',
+  '. + . . . + .',
+  '9 w4 9 . 9 h5 9',
+  '8 . 8 . 8 . 8'], '',
+  walls=[V(3, 1, 2, 1, 7)])
+lv('Hall of Mirrors', 10, 5, [
+  '10 10 Pa 10 Pb 10 10',
+  '9 O . 9 . O 9',
+  '. + 9 . 9 + .',
+  'Pb 8 . O . 8 Pa',
+  '8 . 8 . 8 . 8'], '')
+lv('Overclock', 10, 5, [
+  '11 11 11 11 11 11 11',
+  '10 L- 10 . 10 10 10',
+  '. u5 . L| . u5 .',
+  '9 9 9 + 9 9 9',
+  '8 . u4 . u4 . 8'], '')
+lv('Hard Shell', 10, 5, [
+  '12 h6 12 h6 12 h6 12',
+  '# 11 # 11 # 11 #',
+  '. u5 . + . u5 .',
+  'h5 10 h5 . h5 10 h5',
+  '9 . 9 . 9 . 9'], '')
+lv('Spin Doctor', 11, 5, [
+  '12 12 12 . 12 12 12',
+  'p10 11 p10 . p10 11 p10',
+  '. + . . . + .',
+  '11 p9 11 . 11 p9 11',
+  '10 . 10 . 10 . 10'], '',
+  walls=[V(3, 1, 2, 1, 7)])
+lv('Brood', 11, 5, [
+  '12 12 12 12 12 12 12',
+  '11 s5 11 . 11 s5 11',
+  '. 11 . + . 11 .',
+  '10 s4 10 . 10 s4 10',
+  '. 9 . 9 . 9 .'], '',
+  spiders=[S(1, 1, 10), S(3, 5, 10), S(5, 3, 10)])
+lv('Midpoint', 12, 5, [
+  '13 c11 c11 b4/11 c11 c11 13',
+  '12 . 12 . 12 L- 12',
+  '. + . . . + .',
+  '11 11 . . . 11 11',
+  '. 10 b4/10 . b4/10 10 .'], 'Halfway through the advanced levels. Everything you have seen so far, at once.',
+  bombBlast=5, walls=[H(4, 0, 2, 0, 5), V(3, 6, 1, 6, 8)])
+lv('Conveyor', 12, 6, [
+  '14 14 14 14 14 14 14',
+  '13 u6 13 . 13 u6 13',
+  '. 12 . u6 . 12 .',
+  '12 12 12 + 12 12 12'], '',
+  walls=[H(5, 0, 2, 0, 5), H(4, 5, 1, 0, 6, speed=72)])
+lv('Glacier', 12, 5, [
+  '14 14 14 14 14 14 14',
+  'c12 c12 c12 . c12 c12 c12',
+  '. i5 . + . w5 .',
+  '13 13 i5 13 w5 13 13',
+  '. 12 . . . 12 .'], '')
+lv('Undertow', 12, 5, [
+  '14 14 14 14 14 14 14',
+  'Pa 13 . u6 . 13 Pb',
+  '. + 13 . 13 + .',
+  'Pb 12 u5 . u5 12 Pa',
+  '11 . . 11 . . 11'], '',
+  spiders=[S(2, 3, 10), S(5, 0, 10)])
+lv('Pinball', 13, 5, [
+  '15 15 15 . 15 15 15',
+  'p12 O 14 . 14 O p12',
+  '. + . . . + .',
+  '13 O p12 . p12 O 13',
+  '. 12 . . . 12 .'], '',
+  walls=[V(3, 2, 2, 1, 7)])
+lv('Inferno Tower', 13, 5, [
+  '16 h8 16 16 16 h8 16',
+  '15 s6 15 f6 15 s6 15',
+  '. 14 . + . 14 .',
+  'h7 14 f6 . f6 14 h7',
+  '13 . 13 . 13 . 13'], '')
+lv('Gridlock', 13, 5, [
+  '16 16 # . # 16 16',
+  '15 . 15 . 15 . 15',
+  '# u7 # . # u7 #',
+  '14 . 14 . 14 . 14',
+  '. 13 . . . 13 .'], '',
+  walls=[V(3, 4, 2, 1, 8)])
+lv('Swarm', 14, 5, [
+  '16 16 b5/16 16 b5/16 16 16',
+  '15 . 15 + 15 . 15',
+  '. 14 . 14 . 14 .',
+  '14 . b4/14 . b4/14 . 14',
+  '. 13 . . . 13 .'], '', bombBlast=6,
+  spiders=[S(1, 1, 10), S(2, 5, 10), S(4, 3, 12), S(6, 0, 12)])
+lv('Clockwork', 14, 5, [
+  'c15 c15 c15 . c15 c15 c15',
+  'Pa 14 . . . 14 Pb',
+  '. + 14 . 14 + .',
+  'Pb c13 c13 . c13 c13 Pa',
+  '13 . . . . . 13'], '',
+  walls=[V(3, 5, 2, 5, 8), H(4, 0, 2, 0, 5)])
+lv('Last Stand', 14, 5, [
+  '17 h9 b5/17 c15 b5/17 h9 17',
+  '16 s7 16 L- 16 s7 16',
+  'Pa + u7 . u7 + Pb',
+  '15 O p14 . p14 O 15',
+  'Pb 14 . i7 . 14 Pa'], '', bombBlast=6,
+  spiders=[S(2, 3, 12), S(5, 1, 12)])
+lv('Total Madness', 15, 4, [
+  '18 c16 c16 b5/18 c16 c16 18',
+  'Pa h9 . O . h9 Pb',
+  '17 . p15 L| p15 . 17',
+  '. + s6 u8 s6 + .',
+  'Pb 16 . . . 16 Pa',
+  '15 . 15 . 15 . 15'], 'Every mechanic, and the madness never sits still. Good luck.', bombBlast=6,
+  walls=[H(3, 0, 2, 0, 5)],
+  spiders=[S(2, 0, 12), S(4, 6, 12), S(6, 3, 14)])
+
 import re, sys
 TUNE = os.path.join(os.path.dirname(__file__), 'levels-tune.json')
 mult = json.load(open(TUNE)) if os.path.exists(TUNE) else {}
@@ -133,7 +334,13 @@ def scale(tok, m):
     return f"{mm.group(1)}{max(1, round(int(mm.group(2)) * m))}"
 # Madness type per level (DES-011); 1–9 use the default, split.
 MADNESS = {10: 'mirror', 11: 'mirror', 12: 'mirror', 13: 'mega', 14: 'mega', 15: 'pierce', 16: 'inferno',
-           17: 'inferno', 18: 'pierce', 19: 'mega', 20: 'split'}
+           17: 'inferno', 18: 'pierce', 19: 'mega', 20: 'split',
+           21: 'instant', 22: 'instant', 23: 'split', 24: 'mirror', 25: 'mega', 26: 'pierce', 27: 'rotating',
+           28: 'rotating', 29: ['split', 'mirror'], 30: ['mega', 'inferno'], 31: 'instant', 32: 'rotating',
+           33: ['mirror', 'mega'], 34: 'instant', 35: ['mirror', 'split'], 36: 'rotating', 37: 'mega',
+           38: 'instant', 39: ['inferno', 'split'], 40: 'rotating', 41: 'pierce', 42: ['mega', 'pierce'],
+           43: 'instant', 44: 'rotating', 45: ['inferno', 'mirror'], 46: 'instant', 47: 'rotating',
+           48: ['split', 'mega'], 49: ['split', 'pierce'], 50: 'rotating'}
 only = sys.argv[1:]
 for i, l in enumerate(L, 1):
     if only and f'{i:02d}' not in only: continue
