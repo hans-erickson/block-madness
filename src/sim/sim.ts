@@ -5,11 +5,11 @@ import { stepBall } from './physics';
 import { Rules, gameHandler } from './rules';
 import {
   BALL_R, BALL_SPEED, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
-  SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
+  SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
   cellX, cellY,
   type Ball, type GameEvent, type Spider, type World, isBreakable,
 } from './types';
-import { availableBalls, blockAt, breakableCount, emptyRow, forEachCell, makeBall, newId, spawnSpiders } from './world';
+import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, makeBall, newId, spawnSpiders, wallOccupies } from './world';
 
 export { createWorld } from './world';
 
@@ -82,26 +82,72 @@ export function recall(w: World): void {
   w.balls = w.balls.filter((b) => b.state === 'flying' || b.state === 'queued');
 }
 
-function topmostTarget(w: World, col: number): number | null {
-  for (let r = VISIBLE_ROWS - 1; r >= 0; r--) {
-    const b = blockAt(w, r, col);
-    if (b && isBreakable(b) && b.webId === null) return r;
-    if (b && b.kind === 'steel') return null; // steel shields the column below
-  }
+// --- Spiders (DES-012): descend, crawl on the top of the blocks, settle into a hole as a web block. ---
+
+/** Something solid-ish occupies (r, c): any grid object, a moving wall, or the side walls. */
+function occupied(w: World, r: number, c: number): boolean {
+  if (c < 0 || c >= COLS) return true;
+  if (r < 0) return true;
+  if (r >= VISIBLE_ROWS) return false;
+  return getCell(w, r, c) !== null || wallOccupies(w, r, c);
+}
+/** y of a spider standing in `lane`, on top of the cell below. */
+const laneY = (lane: number) => cellY(lane) + CELL + CELL_INSET - SPIDER_R;
+const colOf = (x: number) => Math.min(COLS - 1, Math.max(0, Math.floor(x / CELL)));
+
+/** Lane (row above the topmost object) in column c; null if the column is empty. */
+function landingLane(w: World, c: number): number | null {
+  for (let r = VISIBLE_ROWS - 1; r >= 0; r--) if (occupied(w, r, c)) return r + 1;
   return null;
+}
+
+function land(w: World, s: Spider, lane: number, ev: GameEvent[]): void {
+  const c = colOf(s.x);
+  s.state = 'crawling';
+  s.lane = lane;
+  s.col = c;
+  s.y = laneY(lane);
+  const walkable = (cc: number) => occupied(w, lane - 1, cc) && !occupied(w, lane, cc);
+  let lo = c, hi = c;
+  while (walkable(lo - 1)) lo--;
+  while (walkable(hi + 1)) hi++;
+  s.minC = lo;
+  s.maxC = hi;
+  s.dir = c < COLS / 2 ? 1 : -1;
+  ev.push({ type: 'spiderLand', id: s.id });
 }
 
 function stepSpiders(w: World, ev: GameEvent[]): void {
   for (const s of w.spiders.slice()) {
     if (s.state === 'descending') {
-      const r = topmostTarget(w, s.col);
-      if (r === null) { s.state = 'leaving'; continue; }
-      const targetY = cellY(r) + CELL_INSET - SPIDER_R;
-      s.y += SPIDER_SPEED * DT;
-      if (s.y >= targetY) {
-        s.y = targetY;
-        makeWeb(w, s, r, ev);
+      const lane = landingLane(w, colOf(s.x));
+      if (lane === null) { s.state = 'leaving'; continue; }
+      if (lane >= VISIBLE_ROWS) continue; // blocks fill the top row: wait for room
+      const targetY = laneY(lane);
+      s.y = Math.min(targetY, s.y + SPIDER_SPEED * DT);
+      if (s.y >= targetY) land(w, s, lane, ev);
+    } else if (s.state === 'crawling') {
+      const c = colOf(s.x);
+      if (occupied(w, s.lane, c)) {
+        // Something grew where it stands: climb on top of it.
+        const lane = landingLane(w, c);
+        if (lane !== null && lane < VISIBLE_ROWS) land(w, s, lane, ev);
+        continue;
       }
+      if (!occupied(w, s.lane - 1, c)) { s.state = 'settling'; s.col = c; continue; } // a hole
+      const nx = s.x + s.dir * SPIDER_CRAWL_SPEED * DT;
+      const lead = colOf(nx + s.dir * SPIDER_R);
+      const lc = Math.floor((nx + s.dir * SPIDER_R) / CELL);
+      if (lc !== c && (lc !== lead || lead < s.minC || lead > s.maxC || occupied(w, s.lane, lead))) s.dir = s.dir === 1 ? -1 : 1;
+      else s.x = nx;
+    } else if (s.state === 'settling') {
+      const r = s.lane - 1, c = s.col;
+      if (occupied(w, r, c)) { s.state = 'crawling'; s.y = laneY(s.lane); continue; } // the hole filled up
+      const cx = cellX(c) + CELL / 2, step = 2 * SPIDER_CRAWL_SPEED * DT;
+      if (s.x !== cx) { s.x = Math.abs(cx - s.x) <= step ? cx : s.x + (cx > s.x ? step : -step); continue; }
+      const cy = cellY(r) + CELL / 2;
+      s.y = Math.min(cy, s.y + SPIDER_SPEED * DT);
+      if (s.y >= cy) makeWeb(w, s, r, c, ev);
     } else if (s.state === 'leaving') {
       s.y -= SPIDER_SPEED * DT;
       if (s.y < -SPIDER_R) w.spiders = w.spiders.filter((x) => x !== s);
@@ -109,33 +155,34 @@ function stepSpiders(w: World, ev: GameEvent[]): void {
   }
 }
 
-function makeWeb(w: World, s: Spider, r: number, ev: GameEvent[]): void {
+/** The spider becomes a web block in the hole (REQ-018). */
+function makeWeb(w: World, s: Spider, r: number, c: number, ev: GameEvent[]): void {
   const id = newId(w);
-  const target = blockAt(w, r, s.col)!;
-  target.webId = id;
-  if (s.span === 2) {
-    for (const c of [s.col + 1, s.col - 1]) {
-      const nb = blockAt(w, r, c);
-      if (nb && isBreakable(nb) && nb.webId === null) { nb.webId = id; break; }
-    }
-  }
+  w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp: s.webHp, maxHp: s.webHp, hidesSpinner: false, webId: id, frozen: 0 };
   w.webs.push({ id, hp: s.webHp, maxHp: s.webHp, capture: s.capture, held: 0, spiderId: s.id });
   s.state = 'webbing';
   s.webId = id;
+  s.col = c;
   ev.push({ type: 'web', webId: id });
 }
 
-/** Keep webbing spiders sitting on their web's first block. */
-function syncWebSpiders(w: World): void {
+/** After rows advance: spiders on the blocks ride down with them; webbed spiders sit in their web block. */
+function syncSpiders(w: World, advanced: boolean): void {
   for (const s of w.spiders) {
+    if (advanced && (s.state === 'crawling' || s.state === 'settling')) {
+      s.lane -= 1;
+      s.y += CELL;
+    }
     if (s.state !== 'webbing') continue;
     forEachCell(w, (cell, r, c) => {
-      if (cell.t === 'block' && cell.webId === s.webId && c === s.col) {
+      if (cell.t === 'block' && cell.kind === 'web' && cell.webId === s.webId) {
+        s.col = c;
         s.x = cellX(c) + CELL / 2;
-        s.y = cellY(r) + CELL_INSET - SPIDER_R;
+        s.y = cellY(r) + CELL / 2;
       }
     });
   }
+  w.spiders = w.spiders.filter((s) => s.state !== 'crawling' && s.state !== 'settling' || s.lane >= 1);
 }
 
 /** Advance the simulation by one fixed step. Only does work while balls are in flight. */
@@ -143,8 +190,8 @@ export function step(w: World): GameEvent[] {
   const ev: GameEvent[] = [];
   if (w.phase !== 'flying') return ev;
   w.time += 1;
-  const rules = new Rules(w, ev);
   const spawned: Ball[] = [];
+  const rules = new Rules(w, ev, spawned);
   const h = gameHandler(w, rules, ev, spawned);
 
   for (const b of w.balls) if (b.state === 'queued' && b.fireAt <= w.time) b.state = 'flying';
@@ -222,7 +269,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     const cell = w.grid[0][c];
     if (cell && !isBreakable(cell)) w.grid[0][c] = null;
   }
-  syncWebSpiders(w);
+  syncSpiders(w, !w.freeTurn);
 
   if (w.grid[0].some((cell) => isBreakable(cell))) {
     w.phase = 'failed';

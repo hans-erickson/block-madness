@@ -41,6 +41,7 @@ function blockColor(b: Block, maxHp: number): string {
     case 'fire': return '#ff4b3a';
     case 'ice': return '#7fd8ff';
     case 'heavy': return '#9a7b5c';
+    case 'web': return '#3a3158';
     default: {
       const t = Math.min(1, b.hp / Math.max(1, maxHp));
       const hue = 200 + t * 130; // blue → magenta as HP rises
@@ -286,6 +287,7 @@ export class Renderer {
       g.fillStyle = 'rgba(255,209,102,0.35)';
       g.beginPath(); g.arc(cx, cy, q(30), 0, Math.PI * 2); g.fill();
     }
+    if (b.kind === 'web') return; // drawWebs labels it with the web's HP
     this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
   }
 
@@ -348,13 +350,17 @@ export class Renderer {
   private drawSpiders(w: World, off: number): void {
     const g = this.ctx;
     for (const s of w.spiders) {
-      const y = s.y + (s.state === 'webbing' ? off : 0);
-      if (s.state !== 'webbing') {
+      const onGrid = s.state === 'webbing' || s.state === 'crawling' || s.state === 'settling';
+      const y = s.y + (onGrid ? off : 0);
+      if (!onGrid) {
         g.strokeStyle = 'rgba(220,220,240,0.6)';
         g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(s.x, 0); g.lineTo(s.x, y); g.stroke();
       }
-      this.spiderBody(s.x, y, s.state === 'descending' ? Math.sin(this.time * 18) * 0.25 : 0);
+      const moving = s.state === 'descending' || s.state === 'crawling' || s.state === 'settling';
+      const speed = s.state === 'crawling' ? 10 : 18;
+      if (s.state === 'webbing') this.spiderBody(s.x, y - px(8), 0, false, 0.8);
+      else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0);
     }
     for (const f of this.fallers) {
       f.vy += px(1800) * (1 / 60);
@@ -367,11 +373,11 @@ export class Renderer {
     this.fallers = this.fallers.filter((f) => f.life > 0 && f.y < LOGICAL_H + 50);
   }
 
-  private spiderBody(x: number, y: number, wiggle: number, upsideDown = false): void {
+  private spiderBody(x: number, y: number, wiggle: number, upsideDown = false, scale = 1): void {
     const g = this.ctx;
     g.save();
     g.translate(x, y);
-    g.scale(SPIDER_R / 22, SPIDER_R / 22); // body drawn at radius 22
+    g.scale((scale * SPIDER_R) / 22, (scale * SPIDER_R) / 22); // body drawn at radius 22
     if (upsideDown) g.rotate(Math.PI);
     g.strokeStyle = '#cbb8ee';
     g.lineWidth = 3.5;

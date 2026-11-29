@@ -19,13 +19,14 @@ export const PICKUP_R = 12;
 export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
 export const SPIDER_HANG_Y = 20;
+export const SPIDER_CRAWL_SPEED = 72; // u/s along the top of the blocks (1.5 cells/s)
 export const SPINNER_DECAY_STEPS = 3 * 240;
 export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const METER_MAX = 30;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'trigger' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy';
+  | 'std' | 'bomb' | 'steel' | 'trigger' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web';
 
 export interface Block {
   t: 'block';
@@ -53,7 +54,7 @@ export interface MovingWall {
   step: number;
 }
 
-export type SpiderState = 'hanging' | 'descending' | 'webbing' | 'leaving';
+export type SpiderState = 'hanging' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
 export interface Spider {
   id: number;
   col: number;
@@ -62,8 +63,13 @@ export interface Spider {
   state: SpiderState;
   webHp: number;
   capture: number;
-  span: 1 | 2;
   webId: number | null;
+  /** Grid row the spider crawls in (the row just above the blocks it landed on). */
+  lane: number;
+  dir: 1 | -1;
+  /** Columns it patrols: the blocks under it when it landed. */
+  minC: number;
+  maxC: number;
 }
 
 export interface Web {
@@ -107,7 +113,7 @@ export interface Secondary {
 }
 
 export interface WallSpec { row: number; col: number; len: number; route: number[] }
-export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number; span: 1 | 2 }
+export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number }
 
 export type Token =
   | { t: 'empty' }
@@ -170,6 +176,8 @@ export type GameEvent =
   | { type: 'webBreak'; webId: number }
   | { type: 'spiderFall'; x: number; y: number }
   | { type: 'spiderSpawn'; id: number }
+  | { type: 'spiderLand'; id: number }
+  | { type: 'release'; webId: number; n: number }
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'secondaryReady' }

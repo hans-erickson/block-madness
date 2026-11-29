@@ -101,11 +101,9 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (!isInt(s.col, 0) || s.col >= COLS) return err(p, 'col out of range');
     const webHp = s.webHp === undefined ? 8 : s.webHp;
     const capture = s.capture === undefined ? 2 : s.capture;
-    const span = s.span === undefined ? 1 : s.span;
     if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
     if (!isInt(capture, 0)) return err(p, 'capture must be ≥ 0');
-    if (span !== 1 && span !== 2) return err(p, 'span must be 1 or 2');
-    spiders.push({ atShot: s.atShot, col: s.col, webHp, capture, span });
+    spiders.push({ atShot: s.atShot, col: s.col, webHp, capture });
   });
 
   if (errors.length) return { level: null, errors };

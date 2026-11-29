@@ -79,7 +79,7 @@ lv('Eight Legs', 6, 4, [
   '8 . 8 . 8 . 8',
   '. + . 8 . + .',
   '7 . 7 . 7 . 7'], 'Shoot spiders before they land. Webs trap balls until you break them.',
-  spiders=[dict(atShot=1, col=3, webHp=6, capture=2, span=1), dict(atShot=4, col=0, webHp=8, capture=2, span=2)])
+  spiders=[dict(atShot=1, col=3, webHp=6, capture=2), dict(atShot=4, col=0, webHp=8, capture=2)])
 lv('Madness', 8, 5, [
   '3 3 3 3 3 3 3',
   '3 3 3 3 3 3 3',
@@ -96,13 +96,13 @@ lv('Web and Fire', 8, 5, [
   '9 . 9 . 9 . 9',
   '. + . t3 . + .',
   '8 L- . 8 . L- 8'], 'Bombs and lasers tear through webs too.',
-  spiders=[dict(atShot=2, col=1, webHp=8, capture=2, span=2), dict(atShot=5, col=5, webHp=8, capture=2, span=2)])
+  spiders=[dict(atShot=2, col=1, webHp=8, capture=2), dict(atShot=5, col=5, webHp=8, capture=2)])
 lv('Through the Looking', 8, 5, [
   '11 11 11 11 11 11 11',
   'Pa p8 . c9 . p8 Pa',
   '. + c9 c9 c9 + .',
   '9 O . . . O 9'], '',
-  spiders=[dict(atShot=3, col=3, webHp=10, capture=3, span=1)])
+  spiders=[dict(atShot=3, col=3, webHp=10, capture=3)])
 lv('Gauntlet', 9, 5, [
   '12 h6 12 12 12 h6 12',
   '. 11 . b3 . 11 .',
@@ -110,14 +110,14 @@ lv('Gauntlet', 9, 5, [
   '10 # 10 t3 10 # 10',
   '. 9 . . . 9 .'], '',
   walls=[dict(row=4, col=0, len=1, route=[0, 0, 6, 6])],
-  spiders=[dict(atShot=4, col=2, webHp=10, capture=2, span=2)])
+  spiders=[dict(atShot=4, col=2, webHp=10, capture=2)])
 lv('Block Madness', 10, 5, [
   '14 c12 c12 b4 c12 c12 14',
   'Pa h8 . O . h8 Pb',
   '12 . p10 L| p10 . 12',
   '. + s4 t4 s4 + .',
   'Pb 11 . . . 11 Pa'], 'Everything at once. Good luck.',
-  spiders=[dict(atShot=2, col=0, webHp=10, capture=2, span=2), dict(atShot=5, col=6, webHp=10, capture=2, span=2)])
+  spiders=[dict(atShot=2, col=0, webHp=10, capture=2), dict(atShot=5, col=6, webHp=10, capture=2)])
 
 import re, sys
 TUNE = os.path.join(os.path.dirname(__file__), 'levels-tune.json')

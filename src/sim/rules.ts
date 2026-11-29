@@ -1,12 +1,12 @@
 // Damage and rules pipeline (DES-006), plus webs (DES-012) and the madness meter (DES-011).
 import { T_15DEG, T_40DEG, rotate } from './math';
-import type { Contact, Handler, SolidKind, SolidResult } from './physics';
+import { fixVelocity, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MAX_EVENTS_PER_STEP, METER_MAX, PORTAL_R, BALL_R, VISIBLE_ROWS,
   cellX, cellY,
   type Ball, type Block, type GameEvent, type Web, type World, isBreakable,
 } from './types';
-import { blockAt, getCell, newId, wallOccupies } from './world';
+import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
 
 type Source = 'ball' | 'bomb' | 'laser' | 'chain';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
@@ -14,7 +14,8 @@ interface Dmg { r: number; c: number; id: number; amount: number; source: Source
 export class Rules {
   private queue: Dmg[] = [];
   private processed = 0;
-  constructor(private w: World, private ev: GameEvent[]) {}
+  /** `spawned` receives balls released from webs mid-step; without it they join `w.balls` directly. */
+  constructor(private w: World, private ev: GameEvent[], private spawned: Ball[] | null = null) {}
 
   damage(r: number, c: number, amount: number, source: Source): void {
     const b = blockAt(this.w, r, c);
@@ -130,13 +131,41 @@ export class Rules {
     if (web.hp <= 0) this.breakWeb(web);
   }
 
+  /** A broken web block disappears with its spider, and its captured balls fly out of it (REQ-019). */
   breakWeb(web: Web): void {
     const w = this.w;
     w.webs = w.webs.filter((x) => x !== web);
-    for (const row of w.grid) for (const cell of row) if (cell && cell.t === 'block' && cell.webId === web.id) cell.webId = null;
+    let at: { r: number; c: number } | null = null;
+    w.grid.forEach((row, r) => row.forEach((cell, c) => {
+      if (!cell || cell.t !== 'block' || cell.webId !== web.id) return;
+      if (cell.kind === 'web') {
+        row[c] = null;
+        at = { r, c };
+        this.ev.push({ type: 'break', id: cell.id, kind: 'web', r, c });
+      } else cell.webId = null;
+    }));
     w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
     w.captured -= web.held;
     this.ev.push({ type: 'webBreak', webId: web.id });
+    if (at && web.held > 0) this.release(web, at);
+  }
+
+  private release(web: Web, { r, c }: { r: number; c: number }): void {
+    const w = this.w;
+    for (let i = 0; i < web.held; i++) {
+      const b = makeBall(w, w.time);
+      b.state = 'flying';
+      b.x = cellX(c) + CELL / 2;
+      b.y = cellY(r) + CELL / 2;
+      // Random direction from the rational parametrisation t = tan(θ/2), t ∈ (−1, 1), mirrored half the time.
+      const t = w.rng.next() * 2 - 1;
+      const d = 1 + t * t;
+      b.vx = ((1 - t * t) / d) * (w.rng.next() < 0.5 ? -1 : 1);
+      b.vy = (2 * t) / d;
+      fixVelocity(b);
+      (this.spawned ?? w.balls).push(b);
+    }
+    this.ev.push({ type: 'release', webId: web.id, n: web.held });
   }
 
   laser(r: number, c: number, dir: 'h' | 'v'): void {

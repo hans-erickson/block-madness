@@ -24,15 +24,13 @@
       "atShot": 2,
       "col": 3,
       "webHp": 8,
-      "capture": 2,
-      "span": 2
+      "capture": 2
     },
     {
       "atShot": 5,
       "col": 11,
       "webHp": 8,
-      "capture": 2,
-      "span": 2
+      "capture": 2
     }
   ]
 }
