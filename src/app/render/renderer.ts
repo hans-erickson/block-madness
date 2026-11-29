@@ -2,14 +2,16 @@
 import {
   BALL_R, BUMPER_R, CELL, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
   cellX, cellY,
-  type Block, type GameEvent, type World,
+  type Block, type GameEvent, type MadnessKind, type World,
 } from '../../sim/types';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string }
-interface Flash { kind: 'h' | 'v' | 'bomb'; r: number; c: number; life: number }
+interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
+interface Blast { x: number; y: number; t: number }
+interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean }
 interface Faller { x: number; y: number; vy: number; life: number }
 
 export interface Overlay {
@@ -29,7 +31,7 @@ const PAL = {
   text: '#ffffff',
   steel: '#7d8597',
   ball: '#f8f8ff',
-  madBall: '#ff5edb',
+  failLine: '#ff3b55',
   web: 'rgba(235,235,255,0.85)',
 };
 
@@ -56,6 +58,12 @@ function blockColor(b: Block, maxHp: number): string {
 const K = CELL / 100;
 const px = (n: number) => n * K;
 
+/** Madness type colors (DES-011), shared with the HUD. */
+export const MADNESS_COLOR: Record<MadnessKind, string> = {
+  split: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', pierce: '#7dff6a', inferno: '#ff4030',
+};
+const ELEMENT_COLOR = { fire: '#ff6a2b', ice: '#8fe3ff', heavy: '#b9a48c' } as const;
+
 const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 85%, 62%)`;
 
 export class Renderer {
@@ -64,6 +72,9 @@ export class Renderer {
   private particles: Particle[] = [];
   private flashes: Flash[] = [];
   private fallers: Faller[] = [];
+  private blasts: Blast[] = [];
+  private floaters: Floater[] = [];
+  private shake = 0;
   private advanceT = 0; // 0..1 tween for row advance
   private time = 0;
   private maxHp = 1;
@@ -100,6 +111,9 @@ export class Renderer {
     this.particles = [];
     this.flashes = [];
     this.fallers = [];
+    this.blasts = [];
+    this.floaters = [];
+    this.shake = 0;
     this.advanceT = 0;
   }
 
@@ -114,9 +128,25 @@ export class Renderer {
           this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color });
         }
       } else if (e.type === 'laser') this.flashes.push({ kind: e.dir, r: e.r, c: e.c, life: 0.18 });
-      else if (e.type === 'bomb') this.flashes.push({ kind: 'bomb', r: e.r, c: e.c, life: 0.25 });
+      else if (e.type === 'bomb') this.explode(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2);
+      else if (e.type === 'dmg' && this.floaters.length < 80)
+        this.floaters.push({ text: `−${e.amount}`, x: cellX(e.c) + CELL / 2, y: cellY(e.r) + CELL * 0.3, t: 0, life: 0.9, color: '#ffd0a0', size: CELL * 0.42, pop: false });
+      else if (e.type === 'allClear')
+        this.floaters.push({ text: 'Success!', x: W / 2, y: LOGICAL_H * 0.42, t: 0, life: 1.6, color: '#7CFFB2', size: CELL * 1.6, pop: true });
       else if (e.type === 'spiderFall') this.fallers.push({ x: e.x, y: e.y, vy: 0, life: 1.2 });
       else if (e.type === 'advance') this.advanceT = 1;
+    }
+  }
+
+  /** Bomb explosion: flash, two shock-wave rings, debris and sparks, screen shake (DES-013). */
+  private explode(x: number, y: number): void {
+    this.blasts.push({ x, y, t: 0 });
+    this.shake = Math.max(this.shake, 0.25);
+    const colors = ['#ffdd57', '#ff9a3c', '#ff5a2b', '#9aa0aa', '#ffffff'];
+    for (let i = 0; i < 30 && this.particles.length < 300; i++) {
+      const a = (i / 30) * Math.PI * 2 + (i % 3) * 0.4;
+      const sp = px(300 + ((i * 97) % 700));
+      this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - px(200), life: 0.5 + (i % 5) * 0.1, color: colors[i % colors.length] });
     }
   }
 
@@ -127,22 +157,30 @@ export class Renderer {
     g.fillStyle = PAL.bg;
     g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Grid and danger row.
+    // Screen shake after explosions.
+    if (this.shake > 0) {
+      this.shake = Math.max(0, this.shake - dt);
+      const m = px(14) * (this.shake / 0.25);
+      g.translate(Math.sin(this.time * 91) * m, Math.cos(this.time * 77) * m);
+    }
+
+    // Grid.
     g.strokeStyle = PAL.grid;
     g.lineWidth = 1;
     g.beginPath();
-    for (let c = 1; c < COLS; c++) { g.moveTo(c * CELL, 0); g.lineTo(c * CELL, cellY(0) + CELL); }
-    for (let r = 0; r <= VISIBLE_ROWS; r++) { g.moveTo(0, r * CELL); g.lineTo(W, r * CELL); }
+    for (let c = 1; c < COLS; c++) { g.moveTo(c * CELL, 0); g.lineTo(c * CELL, cellY(0)); }
+    for (let r = 0; r < VISIBLE_ROWS; r++) { g.moveTo(0, r * CELL); g.lineTo(W, r * CELL); }
     g.stroke();
+    // The bottom row is out of bounds; the fail line is its top edge (REQ-009): the only limit drawn.
     g.fillStyle = PAL.danger;
     g.fillRect(0, cellY(0), W, CELL);
-    g.strokeStyle = PAL.dangerLine;
-    g.setLineDash([px(12), px(10)]);
-    g.beginPath();
-    g.moveTo(0, cellY(0) + CELL);
-    g.lineTo(W, cellY(0) + CELL);
-    g.stroke();
-    g.setLineDash([]);
+    g.save();
+    g.shadowColor = PAL.failLine;
+    g.shadowBlur = px(24);
+    g.strokeStyle = PAL.failLine;
+    g.lineWidth = px(7);
+    g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
+    g.restore();
 
     // Row-advance tween: draw the grid shifted up and ease down.
     this.advanceT = Math.max(0, this.advanceT - dt / 0.2);
@@ -155,8 +193,10 @@ export class Renderer {
     g.restore();
     this.drawSpiders(w, off);
     this.drawFlashes(dt);
+    this.drawBlasts(dt);
     this.drawBalls(w);
     this.drawParticles(dt);
+    this.drawFloaters(dt);
     this.drawLauncher(w, ov);
     if (ov.preview) this.drawPreview(ov.preview, ov.aimingSecondary);
     if (ov.showFps !== null) {
@@ -175,7 +215,7 @@ export class Renderer {
         if (!cell) continue;
         const x0 = cellX(c), y0 = cellY(r), cx = x0 + CELL / 2, cy = y0 + CELL / 2;
         switch (cell.t) {
-          case 'block': this.drawBlock(cell, x0, y0); break;
+          case 'block': this.drawBlock(cell, x0, y0, r); break;
           case 'pickup': {
             const pr = PICKUP_R * (1 + 0.08 * Math.sin(this.time * 6));
             g.strokeStyle = '#7CFFB2';
@@ -237,7 +277,7 @@ export class Renderer {
     }
   }
 
-  private drawBlock(b: Block, x0: number, y0: number): void {
+  private drawBlock(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     g.fillStyle = blockColor(b, this.maxHp);
@@ -278,10 +318,31 @@ export class Renderer {
       case 'chain':
         g.beginPath(); g.ellipse(x + q(14), cy, q(8), q(5), 0, 0, Math.PI * 2); g.ellipse(x + s - q(14), cy, q(8), q(5), 0, 0, Math.PI * 2); g.stroke();
         break;
+      case 'fire': case 'ice': case 'heavy':
+        this.elementIcon(b.kind, cx, cy, q(34));
+        break;
     }
     if (b.frozen > 0) {
-      g.fillStyle = 'rgba(180,230,255,0.45)';
+      // Frost overlay with ice crystals (REQ-030).
+      g.fillStyle = 'rgba(190,235,255,0.55)';
       g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.lineWidth = q(3);
+      g.beginPath();
+      for (const [ax, ay, l] of [[x + q(18), y + q(20), 14], [x + s - q(20), y + s - q(22), 12], [x + s - q(22), y + q(18), 9]]) {
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI) / 3;
+          g.moveTo(ax - Math.cos(a) * q(l), ay - Math.sin(a) * q(l)); g.lineTo(ax + Math.cos(a) * q(l), ay + Math.sin(a) * q(l));
+        }
+      }
+      g.stroke();
+    }
+    if (b.burn > 0) this.flames(x, y, s, b.id);
+    if (row === 1) {
+      // One row above the fail line: pulsing danger outline.
+      g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`;
+      g.lineWidth = q(7);
+      g.beginPath(); g.roundRect(x + q(3), y + q(3), s - q(6), s - q(6), q(9)); g.stroke();
     }
     if (b.hidesSpinner) {
       g.fillStyle = 'rgba(255,209,102,0.35)';
@@ -289,6 +350,66 @@ export class Renderer {
     }
     if (b.kind === 'web') return; // drawWebs labels it with the web's HP
     this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
+  }
+
+  /** Element symbols: flame, snowflake, weight (REQ-030). */
+  private elementIcon(kind: 'fire' | 'ice' | 'heavy', cx: number, cy: number, r: number): void {
+    const g = this.ctx;
+    g.save();
+    g.globalAlpha = 0.55;
+    g.translate(cx, cy);
+    if (kind === 'fire') {
+      g.fillStyle = '#ffe08a';
+      g.beginPath();
+      g.moveTo(0, -r);
+      g.bezierCurveTo(r * 0.9, -r * 0.2, r * 0.8, r * 0.9, 0, r);
+      g.bezierCurveTo(-r * 0.8, r * 0.9, -r * 0.9, -r * 0.1, -r * 0.2, -r * 0.4);
+      g.bezierCurveTo(-r * 0.1, -r * 0.1, 0, -r * 0.5, 0, -r);
+      g.fill();
+    } else if (kind === 'ice') {
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = r * 0.16;
+      g.lineCap = 'round';
+      g.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3 + Math.PI / 2;
+        const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+        g.moveTo(-dx, -dy); g.lineTo(dx, dy);
+        for (const sgn of [1, -1]) {
+          const bx = dx * 0.6 * sgn, by = dy * 0.6 * sgn;
+          g.moveTo(bx, by); g.lineTo(bx + (Math.cos(a + 0.8) * r * 0.3) * sgn, by + (Math.sin(a + 0.8) * r * 0.3) * sgn);
+          g.moveTo(bx, by); g.lineTo(bx + (Math.cos(a - 0.8) * r * 0.3) * sgn, by + (Math.sin(a - 0.8) * r * 0.3) * sgn);
+        }
+      }
+      g.stroke();
+    } else {
+      g.fillStyle = '#2b241d';
+      g.beginPath();
+      g.moveTo(-r * 0.55, -r * 0.35); g.lineTo(r * 0.55, -r * 0.35); g.lineTo(r * 0.85, r * 0.8); g.lineTo(-r * 0.85, r * 0.8);
+      g.closePath(); g.fill();
+      g.strokeStyle = '#2b241d';
+      g.lineWidth = r * 0.18;
+      g.beginPath(); g.arc(0, -r * 0.55, r * 0.3, Math.PI, 0); g.stroke();
+    }
+    g.restore();
+  }
+
+  /** Animated flames over a burning block (REQ-044). */
+  private flames(x: number, y: number, s: number, seed: number): void {
+    const g = this.ctx;
+    g.fillStyle = 'rgba(255,110,30,0.28)';
+    g.beginPath(); g.roundRect(x, y, s, s, px(10)); g.fill();
+    for (let i = 0; i < 4; i++) {
+      const fx = x + s * (0.15 + i * 0.23);
+      const h = s * (0.35 + 0.2 * Math.sin(this.time * 13 + seed + i * 1.7));
+      const base = y + s * 0.95;
+      g.fillStyle = i % 2 ? 'rgba(255,200,60,0.9)' : 'rgba(255,90,20,0.9)';
+      g.beginPath();
+      g.moveTo(fx - s * 0.1, base);
+      g.quadraticCurveTo(fx - s * 0.08, base - h * 0.6, fx + Math.sin(this.time * 9 + i) * s * 0.04, base - h);
+      g.quadraticCurveTo(fx + s * 0.08, base - h * 0.6, fx + s * 0.1, base);
+      g.fill();
+    }
   }
 
   private drawWalls(w: World): void {
@@ -377,16 +498,28 @@ export class Renderer {
     const g = this.ctx;
     for (const s of w.spiders) {
       const onGrid = s.state === 'webbing' || s.state === 'crawling' || s.state === 'settling';
+      const curled = s.curl > 0;
       const y = s.y + (onGrid ? off : 0);
       if (!onGrid) {
         g.strokeStyle = 'rgba(220,220,240,0.6)';
         g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(s.x, 0); g.lineTo(s.x, y); g.stroke();
       }
-      const moving = s.state === 'descending' || s.state === 'crawling' || s.state === 'settling';
+      const moving = !curled && s.state !== 'hanging' && s.state !== 'webbing';
       const speed = s.state === 'crawling' ? 10 : 18;
       if (s.state === 'webbing') this.spiderBody(s.x, y - px(8), 0, false, 0.8);
-      else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0);
+      else if (curled) {
+        g.globalAlpha = 0.75;
+        this.spiderBody(s.x, y + px(6), 0, false, 0.8, true);
+        g.globalAlpha = 1;
+      } else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0);
+      if (s.state !== 'webbing') {
+        // Hit points as pips above the spider.
+        g.fillStyle = curled ? 'rgba(255,255,255,0.4)' : '#ff8fb0';
+        for (let i = 0; i < s.hp; i++) {
+          g.beginPath(); g.arc(s.x + (i - (s.hp - 1) / 2) * px(16), y - SPIDER_R - px(16), px(5), 0, Math.PI * 2); g.fill();
+        }
+      }
     }
     for (const f of this.fallers) {
       f.vy += px(1800) * (1 / 60);
@@ -399,7 +532,7 @@ export class Renderer {
     this.fallers = this.fallers.filter((f) => f.life > 0 && f.y < LOGICAL_H + 50);
   }
 
-  private spiderBody(x: number, y: number, wiggle: number, upsideDown = false, scale = 1): void {
+  private spiderBody(x: number, y: number, wiggle: number, upsideDown = false, scale = 1, curled = false): void {
     const g = this.ctx;
     g.save();
     g.translate(x, y);
@@ -412,8 +545,14 @@ export class Renderer {
         const a = -0.9 + i * 0.6 + wiggle * (i % 2 ? 1 : -1);
         g.beginPath();
         g.moveTo(0, 0);
-        g.lineTo(side * Math.cos(a) * 22, Math.sin(a) * 18);
-        g.lineTo(side * Math.cos(a) * 34, Math.sin(a) * 18 + 12);
+        if (curled) {
+          // Legs folded in over the body.
+          g.lineTo(side * Math.cos(a) * 14, Math.sin(a) * 10);
+          g.lineTo(side * 4, Math.sin(a) * 6 + 4);
+        } else {
+          g.lineTo(side * Math.cos(a) * 22, Math.sin(a) * 18);
+          g.lineTo(side * Math.cos(a) * 34, Math.sin(a) * 18 + 12);
+        }
         g.stroke();
       }
     }
@@ -433,28 +572,92 @@ export class Renderer {
       g.globalAlpha = Math.max(0, f.life * 4);
       if (f.kind === 'h') { g.fillStyle = '#fff36b'; g.fillRect(0, cellY(f.r) + CELL / 2 - px(6), W, px(12)); }
       else if (f.kind === 'v') { g.fillStyle = '#fff36b'; g.fillRect(cellX(f.c) + CELL / 2 - px(6), 0, px(12), cellY(0) + CELL); }
-      else { g.fillStyle = '#ffb347'; g.beginPath(); g.arc(cellX(f.c) + CELL / 2, cellY(f.r) + CELL / 2, CELL * 1.5, 0, Math.PI * 2); g.fill(); }
     }
     g.globalAlpha = 1;
     this.flashes = this.flashes.filter((f) => f.life > 0);
   }
 
+  private drawBlasts(dt: number): void {
+    const g = this.ctx;
+    for (const b of this.blasts) {
+      b.t += dt;
+      const R = CELL * 2.6; // covers the 5 × 5 blast
+      if (b.t < 0.12) {
+        g.fillStyle = `rgba(255,255,240,${0.85 * (1 - b.t / 0.12)})`;
+        g.beginPath(); g.arc(b.x, b.y, R * 0.9, 0, Math.PI * 2); g.fill();
+      }
+      const fire = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, R * Math.min(1, b.t / 0.15));
+      const a = Math.max(0, 1 - b.t / 0.45);
+      fire.addColorStop(0, `rgba(255,240,170,${a})`);
+      fire.addColorStop(0.5, `rgba(255,140,40,${a * 0.8})`);
+      fire.addColorStop(1, 'rgba(255,60,20,0)');
+      g.fillStyle = fire;
+      g.beginPath(); g.arc(b.x, b.y, R, 0, Math.PI * 2); g.fill();
+      for (const [delay, color] of [[0, '255,230,160'], [0.08, '255,120,60']] as const) {
+        const t = (b.t - delay) / 0.45;
+        if (t <= 0 || t >= 1) continue;
+        g.strokeStyle = `rgba(${color},${1 - t})`;
+        g.lineWidth = px(14) * (1 - t) + px(2);
+        g.beginPath(); g.arc(b.x, b.y, R * (0.3 + t), 0, Math.PI * 2); g.stroke();
+      }
+    }
+    this.blasts = this.blasts.filter((b) => b.t < 0.6);
+  }
+
+  private drawFloaters(dt: number): void {
+    const g = this.ctx;
+    for (const f of this.floaters) {
+      f.t += dt;
+      const k = f.t / f.life;
+      g.globalAlpha = Math.max(0, k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
+      const size = f.pop ? f.size * (k < 0.15 ? 0.5 + (k / 0.15) * 0.6 : k < 0.25 ? 1.1 - ((k - 0.15) / 0.1) * 0.1 : 1) : f.size;
+      const y = f.y - (f.pop ? 0 : CELL * 0.9 * k);
+      g.save();
+      g.lineWidth = size * 0.12;
+      g.strokeStyle = 'rgba(10,12,30,0.85)';
+      g.font = `800 ${size}px system-ui, -apple-system, Segoe UI, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.strokeText(f.text, f.x, y);
+      g.fillStyle = f.color;
+      g.fillText(f.text, f.x, y);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    this.floaters = this.floaters.filter((f) => f.t < f.life);
+  }
+
   private drawBalls(w: World): void {
     const g = this.ctx;
-    g.fillStyle = w.madness ? PAL.madBall : PAL.ball;
-    g.beginPath();
+    const mad = w.madness ? MADNESS_COLOR[w.madness] : null;
+    const colorOf = (b: World['balls'][number]) => (b.mutation ? ELEMENT_COLOR[b.mutation] : mad ?? PAL.ball);
+    // Short trails for madness and element balls.
+    g.lineCap = 'round';
+    for (const b of w.balls) {
+      if (b.state !== 'flying' || (!b.mutation && !mad)) continue;
+      const tx = b.x - b.vx * 0.03, ty = b.y - b.vy * 0.03;
+      const grad = g.createLinearGradient(b.x, b.y, tx, ty);
+      grad.addColorStop(0, colorOf(b));
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.strokeStyle = grad;
+      g.lineWidth = b.r * 1.6;
+      g.globalAlpha = 0.6;
+      g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tx, ty); g.stroke();
+    }
+    g.globalAlpha = 1;
+    // Batched fill per color.
+    const groups = new Map<string, World['balls']>();
     for (const b of w.balls) {
       if (b.state !== 'flying') continue;
-      g.moveTo(b.x + BALL_R, b.y);
-      g.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+      const c = colorOf(b);
+      if (!groups.has(c)) groups.set(c, []);
+      groups.get(c)!.push(b);
     }
-    g.fill();
-    // Mutated balls get a coloured ring.
-    for (const b of w.balls) {
-      if (b.state !== 'flying' || !b.mutation) continue;
-      g.strokeStyle = b.mutation === 'fire' ? '#ff4b3a' : b.mutation === 'ice' ? '#7fd8ff' : '#9a7b5c';
-      g.lineWidth = 2;
-      g.beginPath(); g.arc(b.x, b.y, BALL_R + 2, 0, Math.PI * 2); g.stroke();
+    for (const [c, bs] of groups) {
+      g.fillStyle = c;
+      g.beginPath();
+      for (const b of bs) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
+      g.fill();
     }
   }
 
@@ -483,7 +686,7 @@ export class Renderer {
       g.beginPath();
       g.moveTo(x - L, y - L); g.lineTo(x, y + BALL_R); g.lineTo(x + L, y - L);
       g.stroke();
-      g.fillStyle = w.madnessReady ? PAL.madBall : PAL.ball;
+      g.fillStyle = w.madnessReady ? MADNESS_COLOR[w.madnessType] : PAL.ball;
       g.beginPath(); g.arc(x, y, BALL_R, 0, Math.PI * 2); g.fill();
       const n = Math.max(1, w.volley - w.captured);
       this.text(ov.cancel ? 'release to cancel' : `×${n}`, x + (x > W - CELL * 3 ? -CELL * 1.8 : CELL * 1.8), y - CELL * 0.2, CELL * 0.5, ov.cancel ? '#ff5a6e' : '#ffcf5a');
