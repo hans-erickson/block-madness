@@ -4,14 +4,17 @@
   "seed": 1001,
   "volley": 3,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 4,
+    "two": 6
   },
-  "lowestRow": 5,
-  "hint": "Drag back anywhere and release to launch.",
+  "lowestRow": 10,
+  "hint": "Press and hold to aim at a point, release to fire.",
   "rows": [
-    "10 . 10 . 10 . 10",
-    ". 6 . . . 6 .",
-    "6 6 6 . 6 6 6"
+    "5 5 . . 5 5 . . 5 5 . . 5 5 5",
+    "5 5 . . 5 5 . . 5 5 . . 5 5 5",
+    ". . 3 3 . . . . . . 3 3 . . .",
+    ". . 3 3 . . . . . . 3 3 . . .",
+    "3 3 3 3 3 3 . . 3 3 3 3 3 3 3",
+    "3 3 3 3 3 3 . . 3 3 3 3 3 3 3"
   ]
 }

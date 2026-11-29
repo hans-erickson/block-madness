@@ -4,15 +4,19 @@
   "seed": 1007,
   "volley": 5,
   "stars": {
-    "three": 4,
-    "two": 7
+    "three": 5,
+    "two": 8
   },
-  "lowestRow": 5,
+  "lowestRow": 10,
   "hint": "Armoured blocks harden whenever a neighbour breaks.",
   "rows": [
-    "h9 12 h9 12 h9 12 h9",
-    ". + . h7 . + .",
-    "9 h7 9 . 9 h7 9",
-    ". . 7 . 7 . ."
+    "h8 h8 9 9 h8 h8 9 9 h8 h8 9 9 h8 h8 h8",
+    "h8 h8 9 9 h8 h8 9 9 h8 h8 9 9 h8 h8 h8",
+    ". . + . . . h6 h6 . . + . . . .",
+    ". . . . . . h6 h6 . . . . . . .",
+    "8 8 h6 h6 8 8 . . 8 8 h6 h6 8 8 8",
+    "8 8 h6 h6 8 8 . . 8 8 h6 h6 8 8 8",
+    ". . . . 6 6 . . 6 6 . . . . .",
+    ". . . . 6 6 . . 6 6 . . . . ."
   ]
 }

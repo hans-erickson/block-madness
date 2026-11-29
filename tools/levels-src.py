@@ -1,6 +1,9 @@
 # Source of truth for the 20 campaign levels; writes src/levels/NN.json.
+# Designs are written on a 7-column sketch grid and upscaled to 15 columns (tools/upscale.py, DEC-009).
 # Run: python3 tools/levels-src.py   (stars are filled in afterwards from solver results)
-import json, os
+import json, os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from upscale import upscale_level
 D = os.path.join(os.path.dirname(__file__), '..', 'src', 'levels')
 L = []
 def lv(name, volley, lowest, rows, hint='', **kw):
@@ -9,7 +12,7 @@ def lv(name, volley, lowest, rows, hint='', **kw):
 lv('First Bounce', 3, 5, [
   '3 . 3 . 3 . 3',
   '. 2 . . . 2 .',
-  '2 2 2 . 2 2 2'], 'Drag back anywhere and release to launch.')
+  '2 2 2 . 2 2 2'], 'Press and hold to aim at a point, release to fire.')
 lv('Gather Up', 2, 5, [
   '4 4 . 4 . 4 4',
   '. + . 3 . + .',
@@ -137,6 +140,7 @@ for i, l in enumerate(L, 1):
     out['rows'] = l['rows']
     for k in ('walls', 'spiders'):
         if k in l: out[k] = l[k]
+    out = upscale_level(out)
     json.dump(out, open(path, 'w'), indent=2)
     open(path, 'a').write('\n')
 print(len(L), 'levels written')

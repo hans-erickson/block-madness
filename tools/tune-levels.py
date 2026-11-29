@@ -15,7 +15,7 @@ levels = sys.argv[1:] or [f'{i:02d}' for i in range(1, 21)]
 for nn in levels:
     i = int(nn)
     path = os.path.join(ROOT, 'src', 'levels', f'{nn}.json')
-    target = 3 + (i - 1) * 5 // 19          # 3 .. 8
+    target = 4 + (i - 1) * 6 // 19          # 4 .. 10
     lo, hi, best = 0.3, 6.0, None
     for _ in range(9):
         m = round((lo + hi) / 2, 3)

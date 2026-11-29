@@ -4,15 +4,19 @@
   "seed": 1006,
   "volley": 5,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 5,
+    "two": 7
   },
-  "lowestRow": 5,
+  "lowestRow": 10,
   "hint": "Linked blocks all break when one of them does.",
   "rows": [
-    "c25 c25 c25 . 25 25 25",
-    ". . c25 . . + .",
-    "25 . c25 c25 c25 . 25",
-    ". 21 . + . 21 ."
+    "c9 c9 c9 c9 c9 c9 . . 9 9 9 9 9 9 9",
+    "c9 c9 c9 c9 c9 c9 . . 9 9 9 9 9 9 9",
+    ". . . . c9 c9 . . . . + . . . .",
+    ". . . . c9 c9 . . . . . . . . .",
+    "9 9 . . c9 c9 c9 c9 c9 c9 . . 9 9 9",
+    "9 9 . . c9 c9 c9 c9 c9 c9 . . 9 9 9",
+    ". . 8 8 . . + . . . 8 8 . . .",
+    ". . 8 8 . . . . . . 8 8 . . ."
   ]
 }

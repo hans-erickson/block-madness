@@ -15,7 +15,7 @@ const opt = (name: string, def: number) => {
   return i >= 0 ? Number(args[i + 1]) : def;
 };
 const BEAM = opt('beam', 5);
-const ANGLES = opt('angles', 41);
+const ANGLES = opt('angles', 61);
 const MAX = opt('max', 40);
 const dir = join(import.meta.dirname, '../src/levels');
 

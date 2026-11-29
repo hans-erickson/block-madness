@@ -4,29 +4,34 @@
   "seed": 1020,
   "volley": 10,
   "stars": {
-    "three": 5,
-    "two": 9
+    "three": 10,
+    "two": 14
   },
-  "lowestRow": 5,
+  "lowestRow": 10,
   "hint": "Everything at once. Good luck.",
   "rows": [
-    "29 c24 c24 b8 c24 c24 29",
-    "Pa h16 . O . h16 Pb",
-    "24 . p20 L| p20 . 24",
-    ". + s8 t8 s8 + .",
-    "Pb 22 . . . 22 Pa"
+    "43 43 c37 c37 c37 c37 b12 b12 c37 c37 c37 c37 43 43 43",
+    "43 43 c37 c37 c37 c37 b12 b12 c37 c37 c37 c37 43 43 43",
+    "Pa . h24 h24 . . O . . . h24 h24 Pb . .",
+    ". . h24 h24 . . . . . . h24 h24 . . .",
+    "37 37 . . p31 31 L| . p31 31 . . 37 37 37",
+    "37 37 . . 31 31 . . 31 31 . . 37 37 37",
+    ". . + . s12 s12 t12 12 s12 s12 + . . . .",
+    ". . . . s12 s12 12 12 s12 s12 . . . . .",
+    "Pb . 34 34 . . . . . . 34 34 Pa . .",
+    ". . 34 34 . . . . . . 34 34 . . ."
   ],
   "spiders": [
     {
       "atShot": 2,
-      "col": 0,
+      "col": 1,
       "webHp": 10,
       "capture": 2,
       "span": 2
     },
     {
       "atShot": 5,
-      "col": 6,
+      "col": 13,
       "webHp": 10,
       "capture": 2,
       "span": 2
