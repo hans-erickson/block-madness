@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS } from './types';
+import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, PIERCE_STEPS, SPIDER_CURL_STEPS } from './types';
 
 type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
@@ -256,9 +256,17 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         return 'reflect';
       }
       if (kind === 'spider' && k.spider) {
+        // A spider takes 1 HP per hit, then curls up and can't be hurt for 2 s (REQ-017).
         const s = k.spider;
-        w.spiders = w.spiders.filter((x) => x !== s);
-        ev.push({ type: 'spiderFall', x: s.x, y: s.y });
+        if (!isNew || s.curl > 0) return 'reflect';
+        s.hp -= 1;
+        if (s.hp <= 0) {
+          w.spiders = w.spiders.filter((x) => x !== s);
+          ev.push({ type: 'spiderFall', x: s.x, y: s.y });
+        } else {
+          s.curl = SPIDER_CURL_STEPS;
+          ev.push({ type: 'spiderHit', id: s.id, hp: s.hp });
+        }
         return 'reflect';
       }
       return 'reflect';

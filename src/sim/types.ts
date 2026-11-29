@@ -23,6 +23,7 @@ export const PICKUP_R = 12;
 export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
 export const SPIDER_HANG_Y = 20;
+export const SPIDER_CURL_STEPS = 2 * 240; // REQ-017
 export const SPIDER_CRAWL_SPEED = 72; // u/s along the top of the blocks (1.5 cells/s)
 export const SPINNER_DECAY_STEPS = 3 * 240;
 export const COMBO_WINDOW_STEPS = 0.75 * 240;
@@ -67,7 +68,7 @@ export interface MovingWall {
 export type MadnessKind = 'split' | 'mirror' | 'mega' | 'pierce' | 'inferno';
 export const MADNESS_ORDER: MadnessKind[] = ['split', 'mirror', 'mega', 'pierce', 'inferno'];
 
-export type SpiderState = 'hanging' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
+export type SpiderState = 'hanging' | 'seeking' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
 export interface Spider {
   id: number;
   col: number;
@@ -80,9 +81,9 @@ export interface Spider {
   /** Grid row the spider crawls in (the row just above the blocks it landed on). */
   lane: number;
   dir: 1 | -1;
-  /** Columns it patrols: the blocks under it when it landed. */
-  minC: number;
-  maxC: number;
+  hp: number;
+  /** Steps left curled up after a hit (no movement, no damage). */
+  curl: number;
 }
 
 export interface Web {
@@ -201,6 +202,7 @@ export type GameEvent =
   | { type: 'spiderFall'; x: number; y: number }
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
+  | { type: 'spiderHit'; id: number; hp: number }
   | { type: 'release'; webId: number; n: number }
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }

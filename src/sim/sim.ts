@@ -112,45 +112,60 @@ function landingLane(w: World, c: number): number | null {
   return null;
 }
 
-function land(w: World, s: Spider, lane: number, ev: GameEvent[]): void {
+function land(s: Spider, lane: number, ev: GameEvent[]): void {
   const c = colOf(s.x);
   s.state = 'crawling';
   s.lane = lane;
   s.col = c;
   s.y = laneY(lane);
-  const walkable = (cc: number) => occupied(w, lane - 1, cc) && !occupied(w, lane, cc);
-  let lo = c, hi = c;
-  while (walkable(lo - 1)) lo--;
-  while (walkable(hi + 1)) hi++;
-  s.minC = lo;
-  s.maxC = hi;
   s.dir = c < COLS / 2 ? 1 : -1;
   ev.push({ type: 'spiderLand', id: s.id });
 }
 
+/** Nearest column (left first on ties) with something to land on, or null. */
+function nearestLandable(w: World, from: number): number | null {
+  for (let d = 0; d < COLS; d++)
+    for (const c of [from - d, from + d]) if (c >= 0 && c < COLS && landingLane(w, c) !== null) return c;
+  return null;
+}
+
 function stepSpiders(w: World, ev: GameEvent[]): void {
   for (const s of w.spiders.slice()) {
-    if (s.state === 'descending') {
-      const lane = landingLane(w, colOf(s.x));
-      if (lane === null) { s.state = 'leaving'; continue; }
+    if (s.curl > 0) { s.curl -= 1; if (s.state !== 'webbing') continue; }
+    if (s.state === 'descending' || s.state === 'seeking') {
+      const c = colOf(s.x);
+      if (landingLane(w, c) === null || s.state === 'seeking') {
+        // Nothing to land on here: slide along the top to the nearest column that has something.
+        const target = nearestLandable(w, c);
+        if (target === null) { s.state = 'leaving'; continue; }
+        const cx = cellX(target) + CELL / 2, sp = SPIDER_SPEED * DT;
+        s.state = 'seeking';
+        s.col = target;
+        s.x = Math.abs(cx - s.x) <= sp ? cx : s.x + (cx > s.x ? sp : -sp);
+        if (s.x === cx) s.state = 'descending';
+        continue;
+      }
+      const lane = landingLane(w, c)!;
       if (lane >= VISIBLE_ROWS) continue; // blocks fill the top row: wait for room
       const targetY = laneY(lane);
       s.y = Math.min(targetY, s.y + SPIDER_SPEED * DT);
-      if (s.y >= targetY) land(w, s, lane, ev);
+      if (s.y >= targetY) land(s, lane, ev);
     } else if (s.state === 'crawling') {
       const c = colOf(s.x);
       if (occupied(w, s.lane, c)) {
         // Something grew where it stands: climb on top of it.
         const lane = landingLane(w, c);
-        if (lane !== null && lane < VISIBLE_ROWS) land(w, s, lane, ev);
+        if (lane !== null && lane < VISIBLE_ROWS) land(s, lane, ev);
         continue;
       }
-      if (!occupied(w, s.lane - 1, c)) { s.state = 'settling'; s.col = c; continue; } // a hole
+      if (!occupied(w, s.lane - 1, c)) { s.state = 'settling'; s.col = c; continue; } // a hole under it
       const nx = s.x + s.dir * SPIDER_CRAWL_SPEED * DT;
-      const lead = colOf(nx + s.dir * SPIDER_R);
       const lc = Math.floor((nx + s.dir * SPIDER_R) / CELL);
-      if (lc !== c && (lc !== lead || lead < s.minC || lead > s.maxC || occupied(w, s.lane, lead))) s.dir = s.dir === 1 ? -1 : 1;
-      else s.x = nx;
+      if (lc !== c) {
+        if (lc < 0 || lc >= COLS || occupied(w, s.lane, lc)) { s.dir = s.dir === 1 ? -1 : 1; continue; } // side wall or taller block
+        if (!occupied(w, s.lane - 1, lc)) { s.state = 'settling'; s.col = lc; continue; } // the edge of its blocks
+      }
+      s.x = nx;
     } else if (s.state === 'settling') {
       const r = s.lane - 1, c = s.col;
       if (occupied(w, r, c)) { s.state = 'crawling'; s.y = laneY(s.lane); continue; } // the hole filled up

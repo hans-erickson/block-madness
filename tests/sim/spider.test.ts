@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fire, runShot, step } from '../../src/sim/sim';
-import { CELL, SPIDER_HANG_Y, type World } from '../../src/sim/types';
-import { createWorld } from '../../src/sim/world';
+import { CELL, SPIDER_CURL_STEPS, SPIDER_HANG_Y, type GameEvent, type World } from '../../src/sim/types';
+import { Rules, gameHandler } from '../../src/sim/rules';
+import { createWorld, makeBall } from '../../src/sim/world';
 import { hit, lvl, X } from './helpers';
 
 const spiderLevel = (opts: Record<string, unknown> = {}) =>
@@ -10,6 +11,9 @@ const spiderLevel = (opts: Record<string, unknown> = {}) =>
   });
 
 /** One row of blocks in columns 0–4 at row 10, a spider over column 2. */
+/** A full row of blocks at row 10, a spider over column 2. */
+const full = (opts: Record<string, unknown> = {}) =>
+  lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 3, spiders: [{ atShot: 1, col: 2, webHp: 5, capture: 2 }], ...opts });
 const platform = (opts: Record<string, unknown> = {}) =>
   lvl(['9 9 9 9 9'], { lowestRow: 10, volley: 3, spiders: [{ atShot: 1, col: 2, webHp: 5, capture: 2 }], ...opts });
 
@@ -46,8 +50,8 @@ describe('spiders (REQ-017)', () => {
     runShot(w);
     expect(w.spiders).toHaveLength(1);
   });
-  it('is knocked down by a ball before it arrives', () => {
-    const w = createWorld(lvl(['. . . 9 . . 9'], { lowestRow: 1, volley: 1, spiders: [{ atShot: 1, col: 3 }] }));
+  it('a 1-HP spider is knocked down by a ball before it arrives', () => {
+    const w = createWorld(lvl(['. . . 9 . . 9'], { lowestRow: 1, volley: 1, spiders: [{ atShot: 1, col: 3, hp: 1 }] }));
     w.launcherX = X(0);
     // Aim from the left so the ball meets the descending spider (~y 150 after 0.45 s) above its target.
     fire(w, { x: 144, y: -859 });
@@ -56,19 +60,59 @@ describe('spiders (REQ-017)', () => {
     expect(ev.some((e) => e.type === 'web')).toBe(false);
     expect(w.spiders).toHaveLength(0);
   });
-  it('lands on top of the blocks and crawls back and forth over them only', () => {
+  it('crawls back and forth between the side walls over a full row, making no web', () => {
+    const w = createWorld(full());
+    fly(w, 2000, () => w.spiders[0].state === 'crawling');
+    expect(w.spiders[0]).toMatchObject({ state: 'crawling', lane: 11 });
+    const seen = new Set<number>();
+    for (let i = 0; i < 12000; i++) { fly(w, 1); seen.add(col(w)); }
+    expect(w.spiders[0].state).toBe('crawling');
+    expect(seen.size).toBe(15);
+    expect(w.webs).toHaveLength(0);
+  });
+  it('settles at the first edge of its blocks', () => {
+    const w = createWorld(platform()); // blocks in columns 0–4; it heads right
+    fly(w, 2000, () => w.spiders[0].state === 'crawling');
+    fly(w, 6000, () => w.webs.length > 0);
+    expect(w.grid[10][5]).toMatchObject({ kind: 'web' });
+  });
+  it('slides along the top to the nearest column with blocks when its own column is empty', () => {
+    const w = createWorld(platform({ spiders: [{ atShot: 1, col: 10 }] }));
+    fly(w, 2000, () => w.spiders[0].state === 'crawling');
+    expect(w.spiders[0]).toMatchObject({ state: 'crawling', col: 4, lane: 11 });
+  });
+  it('leaves only when the playfield is empty', () => {
+    const w = createWorld(platform());
+    for (let c = 0; c < 5; c++) w.grid[10][c] = null;
+    fly(w, 5);
+    expect(w.spiders[0].state).toBe('leaving');
+  });
+  it('takes 3 hits, curling up after each and ignoring hits while curled', () => {
     const w = createWorld(platform());
     fly(w, 2000, () => w.spiders[0].state === 'crawling');
     const s = w.spiders[0];
-    expect(s).toMatchObject({ state: 'crawling', lane: 11, minC: 0, maxC: 4 });
-    const seen = new Set<number>();
-    for (let i = 0; i < 6000; i++) { fly(w, 1); seen.add(col(w)); }
-    expect(w.spiders[0].state).toBe('crawling');
-    expect([...seen].sort()).toEqual([0, 1, 2, 3, 4]);
-    expect(w.webs).toHaveLength(0);
+    const ev: GameEvent[] = [];
+    const h = gameHandler(w, new Rules(w, ev), ev, []);
+    const ball = makeBall(w, 0);
+    const poke = () => h.solid('spider', { id: s.id, nx: 0, ny: 1, depth: 1, r: 0, c: 0, cell: null, wall: null, spider: s }, ball, true);
+    poke();
+    expect(s).toMatchObject({ hp: 2, curl: SPIDER_CURL_STEPS });
+    poke(); // curled: no damage
+    expect(s.hp).toBe(2);
+    const x = s.x;
+    fly(w, 100);
+    expect(s.x).toBe(x); // curled spiders don't move
+    fly(w, SPIDER_CURL_STEPS);
+    poke();
+    expect(s.hp).toBe(1);
+    fly(w, SPIDER_CURL_STEPS + 1);
+    poke();
+    expect(w.spiders).toHaveLength(0);
+    expect(ev.filter((e) => e.type === 'spiderHit')).toHaveLength(2);
+    expect(ev.filter((e) => e.type === 'spiderFall')).toHaveLength(1);
   });
   it('moves down with the blocks when rows advance', () => {
-    const w = createWorld(platform());
+    const w = createWorld(full());
     fly(w, 2000, () => w.spiders[0].state === 'crawling');
     land(w);
     const y = w.spiders[0].y;
@@ -80,7 +124,7 @@ describe('spiders (REQ-017)', () => {
   });
   it('a crawling spider can be shot', () => {
     // A gap in columns 5–7 lets balls up past the blocks; they come down onto the crawling spider.
-    const L = lvl(['9 9 9 9 9 . . . 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 2 }] });
+    const L = lvl(['9 9 9 9 9 . . . 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 2, hp: 1 }] });
     let killed = false;
     for (let k = 1; k <= 30 && !killed; k++) {
       const w = createWorld(L);
@@ -114,10 +158,10 @@ describe('web blocks (REQ-018, REQ-019)', () => {
     expect(w.spiders[0]).toMatchObject({ state: 'webbing', col: c });
   });
   it('walks to a hole elsewhere on its blocks', () => {
-    const w = createWorld(platform());
+    const w = createWorld(full());
     fly(w, 2000, () => w.spiders[0].state === 'crawling');
     hit(w, 10, 0, 99);
-    fly(w, 20000, () => w.webs.length > 0);
+    fly(w, 30000, () => w.webs.length > 0);
     expect(w.grid[10][0]).toMatchObject({ kind: 'web' });
   });
   it('captures balls up to its limit, shrinking the next volley', () => {
