@@ -26,26 +26,22 @@
     {
       "atShot": 1,
       "col": 3,
-      "webHp": 10,
-      "capture": 2
+      "webHp": 10
     },
     {
       "atShot": 2,
       "col": 11,
-      "webHp": 10,
-      "capture": 2
+      "webHp": 10
     },
     {
       "atShot": 4,
       "col": 7,
-      "webHp": 12,
-      "capture": 2
+      "webHp": 12
     },
     {
       "atShot": 6,
       "col": 1,
-      "webHp": 12,
-      "capture": 2
+      "webHp": 12
     }
   ]
 }

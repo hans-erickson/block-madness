@@ -188,11 +188,11 @@ export class Rules {
     }));
     // The spider falls off its broken web, as when it loses its last HP (REQ-019).
     const sp = w.spiders.find((s) => s.id === web.spiderId);
-    if (sp) this.ev.push({ type: 'spiderFall', x: sp.x, y: sp.y });
+    if (sp) this.ev.push({ type: 'spiderFall', x: sp.x, y: sp.y, spider: sp.type });
     w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
     w.captured -= web.held;
     const pos = at as { r: number; c: number } | null;
-    this.ev.push({ type: 'webBreak', webId: web.id, r: pos ? pos.r : -1, c: pos ? pos.c : -1, held: web.held });
+    this.ev.push({ type: 'webBreak', webId: web.id, r: pos ? pos.r : -1, c: pos ? pos.c : -1, held: web.held, spider: sp ? sp.type : 'standard' });
     if (at && web.held > 0) this.release(web, at);
   }
 
@@ -294,7 +294,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         s.hp -= 1;
         if (s.hp <= 0) {
           w.spiders = w.spiders.filter((x) => x !== s);
-          ev.push({ type: 'spiderFall', x: s.x, y: s.y });
+          ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type });
         } else {
           s.curl = SPIDER_CURL_STEPS;
           ev.push({ type: 'spiderHit', id: s.id, hp: s.hp });

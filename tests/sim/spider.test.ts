@@ -7,15 +7,15 @@ import { hit, lvl, X } from './helpers';
 
 const spiderLevel = (opts: Record<string, unknown> = {}) =>
   lvl(['. . . . . . .', '. . . . . . .', '9 9 . . . 9 9', '9 9 . . . 9 9'], {
-    lowestRow: 3, volley: 3, spiders: [{ atShot: 1, col: 0, webHp: 5, capture: 2 }], ...opts,
+    lowestRow: 3, volley: 3, spiders: [{ atShot: 1, col: 0, webHp: 8 }], ...opts,
   });
 
 /** One row of blocks in columns 0–4 at row 10, a spider over column 2. */
 /** A full row of blocks at row 10, a spider over column 2. */
 const full = (opts: Record<string, unknown> = {}) =>
-  lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 3, spiders: [{ atShot: 1, col: 2, webHp: 5, capture: 2 }], ...opts });
+  lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 3, spiders: [{ atShot: 1, col: 2, webHp: 8 }], ...opts });
 const platform = (opts: Record<string, unknown> = {}) =>
-  lvl(['9 9 9 9 9'], { lowestRow: 10, volley: 3, spiders: [{ atShot: 1, col: 2, webHp: 5, capture: 2 }], ...opts });
+  lvl(['9 9 9 9 9'], { lowestRow: 10, volley: 3, spiders: [{ atShot: 1, col: 2, webHp: 8 }], ...opts });
 
 /** Keep the shot "in flight" without real balls, so spiders move for exactly `n` steps. */
 function fly(w: World, n: number, until?: () => boolean): void {
@@ -51,7 +51,8 @@ describe('spiders (REQ-017)', () => {
     expect(w.spiders).toHaveLength(1);
   });
   it('a 1-HP spider is knocked down by a ball before it arrives', () => {
-    const w = createWorld(lvl(['. . . 9 . . 9'], { lowestRow: 1, volley: 1, spiders: [{ atShot: 1, col: 3, hp: 1 }] }));
+    const w = createWorld(lvl(['. . . 9 . . 9'], { lowestRow: 1, volley: 1, spiders: [{ atShot: 1, col: 3 }] }));
+    w.spiders[0].hp = 1;
     w.launcherX = X(0);
     // Aim from the left so the ball meets the descending spider (~y 150 after 0.45 s) above its target.
     fire(w, { x: 144, y: -859 });
@@ -124,10 +125,11 @@ describe('spiders (REQ-017)', () => {
   });
   it('a crawling spider can be shot', () => {
     // A gap in columns 5–7 lets balls up past the blocks; they come down onto the crawling spider.
-    const L = lvl(['9 9 9 9 9 . . . 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 2, hp: 1 }] });
+    const L = lvl(['9 9 9 9 9 . . . 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 2 }] });
     let killed = false;
     for (let k = 1; k <= 30 && !killed; k++) {
       const w = createWorld(L);
+      w.spiders[0].hp = 1;
       fly(w, 2000, () => w.spiders[0].state === 'crawling');
       land(w);
       w.launcherX = X(6);
@@ -135,6 +137,26 @@ describe('spiders (REQ-017)', () => {
       killed = runShot(w).some((e) => e.type === 'spiderFall');
     }
     expect(killed).toBe(true);
+  });
+});
+
+describe('spider types (REQ-017)', () => {
+  it('sets HP, speed, web HP, and capture limit by type', () => {
+    const L = lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 1, spiders: [
+      { atShot: 1, col: 2, webHp: 8, type: 'small' }, { atShot: 1, col: 7, webHp: 8 }, { atShot: 1, col: 12, webHp: 8, type: 'large' }] });
+    const w = createWorld(L);
+    expect(w.spiders.map((s) => [s.type, s.hp, s.webHp, s.capture])).toEqual([
+      ['small', 2, 4, 2], ['standard', 3, 8, 4], ['large', 5, 12, 8]]);
+    fly(w, 4000, () => w.spiders.every((s) => s.state === 'crawling'));
+    const x0 = w.spiders.map((s) => s.x);
+    fly(w, 24, () => false);
+    const dx = w.spiders.map((s, i) => Math.abs(s.x - x0[i]));
+    expect(dx[0] / dx[1]).toBeCloseTo(1.5, 5);
+    expect(dx[2] / dx[1]).toBeCloseTo(0.75, 5);
+  });
+  it('a small web has at least 3 HP', () => {
+    const w = createWorld(lvl(['9 9 9'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 1, webHp: 2, type: 'small' }] }));
+    expect(w.spiders[0].webHp).toBe(3);
   });
 });
 
@@ -165,15 +187,23 @@ describe('web blocks (REQ-018, REQ-019)', () => {
     expect(w.grid[10][0]).toMatchObject({ kind: 'web' });
   });
   it('captures balls up to its limit, shrinking the next volley', () => {
-    const { w, c } = webbed();
+    const { w, c } = webbed({ volley: 5 });
+    w.launcherX = X(c);
+    fire(w, { x: 0.0001, y: -1 });
+    const ev = runShot(w);
+    expect(ev.filter((e) => e.type === 'capture').length).toBe(4); // a standard spider's limit
+    expect(w.captured).toBe(4);
+    expect(w.webs[0].hp).toBe(3); // 5 hits
+    fire(w, { x: 0.0001, y: -1 });
+    expect(w.balls.length).toBe(1);
+  });
+  it("a small spider's web holds 2 and reflects the third", () => {
+    const { w, c } = webbed({ spiders: [{ atShot: 1, col: 2, webHp: 12, type: 'small' }] });
     w.launcherX = X(c);
     fire(w, { x: 0.0001, y: -1 });
     const ev = runShot(w);
     expect(ev.filter((e) => e.type === 'capture').length).toBe(2);
-    expect(w.captured).toBe(2);
-    expect(w.webs[0].hp).toBe(2); // 3 hits
-    fire(w, { x: 0.0001, y: -1 });
-    expect(w.balls.length).toBe(1);
+    expect(w.webs[0].hp).toBe(3); // 6 web HP, 3 hits
   });
   it('breaking it removes the spider and sends the captured balls flying', () => {
     const { w, c } = webbed();

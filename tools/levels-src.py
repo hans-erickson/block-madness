@@ -81,7 +81,7 @@ lv('Eight Legs', 6, 4, [
   '8 . 8 . 8 . 8',
   '. + . 8 . + .',
   '7 . 7 . 7 . 7'], 'Spiders take three hits. Left alone, they web the first gap they find, and webs trap balls.',
-  spiders=[dict(atShot=1, col=3, webHp=6, capture=2), dict(atShot=2, col=6, webHp=6, capture=2), dict(atShot=4, col=0, webHp=8, capture=2)])
+  spiders=[dict(atShot=1, col=3, webHp=6), dict(atShot=2, col=6, webHp=6), dict(atShot=4, col=0, webHp=8)])
 lv('Madness', 8, 5, [
   '3 3 3 3 3 3 3',
   '3 3 3 3 3 3 3',
@@ -98,13 +98,13 @@ lv('Web and Fire', 8, 5, [
   '9 . 9 . 9 . 9',
   '. + . 7 . + .',
   '8 L- . 8 . L- 8'], 'Bombs and lasers tear through webs too.',
-  spiders=[dict(atShot=2, col=1, webHp=8, capture=2), dict(atShot=5, col=5, webHp=8, capture=2)])
+  spiders=[dict(atShot=2, col=1, webHp=8), dict(atShot=5, col=5, webHp=8)])
 lv('Through the Looking', 8, 5, [
   '11 11 11 11 11 11 11',
   'Pa p8 . c9 . p8 Pa',
   '. + c9 c9 c9 + .',
   '9 O . . . O 9'], '',
-  spiders=[dict(atShot=3, col=3, webHp=10, capture=3)])
+  spiders=[dict(atShot=3, col=3, webHp=10)])
 lv('Gauntlet', 9, 5, [
   '12 h6 12 12 12 h6 12',
   '. 11 . b4/8 . 11 .',
@@ -112,20 +112,20 @@ lv('Gauntlet', 9, 5, [
   '10 # 10 9 10 # 10',
   '. 9 . . . 9 .'], '',
   walls=[dict(row=4, col=0, len=1, range=[0, 6])],
-  spiders=[dict(atShot=4, col=2, webHp=10, capture=2)])
+  spiders=[dict(atShot=4, col=2, webHp=10)])
 lv('Block Madness', 10, 5, [
   '14 c12 c12 b4/12 c12 c12 14',
   'Pa h8 . O . h8 Pb',
   '12 . p10 L| p10 . 12',
   '. + s4 9 s4 + .',
   'Pb 11 . . . 11 Pa'], 'Everything at once. Good luck.',
-  spiders=[dict(atShot=2, col=0, webHp=10, capture=2), dict(atShot=5, col=6, webHp=10, capture=2)])
+  spiders=[dict(atShot=2, col=0, webHp=10), dict(atShot=5, col=6, webHp=10)])
 
 # --- Levels 21–50: advanced mechanics (DEC-016). Focus levels: mutual 21, push 23, vertical walls 25,
 # rotating madness 27, multi-madness 29; then combinations with rising difficulty. ---
 V = lambda col, row, ln, lo, hi, **k: dict(axis='v', col=col, row=row, len=ln, range=[lo, hi], **k)
 H = lambda row, col, ln, lo, hi, **k: dict(row=row, col=col, len=ln, range=[lo, hi], **k)
-S = lambda at, col, web=8, cap=2, **k: dict(atShot=at, col=col, webHp=web, capture=cap, **k)
+S = lambda at, col, web=8, **k: dict(atShot=at, col=col, webHp=web, **k)
 
 lv('Second Wind', 6, 5, [
   '4 4 4 4 4 4 4',

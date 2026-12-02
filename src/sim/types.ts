@@ -25,6 +25,17 @@ export const SPIDER_SPEED = 300;
 export const SPIDER_HANG_Y = 20;
 export const SPIDER_CURL_STEPS = 2 * 240; // REQ-017
 export const SPIDER_CRAWL_SPEED = 72; // u/s along the top of the blocks (1.5 cells/s)
+
+/** Spider types (REQ-017, DES-012): HP, crawl-speed factor, web-HP factor, capture limit. */
+export type SpiderType = 'small' | 'standard' | 'large';
+export const SPIDER_TYPES: Record<SpiderType, { hp: number; crawl: number; web: number; capture: number }> = {
+  small: { hp: 2, crawl: 1.5, web: 0.5, capture: 2 },
+  standard: { hp: 3, crawl: 1, web: 1, capture: 4 },
+  large: { hp: 5, crawl: 0.75, web: 1.5, capture: 8 },
+};
+/** Web HP for a spider type from the level's base web HP. */
+export const typeWebHp = (type: SpiderType, base: number): number =>
+  type === 'standard' ? base : Math.max(3, Math.round(base * SPIDER_TYPES[type].web));
 export const SPINNER_DECAY_STEPS = 3 * 240;
 export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const MAX_EVENTS_PER_STEP = 10000;
@@ -87,6 +98,7 @@ export type MadnessSpec = MadnessKind | 'rotating' | [MadnessKind, MadnessKind];
 export type SpiderState = 'hanging' | 'seeking' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
 export interface Spider {
   id: number;
+  type: SpiderType;
   col: number;
   x: number;
   y: number;
@@ -161,7 +173,7 @@ export interface MutualState {
 }
 
 export interface WallSpec { axis: 'h' | 'v'; row: number; col: number; len: number; min: number; max: number; speed: number }
-export interface SpiderSpec { atShot: number; col: number; webHp: number; capture: number; hp: number }
+export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
 
 export type Token =
   | { t: 'empty' }
@@ -228,8 +240,8 @@ export type GameEvent =
   | { type: 'laser'; r: number; c: number; dir: 'h' | 'v' }
   | { type: 'web'; webId: number }
   | { type: 'capture'; webId: number }
-  | { type: 'webBreak'; webId: number; r: number; c: number; held: number }
-  | { type: 'spiderFall'; x: number; y: number }
+  | { type: 'webBreak'; webId: number; r: number; c: number; held: number; spider: SpiderType }
+  | { type: 'spiderFall'; x: number; y: number; spider: SpiderType }
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
   | { type: 'spiderHit'; id: number; hp: number }

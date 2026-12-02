@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, MADNESS_ORDER, SHOT_MADNESS, VISIBLE_ROWS, type BlockKind, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, type BlockKind, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -134,12 +134,11 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (!s || !isInt(s.atShot, 1)) return err(p, 'atShot must be an integer ≥ 1');
     if (!isInt(s.col, 0) || s.col >= COLS) return err(p, 'col out of range');
     const webHp = s.webHp === undefined ? 8 : s.webHp;
-    const capture = s.capture === undefined ? 2 : s.capture;
-    const hp = s.hp === undefined ? 3 : s.hp;
-    if (!isInt(hp, 1)) return err(p, 'hp must be ≥ 1');
+    const type = s.type === undefined ? 'standard' : s.type;
+    if ('hp' in s || 'capture' in s) return err(p, 'hp and capture come from the spider type');
+    if (!(type in SPIDER_TYPES)) return err(p, `unknown spider type ${type}`);
     if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
-    if (!isInt(capture, 0)) return err(p, 'capture must be ≥ 0');
-    spiders.push({ atShot: s.atShot, col: s.col, webHp, capture, hp });
+    spiders.push({ atShot: s.atShot, col: s.col, webHp, type });
   });
 
   if (errors.length) return { level: null, errors };

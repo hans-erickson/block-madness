@@ -28,20 +28,17 @@
     {
       "atShot": 1,
       "col": 3,
-      "webHp": 10,
-      "capture": 2
+      "webHp": 10
     },
     {
       "atShot": 3,
       "col": 11,
-      "webHp": 10,
-      "capture": 2
+      "webHp": 10
     },
     {
       "atShot": 5,
       "col": 7,
-      "webHp": 10,
-      "capture": 2
+      "webHp": 10
     }
   ]
 }

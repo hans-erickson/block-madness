@@ -5,7 +5,7 @@ import { stepBall } from './physics';
 import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
-  SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
+  SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
   cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MovingWall, type Spider, type World, isBreakable,
 } from './types';
@@ -172,7 +172,7 @@ function stepSpiders(w: World, ev: GameEvent[]): void {
         continue;
       }
       if (!occupied(w, s.lane - 1, c)) { s.state = 'settling'; s.col = c; continue; } // a hole under it
-      const nx = s.x + s.dir * SPIDER_CRAWL_SPEED * DT;
+      const nx = s.x + s.dir * SPIDER_CRAWL_SPEED * SPIDER_TYPES[s.type].crawl * DT;
       const lc = Math.floor((nx + s.dir * SPIDER_R) / CELL);
       if (lc !== c) {
         if (lc < 0 || lc >= COLS || occupied(w, s.lane, lc)) { s.dir = s.dir === 1 ? -1 : 1; continue; } // side wall or taller block
@@ -182,7 +182,7 @@ function stepSpiders(w: World, ev: GameEvent[]): void {
     } else if (s.state === 'settling') {
       const r = s.lane - 1, c = s.col;
       if (occupied(w, r, c)) { s.state = 'crawling'; s.y = laneY(s.lane); continue; } // the hole filled up
-      const cx = cellX(c) + CELL / 2, step = 2 * SPIDER_CRAWL_SPEED * DT;
+      const cx = cellX(c) + CELL / 2, step = 2 * SPIDER_CRAWL_SPEED * SPIDER_TYPES[s.type].crawl * DT;
       if (s.x !== cx) { s.x = Math.abs(cx - s.x) <= step ? cx : s.x + (cx > s.x ? step : -step); continue; }
       const cy = cellY(r) + CELL / 2;
       s.y = Math.min(cy, s.y + SPIDER_SPEED * DT);

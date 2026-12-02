@@ -1,7 +1,7 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
 import { Rng } from './rng';
 import {
-  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect,
+  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp,
   type MadnessKind, type Meter,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Spider, type World, isBreakable,
 } from './types';
@@ -80,9 +80,10 @@ export function createWorld(level: Level): World {
 export function spawnSpiders(w: World, events: GameEvent[]): void {
   for (const s of w.level.spiders) {
     if (s.atShot !== w.shot) continue;
+    const t = SPIDER_TYPES[s.type];
     const sp: Spider = {
-      id: newId(w), col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y, state: 'hanging',
-      webHp: s.webHp, capture: s.capture, webId: null, lane: -1, dir: 1, hp: s.hp, curl: 0,
+      id: newId(w), type: s.type, col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y, state: 'hanging',
+      webHp: typeWebHp(s.type, s.webHp), capture: t.capture, webId: null, lane: -1, dir: 1, hp: t.hp, curl: 0,
     };
     w.spiders.push(sp);
     events.push({ type: 'spiderSpawn', id: sp.id });
