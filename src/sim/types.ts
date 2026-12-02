@@ -19,6 +19,11 @@ export const CELL_INSET = 2;
 export const SPINNER_R = 18;
 export const BUMPER_R = 15;
 export const PORTAL_R = 15;
+/** Portal charging (REQ-052, DES-020): charge starts on this consecutive pass, overload on OVERLOAD_PASSES. */
+export const CHARGE_FROM_PASS = 3;
+export const OVERLOAD_PASSES = 12;
+export const CHARGE_BOOST = 0.04;
+export const OVERLOAD_MULT = 8;
 export const PICKUP_R = 12;
 export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
@@ -145,6 +150,12 @@ export interface Ball {
   contacts: number[]; // ids touched in the previous step
   passing: number[]; // solid ids the ball is currently passing through (heavy mutation)
   portalLock: number | null;
+  /** Consecutive portal passes without touching a block (DES-020). */
+  passes: number;
+  /** Portal pair of the last pass. */
+  lastPair: string | null;
+  /** Speed multiplier from portal charging (1 = normal). */
+  boost: number;
 }
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
@@ -246,6 +257,8 @@ export type GameEvent =
   | { type: 'spiderLand'; id: number }
   | { type: 'spiderHit'; id: number; hp: number }
   | { type: 'release'; webId: number; n: number }
+  | { type: 'portalCharge'; pair: string; level: number; r: number; c: number }
+  | { type: 'overload'; pair: string; r: number; c: number; n: number }
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }

@@ -8,7 +8,7 @@ export type Sfx =
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'break', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'break', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: null, overload: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };

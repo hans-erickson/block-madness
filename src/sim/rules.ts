@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, HEAVY_PIERCE, MADNESS_ORDER, METEOR_STEPS, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, METEOR_STEPS, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /** A meter reached its capacity (DES-010, DES-011). */
 export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
@@ -228,6 +228,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
   return {
     solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
       spinBefore = 0;
+      if (kind === 'block') { ball.passes = 0; ball.boost = 1; } // touching a block ends a portal loop (DES-020)
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
@@ -343,9 +344,53 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.x = px + (ball.vx / BALL_SPEED) * off;
         ball.y = py + (ball.vy / BALL_SPEED) * off;
         ball.portalLock = partner.id;
+        chargePortal(w, ball, cell.pair, partner, spawned, ev);
       }
     },
   };
+}
+
+/** A portal pass charges the pair from the 3rd consecutive pass and overloads it on the 12th (REQ-052, DES-020). */
+function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: number; id: number }, spawned: Ball[], ev: GameEvent[]): void {
+  ball.passes += 1;
+  ball.lastPair = pair;
+  if (ball.passes < CHARGE_FROM_PASS) return;
+  if (ball.passes < OVERLOAD_PASSES) {
+    const level = ball.passes - CHARGE_FROM_PASS + 1;
+    ball.boost = 1 + CHARGE_BOOST * level;
+    ev.push({ type: 'portalCharge', pair, level, r: exit.r, c: exit.c });
+    return;
+  }
+  const n = OVERLOAD_MULT * w.level.volley;
+  const cx = cellX(exit.c) + CELL / 2, cy = cellY(exit.r) + CELL / 2;
+  for (const d of evenDirs(n, w.rng.next() * 2 * PI)) {
+    const b = makeBall(w, w.time);
+    b.state = 'flying';
+    b.extra = true;
+    const off = PORTAL_R + b.r + 1;
+    b.x = cx + d.x * off;
+    b.y = cy + d.y * off;
+    b.vx = d.x;
+    b.vy = d.y;
+    b.portalLock = exit.id;
+    fixVelocity(b);
+    spawned.push(b);
+  }
+  ev.push({ type: 'overload', pair, r: exit.r, c: exit.c, n });
+  ball.passes = 0;
+  ball.boost = 1;
+  ball.lastPair = null;
+}
+
+/** Charge level (0 = none) of each portal pair: the most passes among flying balls that last used it. */
+export function portalCharges(w: World): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const b of w.balls) {
+    if (b.state !== 'flying' || b.lastPair === null || b.passes < CHARGE_FROM_PASS) continue;
+    const lv = b.passes - CHARGE_FROM_PASS + 1;
+    if (lv > (out.get(b.lastPair) ?? 0)) out.set(b.lastPair, lv);
+  }
+  return out;
 }
 
 export function findPortalPartner(w: World, id: number, pair: string): { r: number; c: number; id: number } | null {

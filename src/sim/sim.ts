@@ -317,17 +317,20 @@ export function step(w: World): GameEvent[] {
 
   for (const b of w.balls) {
     if (b.state !== 'flying') continue;
-    const alive = stepBall(w, b, h);
-    if (!alive) continue;
-    if (b.portalLock !== null) {
-      const p = findPortal(w, b.portalLock);
-      const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + b.r;
-      if (!p || dx * dx + dy * dy > lim * lim) b.portalLock = null;
-    }
-    if (b.y >= LAUNCH_Y - b.r && b.vy > 0) {
-      b.state = 'returned';
-      if (w.firstReturnX === null) w.firstReturnX = clampX(b.x);
-      ev.push({ type: 'return', x: b.x });
+    // A boosted ball moves in two half-steps so no sub-step exceeds the ball radius (DEC-019).
+    const subs = b.boost > 1 ? 2 : 1;
+    for (let i = 0; i < subs && b.state === 'flying'; i++) {
+      if (!stepBall(w, b, h, b.boost / subs)) break;
+      if (b.portalLock !== null) {
+        const p = findPortal(w, b.portalLock);
+        const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + b.r;
+        if (!p || dx * dx + dy * dy > lim * lim) b.portalLock = null;
+      }
+      if (b.y >= LAUNCH_Y - b.r && b.vy > 0) {
+        b.state = 'returned';
+        if (w.firstReturnX === null) w.firstReturnX = clampX(b.x);
+        ev.push({ type: 'return', x: b.x });
+      }
     }
   }
   if (spawned.length) w.balls.push(...spawned);

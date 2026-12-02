@@ -131,9 +131,9 @@ export function fixVelocity(ball: Ball): void {
 /**
  * Advance one ball by one step. Returns false if the ball was absorbed (captured).
  */
-export function stepBall(w: World, ball: Ball, h: Handler): boolean {
-  ball.x += ball.vx * DT;
-  ball.y += ball.vy * DT;
+export function stepBall(w: World, ball: Ball, h: Handler, dist = 1): boolean {
+  ball.x += ball.vx * DT * dist;
+  ball.y += ball.vy * DT * dist;
   let bounced = false;
 
   // Side walls and ceiling.
@@ -201,6 +201,7 @@ export function previewPath(w: World, dir: { x: number; y: number }, maxBounces 
   const ball: Ball = {
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
+    passes: 0, lastPair: null, boost: 1,
   };
   ball.y = LAUNCH_Y - BALL_R - 0.5;
   const pts = [{ x: ball.x, y: ball.y }];
