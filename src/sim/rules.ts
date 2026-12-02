@@ -1,5 +1,5 @@
 // Damage and rules pipeline (DES-006), plus webs (DES-012) and the madness meter (DES-011).
-import { T_15DEG, T_40DEG, rotate } from './math';
+import { PI, T_15DEG, T_40DEG, evenDirs, rotate } from './math';
 import { fixVelocity, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MADNESS_CAP, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
@@ -191,22 +191,22 @@ export class Rules {
     if (sp) this.ev.push({ type: 'spiderFall', x: sp.x, y: sp.y });
     w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
     w.captured -= web.held;
-    this.ev.push({ type: 'webBreak', webId: web.id });
+    const pos = at as { r: number; c: number } | null;
+    this.ev.push({ type: 'webBreak', webId: web.id, r: pos ? pos.r : -1, c: pos ? pos.c : -1, held: web.held });
     if (at && web.held > 0) this.release(web, at);
   }
 
   private release(web: Web, { r, c }: { r: number; c: number }): void {
     const w = this.w;
-    for (let i = 0; i < web.held; i++) {
+    // Evenly spread around the full circle, with a random overall rotation (REQ-019, DEC-018).
+    const dirs = evenDirs(web.held, w.rng.next() * 2 * PI);
+    for (const d of dirs) {
       const b = makeBall(w, w.time);
       b.state = 'flying';
       b.x = cellX(c) + CELL / 2;
       b.y = cellY(r) + CELL / 2;
-      // Random direction from the rational parametrisation t = tan(θ/2), t ∈ (−1, 1), mirrored half the time.
-      const t = w.rng.next() * 2 - 1;
-      const d = 1 + t * t;
-      b.vx = ((1 - t * t) / d) * (w.rng.next() < 0.5 ? -1 : 1);
-      b.vy = (2 * t) / d;
+      b.vx = d.x;
+      b.vy = d.y;
       fixVelocity(b);
       (this.spawned ?? w.balls).push(b);
     }

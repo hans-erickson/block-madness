@@ -43,3 +43,37 @@ export const T_40DEG = 0.36397023426620234; // tan(20°)
 export const SIN_8DEG = 0.13917310096006544;
 export const COS_8DEG = 0.9902680687415704;
 export const SIN_5DEG = 0.08715574274765817;
+
+// Deterministic sine and cosine (DEC-018): range reduction to [−π/4, π/4] plus a quadrant,
+// then fixed Taylor polynomials evaluated in a fixed order with only + − ×.
+export const PI = 3.141592653589793;
+const HALF_PI = 1.5707963267948966;
+
+function sinPoly(x: number): number {
+  const x2 = x * x;
+  return x * (1 + x2 * (-1 / 6 + x2 * (1 / 120 + x2 * (-1 / 5040 + x2 * (1 / 362880 + x2 * (-1 / 39916800))))));
+}
+function cosPoly(x: number): number {
+  const x2 = x * x;
+  return 1 + x2 * (-1 / 2 + x2 * (1 / 24 + x2 * (-1 / 720 + x2 * (1 / 40320 + x2 * (-1 / 3628800 + x2 * (1 / 479001600))))));
+}
+
+/** Unit vector at angle θ (radians, from +x toward +y), bit-identical on every engine. */
+export function dir(theta: number): Vec {
+  const q = Math.round(theta / HALF_PI);
+  const r = theta - q * HALF_PI;
+  const s = sinPoly(r), c = cosPoly(r);
+  switch (((q % 4) + 4) % 4) {
+    case 0: return { x: c, y: s };
+    case 1: return { x: -s, y: c };
+    case 2: return { x: -c, y: -s };
+    default: return { x: s, y: -c };
+  }
+}
+
+/** n evenly spaced unit vectors starting at angle θ0. */
+export function evenDirs(n: number, theta0: number): Vec[] {
+  const out: Vec[] = [];
+  for (let i = 0; i < n; i++) out.push(dir(theta0 + (i * 2 * PI) / n));
+  return out;
+}

@@ -191,6 +191,21 @@ describe('web blocks (REQ-018, REQ-019)', () => {
     expect(freed).toHaveLength(2);
     for (const b of freed) expect(Math.hypot(b.x - X(c), b.y - (9 * CELL + CELL / 2))).toBeLessThan(1);
   });
+  it('releases its balls evenly spread around the circle (REQ-019)', () => {
+    const { w, c } = webbed();
+    w.webs[0].held = 4;
+    w.captured = 4;
+    w.webs[0].hp = 1;
+    const ev = hit(w, 10, c);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'webBreak', r: 10, c, held: 4 }));
+    const freed = w.balls.filter((b) => b.state === 'flying');
+    expect(freed).toHaveLength(4);
+    const ang = freed.map((b) => Math.atan2(b.vy, b.vx)).sort((a, b) => a - b);
+    for (let i = 0; i < 4; i++) {
+      const gap = ((ang[(i + 1) % 4] - ang[i] + 2 * Math.PI) % (2 * Math.PI)) * 180 / Math.PI;
+      expect(Math.abs(gap - 90)).toBeLessThan(11); // the shallow-angle guard may nudge a ball by up to 5°
+    }
+  });
   it('released balls join the shot in progress', () => {
     const { w, c } = webbed({ volley: 1 });
     w.webs[0].held = 2;

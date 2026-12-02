@@ -228,7 +228,7 @@ export type GameEvent =
   | { type: 'laser'; r: number; c: number; dir: 'h' | 'v' }
   | { type: 'web'; webId: number }
   | { type: 'capture'; webId: number }
-  | { type: 'webBreak'; webId: number }
+  | { type: 'webBreak'; webId: number; r: number; c: number; held: number }
   | { type: 'spiderFall'; x: number; y: number }
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }

@@ -54,3 +54,27 @@ describe('math kernel', () => {
     }
   });
 });
+
+describe('deterministic dir (DEC-018)', () => {
+  it('matches Math.sin/cos', async () => {
+    const { dir } = await import('../../src/sim/math');
+    for (let a = -20; a <= 20; a += 0.0137) {
+      const d = dir(a);
+      expect(Math.abs(d.x - Math.cos(a))).toBeLessThan(1e-9);
+      expect(Math.abs(d.y - Math.sin(a))).toBeLessThan(1e-9);
+    }
+  });
+  it('gives fixed outputs', async () => {
+    const { dir } = await import('../../src/sim/math');
+    expect(dir(1)).toEqual({ x: 0.5403023058680302, y: 0.841470984807901 });
+    expect(dir(2.5)).toEqual(dir(2.5));
+  });
+  it('spreads evenly', async () => {
+    const { evenDirs } = await import('../../src/sim/math');
+    const ds = evenDirs(4, 0.3);
+    for (let i = 0; i < 4; i++) {
+      const a = ds[i], b = ds[(i + 1) % 4];
+      expect(Math.abs(a.x * b.x + a.y * b.y)).toBeLessThan(1e-12);
+    }
+  });
+});
