@@ -21,10 +21,42 @@ const starStr = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 export interface HudMeter { fill: number; ready: boolean; color: string }
 
+/** Star meter (REQ-051, DES-021): a draining bar with three star marks above it. */
+export class StarMeter {
+  root = el('span', { class: 'starmeter', 'data-testid': 'starmeter' });
+  private fill = el('i');
+  private marks: HTMLElement[] = [];
+  private lit = -1; // unset until the first update
+  constructor() {
+    const marks = el('span', { class: 'starmarks' });
+    for (let k = 1; k <= 3; k++) {
+      const m = el('i', { class: 'on', 'data-testid': `star-${k}` }, '★');
+      m.style.left = `${(k / 3) * 100}%`;
+      this.marks.push(m);
+      marks.append(m);
+    }
+    this.root.append(marks, el('b', {}, this.fill));
+  }
+  set(fill: number, lit: number): void {
+    this.fill.style.width = `${(fill * 100).toFixed(1)}%`;
+    if (lit === this.lit) return;
+    this.marks.forEach((m, i) => {
+      const on = i < lit;
+      if (!on && m.classList.contains('on')) { m.classList.add('lost'); setTimeout(() => m.classList.remove('lost'), 600); }
+      m.classList.toggle('on', on);
+    });
+    this.lit = lit;
+    const t = `${lit} star${lit === 1 ? '' : 's'} still possible`;
+    this.root.title = t;
+    this.root.setAttribute('aria-label', t);
+  }
+}
+
 export class Hud {
   root: HTMLDivElement;
   private name = el('b');
   private info = el('span');
+  stars = new StarMeter();
   private meterBox = el('div', { class: 'meters' });
   private meters: HTMLDivElement[] = [];
   private mutualBadge = el('span', { class: 'mutual-badge', 'data-testid': 'mutual' }, 'MUTUAL');
@@ -40,7 +72,7 @@ export class Hud {
     this.recallBtn.title = 'Recall balls';
     this.recallBtn.hidden = true;
     this.muteBtn = button('🔊', h.mute, '', 'mute');
-    this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, this.info), this.meterBox, this.recallBtn, this.ffBtn, this.muteBtn);
+    this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, el('div', { class: 'line2' }, this.info, this.stars.root)), this.meterBox, this.recallBtn, this.ffBtn, this.muteBtn);
   }
   /** One bar per madness meter (two on multi-madness levels), and the mutual reserve badge. */
   set(levelNo: number, name: string, shot: number, balls: number, meters: HudMeter[], mutual: boolean): void {

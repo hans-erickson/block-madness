@@ -137,3 +137,16 @@ test('an mutual reserve can be aimed and fired while balls are in flight (REQ-04
   expect(after.n).toBeGreaterThan(before);
   await expect(page.getByTestId('mutual')).toHaveCount(0);
 });
+
+test('the star meter sits beside the shot count with three stars lit on shot 1 (REQ-051)', async ({ page }) => {
+  await page.goto('/?level=1');
+  const meter = page.getByTestId('starmeter');
+  await expect(meter).toBeVisible();
+  for (const k of [1, 2, 3]) await expect(page.getByTestId(`star-${k}`)).toHaveClass(/on/);
+  await expect(meter).toHaveAttribute('title', '3 stars still possible');
+  const box = await meter.boundingBox();
+  const hud = await page.locator('.hud').boundingBox();
+  expect(box && hud && box.y + box.height <= hud.y + hud.height).toBe(true); // inside the HUD, not over the playfield
+  const vw = page.viewportSize()!.width;
+  expect(box!.x + box!.width).toBeLessThanOrEqual(vw);
+});

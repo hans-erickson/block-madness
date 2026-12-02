@@ -2,7 +2,7 @@
 import { EXTRA_LEVELS, LEVELS } from '../levels';
 import { canFireMutual, createWorld, fire, fireMutual, mutualOrigin, recall, step } from '../sim/sim';
 import { previewPath } from '../sim/physics';
-import { stars } from '../sim/stars';
+import { starFill, starShot, stars } from '../sim/stars';
 import { BALL_R, LAUNCH_Y, MADNESS_ORDER, type GameEvent, type Level, type World } from '../sim/types';
 import { availableBalls } from '../sim/world';
 import { mirrorDir, type Aim } from './aim';
@@ -191,6 +191,8 @@ export class Game {
       }
       this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w),
         w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type] })), w.mutual.held);
+      const sn = starShot(w);
+      this.hud.stars.set(starFill(sn, w.level.stars), stars(sn, w.level.stars));
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);
       const mutual = canFireMutual(w);
       const preview = this.aim?.dir && (w.phase === 'aiming' || mutual)
