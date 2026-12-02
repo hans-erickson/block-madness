@@ -67,6 +67,12 @@ describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
     }
   });
   it('level 14, the spiders level, has three spiders', () => expect(LEVELS[13].spiders).toHaveLength(3));
+  it('levels 21–50 use small and large spiders, each in at least two levels (REQ-033)', () => {
+    const late = LEVELS.slice(20);
+    expect(late.filter((L) => L.spiders.some((s) => s.type === 'small')).length).toBeGreaterThanOrEqual(2);
+    expect(late.filter((L) => L.spiders.some((s) => s.type === 'large')).length).toBeGreaterThanOrEqual(2);
+    expect(LEVELS.slice(0, 20).every((L) => L.spiders.every((s) => s.type === 'standard'))).toBe(true);
+  });
   it('madness types: split first, then each other type introduced in order', () => {
     const first = (k: string) => LEVELS.findIndex((L) => L.madness === k) + 1;
     expect(first('mitosis')).toBe(1);

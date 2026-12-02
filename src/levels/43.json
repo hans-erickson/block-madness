@@ -4,8 +4,8 @@
   "seed": 1043,
   "volley": 12,
   "stars": {
-    "three": 5,
-    "two": 14
+    "three": 3,
+    "two": 12
   },
   "lowestRow": 10,
   "madness": "mutual",
@@ -30,7 +30,8 @@
     {
       "atShot": 5,
       "col": 1,
-      "webHp": 10
+      "webHp": 10,
+      "type": "small"
     }
   ]
 }

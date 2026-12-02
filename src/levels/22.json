@@ -4,12 +4,12 @@
   "seed": 1022,
   "volley": 7,
   "stars": {
-    "three": 6,
-    "two": 13
+    "three": 4,
+    "two": 14
   },
   "lowestRow": 10,
   "madness": "mutual",
-  "hint": "Save a second volley for tearing open webs.",
+  "hint": "Small green spiders scurry fast but hold only two balls. Save a second volley for tearing open webs.",
   "rows": [
     "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
     "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
@@ -24,7 +24,8 @@
     {
       "atShot": 1,
       "col": 3,
-      "webHp": 7
+      "webHp": 7,
+      "type": "small"
     },
     {
       "atShot": 3,

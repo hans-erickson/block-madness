@@ -136,8 +136,8 @@ lv('Webslinger', 7, 5, [
   '6 6 6 6 6 6 6',
   '5 . 5 . 5 . 5',
   '. + . 5 . + .',
-  '4 4 . . . 4 4'], 'Save a second volley for tearing open webs.',
-  spiders=[S(1, 1, 7), S(3, 5, 7)])
+  '4 4 . . . 4 4'], 'Small green spiders scurry fast but hold only two balls. Save a second volley for tearing open webs.',
+  spiders=[S(1, 1, 7, type='small'), S(3, 5, 7)])
 lv('Uplift', 6, 4, [
   '5 5 5 5 5 5 5',
   '4 . 4 . 4 . 4',
@@ -243,8 +243,8 @@ lv('Brood', 11, 5, [
   '11 s5 11 . 11 s5 11',
   '. 11 . + . 11 .',
   '10 s4 10 . 10 s4 10',
-  '. 9 . 9 . 9 .'], '',
-  spiders=[S(1, 1, 10), S(3, 5, 10), S(5, 3, 10)])
+  '. 9 . 9 . 9 .'], 'Big purple spiders take five hits, and their webs hold up to eight balls.',
+  spiders=[S(1, 1, 10), S(3, 5, 10, type='large'), S(5, 3, 10)])
 lv('Midpoint', 12, 5, [
   '13 c11 c11 b4/11 c11 c11 13',
   '12 . 12 . 12 L- 12',
@@ -270,7 +270,7 @@ lv('Undertow', 12, 5, [
   '. + 13 . 13 + .',
   'Pb 12 u5 . u5 12 Pa',
   '11 . . 11 . . 11'], '',
-  spiders=[S(2, 3, 10), S(5, 0, 10)])
+  spiders=[S(2, 3, 10), S(5, 0, 10, type='small')])
 lv('Pinball', 13, 5, [
   '15 15 15 . 15 15 15',
   'p12 O 14 . 14 O p12',
@@ -320,7 +320,7 @@ lv('Total Madness', 15, 4, [
   'Pb 16 . . . 16 Pa',
   '15 . 15 . 15 . 15'], 'Every mechanic, and the madness never sits still. Good luck.', bombBlast=6,
   walls=[H(3, 0, 2, 0, 5)],
-  spiders=[S(2, 0, 12), S(4, 6, 12), S(6, 3, 14)])
+  spiders=[S(2, 0, 12), S(4, 6, 12), S(6, 3, 14, type='large')])
 
 import re, sys
 TUNE = os.path.join(os.path.dirname(__file__), 'levels-tune.json')
