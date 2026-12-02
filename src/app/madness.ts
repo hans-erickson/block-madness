@@ -17,3 +17,20 @@ export function madnessText(kind: MadnessKind, spec: MadnessSpec, next?: Madness
   else if (spec === 'rotating' && next) t += ` After that, the meter fills toward ${next} madness.`;
   return t;
 }
+
+/** Short effect clauses for combining two madness types in one message (REQ-041, REQ-048). */
+const CLAUSE: Record<Exclude<MadnessKind, 'mutual'>, string> = {
+  mitosis: 'every ball splits in two on its first hit',
+  mirror: 'the volley also fires in mirror image',
+  mega: 'balls are twice the size and deal double damage',
+  meteor: 'for their first second, balls smash straight through blocks',
+  magma: 'every block hit catches fire',
+};
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Both multi-madness meters full: one madness named after both types, in the level's order. */
+export function combinedMadnessText(kinds: MadnessKind[]): string {
+  const ks = kinds.filter((k): k is Exclude<MadnessKind, 'mutual'> => k !== 'mutual');
+  if (ks.length < 2) return ks.length ? MADNESS_TEXT[ks[0]] : '';
+  return `${ks.map(cap).join(' ')} madness! On your next shot, ${CLAUSE[ks[0]]}, and ${CLAUSE[ks[1]]}.`;
+}

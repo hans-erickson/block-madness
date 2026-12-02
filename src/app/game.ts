@@ -5,14 +5,14 @@ import { previewPath } from '../sim/physics';
 import { stars } from '../sim/stars';
 import { BALL_R, LAUNCH_Y, MADNESS_ORDER, type GameEvent, type Level, type World } from '../sim/types';
 import { availableBalls } from '../sim/world';
-import type { Aim } from './aim';
+import { mirrorDir, type Aim } from './aim';
 import { AudioFx } from './audio';
 import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { playEffects } from './fx';
 import { Store } from './store';
-import { madnessText } from './madness';
+import { combinedMadnessText, madnessText } from './madness';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
 export class Game {
@@ -159,7 +159,8 @@ export class Game {
         // A rotating meter has already moved on when Mutual is granted; otherwise it moves on when spent.
         const next = rot ? (e.kind === 'mutual' ? w.meters[i].type : MADNESS_ORDER[(MADNESS_ORDER.indexOf(e.kind) + 1) % MADNESS_ORDER.length]) : undefined;
         this.hud.madnessBurst(MADNESS_COLOR[e.kind], i);
-        this.showToast(madnessText(e.kind, w.level.madness, next));
+        const ready = w.meters.filter((m) => m.ready).map((m) => m.type);
+        this.showToast(ready.length > 1 ? combinedMadnessText(ready) : madnessText(e.kind, w.level.madness, next));
       }
     }
   }
@@ -196,8 +197,10 @@ export class Game {
         ? previewPath(mutual ? { ...w, launcherX: mutualOrigin(w) } : w, this.aim.dir)
         : null;
       this.lastPreviewLength = preview?.length ?? 0;
+      const md = preview && this.aim?.dir ? mirrorDir(w, this.aim.dir) : null;
+      const mirrorPreview = md ? previewPath(w, md) : null;
       this.renderer.draw(w, {
-        preview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingMutual: mutual && this.aim !== null,
+        preview, mirrorPreview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingMutual: mutual && this.aim !== null,
         mutualHeld: w.mutual.held, showFps: this.fps,
       }, dt);
     }

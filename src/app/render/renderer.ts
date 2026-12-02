@@ -26,6 +26,8 @@ const SPIDER_LOOK: Record<SpiderType, { leg: string; body: string; head: string;
 
 export interface Overlay {
   preview: { x: number; y: number }[] | null;
+  /** Faint mirrored path when the next shot has Mirror madness (REQ-002). */
+  mirrorPreview?: { x: number; y: number }[] | null;
   aiming: boolean;
   cancel: boolean;
   /** Aiming the mutual reserve during flight (DES-010). */
@@ -248,6 +250,7 @@ export class Renderer {
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
+    if (ov.preview && ov.mirrorPreview) this.drawPreview(ov.mirrorPreview, false, true);
     if (ov.preview) this.drawPreview(ov.preview, ov.aimingMutual);
     if (ov.showFps !== null) {
       g.fillStyle = '#8f8';
@@ -868,10 +871,12 @@ export class Renderer {
     }
   }
 
-  private drawPreview(pts: { x: number; y: number }[], secondary: boolean): void {
+  private drawPreview(pts: { x: number; y: number }[], secondary: boolean, faint = false): void {
     const g = this.ctx;
     g.fillStyle = secondary ? MADNESS_COLOR.mutual : 'rgba(255,255,255,0.85)';
-    const gap = CELL * 0.4, rad = CELL * 0.07;
+    if (faint) g.fillStyle = MADNESS_COLOR.mirror;
+    g.globalAlpha = faint ? 0.45 : 1;
+    const gap = CELL * 0.4, rad = CELL * (faint ? 0.05 : 0.07);
     let acc = 0;
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
@@ -884,6 +889,7 @@ export class Renderer {
       }
       acc = (acc + l) % gap;
     }
+    g.globalAlpha = 1;
   }
 
   private text(s: string, x: number, y: number, size: number, color: string): void {

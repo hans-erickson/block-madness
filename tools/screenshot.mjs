@@ -1,6 +1,6 @@
 // Dev helper: screenshot the built game. Usage (in container):
 //   node tools/screenshot.mjs "<query>" <name> [actions-json]
-// actions: [{"drag":[x0,y0,x1,y1]}, {"wait":ms}, {"click":"testid"}, {"shot":"name"}]
+// actions: [{"drag":[x0,y0,x1,y1],"hold":"name"}, {"wait":ms}, {"click":"testid"}, {"eval":"js"}, {"shot":"name"}]
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 
@@ -20,10 +20,11 @@ try {
       await page.mouse.move(x0, y0);
       await page.mouse.down();
       await page.mouse.move(x1, y1, { steps: 8 });
-      if (a.hold) await page.screenshot({ path: `.shots/${a.hold}.png` });
+      if (a.hold) { await page.waitForTimeout(150); await page.screenshot({ path: `.shots/${a.hold}.png` }); }
       await page.mouse.up();
     } else if (a.wait) await page.waitForTimeout(a.wait);
     else if (a.click) await page.getByTestId(a.click).click();
+    else if (a.eval) { const v = await page.evaluate(a.eval); if (v !== undefined) console.log("eval:", JSON.stringify(v)); }
     else if (a.shot) await page.screenshot({ path: `.shots/${a.shot}.png` });
   }
   await page.screenshot({ path: `.shots/${name}.png` });
