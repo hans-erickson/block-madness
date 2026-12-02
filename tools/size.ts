@@ -1,5 +1,5 @@
 // Fail if the production build exceeds the download budget (REQ-039).
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const LIMIT = 2 * 1024 * 1024;
@@ -13,6 +13,8 @@ const walk = (d: string): void => {
     else {
       total += s.size;
       if (/\.(php|py|rb|cgi)$/.test(f)) throw new Error(`server-side file in dist: ${p}`);
+      // The effects viewer must not ship (REQ-053, DEC-020).
+      if (/\.(js|html)$/.test(f) && /FxViewer|fx-viewer|Previous effect/.test(readFileSync(p, 'utf8'))) throw new Error(`effects viewer in dist: ${p}`);
     }
   }
 };

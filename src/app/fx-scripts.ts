@@ -1,0 +1,216 @@
+// Effects-viewer scripts (REQ-053, DES-022). DOM-free: each entry stages a small world and says
+// which events to play and how long to run the simulation afterwards. Only the viewer imports
+// this module, so it is not part of the production build (DEC-020).
+import { loadLevel } from '../sim/level';
+import { Rules } from '../sim/rules';
+import { fire } from '../sim/sim';
+import {
+  CELL, COLS, MADNESS_ORDER, SPIDER_TYPES, cellX, cellY, typeWebHp,
+  type GameEvent, type MadnessKind, type SpiderType, type World,
+} from '../sim/types';
+import { createWorld, newId } from '../sim/world';
+import { EFFECTS, type EventType } from './fx';
+import { combinedMadnessText, madnessText } from './madness';
+
+export interface Staged {
+  world: World;
+  /** Events to play at once (their visuals and sounds). */
+  events: GameEvent[];
+  /** Seconds of simulation to run afterwards, playing the events it produces. */
+  simulate: number;
+  /** Fire the Mutual reserve this many seconds into the simulation. */
+  mutualAt?: number;
+  /** Madness announcement: meters to flash and the message to show. */
+  madness?: { kinds: MadnessKind[]; text: string };
+}
+
+export interface ViewerEntry {
+  id: string;
+  name: string;
+  /** The registry event this entry shows (absent for announcement-only entries). */
+  event?: EventType;
+  stage(): Staged;
+}
+
+/** A 15-column stage: rows listed top to bottom, the last one at visible row `lowest`. */
+function stage(rows: string[], opts: Record<string, unknown> = {}): World {
+  const pad = (r: string) => {
+    const t = r.trim().split(/\s+/);
+    while (t.length < COLS) t.push('.');
+    return t.join(' ');
+  };
+  return createWorld(loadLevel({
+    id: 'fx', name: 'Effects', seed: 7, volley: 6, stars: { three: 5, two: 10 }, lowestRow: 6,
+    ...opts, rows: rows.map(pad),
+  }));
+}
+
+const BASE = [
+  '. . . 6 6 6 6 6 6 6 6 6 . . .',
+  '. . . 4 4 4 4 4 4 4 4 4 . . .',
+  '. . . . . . . . . . . . . . .',
+  '. . . 2 2 2 . . . 2 2 2 . . .',
+];
+const base = (opts: Record<string, unknown> = {}) => stage(BASE, opts);
+const at = (r: number, c: number) => ({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
+/** Unit direction from the launcher toward cell (r, c). */
+function toward(w: World, r: number, c: number) {
+  const p = at(r, c), dx = p.x - w.launcherX, dy = p.y - 1040;
+  const l = Math.hypot(dx, dy);
+  return { x: dx / l, y: dy / l };
+}
+
+/** Put a web block with its spider at (r, c), holding `held` balls. */
+function stageWeb(w: World, r: number, c: number, type: SpiderType, held: number): number {
+  const webId = newId(w), spiderId = newId(w);
+  const hp = typeWebHp(type, 8);
+  w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp, maxHp: hp, hidesSpinner: false, webId, frozen: 0, burn: 0 };
+  w.webs.push({ id: webId, hp, maxHp: hp, capture: SPIDER_TYPES[type].capture, held, spiderId });
+  const p = at(r, c);
+  w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0 });
+  w.captured += held;
+  return webId;
+}
+
+/** Apply damage through the real rules pipeline and return its events. */
+function damage(w: World, r: number, c: number, n: number): GameEvent[] {
+  const ev: GameEvent[] = [];
+  const rules = new Rules(w, ev);
+  rules.damage(r, c, n, 'ball');
+  rules.drain();
+  return ev;
+}
+
+const flying = (w: World) => { w.phase = 'flying'; return w; };
+
+/** Column 1 holds a portal at rows 15 and 3 and a bumper at row 1: a ball dropped in loops. */
+function portalLoop(): World {
+  const rows: string[] = [];
+  for (let r = 16; r >= 1; r--) rows.push(r === 15 || r === 3 ? '. Pa' : r === 1 ? '. O' : r === 9 ? '. . . . . 99 99 99 99 99 99' : '.');
+  const w = stage(rows, { lowestRow: 1, volley: 2 });
+  flying(w);
+  w.balls.push({
+    id: newId(w), x: cellX(1) + CELL / 2, y: cellY(2) + CELL / 2, vx: 0, vy: -1500, state: 'flying', fireAt: 0,
+    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: 7, contacts: [], passing: [], portalLock: null,
+    passes: 0, lastPair: null, boost: 1,
+  });
+  return w;
+}
+
+const MADNESS_KINDS = MADNESS_ORDER;
+
+export const VIEWER: ViewerEntry[] = [
+  { id: 'launch', event: 'launch', name: 'Launch', stage: () => { const w = base(); return { world: w, events: fire(w, toward(w, 6, 7)), simulate: 2 }; } },
+  { id: 'hit', event: 'hit', name: 'Block hit', stage: () => { const w = base({ volley: 1 }); return { world: w, events: fire(w, toward(w, 6, 4)), simulate: 1.2 }; } },
+  { id: 'dmg', event: 'dmg', name: 'Damage number', stage: () => { const w = base(); return { world: w, events: [{ type: 'dmg', r: 8, c: 7, amount: 3 }, { type: 'dmg', r: 8, c: 5, amount: 1 }], simulate: 0 }; } },
+  { id: 'break', event: 'break', name: 'Block break', stage: () => { const w = base(); return { world: w, events: damage(w, 6, 4, 9), simulate: 0 }; } },
+  { id: 'pickup', event: 'pickup', name: '+1 ball pickup', stage: () => {
+    const w = stage([...BASE.slice(0, 3), '. . . . . . . + . . . . . . .'], { volley: 1 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.5 };
+  } },
+  { id: 'bomb', event: 'bomb', name: 'Bomb', stage: () => {
+    const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 b1 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2']);
+    return { world: w, events: damage(w, 8, 6, 1), simulate: 0 };
+  } },
+  { id: 'laser', event: 'laser', name: 'Line laser', stage: () => {
+    const w = stage([...BASE.slice(0, 2), '. . . . . . . L- . . . . . . .', BASE[3]], { volley: 1 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.2 };
+  } },
+  { id: 'web', event: 'web', name: 'Spider spins a web', stage: () => {
+    const w = base();
+    const id = stageWeb(w, 7, 7, 'standard', 0);
+    return { world: w, events: [{ type: 'web', webId: id }], simulate: 0 };
+  } },
+  { id: 'capture', event: 'capture', name: 'Web captures a ball', stage: () => {
+    const w = base({ volley: 3 });
+    stageWeb(w, 7, 7, 'standard', 0);
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 2 };
+  } },
+  ...(['small', 'standard', 'large'] as SpiderType[]).map((type): ViewerEntry => ({
+    id: `webBreak-${type}`, event: 'webBreak', name: `Web break (${type} spider)`, stage: () => {
+      const w = flying(base());
+      const id = stageWeb(w, 7, 7, type, SPIDER_TYPES[type].capture);
+      const ev: GameEvent[] = [];
+      const rules = new Rules(w, ev);
+      rules.damageWeb(id, 999);
+      rules.drain();
+      return { world: w, events: ev, simulate: 1.6 };
+    },
+  })),
+  { id: 'largeWeb', event: 'web', name: 'Large spider web', stage: () => {
+    const w = base();
+    const id = stageWeb(w, 7, 7, 'large', 3);
+    return { world: w, events: [{ type: 'web', webId: id }], simulate: 0 };
+  } },
+  { id: 'spiderFall', event: 'spiderFall', name: 'Spiders fall', stage: () => {
+    const w = base();
+    const ev: GameEvent[] = (['small', 'standard', 'large'] as SpiderType[]).map((s, i) => ({ type: 'spiderFall', x: cellX(4 + i * 3) + CELL / 2, y: cellY(14), spider: s }));
+    return { world: w, events: ev, simulate: 0 };
+  } },
+  { id: 'spiderHit', event: 'spiderHit', name: 'Spider hit', stage: () => {
+    const w = base({ volley: 1, spiders: [{ atShot: 1, col: 7 }] });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.6 };
+  } },
+  { id: 'release', event: 'release', name: 'Captured balls released', stage: () => {
+    const w = flying(base());
+    const id = stageWeb(w, 7, 7, 'large', 8);
+    const ev: GameEvent[] = [];
+    const rules = new Rules(w, ev);
+    rules.damageWeb(id, 999);
+    rules.drain();
+    return { world: w, events: ev.filter((e) => e.type === 'release' || e.type === 'webBreak'), simulate: 1.6 };
+  } },
+  { id: 'portalCharge', event: 'portalCharge', name: 'Portal charge', stage: () => ({ world: portalLoop(), events: [], simulate: 1.6 }) },
+  { id: 'overload', event: 'overload', name: 'Overload', stage: () => ({ world: portalLoop(), events: [], simulate: 4 }) },
+  { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
+    const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 2.2 };
+  } },
+  { id: 'spinnerReveal', event: 'spinnerReveal', name: 'Spinner revealed', stage: () => {
+    const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .']);
+    return { world: w, events: damage(w, 6, 7, 9), simulate: 0 };
+  } },
+  { id: 'madness', event: 'madness', name: 'Madness volley', stage: () => {
+    const w = base({ madness: 'mitosis' });
+    w.meters[0].ready = true;
+    return { world: w, events: fire(w, toward(w, 6, 7)), simulate: 2.4 };
+  } },
+  { id: 'mutualFire', event: 'mutualFire', name: 'Mutual volley', stage: () => {
+    const w = base({ madness: 'mutual' });
+    w.mutual.held = true;
+    const ev = fire(w, toward(w, 6, 5));
+    return { world: w, events: ev, simulate: 2.4, mutualAt: 0.5 };
+  } },
+  { id: 'push', event: 'push', name: 'Push', stage: () => {
+    const w = stage(['. . . . . . . 3', '. . . . . . . 3', '. . . . . . . u4'], { lowestRow: 5 });
+    return { world: w, events: [{ type: 'push', c: 7, r0: 4, r1: 6 }], simulate: 0 };
+  } },
+  ...MADNESS_KINDS.map((k): ViewerEntry => ({
+    id: `madnessReady-${k}`, event: 'madnessReady', name: `Madness ready: ${k[0].toUpperCase()}${k.slice(1)}`, stage: () => {
+      const w = base({ madness: k });
+      w.meters[0].ready = k !== 'mutual';
+      return { world: w, events: [{ type: 'madnessReady', kind: k }], simulate: 0, madness: { kinds: [k], text: madnessText(k, k) } };
+    },
+  })),
+  { id: 'madnessReady-multi', event: 'madnessReady', name: 'Madness ready: Mega Mirror (combined)', stage: () => {
+    const w = base({ madness: ['mega', 'mirror'] });
+    for (const m of w.meters) m.ready = true;
+    return { world: w, events: [{ type: 'madnessReady', kind: 'mirror' }], simulate: 0, madness: { kinds: ['mega', 'mirror'], text: combinedMadnessText(['mega', 'mirror']) } };
+  } },
+  { id: 'advance', event: 'advance', name: 'Rows advance', stage: () => ({ world: base(), events: [{ type: 'advance' }], simulate: 0 }) },
+  { id: 'allClear', event: 'allClear', name: 'Success!', stage: () => ({ world: base(), events: [{ type: 'allClear' }], simulate: 0 }) },
+  { id: 'clear', event: 'clear', name: 'Level clear', stage: () => ({ world: base(), events: [{ type: 'clear' }], simulate: 0 }) },
+  { id: 'fail', event: 'fail', name: 'Level failed', stage: () => ({ world: base(), events: [{ type: 'fail' }], simulate: 0 }) },
+];
+
+/** Registry events (with a sound or a visual) that no viewer entry shows; should be empty. */
+export function uncoveredEffects(): EventType[] {
+  const shown = new Set(VIEWER.map((v) => v.event));
+  return (Object.keys(EFFECTS) as EventType[]).filter((t) => EFFECTS[t] && !shown.has(t));
+}
+

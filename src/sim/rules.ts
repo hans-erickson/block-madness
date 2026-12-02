@@ -354,7 +354,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
 function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: number; id: number }, spawned: Ball[], ev: GameEvent[]): void {
   ball.passes += 1;
   ball.lastPair = pair;
-  if (ball.passes < CHARGE_FROM_PASS) return;
+  // A pair overloads at most once per shot, so a ball stuck in the loop can't keep spraying balls.
+  if (ball.passes < CHARGE_FROM_PASS || w.overloaded.includes(pair)) return;
   if (ball.passes < OVERLOAD_PASSES) {
     const level = ball.passes - CHARGE_FROM_PASS + 1;
     ball.boost = 1 + CHARGE_BOOST * level;
@@ -377,6 +378,7 @@ function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: 
     spawned.push(b);
   }
   ev.push({ type: 'overload', pair, r: exit.r, c: exit.c, n });
+  w.overloaded.push(pair);
   ball.passes = 0;
   ball.boost = 1;
   ball.lastPair = null;
@@ -386,7 +388,7 @@ function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: 
 export function portalCharges(w: World): Map<string, number> {
   const out = new Map<string, number>();
   for (const b of w.balls) {
-    if (b.state !== 'flying' || b.lastPair === null || b.passes < CHARGE_FROM_PASS) continue;
+    if (b.state !== 'flying' || b.lastPair === null || b.passes < CHARGE_FROM_PASS || w.overloaded.includes(b.lastPair)) continue;
     const lv = b.passes - CHARGE_FROM_PASS + 1;
     if (lv > (out.get(b.lastPair) ?? 0)) out.set(b.lastPair, lv);
   }

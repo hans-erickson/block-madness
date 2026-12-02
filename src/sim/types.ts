@@ -219,6 +219,8 @@ export interface World {
   shotStart: number; // step index when the current shot was fired
   volley: number;
   captured: number;
+  /** Portal pairs that overloaded during the current shot; they stay quiet until the next (DES-020). */
+  overloaded: string[];
   grid: (Cell | null)[][]; // [row][col], row 0 = bottom
   walls: MovingWall[];
   spiders: Spider[];

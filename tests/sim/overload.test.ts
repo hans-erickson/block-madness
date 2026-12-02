@@ -87,3 +87,14 @@ describe('portal charge and Overload (REQ-052)', () => {
 
   it('needs OVERLOAD_PASSES consecutive passes', () => expect(OVERLOAD_PASSES).toBe(12));
 });
+
+describe('Overload limit (DES-020)', () => {
+  it('a pair overloads at most once per shot; the loop then stays quiet', () => {
+    const { w, ev } = startLoop(2);
+    runUntil(w, ev, () => false, 240 * 8);
+    expect(ev.filter((e) => e.type === 'overload')).toHaveLength(1);
+    const after = ev.slice(ev.findIndex((e) => e.type === 'overload'));
+    expect(after.some((e) => e.type === 'portalCharge')).toBe(false);
+    expect(portalCharges(w).size).toBe(0);
+  });
+});
