@@ -1,0 +1,71 @@
+// Effect registry (DES-022): one entry per simulation event, giving its name, its sound, and its
+// visual. The game plays every event through `playEffects`, and the effects viewer (DEC-020)
+// lists the same entries, so the two can never drift apart.
+import { CELL, W, cellX, cellY, type GameEvent } from '../sim/types';
+import { EVENT_SFX, type AudioFx } from './audio';
+import { LOGICAL_H, type Renderer } from './render/renderer';
+
+export type EventType = GameEvent['type'];
+type Ev<T extends EventType> = Extract<GameEvent, { type: T }>;
+
+export interface FxEntry<T extends EventType = EventType> {
+  /** Name shown in the effects viewer. */
+  name: string;
+  visual?: (r: Renderer, e: Ev<T>) => void;
+}
+
+const mid = (r: number, c: number) => ({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
+
+/** Every event type is listed; `null` marks events with neither a sound nor a visual. */
+export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
+  launch: { name: 'Launch' },
+  hit: { name: 'Block hit' },
+  dmg: {
+    name: 'Damage number',
+    visual: (r, e) => { const p = mid(e.r, e.c); r.floater(`−${e.amount}`, p.x, cellY(e.r) + CELL * 0.3, '#ffd0a0', CELL * 0.42, false, 0.9); },
+  },
+  ignite: null,
+  break: {
+    name: 'Block break',
+    visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); },
+  },
+  pickup: { name: '+1 ball pickup' },
+  bomb: { name: 'Bomb', visual: (r, e) => { const p = mid(e.r, e.c); r.explode(p.x, p.y); } },
+  laser: { name: 'Line laser', visual: (r, e) => r.flashLine(e.dir, e.r, e.c) },
+  web: { name: 'Spider spins a web' },
+  capture: { name: 'Web captures a ball' },
+  webBreak: { name: 'Web break', visual: (r, e) => { if (e.r >= 0) r.webBurst(e.r, e.c, e.spider); } },
+  spiderFall: { name: 'Spider falls', visual: (r, e) => r.fall(e.x, e.y, e.spider) },
+  spiderSpawn: null,
+  spiderLand: null,
+  spiderHit: { name: 'Spider hit' },
+  release: { name: 'Captured balls released' },
+  portalCharge: { name: 'Portal charge' },
+  overload: { name: 'Overload', visual: (r, e) => r.overloadBurst(e.r, e.c, e.pair) },
+  spinner: { name: 'Spinner' },
+  spinnerReveal: { name: 'Spinner revealed' },
+  madness: { name: 'Madness volley' },
+  mutualFire: { name: 'Mutual volley' },
+  push: { name: 'Push', visual: (r, e) => r.slide(e.c, e.r0 + 1, e.r1 + 1) },
+  madnessReady: { name: 'Madness ready' },
+  split: null,
+  return: null,
+  advance: { name: 'Rows advance', visual: (r) => r.advance() },
+  allClear: {
+    name: 'Success!',
+    visual: (r) => r.floater('Success!', W / 2, LOGICAL_H * 0.42, '#7CFFB2', CELL * 1.6, true, 1.6),
+  },
+  portalWrap: null,
+  clear: { name: 'Level clear' },
+  fail: { name: 'Level failed' },
+};
+
+/** Play each event's visual and sound (DES-022). */
+export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]): void {
+  for (const e of evs) {
+    const fx = EFFECTS[e.type] as FxEntry | null;
+    fx?.visual?.(renderer, e);
+    const s = EVENT_SFX[e.type];
+    if (s) audio.play(s, e.type === 'portalCharge' ? e.level : 0);
+  }
+}

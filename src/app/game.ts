@@ -10,6 +10,7 @@ import { AudioFx } from './audio';
 import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
+import { playEffects } from './fx';
 import { Store } from './store';
 import { madnessText } from './madness';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
@@ -149,8 +150,7 @@ export class Game {
 
   private handle(ev: GameEvent[]): void {
     if (!ev.length) return;
-    this.renderer.onEvents(ev);
-    this.audio.onEvents(ev);
+    playEffects(this.renderer, this.audio, ev);
     for (const e of ev) {
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;

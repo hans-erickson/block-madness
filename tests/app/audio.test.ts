@@ -3,7 +3,7 @@ import { AudioFx, EVENT_SFX } from '../../src/app/audio';
 
 describe('audio (REQ-034)', () => {
   it('maps every listed game event to a distinct sound', () => {
-    const required = { launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', web: 'web', spinner: 'spinner', clear: 'clear', fail: 'fail' } as const;
+    const required = { launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', web: 'web', webBreak: 'webBreak', spinner: 'spinner', clear: 'clear', fail: 'fail' } as const;
     for (const [ev, sfx] of Object.entries(required)) expect(EVENT_SFX[ev as keyof typeof EVENT_SFX]).toBe(sfx);
     expect(new Set(Object.values(required)).size).toBe(Object.keys(required).length);
   });

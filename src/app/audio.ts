@@ -3,12 +3,12 @@ import type { GameEvent } from '../sim/types';
 
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
-  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail';
+  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'break', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: null, overload: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -30,6 +30,12 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   madnessReady: [{ f: 392, f2: 784, type: 'square', dur: 0.18, gain: 0.1 }, { f: 523, f2: 1046, type: 'square', dur: 0.3, gain: 0.1 }, { f: 0, type: 'noise', dur: 0.25, gain: 0.08 }],
   clear: [{ f: 523, f2: 1046, type: 'triangle', dur: 0.6, gain: 0.2 }],
   fail: [{ f: 300, f2: 90, type: 'sawtooth', dur: 0.6, gain: 0.15 }],
+  // A snapping crackle plus a rising sweep (REQ-019).
+  webBreak: [{ f: 0, type: 'noise', dur: 0.12, gain: 0.2 }, { f: 1500, f2: 500, type: 'square', dur: 0.07, gain: 0.05 }, { f: 300, f2: 1100, type: 'sine', dur: 0.28, gain: 0.14 }],
+  // Pitch rises a semitone per charge level, with a growing shimmer (REQ-052).
+  portalCharge: [{ f: 330, f2: 495, type: 'sine', dur: 0.2, gain: 0.1 }, { f: 990, f2: 1485, type: 'triangle', dur: 0.14, gain: 0.03 }],
+  // A deep boom plus a rising burst.
+  overload: [{ f: 0, type: 'noise', dur: 0.55, gain: 0.35 }, { f: 90, f2: 28, type: 'sine', dur: 0.7, gain: 0.4 }, { f: 300, f2: 2600, type: 'sawtooth', dur: 0.7, gain: 0.1 }, { f: 600, f2: 3200, type: 'square', dur: 0.5, gain: 0.05 }],
 };
 
 const MIN_GAP_MS = 30;
@@ -70,11 +76,14 @@ export class AudioFx {
     return true;
   }
 
-  play(s: Sfx): void {
+  /** `level` raises the pitch a semitone per step and adds shimmer (portal charge, DES-016). */
+  play(s: Sfx, level = 0): void {
     if (!this.allow(s, performance.now()) || !this.ctx) return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
-    for (const v of SOUNDS[s]) {
+    const m = 2 ** (level / 12);
+    for (const [i, v0] of SOUNDS[s].entries()) {
+      const v = { ...v0, f: v0.f * m, f2: v0.f2 ? v0.f2 * m : undefined, gain: i > 0 ? v0.gain * (1 + level * 0.35) : v0.gain };
       const g = ctx.createGain();
       g.gain.setValueAtTime(v.gain, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + v.dur);
@@ -99,10 +108,4 @@ export class AudioFx {
     }
   }
 
-  onEvents(evs: GameEvent[]): void {
-    for (const e of evs) {
-      const s = EVENT_SFX[e.type];
-      if (s) this.play(s);
-    }
-  }
 }

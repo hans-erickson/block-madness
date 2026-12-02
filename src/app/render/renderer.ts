@@ -2,8 +2,9 @@
 import {
   BALL_R, BUMPER_R, CELL, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
   cellX, cellY,
-  type Block, type GameEvent, type MadnessKind, type World,
+  type Block, type MadnessKind, type SpiderType, type World,
 } from '../../sim/types';
+import { portalCharges } from '../../sim/rules';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -12,7 +13,16 @@ interface Particle { x: number; y: number; vx: number; vy: number; life: number;
 interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
 interface Blast { x: number; y: number; t: number }
 interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean }
-interface Faller { x: number; y: number; vy: number; life: number }
+interface Faller { x: number; y: number; vy: number; life: number; type: SpiderType }
+interface Ring { x: number; y: number; t: number; life: number; color: string; r0: number; r1: number; width: number }
+interface Strand { x: number; y: number; vx: number; vy: number; a: number; va: number; len: number; life: number }
+
+/** Spider looks by type (REQ-017): colors, body proportions, leg length and thickness, size. */
+const SPIDER_LOOK: Record<SpiderType, { leg: string; body: string; head: string; glow: string; bw: number; bh: number; legLen: number; legW: number; scale: number; mark: string | null }> = {
+  small: { leg: '#a6f0ab', body: '#3fae55', head: '#62cf74', glow: '#7dff8a', bw: 0.5, bh: 0.72, legLen: 1.3, legW: 2.4, scale: 0.85, mark: null },
+  standard: { leg: '#cbb8ee', body: '#8a6fc2', head: '#a58ad8', glow: '#c9b2ff', bw: 0.7, bh: 0.8, legLen: 1, legW: 3.5, scale: 1, mark: null },
+  large: { leg: '#9b6bd6', body: '#4b1f7a', head: '#6a3aa0', glow: '#b07cff', bw: 0.85, bh: 0.95, legLen: 1.05, legW: 5.5, scale: 1.3, mark: '#f3d6ff' },
+};
 
 export interface Overlay {
   preview: { x: number; y: number }[] | null;
@@ -76,6 +86,9 @@ export class Renderer {
   private fallers: Faller[] = [];
   private blasts: Blast[] = [];
   private floaters: Floater[] = [];
+  private rings: Ring[] = [];
+  private strands: Strand[] = [];
+  private charges = new Map<string, number>();
   /** Pushed stacks sliding up (REQ-050): k goes 1 → 0 over 0.15 s. */
   private slides: { c: number; r0: number; r1: number; k: number }[] = [];
   private shake = 0;
@@ -117,35 +130,64 @@ export class Renderer {
     this.fallers = [];
     this.blasts = [];
     this.floaters = [];
+    this.rings = [];
+    this.strands = [];
     this.slides = [];
     this.shake = 0;
     this.advanceT = 0;
   }
 
-  onEvents(evs: GameEvent[]): void {
-    for (const e of evs) {
-      if (e.type === 'break') {
-        const x = cellX(e.c) + CELL / 2, y = cellY(e.r) + CELL / 2;
-        const color = e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`;
-        for (let i = 0; i < 8 && this.particles.length < 300; i++) {
-          const a = (i / 8) * Math.PI * 2 + (e.id % 7);
-          const sp = px(200 + ((e.id * (i + 3)) % 200));
-          this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color });
-        }
-      } else if (e.type === 'laser') this.flashes.push({ kind: e.dir, r: e.r, c: e.c, life: 0.18 });
-      else if (e.type === 'bomb') this.explode(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2);
-      else if (e.type === 'dmg' && this.floaters.length < 80)
-        this.floaters.push({ text: `−${e.amount}`, x: cellX(e.c) + CELL / 2, y: cellY(e.r) + CELL * 0.3, t: 0, life: 0.9, color: '#ffd0a0', size: CELL * 0.42, pop: false });
-      else if (e.type === 'allClear')
-        this.floaters.push({ text: 'Success!', x: W / 2, y: LOGICAL_H * 0.42, t: 0, life: 1.6, color: '#7CFFB2', size: CELL * 1.6, pop: true });
-      else if (e.type === 'spiderFall') this.fallers.push({ x: e.x, y: e.y, vy: 0, life: 1.2 });
-      else if (e.type === 'advance') this.advanceT = 1;
-      else if (e.type === 'push') this.slides.push({ c: e.c, r0: e.r0 + 1, r1: e.r1 + 1, k: 1 });
+  // Effect primitives, called from the effect registry (DES-022, src/app/fx.ts).
+
+  /** Particles bursting out of a point. */
+  burst(x: number, y: number, color: string, n: number, seed: number, speed = 200): void {
+    for (let i = 0; i < n && this.particles.length < 300; i++) {
+      const a = (i / n) * Math.PI * 2 + (seed % 7);
+      const sp = px(speed + ((seed * (i + 3)) % 200));
+      this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color });
     }
+  }
+  flashLine(kind: 'h' | 'v', r: number, c: number): void { this.flashes.push({ kind, r, c, life: 0.18 }); }
+  floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number): void {
+    if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop });
+  }
+  fall(x: number, y: number, type: SpiderType): void { this.fallers.push({ x, y, vy: 0, life: 1.2, type }); }
+  advance(): void { this.advanceT = 1; }
+  slide(c: number, r0: number, r1: number): void { this.slides.push({ c, r0, r1, k: 1 }); }
+  ring(x: number, y: number, color: string, r0: number, r1: number, life: number, width: number): void {
+    this.rings.push({ x, y, t: 0, life, color, r0, r1, width });
+  }
+  shakeFor(s: number): void { this.shake = Math.max(this.shake, s); }
+
+  /** Web break (REQ-019): flash, ring, strands flying apart, sparks. */
+  webBurst(r: number, c: number, type: SpiderType): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const big = type === 'large' ? 1.35 : 1;
+    this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 0.7 * big, 0.12, px(30));
+    this.ring(x, y, SPIDER_LOOK[type].glow, CELL * 0.3, CELL * 1.6 * big, 0.5, px(8));
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + i * 0.37;
+      const sp = px(260 + ((i * 53) % 220));
+      this.strands.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a, va: (i % 2 ? 1 : -1) * (4 + (i % 3)), len: px(26 + (i % 4) * 8) * big, life: 0.6 });
+    }
+    this.burst(x, y, '#ffffff', 12, r * 31 + c, 320);
+  }
+
+  /** Overload (REQ-052): white flash, shock ring, "Overload!" in the MADNESS! style. */
+  overloadBurst(r: number, c: number, pair: string): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 1.4, 0.15, px(50));
+    this.ring(x, y, portalColor(pair), CELL * 0.4, CELL * 4, 0.6, px(16));
+    this.ring(x, y, '#fff27a', CELL * 0.2, CELL * 3, 0.45, px(8));
+    this.shakeFor(0.3);
+    this.burst(x, y, portalColor(pair), 24, r * 17 + c, 420);
+    const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
+    this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
   }
 
   /** Bomb explosion: flash, two shock-wave rings, debris and sparks, screen shake (DES-013). */
-  private explode(x: number, y: number): void {
+  explode(x: number, y: number): void {
     this.blasts.push({ x, y, t: 0 });
     this.shake = Math.max(this.shake, 0.25);
     const colors = ['#ffdd57', '#ff9a3c', '#ff5a2b', '#9aa0aa', '#ffffff'];
@@ -200,6 +242,8 @@ export class Renderer {
     this.drawSpiders(w, off);
     this.drawFlashes(dt);
     this.drawBlasts(dt);
+    this.drawRings(dt);
+    this.drawStrands(dt);
     this.drawBalls(w);
     this.drawParticles(dt);
     this.drawFloaters(dt);
@@ -215,6 +259,7 @@ export class Renderer {
 
   private drawCells(w: World, dt = 0): void {
     const g = this.ctx;
+    this.charges = portalCharges(w);
     for (const s of this.slides) s.k = Math.max(0, s.k - dt / 0.15);
     this.slides = this.slides.filter((s) => s.k > 0);
     const slide = (r: number, c: number) => {
@@ -273,6 +318,20 @@ export class Renderer {
           }
           case 'portal': {
             const col = portalColor(cell.pair);
+            const lv = this.charges.get(cell.pair) ?? 0;
+            if (lv > 0) {
+              // Charging (REQ-052): the glow grows, brightens, and pulses faster with each pass.
+              const pulse = 0.85 + 0.15 * Math.sin(this.time * (5 + lv * 1.5));
+              const gr = PORTAL_R * (1.4 + 0.32 * lv) * pulse;
+              const grad = g.createRadialGradient(cx, cy, 0, cx, cy, gr);
+              grad.addColorStop(0, `rgba(255,255,255,${Math.min(0.9, 0.3 + 0.07 * lv)})`);
+              grad.addColorStop(0.35, col);
+              grad.addColorStop(1, 'rgba(0,0,0,0)');
+              g.globalAlpha = Math.min(1, 0.35 + 0.07 * lv);
+              g.fillStyle = grad;
+              g.beginPath(); g.arc(cx, cy, gr, 0, Math.PI * 2); g.fill();
+              g.globalAlpha = 1;
+            }
             for (let i = 0; i < 3; i++) {
               g.strokeStyle = col;
               g.globalAlpha = 1 - i * 0.3;
@@ -500,16 +559,20 @@ export class Renderer {
           if (cell && cell.t === 'block' && cell.webId === web.id) cells.push([r, c]);
         }
       if (!cells.length) continue;
+      // A large spider's web is drawn bigger, its strands overhanging the neighbors (REQ-018).
+      const big = w.spiders.find((sp) => sp.id === web.spiderId)?.type === 'large' ? 1.35 : 1;
       g.strokeStyle = PAL.web;
-      g.lineWidth = px(2);
+      g.lineWidth = px(2) * (big > 1 ? 1.4 : 1);
       for (const [r, c] of cells) {
         const cx = cellX(c) + CELL / 2, cy = cellY(r) + CELL / 2;
+        const k = (w.grid[r][c] as Block).kind === 'web' ? big : 1;
         g.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * px(50), cy + Math.sin(a) * px(50));
+        const spokes = k > 1 ? 12 : 8;
+        for (let i = 0; i < spokes; i++) {
+          const a = (i / spokes) * Math.PI * 2;
+          g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * px(50) * k, cy + Math.sin(a) * px(50) * k);
         }
-        for (const rad of [px(18), px(32), px(46)]) {
+        for (const rad of (k > 1 ? [px(14), px(26), px(38), px(50), px(62)] : [px(18), px(32), px(46)])) {
           for (let i = 0; i <= 8; i++) {
             const a = (i / 8) * Math.PI * 2;
             const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
@@ -539,17 +602,18 @@ export class Renderer {
       }
       const moving = !curled && s.state !== 'hanging' && s.state !== 'webbing';
       const speed = s.state === 'crawling' ? 10 : 18;
-      if (s.state === 'webbing') this.spiderBody(s.x, y - px(8), 0, false, 0.8);
+      if (s.state === 'webbing') this.spiderBody(s.x, y - px(8), 0, false, 0.8, false, s.type);
       else if (curled) {
         g.globalAlpha = 0.75;
-        this.spiderBody(s.x, y + px(6), 0, false, 0.8, true);
+        this.spiderBody(s.x, y + px(6), 0, false, 0.8, true, s.type);
         g.globalAlpha = 1;
-      } else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0);
+      } else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0, false, 1, false, s.type);
       if (s.state !== 'webbing') {
         // Hit points as pips above the spider.
         g.fillStyle = curled ? 'rgba(255,255,255,0.4)' : '#ff8fb0';
         // Above the spider, or below it when it hangs at the top edge.
-        const py = y - SPIDER_R - px(16) < px(10) ? y + SPIDER_R + px(18) : y - SPIDER_R - px(16);
+        const sr = SPIDER_R * SPIDER_LOOK[s.type].scale;
+        const py = y - sr - px(16) < px(10) ? y + sr + px(18) : y - sr - px(16);
         for (let i = 0; i < s.hp; i++) {
           g.beginPath(); g.arc(s.x + (i - (s.hp - 1) / 2) * px(16), py, px(5), 0, Math.PI * 2); g.fill();
         }
@@ -560,20 +624,23 @@ export class Renderer {
       f.y += f.vy * (1 / 60);
       f.life -= 1 / 60;
       g.globalAlpha = Math.max(0, f.life);
-      this.spiderBody(f.x, f.y, 0, true);
+      this.spiderBody(f.x, f.y, 0, true, 1, false, f.type);
       g.globalAlpha = 1;
     }
     this.fallers = this.fallers.filter((f) => f.life > 0 && f.y < LOGICAL_H + 50);
   }
 
-  private spiderBody(x: number, y: number, wiggle: number, upsideDown = false, scale = 1, curled = false): void {
+  private spiderBody(x: number, y: number, wiggle: number, upsideDown = false, scale = 1, curled = false, type: SpiderType = 'standard'): void {
     const g = this.ctx;
+    const L = SPIDER_LOOK[type];
     g.save();
     g.translate(x, y);
-    g.scale((scale * SPIDER_R) / 22, (scale * SPIDER_R) / 22); // body drawn at radius 22
+    const k = (scale * L.scale * SPIDER_R) / 22; // body drawn at radius 22
+    g.scale(k, k);
     if (upsideDown) g.rotate(Math.PI);
-    g.strokeStyle = '#cbb8ee';
-    g.lineWidth = 3.5;
+    g.strokeStyle = L.leg;
+    g.lineWidth = L.legW;
+    g.lineCap = 'round';
     for (const side of [-1, 1]) {
       for (let i = 0; i < 4; i++) {
         const a = -0.9 + i * 0.6 + wiggle * (i % 2 ? 1 : -1);
@@ -584,19 +651,63 @@ export class Renderer {
           g.lineTo(side * Math.cos(a) * 14, Math.sin(a) * 10);
           g.lineTo(side * 4, Math.sin(a) * 6 + 4);
         } else {
-          g.lineTo(side * Math.cos(a) * 22, Math.sin(a) * 18);
-          g.lineTo(side * Math.cos(a) * 34, Math.sin(a) * 18 + 12);
+          g.lineTo(side * Math.cos(a) * 22 * L.legLen, Math.sin(a) * 18 * L.legLen);
+          g.lineTo(side * Math.cos(a) * 34 * L.legLen, Math.sin(a) * 18 * L.legLen + 12);
         }
         g.stroke();
       }
     }
-    g.fillStyle = '#8a6fc2';
-    g.beginPath(); g.ellipse(0, 4, 22 * 0.7, 22 * 0.8, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#a58ad8';
-    g.beginPath(); g.arc(0, -12, 10, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ff4466';
+    g.fillStyle = L.body;
+    g.beginPath(); g.ellipse(0, 4, 22 * L.bw, 22 * L.bh, 0, 0, Math.PI * 2); g.fill();
+    if (L.mark) {
+      // An hourglass marking on the large spider's back.
+      g.fillStyle = L.mark;
+      g.beginPath();
+      g.moveTo(-6, -2); g.lineTo(6, -2); g.lineTo(1.5, 6); g.lineTo(6, 14); g.lineTo(-6, 14); g.lineTo(-1.5, 6); g.closePath();
+      g.fill();
+    }
+    g.fillStyle = L.head;
+    g.beginPath(); g.arc(0, -12, type === 'small' ? 7.5 : 10, 0, Math.PI * 2); g.fill();
+    g.fillStyle = type === 'small' ? '#ffe14d' : '#ff4466';
     g.beginPath(); g.arc(-4, -14, 2.5, 0, Math.PI * 2); g.arc(4, -14, 2.5, 0, Math.PI * 2); g.fill();
     g.restore();
+  }
+
+  private drawRings(dt: number): void {
+    const g = this.ctx;
+    for (const r of this.rings) {
+      r.t += dt;
+      const k = Math.min(1, r.t / r.life);
+      g.globalAlpha = 1 - k;
+      g.strokeStyle = r.color;
+      g.lineWidth = r.width * (1 - k) + px(2);
+      g.beginPath(); g.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * (1 - (1 - k) * (1 - k)), 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    this.rings = this.rings.filter((r) => r.t < r.life);
+  }
+
+  private drawStrands(dt: number): void {
+    const g = this.ctx;
+    g.strokeStyle = PAL.web;
+    g.lineWidth = px(3);
+    g.lineCap = 'round';
+    for (const s of this.strands) {
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vx *= 0.94;
+      s.vy = s.vy * 0.94 + px(900) * dt;
+      s.a += s.va * dt;
+      g.globalAlpha = Math.max(0, s.life / 0.6);
+      const dx = Math.cos(s.a) * s.len / 2, dy = Math.sin(s.a) * s.len / 2;
+      g.beginPath();
+      g.moveTo(s.x - dx, s.y - dy);
+      g.quadraticCurveTo(s.x + dy * 0.4, s.y - dx * 0.4, s.x + dx, s.y + dy);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    this.strands = this.strands.filter((s) => s.life > 0);
   }
 
   private drawFlashes(dt: number): void {

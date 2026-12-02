@@ -45,8 +45,20 @@
   "spiders": [
     {
       "atShot": 1,
-      "col": 13,
+      "col": 2,
+      "webHp": 6,
+      "type": "small"
+    },
+    {
+      "atShot": 1,
+      "col": 7,
       "webHp": 6
+    },
+    {
+      "atShot": 1,
+      "col": 13,
+      "webHp": 6,
+      "type": "large"
     }
   ],
   "madness": [
