@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { previewPath, stepBall } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
 import { fire, recall, runShot, step } from '../../src/sim/sim';
-import { BALL_SPEED, CELL, VISIBLE_ROWS, cellX, cellY, type World } from '../../src/sim/types';
+import { BALL_SPEED, CELL, HALT_STEPS, VISIBLE_ROWS, cellX, cellY, type World } from '../../src/sim/types';
 import { createWorld, makeBall, wallOccupies } from '../../src/sim/world';
 import { X, lvl } from './helpers';
 
@@ -164,7 +164,40 @@ describe('mid-shot clear (REQ-010, REQ-013)', () => {
     expect(ev).toContain('allClear');
     expect(w.canRecall).toBe(true);
     recall(w);
+    for (let i = 0; i < 360 && w.phase === 'flying'; i++) step(w); // the balls fall (REQ-013)
+    expect(w.phase).toBe('cleared');
+  });
+  it('after the last break, balls slow to a halt over 2 s, then fall and the level clears (REQ-010)', () => {
+    const w = createWorld(lvl(['. . . . . . . 1', '# #'], { lowestRow: 14, volley: 1 }));
+    w.launcherX = X(7);
+    fire(w, { x: 0.0001, y: -1 });
+    // Break the last breakable block by hand just after launch; steel stays.
+    for (let i = 0; i < 2; i++) step(w);
+    w.grid[15][7] = null;
+    const ev = step(w);
+    expect(ev.some((e) => e.type === 'allClear')).toBe(true);
+    const b = w.balls[0];
+    const y0 = b.y;
     step(w);
+    const fast = Math.abs(b.y - y0);
+    for (let i = 0; i < HALT_STEPS - 10; i++) step(w);
+    expect(b.state).toBe('flying');
+    const y1 = b.y;
+    step(w);
+    expect(Math.abs(b.y - y1)).toBeLessThan(fast * 0.05); // nearly stopped
+    for (let i = 0; i < 12; i++) step(w);
+    expect(b.state).toBe('falling');
+    for (let i = 0; i < 480 && w.phase === 'flying'; i++) step(w);
+    expect(w.phase).toBe('cleared');
+  });
+  it('a spider still descending when the field clears leaves instead of spinning a web (REQ-010)', () => {
+    const w = createWorld(lvl(['. . . . . . . 1', '. . . . . . . . . . . . # # #'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 13 }] }));
+    w.launcherX = X(7);
+    fire(w, { x: 0.0001, y: -1 });
+    for (let i = 0; i < 600 && w.phase === 'flying'; i++) step(w);
+    expect(w.webs).toHaveLength(0);
+    expect(w.spiders.every((s) => s.state === 'leaving')).toBe(true);
+    for (let i = 0; i < 2000 && w.phase === 'flying'; i++) step(w);
     expect(w.phase).toBe('cleared');
   });
 });

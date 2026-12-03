@@ -15,6 +15,11 @@ export const HEAVY_PIERCE = 3; // blocks a heavy ball smashes through
 export const DT = 1 / 240;
 export const FIRE_INTERVAL_STEPS = 14; // ≈0.06 s
 export const RECALL_AFTER_STEPS = 15 * 240;
+/** Falling balls (Recall, halt; DES-004, DEC-023): gravity and top speed, in u/s² and u/s. */
+export const FALL_G = 2400;
+export const FALL_MAX = 1800;
+/** After the last breakable block breaks, balls slow to a halt over this many steps, then fall (REQ-010). */
+export const HALT_STEPS = 2 * 240;
 export const CELL_INSET = 2;
 export const SPINNER_R = 18;
 export const BUMPER_R = 15;
@@ -129,7 +134,7 @@ export interface Web {
   spiderId: number;
 }
 
-export type BallState = 'queued' | 'flying' | 'returned' | 'captured';
+export type BallState = 'queued' | 'flying' | 'falling' | 'returned' | 'captured';
 export interface Ball {
   id: number;
   x: number;
@@ -248,6 +253,8 @@ export interface World {
   canRecall: boolean;
   /** No breakable blocks remain (set mid-shot; REQ-010). */
   allClear: boolean;
+  /** Step at which the balls began slowing to a halt after the last block broke; null otherwise. */
+  haltAt: number | null;
   lastDir: { x: number; y: number } | null;
 }
 

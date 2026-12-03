@@ -807,6 +807,14 @@ export class Renderer {
       for (const b of bs) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
       g.fill();
     }
+    // Falling balls (Recall, halt; REQ-013): no trail, a little see-through, since they no longer collide.
+    g.globalAlpha = 0.7;
+    for (const b of w.balls) {
+      if (b.state !== 'falling') continue;
+      g.fillStyle = colorOf(b);
+      g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
     // Combined madness: a ring in the second type's color (DES-011).
     const rings = new Map<string, World['balls']>();
     for (const b of w.balls) {

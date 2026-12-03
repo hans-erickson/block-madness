@@ -4,7 +4,7 @@ import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { stepBall } from './physics';
 import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
 import {
-  BALL_R, BALL_SPEED, BURN_TICK, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
+  BALL_R, BALL_SPEED, BURN_TICK, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
   cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MovingWall, type Spider, type World, isBreakable,
@@ -73,6 +73,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   w.mutual.firedThisShot = false;
   w.canRecall = false;
   w.overloaded = [];
+  w.haltAt = null;
   w.shotsUsed += 1;
   queueBalls(w, availableBalls(w), w.launcherX, d, w.time + 1);
   for (const s of w.spiders) if (s.state === 'hanging') s.state = 'descending';
@@ -81,7 +82,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
 }
 
 /** An mutual volley is in reserve and a shot is in flight (REQ-045). */
-export const canFireMutual = (w: World): boolean => w.phase === 'flying' && w.mutual.held;
+export const canFireMutual = (w: World): boolean => w.phase === 'flying' && w.mutual.held && w.haltAt === null;
 
 /** Where an mutual volley launches from: the first landing point, else the shot's launch point. */
 export const mutualOrigin = (w: World): number => w.firstReturnX ?? w.launcherX;
@@ -101,15 +102,23 @@ export function fireMutual(w: World, dir: { x: number; y: number }): GameEvent[]
   return ev;
 }
 
-/** Return every ball in flight (REQ-013). */
+/** A ball stops colliding and drops straight down (DES-004, DEC-023). */
+function startFall(b: Ball): void {
+  b.state = 'falling';
+  b.vx = 0;
+  b.vy = Math.max(0, b.vy);
+}
+
+const inPlay = (b: Ball) => b.state === 'flying' || b.state === 'queued' || b.state === 'falling';
+
+/** Recall (REQ-013): balls in flight fall with collisions off; balls not yet launched stay in the launcher. */
 export function recall(w: World): void {
   if (w.phase !== 'flying' || !w.canRecall) return;
   for (const b of w.balls) {
-    if (b.state !== 'flying' && b.state !== 'queued') continue;
-    if (w.firstReturnX === null) w.firstReturnX = clampX(b.state === 'flying' ? b.x : w.launcherX);
-    b.state = 'returned';
+    if (b.state === 'queued') b.state = 'returned';
+    else if (b.state === 'flying') startFall(b);
   }
-  w.balls = w.balls.filter((b) => b.state === 'flying' || b.state === 'queued');
+  w.balls = w.balls.filter(inPlay);
 }
 
 // --- Spiders (DES-012): descend, crawl on the top of the blocks, settle into a hole as a web block. ---
@@ -320,28 +329,34 @@ export function step(w: World): GameEvent[] {
   const h = gameHandler(w, rules, ev, spawned, pushes);
 
   for (const b of w.balls) if (b.state === 'queued' && b.fireAt <= w.time) b.state = 'flying';
+  // After the last block breaks, balls slow evenly to a halt, then fall (REQ-010).
+  const halt = w.haltAt === null ? 1 : Math.max(0, 1 - (w.time - w.haltAt) / HALT_STEPS);
 
   for (const b of w.balls) {
+    if (b.state === 'falling') {
+      b.vy = Math.min(FALL_MAX, b.vy + FALL_G * DT);
+      b.y += b.vy * DT;
+      if (b.y >= LAUNCH_Y - b.r) ballHome(w, b, ev);
+      continue;
+    }
     if (b.state !== 'flying') continue;
+    if (halt === 0) { startFall(b); continue; }
     // A boosted ball moves in two half-steps so no sub-step exceeds the ball radius (DEC-019).
     const subs = b.boost > 1 ? 2 : 1;
     for (let i = 0; i < subs && b.state === 'flying'; i++) {
-      if (!stepBall(w, b, h, b.boost / subs)) break;
+      if (!stepBall(w, b, h, (b.boost * halt) / subs)) break;
       if (b.portalLock !== null) {
         const p = findPortal(w, b.portalLock);
         const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + b.r;
         if (!p || dx * dx + dy * dy > lim * lim) b.portalLock = null;
       }
-      if (b.y >= LAUNCH_Y - b.r && b.vy > 0) {
-        b.state = 'returned';
-        if (w.firstReturnX === null) w.firstReturnX = clampX(b.x);
-        ev.push({ type: 'return', x: b.x });
-      }
+      if (b.y >= LAUNCH_Y - b.r && b.vy > 0) ballHome(w, b, ev);
     }
     if (b.meteor > 0) b.meteor -= 1; // Meteor lasts the ball's first 240 flying steps
   }
   if (spawned.length) w.balls.push(...spawned);
-  w.balls = w.balls.filter((b) => b.state === 'flying' || b.state === 'queued');
+  if (halt === 0) for (const b of w.balls) if (b.state === 'flying') startFall(b);
+  w.balls = w.balls.filter(inPlay);
   for (const p of pushes) push(w, p, ev);
 
   // Burning blocks lose 1 HP per second of game time (REQ-044).
@@ -364,10 +379,22 @@ export function step(w: World): GameEvent[] {
     // Nothing left to break: say so and offer Recall at once (REQ-010, REQ-013).
     w.allClear = true;
     w.canRecall = true;
+    w.haltAt = w.time;
+    for (const b of w.balls) if (b.state === 'queued') b.state = 'returned';
+    w.balls = w.balls.filter(inPlay);
+    // Spiders still on their way leave: a new web block would keep the level from clearing.
+    for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
     ev.push({ type: 'allClear' });
   }
   if (w.balls.length === 0) resolve(w, ev);
   return ev;
+}
+
+/** A ball crosses the launch line: it is back, and the first one sets the next launch point. */
+function ballHome(w: World, b: Ball, ev: GameEvent[]): void {
+  b.state = 'returned';
+  if (w.firstReturnX === null) w.firstReturnX = clampX(b.x);
+  ev.push({ type: 'return', x: b.x });
 }
 
 function findPortal(w: World, id: number): { x: number; y: number } | null {
