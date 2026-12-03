@@ -237,9 +237,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       spinBefore = 0;
       if (kind === 'block') {
         // Touching a block ends a portal loop (DES-020), and any block but steel ends a steel loop (DES-023).
+        // A steel contact sets the boost itself (heatSteel), so a lingering contact doesn't cancel the heat.
         ball.passes = 0;
-        ball.boost = 1;
-        if (!(k.cell && k.cell.t === 'block' && k.cell.kind === 'steel')) { ball.steel = 0; ball.steelIds = []; }
+        if (!(k.cell && k.cell.t === 'block' && k.cell.kind === 'steel')) { ball.steel = 0; ball.steelIds = []; ball.boost = 1; }
       }
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
@@ -269,7 +269,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.kind === 'steel') {
           ev.push({ type: 'hit', id: b.id });
-          heatSteel(w, ball, b, k.r, k.c, spawned, ev);
+          if (isNew) heatSteel(w, ball, b, k.r, k.c, spawned, ev);
           return 'reflect';
         }
         const amount = ball.mad.includes('mega') ? 2 : 1;
@@ -421,7 +421,7 @@ function chargePortal(
 function heatSteel(w: World, ball: Ball, b: Block, r: number, c: number, spawned: Ball[], ev: GameEvent[]): void {
   ball.steel += 1;
   if (!ball.steelIds.includes(b.id)) ball.steelIds.push(b.id);
-  if (ball.steel < STEEL_HEAT_FROM) return;
+  if (ball.steel < STEEL_HEAT_FROM) { ball.boost = 1; return; } // also ends any portal charge
   if (ball.steel < STEEL_BLAST) {
     const level = ball.steel - STEEL_HEAT_FROM + 1;
     ball.boost = 1 + STEEL_BOOST * level;
