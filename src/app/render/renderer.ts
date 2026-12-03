@@ -611,6 +611,11 @@ export class Renderer {
         this.spiderBody(s.x, y + px(6), 0, false, 0.8, true, s.type);
         g.globalAlpha = 1;
       } else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0, false, 1, false, s.type);
+      if (s.burn > 0) {
+        // A burning spider (REQ-054): flames over its body.
+        const sz = SPIDER_R * SPIDER_LOOK[s.type].scale * 2.6;
+        this.flames(s.x - sz / 2, y - sz * 0.75, sz, s.id);
+      }
       if (s.state !== 'webbing') {
         // Hit points as pips above the spider.
         g.fillStyle = curled ? 'rgba(255,255,255,0.4)' : '#ff8fb0';

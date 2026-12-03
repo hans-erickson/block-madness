@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_BURN_STEPS, SPIDER_CURL_STEPS } from './types';
 
 /** A meter reached its capacity (DES-010, DES-011). */
 export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
@@ -62,8 +62,10 @@ export class Rules {
 
   private applyDamage(b: Block, d: Dmg): void {
     if (b.webId !== null) {
-      if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount: 1 });
-      this.damageWeb(b.webId, 1);
+      // Every damage event takes 1 web HP (DEC-005), except fire, which burns at its own rate (REQ-044).
+      const n = d.source === 'burn' ? d.amount : 1;
+      if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount: n });
+      this.damageWeb(b.webId, n);
       return;
     }
     if (b.kind === 'steel') return;
@@ -74,10 +76,10 @@ export class Rules {
     if (b.hp <= 0) this.breakBlock(b, d.r, d.c, d.source);
   }
 
-  /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
+  /** Set a block (or web block) burning for BURN_STEPS (REQ-044); restarts an existing burn. */
   ignite(r: number, c: number): void {
     const b = blockAt(this.w, r, c);
-    if (!b || b.kind === 'steel' || b.webId !== null) return;
+    if (!b || b.kind === 'steel') return;
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
   }
@@ -245,17 +247,20 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.webId !== null) {
           const web = w.webs.find((x) => x.id === b.webId);
+          const hot = isHot(ball);
           if (web && web.balls.length < web.capture && web.hp > 1) {
             web.balls.push(ball);
             w.captured += 1;
             ball.state = 'captured';
             ev.push({ type: 'capture', webId: web.id });
             rules.damageWeb(web.id, 1);
+            if (hot) rules.ignite(k.r, k.c); // a fire or Magma ball sets the web burning (REQ-044)
             rules.drain();
             return 'absorb';
           }
           rules.damage(k.r, k.c, 1, 'ball');
           rules.drain();
+          if (hot) rules.ignite(k.r, k.c);
           return 'reflect';
         }
         if (b.kind === 'steel') {
@@ -307,6 +312,11 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         } else {
           s.curl = SPIDER_CURL_STEPS;
           ev.push({ type: 'spiderHit', id: s.id, hp: s.hp });
+          if (isHot(ball)) {
+            // A fire or Magma ball sets the spider on fire (REQ-054).
+            if (s.burn === 0) ev.push({ type: 'spiderIgnite', id: s.id });
+            s.burn = SPIDER_BURN_STEPS;
+          }
         }
         return 'reflect';
       }
@@ -357,6 +367,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
     },
   };
 }
+
+/** The ball carries fire: a fire element or Magma madness (REQ-044, REQ-054). */
+const isHot = (b: Ball): boolean => b.mutation === 'fire' || b.mad.includes('magma');
 
 /** A portal pass charges the pair from the 3rd consecutive pass and overloads it on the 12th (REQ-052, DES-020). */
 function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: number; id: number }, spawned: Ball[], ev: GameEvent[]): void {

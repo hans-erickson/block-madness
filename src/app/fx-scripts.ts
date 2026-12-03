@@ -5,7 +5,7 @@ import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import {
-  CELL, COLS, MADNESS_ORDER, SPIDER_TYPES, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, MADNESS_ORDER, SPIDER_BURN_STEPS, SPIDER_R, SPIDER_TYPES, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -67,7 +67,7 @@ function stageWeb(w: World, r: number, c: number, type: SpiderType, held: number
   w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp, maxHp: hp, hidesSpinner: false, webId, frozen: 0, burn: 0 };
   w.webs.push({ id: webId, hp, maxHp: hp, capture: SPIDER_TYPES[type].capture, balls: Array.from({ length: held }, () => ({ ...makeBall(w, 0), state: 'captured' as const })), spiderId });
   const p = at(r, c);
-  w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0 });
+  w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0, burn: 0 });
   w.captured += held;
   return webId;
 }
@@ -154,6 +154,14 @@ export const VIEWER: ViewerEntry[] = [
     const w = base({ volley: 1, spiders: [{ atShot: 1, col: 7 }] });
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.6 };
+  } },
+  { id: 'spiderIgnite', event: 'spiderIgnite', name: 'Spider catches fire', stage: () => {
+    // A spider just set on fire by a Magma ball crawls along the top row, setting each block it walks on burning.
+    const w = flying(base());
+    const id = newId(w);
+    w.spiders.push({ id, type: 'standard', col: 4, x: at(9, 4).x, y: cellY(10) + CELL + CELL_INSET - SPIDER_R, state: 'crawling', webHp: 8, capture: 4, webId: null, lane: 10, dir: 1, hp: 2, curl: 0, burn: SPIDER_BURN_STEPS });
+    w.balls.push({ ...makeBall(w, 1e9) }); // keeps the shot running without a ball in play
+    return { world: w, events: [{ type: 'spiderIgnite', id }], simulate: 4 };
   } },
   { id: 'release', event: 'release', name: 'Captured balls released', stage: () => {
     const w = flying(base());

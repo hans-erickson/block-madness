@@ -157,8 +157,25 @@ function nearestLandable(w: World, from: number): number | null {
   return null;
 }
 
-function stepSpiders(w: World, ev: GameEvent[]): void {
+/** A burning spider sets a block it touches on fire, unless it is already burning (REQ-054). */
+function scorch(w: World, rules: Rules, r: number, c: number): void {
+  const b = getCell(w, r, c);
+  if (b && b.t === 'block' && b.burn === 0) rules.ignite(r, c);
+}
+
+/** What a burning spider touches: the block under it, or its own web block (REQ-054). */
+function scorchUnder(w: World, s: Spider, rules: Rules): void {
+  if (s.state === 'crawling' || s.state === 'settling') scorch(w, rules, s.lane - 1, colOf(s.x));
+  else if (s.state === 'webbing')
+    forEachCell(w, (cell, r, c) => { if (cell.t === 'block' && cell.kind === 'web' && cell.webId === s.webId) scorch(w, rules, r, c); });
+}
+
+function stepSpiders(w: World, ev: GameEvent[], rules: Rules): void {
   for (const s of w.spiders.slice()) {
+    if (s.burn > 0) {
+      s.burn -= 1;
+      scorchUnder(w, s, rules);
+    }
     if (s.curl > 0) { s.curl -= 1; if (s.state !== 'webbing') continue; }
     if (s.state === 'descending' || s.state === 'seeking') {
       const c = colOf(s.x);
@@ -190,7 +207,11 @@ function stepSpiders(w: World, ev: GameEvent[]): void {
       const nx = s.x + s.dir * SPIDER_CRAWL_SPEED * SPIDER_TYPES[s.type].crawl * DT;
       const lc = Math.floor((nx + s.dir * SPIDER_R) / CELL);
       if (lc !== c) {
-        if (lc < 0 || lc >= COLS || occupied(w, s.lane, lc)) { s.dir = s.dir === 1 ? -1 : 1; continue; } // side wall or taller block
+        if (lc < 0 || lc >= COLS || occupied(w, s.lane, lc)) {
+          if (s.burn > 0) scorch(w, rules, s.lane, lc); // the block it turns at
+          s.dir = s.dir === 1 ? -1 : 1;
+          continue;
+        } // side wall or taller block
         if (!occupied(w, s.lane - 1, lc)) { s.state = 'settling'; s.col = lc; continue; } // the edge of its blocks
       }
       s.x = nx;
@@ -366,7 +387,7 @@ export function step(w: World): GameEvent[] {
     if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn');
   });
   rules.drain();
-  stepSpiders(w, ev);
+  stepSpiders(w, ev, rules);
   forEachCell(w, (cell) => {
     if (cell.t === 'spinner' && cell.spin > 0) {
       cell.angle += cell.spin * 0.35;
@@ -413,6 +434,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     if (cell.t === 'spinner') cell.spin = 0;
   });
   w.madness = [];
+  for (const s of w.spiders) s.burn = 0; // a spider's fire goes out when the shot ends (REQ-054)
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
   // Remaining burn damage is dealt now (DEC-011); frozen blocks thaw at the end of the shot.
   const rules = new Rules(w, ev);

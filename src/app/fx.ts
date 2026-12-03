@@ -39,6 +39,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   spiderSpawn: null,
   spiderLand: null,
   spiderHit: { name: 'Spider hit' },
+  spiderIgnite: { name: 'Spider catches fire' },
   release: { name: 'Captured balls released' },
   portalCharge: { name: 'Portal charge' },
   overload: { name: 'Overload', visual: (r, e) => r.overloadBurst(e.r, e.c, e.pair) },

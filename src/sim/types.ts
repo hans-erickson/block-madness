@@ -34,6 +34,7 @@ export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
 export const SPIDER_HANG_Y = 20;
 export const SPIDER_CURL_STEPS = 2 * 240; // REQ-017
+export const SPIDER_BURN_STEPS = 4 * 240; // REQ-054
 export const SPIDER_CRAWL_SPEED = 72; // u/s along the top of the blocks (1.5 cells/s)
 
 /** Spider types (REQ-017, DES-012): HP, crawl-speed factor, web-HP factor, capture limit. */
@@ -122,6 +123,8 @@ export interface Spider {
   hp: number;
   /** Steps left curled up after a hit (no movement, no damage). */
   curl: number;
+  /** Steps left on fire (REQ-054); a burning spider sets the blocks it touches on fire. */
+  burn: number;
 }
 
 export interface Web {
@@ -274,6 +277,7 @@ export type GameEvent =
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
   | { type: 'spiderHit'; id: number; hp: number }
+  | { type: 'spiderIgnite'; id: number }
   | { type: 'release'; webId: number; n: number }
   | { type: 'portalCharge'; pair: string; level: number; r: number; c: number }
   | { type: 'overload'; pair: string; r: number; c: number; n: number }

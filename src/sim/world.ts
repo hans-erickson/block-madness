@@ -85,7 +85,7 @@ export function spawnSpiders(w: World, events: GameEvent[]): void {
     const t = SPIDER_TYPES[s.type];
     const sp: Spider = {
       id: newId(w), type: s.type, col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y, state: 'hanging',
-      webHp: typeWebHp(s.type, s.webHp), capture: t.capture, webId: null, lane: -1, dir: 1, hp: t.hp, curl: 0,
+      webHp: typeWebHp(s.type, s.webHp), capture: t.capture, webId: null, lane: -1, dir: 1, hp: t.hp, curl: 0, burn: 0,
     };
     w.spiders.push(sp);
     events.push({ type: 'spiderSpawn', id: sp.id });
