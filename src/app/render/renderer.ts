@@ -1,10 +1,10 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
 import {
-  BALL_R, BUMPER_R, CELL, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
+  BALL_R, BUMPER_R, CELL, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, STEEL_BLAST, STEEL_HEAT_FROM, VISIBLE_ROWS, W,
   cellX, cellY,
   type Block, type MadnessKind, type SpiderType, type World,
 } from '../../sim/types';
-import { portalCharges } from '../../sim/rules';
+import { portalCharges, steelHeat } from '../../sim/rules';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -91,6 +91,7 @@ export class Renderer {
   private rings: Ring[] = [];
   private strands: Strand[] = [];
   private charges = new Map<string, number>();
+  private heat = new Map<number, number>();
   /** Pushed stacks sliding up (REQ-050): k goes 1 → 0 over 0.15 s. */
   private slides: { c: number; r0: number; r1: number; k: number }[] = [];
   private shake = 0;
@@ -188,6 +189,26 @@ export class Renderer {
     this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
   }
 
+  /** An overloaded portal implodes and is gone (REQ-052). */
+  portalVanish(r: number, c: number, pair: string): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, portalColor(pair), CELL * 1.3, 0, 0.35, px(10));
+    this.ring(x, y, 'rgba(255,255,255,0.9)', CELL * 0.8, 0, 0.25, px(6));
+  }
+
+  /** Steel blast (REQ-055): a white-hot flash, shock rings, glowing shards, "Overload!". */
+  steelBlast(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 1.4, 0.15, px(50));
+    this.ring(x, y, '#ff8a2a', CELL * 0.4, CELL * 4, 0.6, px(16));
+    this.ring(x, y, '#fff27a', CELL * 0.2, CELL * 3, 0.45, px(8));
+    this.shakeFor(0.35);
+    this.burst(x, y, '#ffb347', 16, r * 17 + c, 460);
+    this.burst(x, y, '#cfd6e0', 12, r * 13 + c + 5, 380);
+    const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
+    this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
+  }
+
   /** Bomb explosion: flash, two shock-wave rings, debris and sparks, screen shake (DES-013). */
   explode(x: number, y: number): void {
     this.blasts.push({ x, y, t: 0 });
@@ -263,6 +284,7 @@ export class Renderer {
   private drawCells(w: World, dt = 0): void {
     const g = this.ctx;
     this.charges = portalCharges(w);
+    this.heat = steelHeat(w);
     for (const s of this.slides) s.k = Math.max(0, s.k - dt / 0.15);
     this.slides = this.slides.filter((s) => s.k > 0);
     const slide = (r: number, c: number) => {
@@ -363,12 +385,26 @@ export class Renderer {
     g.lineWidth = px(4);
     const q = (n: number) => px(n);
     switch (b.kind) {
-      case 'steel':
-        g.fillStyle = '#4a5160';
+      case 'steel': {
+        const heat = this.heat.get(b.id);
+        if (heat) {
+          // Heating steel (REQ-055): dull red, then orange, then white-hot, glowing and pulsing harder.
+          const t = Math.min(1, heat / (STEEL_BLAST - STEEL_HEAT_FROM));
+          const color = `hsl(${8 + 42 * t}, 100%, ${38 + 55 * t}%)`;
+          g.save();
+          g.shadowColor = color;
+          g.shadowBlur = px(10 + 40 * t) * (1 + 0.25 * Math.sin(this.time * (6 + 14 * t)));
+          g.globalAlpha = 0.45 + 0.55 * t;
+          g.fillStyle = color;
+          g.beginPath(); g.roundRect(x, y, s, s, px(10)); g.fill();
+          g.restore();
+        }
+        g.fillStyle = heat ? 'rgba(80,20,0,0.6)' : '#4a5160';
         for (const [dx, dy] of [[q(14), q(14)], [s - q(14), q(14)], [q(14), s - q(14)], [s - q(14), s - q(14)]]) {
           g.beginPath(); g.arc(x + dx, y + dy, q(5), 0, Math.PI * 2); g.fill();
         }
         return;
+      }
       case 'bomb':
         g.strokeStyle = '#3b1d00';
         g.beginPath(); g.moveTo(x + s - q(18), y + q(8)); g.quadraticCurveTo(x + s - q(4), y + q(2), x + s - q(8), y + q(16)); g.stroke();

@@ -88,13 +88,14 @@ describe('portal charge and Overload (REQ-052)', () => {
   it('needs OVERLOAD_PASSES consecutive passes', () => expect(OVERLOAD_PASSES).toBe(12));
 });
 
-describe('Overload limit (DES-020)', () => {
-  it('a pair overloads at most once per shot; the loop then stays quiet', () => {
+describe('Overloaded portals vanish (REQ-052)', () => {
+  it('both portals of the pair are gone after the overload, and the loop ends', () => {
     const { w, ev } = startLoop(2);
     runUntil(w, ev, () => false, 240 * 8);
     expect(ev.filter((e) => e.type === 'overload')).toHaveLength(1);
-    const after = ev.slice(ev.findIndex((e) => e.type === 'overload'));
-    expect(after.some((e) => e.type === 'portalCharge')).toBe(false);
+    expect(w.grid.flat().some((c) => c && c.t === 'portal')).toBe(false);
+    const ov = ev.find((e) => e.type === 'overload') as Extract<GameEvent, { type: 'overload' }>;
+    expect([ov.r, ov.r2].sort((a, b) => a - b)).toEqual([3, 15]);
     expect(portalCharges(w).size).toBe(0);
   });
 });

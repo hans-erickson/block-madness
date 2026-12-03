@@ -29,6 +29,10 @@ export const CHARGE_FROM_PASS = 3;
 export const OVERLOAD_PASSES = 12;
 export const CHARGE_BOOST = 0.04;
 export const OVERLOAD_MULT = 8;
+/** Steel heat (REQ-055, DES-023): heating starts on this consecutive steel hit, the blast comes on STEEL_BLAST. */
+export const STEEL_HEAT_FROM = 8;
+export const STEEL_BLAST = 24;
+export const STEEL_BOOST = 0.02;
 export const PICKUP_R = 12;
 export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
@@ -236,8 +240,6 @@ export interface World {
   shotStart: number; // step index when the current shot was fired
   volley: number;
   captured: number;
-  /** Portal pairs that overloaded during the current shot; they stay quiet until the next (DES-020). */
-  overloaded: string[];
   grid: (Cell | null)[][]; // [row][col], row 0 = bottom
   walls: MovingWall[];
   spiders: Spider[];
@@ -280,7 +282,9 @@ export type GameEvent =
   | { type: 'spiderIgnite'; id: number }
   | { type: 'release'; webId: number; n: number }
   | { type: 'portalCharge'; pair: string; level: number; r: number; c: number }
-  | { type: 'overload'; pair: string; r: number; c: number; n: number }
+  | { type: 'overload'; pair: string; r: number; c: number; r2: number; c2: number; n: number }
+  | { type: 'steelHeat'; r: number; c: number; level: number }
+  | { type: 'steelBlast'; r: number; c: number; n: number }
   | { type: 'spinner'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }

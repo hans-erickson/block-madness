@@ -72,7 +72,6 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   w.firstReturnX = null;
   w.mutual.firedThisShot = false;
   w.canRecall = false;
-  w.overloaded = [];
   w.haltAt = null;
   w.shotsUsed += 1;
   queueBalls(w, availableBalls(w), w.launcherX, d, w.time + 1);

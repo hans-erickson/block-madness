@@ -44,7 +44,6 @@ export function createWorld(level: Level): World {
     shotStart: 0,
     volley: level.volley,
     captured: 0,
-    overloaded: [],
     grid: Array.from({ length: totalRows }, emptyRow),
     walls: [],
     spiders: [],

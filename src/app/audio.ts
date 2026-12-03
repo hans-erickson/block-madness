@@ -3,12 +3,12 @@ import type { GameEvent } from '../sim/types';
 
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
-  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'ignite';
+  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'ignite' | 'steelHeat';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', spiderIgnite: 'ignite', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', steelHeat: 'steelHeat', steelBlast: 'overload', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', spiderIgnite: 'ignite', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -34,6 +34,8 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   webBreak: [{ f: 0, type: 'noise', dur: 0.12, gain: 0.2 }, { f: 1500, f2: 500, type: 'square', dur: 0.07, gain: 0.05 }, { f: 300, f2: 1100, type: 'sine', dur: 0.28, gain: 0.14 }],
   // Pitch rises a semitone per charge level, with a growing shimmer (REQ-052).
   portalCharge: [{ f: 330, f2: 495, type: 'sine', dur: 0.2, gain: 0.1 }, { f: 990, f2: 1485, type: 'triangle', dur: 0.14, gain: 0.03 }],
+  // A metallic ring whose pitch rises a semitone per heat level (REQ-055).
+  steelHeat: [{ f: 523, f2: 540, type: 'triangle', dur: 0.22, gain: 0.08 }, { f: 1570, f2: 1620, type: 'sine', dur: 0.16, gain: 0.012 }],
   // A fire whoosh: a noise swell over a low rising rumble (REQ-054).
   ignite: [{ f: 0, type: 'noise', dur: 0.4, gain: 0.16 }, { f: 90, f2: 260, type: 'sawtooth', dur: 0.35, gain: 0.07 }],
   // A deep boom plus a rising burst.

@@ -97,6 +97,14 @@ function portalLoop(): World {
   return w;
 }
 
+/** Column 1 holds steel at rows 10 and 6; a ball between them bounces straight up and down (a steel loop). */
+function steelLoop(): World {
+  const w = stage(['. # . . . . . . . . 6', '.', '.', '.', '. #'], { lowestRow: 6, volley: 2 });
+  flying(w);
+  w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(1) + CELL / 2, y: cellY(8) + CELL / 2, vx: 0, vy: -1500 });
+  return w;
+}
+
 const MADNESS_KINDS = MADNESS_ORDER;
 
 export const VIEWER: ViewerEntry[] = [
@@ -174,6 +182,8 @@ export const VIEWER: ViewerEntry[] = [
   } },
   { id: 'portalCharge', event: 'portalCharge', name: 'Portal charge', stage: () => ({ world: portalLoop(), events: [], simulate: 1.6 }) },
   { id: 'overload', event: 'overload', name: 'Overload', stage: () => ({ world: portalLoop(), events: [], simulate: 4 }) },
+  { id: 'steelHeat', event: 'steelHeat', name: 'Steel heating', stage: () => ({ world: steelLoop(), events: [], simulate: 1.9 }) },
+  { id: 'steelBlast', event: 'steelBlast', name: 'Steel blast', stage: () => ({ world: steelLoop(), events: [], simulate: 4 }) },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });
     w.launcherX = cellX(7) + CELL / 2;

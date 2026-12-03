@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_BURN_STEPS, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_BURN_STEPS, SPIDER_CURL_STEPS, STEEL_BLAST, STEEL_BOOST, STEEL_HEAT_FROM } from './types';
 
 /** A meter reached its capacity (DES-010, DES-011). */
 export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
@@ -230,13 +230,17 @@ export class Rules {
 /** The ball-collision handler that applies game rules (used by sim.step). */
 export interface PushReq { r: number; c: number; id: number }
 
-export const STEEL_MAX = { v: 0 };
 export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ball[], pushes: PushReq[] = []): Handler {
   let spinBefore = 0;
   return {
     solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
       spinBefore = 0;
-      if (kind === 'block') { ball.passes = 0; ball.boost = 1; } // touching a block ends a portal loop (DES-020)
+      if (kind === 'block') {
+        // Touching a block ends a portal loop (DES-020), and any block but steel ends a steel loop (DES-023).
+        ball.passes = 0;
+        ball.boost = 1;
+        if (!(k.cell && k.cell.t === 'block' && k.cell.kind === 'steel')) { ball.steel = 0; ball.steelIds = []; }
+      }
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
@@ -264,11 +268,10 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           return 'reflect';
         }
         if (b.kind === 'steel') {
-          ball.steel += 1; if (!ball.steelIds.includes(b.id)) ball.steelIds.push(b.id); STEEL_MAX.v = Math.max(STEEL_MAX.v, ball.steel);
           ev.push({ type: 'hit', id: b.id });
+          heatSteel(w, ball, b, k.r, k.c, spawned, ev);
           return 'reflect';
         }
-        ball.steel = 0; ball.steelIds = [];
         const amount = ball.mad.includes('mega') ? 2 : 1;
         const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
@@ -362,7 +365,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.x = px + (ball.vx / BALL_SPEED) * off;
         ball.y = py + (ball.vy / BALL_SPEED) * off;
         ball.portalLock = partner.id;
-        chargePortal(w, ball, cell.pair, partner, spawned, ev);
+        chargePortal(w, ball, cell.pair, { r: k.r, c: k.c }, partner, spawned, ev);
       }
     },
   };
@@ -371,12 +374,33 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
 /** The ball carries fire: a fire element or Magma madness (REQ-044, REQ-054). */
 const isHot = (b: Ball): boolean => b.mutation === 'fire' || b.mad.includes('magma');
 
-/** A portal pass charges the pair from the 3rd consecutive pass and overloads it on the 12th (REQ-052, DES-020). */
-function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: number; id: number }, spawned: Ball[], ev: GameEvent[]): void {
+/** Bonus balls fly out of a point evenly in every direction, each `off` from it (REQ-052, REQ-055). */
+function spray(w: World, x: number, y: number, off: number, n: number, lock: number | null, spawned: Ball[]): void {
+  for (const d of evenDirs(n, w.rng.next() * 2 * PI)) {
+    const b = makeBall(w, w.time);
+    b.state = 'flying';
+    b.extra = true;
+    b.x = x + d.x * (off + b.r + 1);
+    b.y = y + d.y * (off + b.r + 1);
+    b.vx = d.x;
+    b.vy = d.y;
+    b.portalLock = lock;
+    fixVelocity(b);
+    spawned.push(b);
+  }
+}
+
+/**
+ * A portal pass charges the pair from the 3rd consecutive pass and overloads it on the 12th; an
+ * overloaded pair disappears (REQ-052, DES-020).
+ */
+function chargePortal(
+  w: World, ball: Ball, pair: string, entry: { r: number; c: number }, exit: { r: number; c: number; id: number },
+  spawned: Ball[], ev: GameEvent[],
+): void {
   ball.passes += 1;
   ball.lastPair = pair;
-  // A pair overloads at most once per shot, so a ball stuck in the loop can't keep spraying balls.
-  if (ball.passes < CHARGE_FROM_PASS || w.overloaded.includes(pair)) return;
+  if (ball.passes < CHARGE_FROM_PASS) return;
   if (ball.passes < OVERLOAD_PASSES) {
     const level = ball.passes - CHARGE_FROM_PASS + 1;
     ball.boost = 1 + CHARGE_BOOST * level;
@@ -384,32 +408,51 @@ function chargePortal(w: World, ball: Ball, pair: string, exit: { r: number; c: 
     return;
   }
   const n = OVERLOAD_MULT * w.level.volley;
-  const cx = cellX(exit.c) + CELL / 2, cy = cellY(exit.r) + CELL / 2;
-  for (const d of evenDirs(n, w.rng.next() * 2 * PI)) {
-    const b = makeBall(w, w.time);
-    b.state = 'flying';
-    b.extra = true;
-    const off = PORTAL_R + b.r + 1;
-    b.x = cx + d.x * off;
-    b.y = cy + d.y * off;
-    b.vx = d.x;
-    b.vy = d.y;
-    b.portalLock = exit.id;
-    fixVelocity(b);
-    spawned.push(b);
-  }
-  ev.push({ type: 'overload', pair, r: exit.r, c: exit.c, n });
-  w.overloaded.push(pair);
+  spray(w, cellX(exit.c) + CELL / 2, cellY(exit.r) + CELL / 2, PORTAL_R, n, exit.id, spawned);
+  ev.push({ type: 'overload', pair, r: exit.r, c: exit.c, r2: entry.r, c2: entry.c, n });
+  w.grid[exit.r][exit.c] = null;
+  w.grid[entry.r][entry.c] = null;
   ball.passes = 0;
   ball.boost = 1;
   ball.lastPair = null;
+}
+
+/** A steel hit in a steel loop heats the steel from the 8th consecutive hit and blasts it on the 24th (REQ-055, DES-023). */
+function heatSteel(w: World, ball: Ball, b: Block, r: number, c: number, spawned: Ball[], ev: GameEvent[]): void {
+  ball.steel += 1;
+  if (!ball.steelIds.includes(b.id)) ball.steelIds.push(b.id);
+  if (ball.steel < STEEL_HEAT_FROM) return;
+  if (ball.steel < STEEL_BLAST) {
+    const level = ball.steel - STEEL_HEAT_FROM + 1;
+    ball.boost = 1 + STEEL_BOOST * level;
+    ev.push({ type: 'steelHeat', r, c, level });
+    return;
+  }
+  const n = OVERLOAD_MULT * w.level.volley;
+  w.grid[r][c] = null; // the only way a steel block is ever destroyed (REQ-016)
+  spray(w, cellX(c) + CELL / 2, cellY(r) + CELL / 2, CELL / 2, n, null, spawned);
+  ev.push({ type: 'steelBlast', r, c, n });
+  ball.steel = 0;
+  ball.steelIds = [];
+  ball.boost = 1;
+}
+
+/** Heat level (0 = none) of each steel block by id: the longest steel run among flying balls that hit it. */
+export function steelHeat(w: World): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const b of w.balls) {
+    if (b.state !== 'flying' || b.steel < STEEL_HEAT_FROM) continue;
+    const lv = b.steel - STEEL_HEAT_FROM + 1;
+    for (const id of b.steelIds) if (lv > (out.get(id) ?? 0)) out.set(id, lv);
+  }
+  return out;
 }
 
 /** Charge level (0 = none) of each portal pair: the most passes among flying balls that last used it. */
 export function portalCharges(w: World): Map<string, number> {
   const out = new Map<string, number>();
   for (const b of w.balls) {
-    if (b.state !== 'flying' || b.lastPair === null || b.passes < CHARGE_FROM_PASS || w.overloaded.includes(b.lastPair)) continue;
+    if (b.state !== 'flying' || b.lastPair === null || b.passes < CHARGE_FROM_PASS) continue;
     const lv = b.passes - CHARGE_FROM_PASS + 1;
     if (lv > (out.get(b.lastPair) ?? 0)) out.set(b.lastPair, lv);
   }
