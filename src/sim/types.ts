@@ -124,7 +124,8 @@ export interface Web {
   hp: number;
   maxHp: number;
   capture: number;
-  held: number;
+  /** The captured balls themselves, so their properties survive (DEC-022). */
+  balls: Ball[];
   spiderId: number;
 }
 
@@ -147,6 +148,10 @@ export interface Ball {
   pierce: number;
   /** Collision radius (BALL_R, or 2·BALL_R for Mega madness). */
   r: number;
+  /** Madness effects this ball carries (DES-011, DEC-022); kept while captured. */
+  mad: MadnessKind[];
+  /** Flying steps left in which Meteor madness passes through blocks. */
+  meteor: number;
   contacts: number[]; // ids touched in the previous step
   passing: number[]; // solid ids the ball is currently passing through (heavy mutation)
   portalLock: number | null;
@@ -156,6 +161,10 @@ export interface Ball {
   lastPair: string | null;
   /** Speed multiplier from portal charging (1 = normal). */
   boost: number;
+  /** Consecutive steel-block hits without touching another block (DES-023). */
+  steel: number;
+  /** Steel blocks hit during the current steel streak. */
+  steelIds: number[];
 }
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';

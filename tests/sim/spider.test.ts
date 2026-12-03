@@ -207,7 +207,7 @@ describe('web blocks (REQ-018, REQ-019)', () => {
   });
   it('breaking it removes the spider and sends the captured balls flying', () => {
     const { w, c } = webbed();
-    w.webs[0].held = 2;
+    w.webs[0].balls = Array.from({ length: 2 }, () => makeBall(w, 0));
     w.captured = 2;
     w.webs[0].hp = 1;
     const ev = hit(w, 10, c);
@@ -223,7 +223,7 @@ describe('web blocks (REQ-018, REQ-019)', () => {
   });
   it('releases its balls evenly spread around the circle (REQ-019)', () => {
     const { w, c } = webbed();
-    w.webs[0].held = 4;
+    w.webs[0].balls = Array.from({ length: 4 }, () => makeBall(w, 0));
     w.captured = 4;
     w.webs[0].hp = 1;
     const ev = hit(w, 10, c);
@@ -238,7 +238,7 @@ describe('web blocks (REQ-018, REQ-019)', () => {
   });
   it('released balls join the shot in progress', () => {
     const { w, c } = webbed({ volley: 1 });
-    w.webs[0].held = 2;
+    w.webs[0].balls = Array.from({ length: 2 }, () => makeBall(w, 0));
     w.captured = 2;
     w.webs[0].hp = 1;
     w.launcherX = X(c);

@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, METEOR_STEPS, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /** A meter reached its capacity (DES-010, DES-011). */
 export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
@@ -190,27 +190,32 @@ export class Rules {
     const sp = w.spiders.find((s) => s.id === web.spiderId);
     if (sp) this.ev.push({ type: 'spiderFall', x: sp.x, y: sp.y, spider: sp.type });
     w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
-    w.captured -= web.held;
+    const held = web.balls.length;
+    w.captured -= held;
     const pos = at as { r: number; c: number } | null;
-    this.ev.push({ type: 'webBreak', webId: web.id, r: pos ? pos.r : -1, c: pos ? pos.c : -1, held: web.held, spider: sp ? sp.type : 'standard' });
-    if (at && web.held > 0) this.release(web, at);
+    this.ev.push({ type: 'webBreak', webId: web.id, r: pos ? pos.r : -1, c: pos ? pos.c : -1, held, spider: sp ? sp.type : 'standard' });
+    if (at && held > 0) this.release(web, at);
   }
 
   private release(web: Web, { r, c }: { r: number; c: number }): void {
     const w = this.w;
     // Evenly spread around the full circle, with a random overall rotation (REQ-019, DEC-018).
-    const dirs = evenDirs(web.held, w.rng.next() * 2 * PI);
-    for (const d of dirs) {
-      const b = makeBall(w, w.time);
-      b.state = 'flying';
+    const dirs = evenDirs(web.balls.length, w.rng.next() * 2 * PI);
+    web.balls.forEach((b, i) => {
+      const d = dirs[i];
+      // The captured ball itself flies out, with its madness, element, and charge (REQ-018, DEC-022).
+      Object.assign(b, {
+        state: 'flying', fireAt: w.time, extra: false, contacts: [], passing: [], portalLock: null,
+        passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
+      });
       b.x = cellX(c) + CELL / 2;
       b.y = cellY(r) + CELL / 2;
       b.vx = d.x;
       b.vy = d.y;
       fixVelocity(b);
       (this.spawned ?? w.balls).push(b);
-    }
-    this.ev.push({ type: 'release', webId: web.id, n: web.held });
+    });
+    this.ev.push({ type: 'release', webId: web.id, n: web.balls.length });
   }
 
   laser(r: number, c: number, dir: 'h' | 'v'): void {
@@ -223,6 +228,7 @@ export class Rules {
 /** The ball-collision handler that applies game rules (used by sim.step). */
 export interface PushReq { r: number; c: number; id: number }
 
+export const STEEL_MAX = { v: 0 };
 export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ball[], pushes: PushReq[] = []): Handler {
   let spinBefore = 0;
   return {
@@ -239,8 +245,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.webId !== null) {
           const web = w.webs.find((x) => x.id === b.webId);
-          if (web && web.held < web.capture && web.hp > 1) {
-            web.held += 1;
+          if (web && web.balls.length < web.capture && web.hp > 1) {
+            web.balls.push(ball);
             w.captured += 1;
             ball.state = 'captured';
             ev.push({ type: 'capture', webId: web.id });
@@ -253,20 +259,22 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           return 'reflect';
         }
         if (b.kind === 'steel') {
+          ball.steel += 1; if (!ball.steelIds.includes(b.id)) ball.steelIds.push(b.id); STEEL_MAX.v = Math.max(STEEL_MAX.v, ball.steel);
           ev.push({ type: 'hit', id: b.id });
           return 'reflect';
         }
-        const amount = w.madness.includes('mega') ? 2 : 1;
+        ball.steel = 0; ball.steelIds = [];
+        const amount = ball.mad.includes('mega') ? 2 : 1;
         const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
-        const madMeteor = w.madness.includes('meteor') && w.time - ball.fireAt < METEOR_STEPS;
+        const madMeteor = ball.meteor > 0;
         const heavyPierce = ball.mutation === 'heavy' && ball.pierce > 0;
         rules.damage(k.r, k.c, amount, 'ball');
         rules.drain();
         const still = blockAt(w, k.r, k.c);
         if (still && still.id === b.id) {
           if (element === 'ice') still.frozen = 1;
-          if (element === 'fire' || w.madness.includes('magma')) rules.ignite(k.r, k.c);
+          if (element === 'fire' || ball.mad.includes('magma')) rules.ignite(k.r, k.c);
         }
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
@@ -311,14 +319,14 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.vx = v.x;
         ball.vy = v.y;
       }
-      if (kind === 'block' && isNew && w.madness.includes('mitosis') && !ball.split && ball.state === 'flying') {
+      if (kind === 'block' && isNew && ball.mad.includes('mitosis') && !ball.split && ball.state === 'flying') {
         ball.split = true;
         const v = { x: ball.vx, y: ball.vy };
         const a = rotate(v, T_15DEG), b = rotate(v, -T_15DEG);
         ball.vx = a.x;
         ball.vy = a.y;
         const twin: Ball = {
-          ...ball, id: newId(w), vx: b.x, vy: b.y, contacts: ball.contacts.concat(k.id), passing: [],
+          ...ball, id: newId(w), vx: b.x, vy: b.y, contacts: ball.contacts.concat(k.id), passing: [], mad: ball.mad.slice(), steelIds: ball.steelIds.slice(),
           split: true, extra: true,
         };
         spawned.push(twin);

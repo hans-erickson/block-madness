@@ -8,7 +8,7 @@ import {
   CELL, COLS, MADNESS_ORDER, SPIDER_TYPES, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
-import { createWorld, newId } from '../sim/world';
+import { createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
 import { combinedMadnessText, madnessText } from './madness';
 
@@ -65,7 +65,7 @@ function stageWeb(w: World, r: number, c: number, type: SpiderType, held: number
   const webId = newId(w), spiderId = newId(w);
   const hp = typeWebHp(type, 8);
   w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp, maxHp: hp, hidesSpinner: false, webId, frozen: 0, burn: 0 };
-  w.webs.push({ id: webId, hp, maxHp: hp, capture: SPIDER_TYPES[type].capture, held, spiderId });
+  w.webs.push({ id: webId, hp, maxHp: hp, capture: SPIDER_TYPES[type].capture, balls: Array.from({ length: held }, () => ({ ...makeBall(w, 0), state: 'captured' as const })), spiderId });
   const p = at(r, c);
   w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0 });
   w.captured += held;
@@ -91,8 +91,8 @@ function portalLoop(): World {
   flying(w);
   w.balls.push({
     id: newId(w), x: cellX(1) + CELL / 2, y: cellY(2) + CELL / 2, vx: 0, vy: -1500, state: 'flying', fireAt: 0,
-    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: 7, contacts: [], passing: [], portalLock: null,
-    passes: 0, lastPair: null, boost: 1,
+    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: 7, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
+    passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
   });
   return w;
 }

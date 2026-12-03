@@ -4,7 +4,7 @@ import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { stepBall } from './physics';
 import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
 import {
-  BALL_R, BALL_SPEED, BURN_TICK, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
+  BALL_R, BALL_SPEED, BURN_TICK, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
   cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MovingWall, type Spider, type World, isBreakable,
@@ -30,7 +30,10 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
     b.vx = dir.x * BALL_SPEED;
     b.vy = dir.y * BALL_SPEED;
     b.extra = extra;
-    if (w.madness.includes('mega')) b.r = 2 * BALL_R;
+    // The shot's madness is written onto each ball, which keeps it even while captured (DEC-022).
+    b.mad = w.madness.slice();
+    if (b.mad.includes('mega')) b.r = 2 * BALL_R;
+    if (b.mad.includes('meteor')) b.meteor = METEOR_STEPS;
     w.balls.push(b);
     if (w.madness.includes('mirror')) {
       // The mirrored twin counts only for this shot (REQ-024); it can still split (DES-011).
@@ -39,6 +42,8 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
       t.vx = -b.vx;
       t.vy = b.vy;
       t.r = b.r;
+      t.mad = b.mad.slice();
+      t.meteor = b.meteor;
       t.extra = true;
       w.balls.push(t);
     }
@@ -199,7 +204,7 @@ function stepSpiders(w: World, ev: GameEvent[]): void {
 function makeWeb(w: World, s: Spider, r: number, c: number, ev: GameEvent[]): void {
   const id = newId(w);
   w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp: s.webHp, maxHp: s.webHp, hidesSpinner: false, webId: id, frozen: 0, burn: 0 };
-  w.webs.push({ id, hp: s.webHp, maxHp: s.webHp, capture: s.capture, held: 0, spiderId: s.id });
+  w.webs.push({ id, hp: s.webHp, maxHp: s.webHp, capture: s.capture, balls: [], spiderId: s.id });
   s.state = 'webbing';
   s.webId = id;
   s.col = c;
@@ -333,6 +338,7 @@ export function step(w: World): GameEvent[] {
         ev.push({ type: 'return', x: b.x });
       }
     }
+    if (b.meteor > 0) b.meteor -= 1; // Meteor lasts the ball's first 240 flying steps
   }
   if (spawned.length) w.balls.push(...spawned);
   w.balls = w.balls.filter((b) => b.state === 'flying' || b.state === 'queued');

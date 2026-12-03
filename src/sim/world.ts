@@ -141,8 +141,8 @@ export function blockAt(w: World, r: number, c: number): Block | null {
 export function makeBall(w: World, fireAt: number): Ball {
   return {
     id: newId(w), x: w.launcherX, y: LAUNCH_Y - BALL_R - 0.5, vx: 0, vy: 0, state: 'queued', fireAt,
-    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
-    passes: 0, lastPair: null, boost: 1,
+    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
+    passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
   };
 }
 

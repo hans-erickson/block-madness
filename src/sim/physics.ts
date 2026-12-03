@@ -200,8 +200,8 @@ export function stepBall(w: World, ball: Ball, h: Handler, dist = 1): boolean {
 export function previewPath(w: World, dir: { x: number; y: number }, maxBounces = 2, maxSteps = 900): { x: number; y: number }[] {
   const ball: Ball = {
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
-    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, contacts: [], passing: [], portalLock: null,
-    passes: 0, lastPair: null, boost: 1,
+    split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
+    passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
   };
   ball.y = LAUNCH_Y - BALL_R - 0.5;
   const pts = [{ x: ball.x, y: ball.y }];

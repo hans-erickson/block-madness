@@ -588,7 +588,7 @@ export class Renderer {
       const cx = cellX(c0) + CELL / 2, cy = cellY(r0) + CELL - px(18);
       g.fillStyle = 'rgba(20,20,40,0.8)';
       g.beginPath(); g.roundRect(cx - px(40), cy - px(16), px(80), px(32), px(8)); g.fill();
-      this.text(`web ${web.hp}${web.held ? ` · ${web.held}●` : ''}`, cx, cy + 1, px(20), '#fff');
+      this.text(`web ${web.hp}${web.balls.length ? ` · ${web.balls.length}●` : ''}`, cx, cy + 1, px(20), '#fff');
     }
   }
 
@@ -777,13 +777,12 @@ export class Renderer {
 
   private drawBalls(w: World): void {
     const g = this.ctx;
-    const mad = w.madness.length ? MADNESS_COLOR[w.madness[0]] : null;
-    const mad2 = w.madness.length > 1 ? MADNESS_COLOR[w.madness[1]] : null;
-    const colorOf = (b: World['balls'][number]) => (b.mutation ? ELEMENT_COLOR[b.mutation] : mad ?? PAL.ball);
+    // Each ball is colored by its own madness (DEC-022), so a ball released from a web keeps its look.
+    const colorOf = (b: World['balls'][number]) => (b.mutation ? ELEMENT_COLOR[b.mutation] : b.mad.length ? MADNESS_COLOR[b.mad[0]] : PAL.ball);
     // Short trails for madness and element balls.
     g.lineCap = 'round';
     for (const b of w.balls) {
-      if (b.state !== 'flying' || (!b.mutation && !mad)) continue;
+      if (b.state !== 'flying' || (!b.mutation && !b.mad.length)) continue;
       const tx = b.x - b.vx * 0.03, ty = b.y - b.vy * 0.03;
       const grad = g.createLinearGradient(b.x, b.y, tx, ty);
       grad.addColorStop(0, colorOf(b));
@@ -809,11 +808,18 @@ export class Renderer {
       g.fill();
     }
     // Combined madness: a ring in the second type's color (DES-011).
-    if (mad2) {
-      g.strokeStyle = mad2;
-      g.lineWidth = BALL_R * 0.5;
+    const rings = new Map<string, World['balls']>();
+    for (const b of w.balls) {
+      if (b.state !== 'flying' || b.mutation || b.mad.length < 2) continue;
+      const c = MADNESS_COLOR[b.mad[1]];
+      if (!rings.has(c)) rings.set(c, []);
+      rings.get(c)!.push(b);
+    }
+    g.lineWidth = BALL_R * 0.5;
+    for (const [c, bs] of rings) {
+      g.strokeStyle = c;
       g.beginPath();
-      for (const b of w.balls) if (b.state === 'flying' && !b.mutation) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
+      for (const b of bs) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
       g.stroke();
     }
     // Charged balls glow white, pointing up (REQ-050).

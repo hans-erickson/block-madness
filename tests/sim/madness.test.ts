@@ -183,7 +183,7 @@ describe('madness types (REQ-024, DES-011)', () => {
     w.launcherX = X(7);
     fire(w, { x: 0.0001, y: -1 });
     step(w);
-    w.balls[0].fireAt = w.time - 241; // as if it had been flying for over a second
+    w.balls[0].meteor = 0; // as if it had been flying for over a second
     let hit = false;
     for (let i = 0; i < 400 && !hit; i++) hit = step(w).some((e) => e.type === 'hit');
     expect(hit).toBe(true);
