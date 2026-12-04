@@ -5,7 +5,7 @@ import { canFireMutual, fireMutual, step } from '../sim/sim';
 import { DT, type GameEvent, type World } from '../sim/types';
 import { AudioFx } from './audio';
 import { playEffects } from './fx';
-import { VIEWER, type Staged } from './fx-scripts';
+import { SPEED_MIN_LOG2, VIEWER, speedAt, speedLabel, type Staged } from './fx-scripts';
 import { MADNESS_COLOR, Renderer } from './render/renderer';
 import { Hud, el } from './ui/screens';
 
@@ -14,6 +14,8 @@ const ICON = {
   replay: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
   next: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
 };
+
+const SPEED_KEY = 'block-madness.fx-speed';
 
 function iconButton(icon: string, tip: string, testId: string, onClick: () => void): HTMLButtonElement {
   const b = el('button', { class: 'fx-btn', title: tip, 'aria-label': tip, 'data-testid': testId });
@@ -34,6 +36,13 @@ export class FxViewer {
   private simT = 0;
   private acc = 0;
   private lastT = 0;
+  /** Playback speed: the simulation, and every animation, run at this fraction of real time. */
+  private speed = 1;
+  private speedInput = el('input', {
+    type: 'range', min: String(SPEED_MIN_LOG2), max: '0', step: '0.5', value: '0', class: 'fx-speed',
+    title: 'Playback speed', 'aria-label': 'Playback speed', 'data-testid': 'fx-speed',
+  }) as HTMLInputElement;
+  private speedText = el('span', { class: 'fx-speed-text', 'data-testid': 'fx-speed-text' });
 
   constructor(root: HTMLElement) {
     const canvas = el('canvas');
@@ -41,7 +50,13 @@ export class FxViewer {
     const bar = el('div', { class: 'fx-bar' },
       iconButton(ICON.prev, 'Previous effect', 'fx-prev', () => this.go(-1)),
       iconButton(ICON.replay, 'Replay effect', 'fx-replay', () => this.go(0)),
-      iconButton(ICON.next, 'Next effect', 'fx-next', () => this.go(1)));
+      iconButton(ICON.next, 'Next effect', 'fx-next', () => this.go(1)),
+      el('label', { class: 'fx-speed-box' }, this.speedInput, this.speedText));
+    this.speedInput.addEventListener('input', () => this.setSpeed(Number(this.speedInput.value)));
+    this.speedInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(SPEED_KEY) ?? '0') || 0; } catch { /* storage unavailable */ }
+    this.setSpeed(saved);
     this.hud.root.classList.add('fx-hud');
     this.toast.hidden = true;
     root.append(el('div', { class: 'game fx' }, this.label, this.hud.root, stageBox, this.toast, bar));
@@ -53,14 +68,28 @@ export class FxViewer {
     // Browsers start audio only after a gesture: the first click unlocks it and replays.
     root.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
     window.addEventListener('keydown', (e) => {
+      if (e.target === this.speedInput) return; // the focused slider steps itself with the arrow keys
       if (e.key === 'ArrowLeft') this.go(-1);
       else if (e.key === 'ArrowRight') this.go(1);
       else if (e.key === ' ') { e.preventDefault(); this.go(0); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.setSpeed(Number(this.speedInput.value) + (e.key === 'ArrowUp' ? 0.5 : -0.5));
+      }
       else return;
       this.audio.unlock();
     });
     this.go(0);
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** Set the playback speed from a slider position (log2 of the speed); it is kept across entries and reloads. */
+  setSpeed(log2: number): void {
+    const v = Math.min(0, Math.max(SPEED_MIN_LOG2, Math.round(log2 * 2) / 2));
+    this.speedInput.value = String(v);
+    this.speed = speedAt(v);
+    this.speedText.textContent = speedLabel(this.speed);
+    try { localStorage.setItem(SPEED_KEY, String(v)); } catch { /* storage unavailable */ }
   }
 
   /** Move by `d` entries (0 replays the current one) and play it from the start. */
@@ -92,7 +121,8 @@ export class FxViewer {
   }
 
   private frame(t: number): void {
-    const dt = this.lastT ? Math.min(0.05, (t - this.lastT) / 1000) : 0;
+    // Slow motion scales game time; sounds still play at their normal pitch and length.
+    const dt = (this.lastT ? Math.min(0.05, (t - this.lastT) / 1000) : 0) * this.speed;
     this.lastT = t;
     const s = this.staged;
     if (s) {
@@ -110,6 +140,8 @@ export class FxViewer {
         this.play(ev);
       }
       this.showHud(w);
+      // CSS animations (the HUD's "MADNESS!" burst) follow the playback speed too.
+      for (const an of document.getAnimations()) if (an.playbackRate !== this.speed) an.playbackRate = this.speed;
       this.renderer.draw(w, { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: w.mutual.held, showFps: null }, dt);
     }
     requestAnimationFrame((tt) => this.frame(tt));

@@ -12,6 +12,12 @@ import { createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
 import { combinedMadnessText, madnessText } from './madness';
 
+/** Viewer playback speed (REQ-053): slider positions are log2 of the speed, from 1/8 (left) to 1 (right), in half steps. */
+export const SPEED_MIN_LOG2 = -3;
+export const speedAt = (log2: number): number => 2 ** Math.min(0, Math.max(SPEED_MIN_LOG2, log2));
+/** "×1", "×0.71", "×0.5", "×0.125". */
+export const speedLabel = (v: number): string => (v === 1 ? '×1' : `×${Number(v.toFixed(v < 0.2 ? 3 : 2))}`);
+
 export interface Staged {
   world: World;
   /** Events to play at once (their visuals and sounds). */

@@ -15,6 +15,17 @@ test('the effects viewer steps through effects with icon buttons and keys (REQ-0
   await expect(label).toHaveText(/^2 \/ /);
   await page.getByTestId('fx-prev').click();
   await expect(label).toHaveText(/^1 \/ /);
+  // Speed slider: ×1 at the right, ×0.125 at the left; the arrow keys step it.
+  const speed = page.getByTestId('fx-speed');
+  await expect(speed).toHaveAttribute('title', 'Playback speed');
+  await expect(page.getByTestId('fx-speed-text')).toHaveText('×1');
+  await speed.fill('-3');
+  await expect(page.getByTestId('fx-speed-text')).toHaveText('×0.125');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByTestId('fx-speed-text')).toHaveText('×0.177');
+  await speed.fill('0');
+  await expect(page.getByTestId('fx-speed-text')).toHaveText('×1');
+  await speed.blur(); // the arrow keys move between entries again
   await page.keyboard.press('ArrowLeft'); // wraps to the last entry
   const total = Number((await label.textContent())!.match(/\/ (\d+)/)![1]);
   await expect(label).toHaveText(new RegExp(`^${total} / ${total} · `));

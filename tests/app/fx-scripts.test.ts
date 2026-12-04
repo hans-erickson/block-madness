@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VIEWER, uncoveredEffects } from '../../src/app/fx-scripts';
+import { VIEWER, speedAt, speedLabel, uncoveredEffects } from '../../src/app/fx-scripts';
 
 describe('effects viewer list (REQ-053)', () => {
   it('shows every registry effect', () => expect(uncoveredEffects()).toEqual([]));
@@ -42,5 +42,14 @@ describe('effects viewer list (REQ-053)', () => {
     // Past the well, every ball is at least 10° off vertical.
     for (let i = 0; i < 40; i++) step(w);
     for (const b of w.balls.filter((x) => x.state === 'flying')) expect(Math.abs(b.vx) / Math.hypot(b.vx, b.vy)).toBeGreaterThan(0.17);
+  });
+  it('the speed slider runs from 1/8 at the left to 1 at the right (REQ-053)', () => {
+    expect(speedAt(-3)).toBe(0.125);
+    expect(speedAt(-1)).toBe(0.5);
+    expect(speedAt(0)).toBe(1);
+    expect(speedAt(-9)).toBe(0.125);
+    expect(speedAt(2)).toBe(1);
+    expect([-3, -2.5, -2, -1.5, -1, -0.5, 0].map((v) => speedLabel(speedAt(v))))
+      .toEqual(['×0.125', '×0.177', '×0.25', '×0.35', '×0.5', '×0.71', '×1']);
   });
 });
