@@ -5,7 +5,7 @@ import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import {
-  CELL, CELL_INSET, COLS, MADNESS_ORDER, SPIDER_BURN_STEPS, SPIDER_R, SPIDER_TYPES, cellX, cellY, typeWebHp,
+  CELL, COLS, MADNESS_ORDER, SPIDER_TYPES, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -67,7 +67,7 @@ function stageWeb(w: World, r: number, c: number, type: SpiderType, held: number
   w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp, maxHp: hp, hidesSpinner: false, webId, frozen: 0, burn: 0 };
   w.webs.push({ id: webId, hp, maxHp: hp, capture: SPIDER_TYPES[type].capture, balls: Array.from({ length: held }, () => ({ ...makeBall(w, 0), state: 'captured' as const })), spiderId });
   const p = at(r, c);
-  w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0, burn: 0 });
+  w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0 });
   w.captured += held;
   return webId;
 }
@@ -92,16 +92,8 @@ function portalLoop(): World {
   w.balls.push({
     id: newId(w), x: cellX(1) + CELL / 2, y: cellY(2) + CELL / 2, vx: 0, vy: -1500, state: 'flying', fireAt: 0,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: 7, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
-    passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
+    passes: 0, lastPair: null, boost: 1, twin: false, mutual: false, accel: 1,
   });
-  return w;
-}
-
-/** Column 1 holds steel at rows 10 and 6; a ball between them bounces straight up and down (a steel loop). */
-function steelLoop(): World {
-  const w = stage(['. # . . . . . . . . 6', '.', '.', '.', '. #'], { lowestRow: 6, volley: 2 });
-  flying(w);
-  w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(1) + CELL / 2, y: cellY(8) + CELL / 2, vx: 0, vy: -1500 });
   return w;
 }
 
@@ -163,14 +155,6 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.6 };
   } },
-  { id: 'spiderIgnite', event: 'spiderIgnite', name: 'Spider catches fire', stage: () => {
-    // A spider just set on fire by a Magma ball crawls along the top row, setting each block it walks on burning.
-    const w = flying(base());
-    const id = newId(w);
-    w.spiders.push({ id, type: 'standard', col: 4, x: at(9, 4).x, y: cellY(10) + CELL + CELL_INSET - SPIDER_R, state: 'crawling', webHp: 8, capture: 4, webId: null, lane: 10, dir: 1, hp: 2, curl: 0, burn: SPIDER_BURN_STEPS });
-    w.balls.push({ ...makeBall(w, 1e9) }); // keeps the shot running without a ball in play
-    return { world: w, events: [{ type: 'spiderIgnite', id }], simulate: 4 };
-  } },
   { id: 'release', event: 'release', name: 'Captured balls released', stage: () => {
     const w = flying(base());
     const id = stageWeb(w, 7, 7, 'large', 8);
@@ -182,8 +166,33 @@ export const VIEWER: ViewerEntry[] = [
   } },
   { id: 'portalCharge', event: 'portalCharge', name: 'Portal charge', stage: () => ({ world: portalLoop(), events: [], simulate: 1.6 }) },
   { id: 'overload', event: 'overload', name: 'Overload', stage: () => ({ world: portalLoop(), events: [], simulate: 4 }) },
-  { id: 'steelHeat', event: 'steelHeat', name: 'Steel heating', stage: () => ({ world: steelLoop(), events: [], simulate: 1.9 }) },
-  { id: 'steelBlast', event: 'steelBlast', name: 'Steel blast', stage: () => ({ world: steelLoop(), events: [], simulate: 4 }) },
+  // New mechanics (REQ-056..REQ-060), shown here and in the showcase level only.
+  { id: 'accel', event: 'accel', name: 'Accelerator bumper', stage: () => {
+    const w = stage(['. . . . . . . 9 . . . . . . .', '.', '.', '.', '. . . . . . . A'], { volley: 4, lowestRow: 8 });
+    w.launcherX = cellX(7) + CELL / 2 + 6;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 2.5 };
+  } },
+  { id: 'grow', event: 'grow', name: 'Mega block grows a ball', stage: () => {
+    const w = stage(['. . . . . . . m9'], { volley: 3, lowestRow: 10 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.8 };
+  } },
+  { id: 'rotor', event: 'rotor', name: 'Rotating block turns', stage: () => {
+    const w = stage(['. . . . . . . r20'], { volley: 5, lowestRow: 10 });
+    w.launcherX = cellX(7) + CELL / 2 + 4;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 2.5 };
+  } },
+  { id: 'gate', event: 'gate', name: 'One-way gates', stage: () => {
+    // Balls pass the lower gate going up, bounce off the upper one, then bounce on top of the lower one.
+    const w = stage(['9 . . . . . v v v', '.', '.', '. . . . . . ^ ^ ^'], { volley: 3, lowestRow: 7 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.05, y: -1 }), simulate: 2.5 };
+  } },
+  { id: 'well', name: 'Gravity well', stage: () => {
+    const w = stage(['. . . . . . . . . . . 9 9 9 9', '.', '.', '.', '. . . . . . . . G'], { volley: 6, lowestRow: 8 });
+    w.launcherX = cellX(3) + CELL / 2;
+    return { world: w, events: fire(w, toward(w, 13, 10)), simulate: 2 };
+  } },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });
     w.launcherX = cellX(7) + CELL / 2;

@@ -7,7 +7,17 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_BURN_STEPS, SPIDER_CURL_STEPS, STEEL_BLAST, STEEL_BOOST, STEEL_HEAT_FROM } from './types';
+import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R } from './types';
+import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+
+/** A rotating block is among the eight neighbors of (r, c); nothing may grow there (REQ-059). */
+function nextToRotor(w: World, r: number, c: number): boolean {
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    const n = (dr || dc) ? getCell(w, r + dr, c + dc) : null;
+    if (n && n.t === 'block' && n.kind === 'rotor') return true;
+  }
+  return false;
+}
 
 /** A meter reached its capacity (DES-010, DES-011). */
 export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
@@ -23,11 +33,11 @@ export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
   ev.push({ type: 'madnessReady', kind: m.type });
 }
 
-/** Empty a meter; a rotating meter moves on to the next type (REQ-047). */
+/** Empty a meter; a Myriad meter moves on to the next type (REQ-047). */
 export function spendMeter(m: Meter): void {
   m.value = 0;
   m.ready = false;
-  if (m.source === 'rotating') {
+  if (m.source === 'myriad') {
     m.type = MADNESS_ORDER[(MADNESS_ORDER.indexOf(m.type) + 1) % MADNESS_ORDER.length] as MadnessKind;
     m.cap = MADNESS_CAP[m.type];
   }
@@ -62,10 +72,8 @@ export class Rules {
 
   private applyDamage(b: Block, d: Dmg): void {
     if (b.webId !== null) {
-      // Every damage event takes 1 web HP (DEC-005), except fire, which burns at its own rate (REQ-044).
-      const n = d.source === 'burn' ? d.amount : 1;
-      if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount: n });
-      this.damageWeb(b.webId, n);
+      if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount: 1 });
+      this.damageWeb(b.webId, 1);
       return;
     }
     if (b.kind === 'steel') return;
@@ -76,10 +84,10 @@ export class Rules {
     if (b.hp <= 0) this.breakBlock(b, d.r, d.c, d.source);
   }
 
-  /** Set a block (or web block) burning for BURN_STEPS (REQ-044); restarts an existing burn. */
+  /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
   ignite(r: number, c: number): void {
     const b = blockAt(this.w, r, c);
-    if (!b || b.kind === 'steel') return;
+    if (!b || b.kind === 'steel' || b.webId !== null) return;
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
   }
@@ -147,7 +155,7 @@ export class Rules {
     const w = this.w;
     for (const [nr, nc] of [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]] as [number, number][]) {
       if (nr < 1 || nr >= VISIBLE_ROWS || nc < 0 || nc >= COLS) continue;
-      if (getCell(w, nr, nc) || wallOccupies(w, nr, nc)) continue;
+      if (getCell(w, nr, nc) || wallOccupies(w, nr, nc) || nextToRotor(w, nr, nc)) continue;
       w.grid[nr][nc] = { t: 'block', id: newId(w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
       return;
     }
@@ -208,7 +216,7 @@ export class Rules {
       // The captured ball itself flies out, with its madness, element, and charge (REQ-018, DEC-022).
       Object.assign(b, {
         state: 'flying', fireAt: w.time, extra: false, contacts: [], passing: [], portalLock: null,
-        passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
+        passes: 0, lastPair: null, boost: 1,
       });
       b.x = cellX(c) + CELL / 2;
       b.y = cellY(r) + CELL / 2;
@@ -235,12 +243,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
   return {
     solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
       spinBefore = 0;
-      if (kind === 'block') {
-        // Touching a block ends a portal loop (DES-020), and any block but steel ends a steel loop (DES-023).
-        // A steel contact sets the boost itself (heatSteel), so a lingering contact doesn't cancel the heat.
-        ball.passes = 0;
-        if (!(k.cell && k.cell.t === 'block' && k.cell.kind === 'steel')) { ball.steel = 0; ball.steelIds = []; ball.boost = 1; }
-      }
+      if (kind === 'block') { ball.passes = 0; ball.boost = 1; } // touching a block ends a portal loop (DES-020)
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
@@ -251,28 +254,36 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.webId !== null) {
           const web = w.webs.find((x) => x.id === b.webId);
-          const hot = isHot(ball);
           if (web && web.balls.length < web.capture && web.hp > 1) {
             web.balls.push(ball);
             w.captured += 1;
             ball.state = 'captured';
             ev.push({ type: 'capture', webId: web.id });
             rules.damageWeb(web.id, 1);
-            if (hot) rules.ignite(k.r, k.c); // a fire or Magma ball sets the web burning (REQ-044)
             rules.drain();
             return 'absorb';
           }
           rules.damage(k.r, k.c, 1, 'ball');
           rules.drain();
-          if (hot) rules.ignite(k.r, k.c);
           return 'reflect';
         }
         if (b.kind === 'steel') {
           ev.push({ type: 'hit', id: b.id });
-          if (isNew) heatSteel(w, ball, b, k.r, k.c, spawned, ev);
           return 'reflect';
         }
-        const amount = ball.mad.includes('mega') ? 2 : 1;
+        // Mega madness doubles the damage; an accelerated ball's momentum adds 1 (REQ-056).
+        const amount = (ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0);
+        if (b.kind === 'rotor') {
+          // Each hit turns a rotating block 45° (REQ-059).
+          b.turn = (b.turn ?? 0) + 1;
+          ev.push({ type: 'rotor', id: b.id, turn: b.turn });
+        }
+        if (b.kind === 'mega' && !ball.mad.includes('mega')) {
+          // A mega block makes the ball a Mega ball, as Mega madness does (REQ-058).
+          ball.mad.push('mega');
+          ball.r = 2 * BALL_R;
+          ev.push({ type: 'grow', id: ball.id, x: ball.x, y: ball.y });
+        }
         const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
         const madMeteor = ball.meteor > 0;
@@ -296,6 +307,20 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         return 'reflect';
       }
+      if (kind === 'accel' && isNew) {
+        // An accelerator bumper speeds the ball up, up to ACCEL_MAX (REQ-056).
+        ball.accel = Math.min(ACCEL_MAX, ball.accel + ACCEL_STEP);
+        ev.push({ type: 'accel', id: k.id, speed: ball.accel, r: k.r, c: k.c });
+        return 'reflect';
+      }
+      if (kind === 'gate' && k.cell && k.cell.t === 'gate') {
+        // A one-way gate lets a ball through only when it moves in the gate's direction (REQ-060).
+        const d = k.cell.dir;
+        const along = d === 'up' ? -ball.vy : d === 'down' ? ball.vy : d === 'left' ? -ball.vx : ball.vx;
+        if (along > 0) return 'pass';
+        if (isNew) ev.push({ type: 'gate', id: k.id });
+        return 'reflect';
+      }
       if (kind === 'spinner' && k.cell && k.cell.t === 'spinner') {
         spinBefore = k.cell.spin;
         if (isNew) {
@@ -315,11 +340,6 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         } else {
           s.curl = SPIDER_CURL_STEPS;
           ev.push({ type: 'spiderHit', id: s.id, hp: s.hp });
-          if (isHot(ball)) {
-            // A fire or Magma ball sets the spider on fire (REQ-054).
-            if (s.burn === 0) ev.push({ type: 'spiderIgnite', id: s.id });
-            s.burn = SPIDER_BURN_STEPS;
-          }
         }
         return 'reflect';
       }
@@ -339,7 +359,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.vx = a.x;
         ball.vy = a.y;
         const twin: Ball = {
-          ...ball, id: newId(w), vx: b.x, vy: b.y, contacts: ball.contacts.concat(k.id), passing: [], mad: ball.mad.slice(), steelIds: ball.steelIds.slice(),
+          ...ball, id: newId(w), vx: b.x, vy: b.y, contacts: ball.contacts.concat(k.id), passing: [], mad: ball.mad.slice(),
           split: true, extra: true,
         };
         spawned.push(twin);
@@ -371,10 +391,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
   };
 }
 
-/** The ball carries fire: a fire element or Magma madness (REQ-044, REQ-054). */
-const isHot = (b: Ball): boolean => b.mutation === 'fire' || b.mad.includes('magma');
-
-/** Bonus balls fly out of a point evenly in every direction, each `off` from it (REQ-052, REQ-055). */
+/** Bonus balls fly out of a point evenly in every direction, each `off` from it (REQ-052). */
 function spray(w: World, x: number, y: number, off: number, n: number, lock: number | null, spawned: Ball[]): void {
   for (const d of evenDirs(n, w.rng.next() * 2 * PI)) {
     const b = makeBall(w, w.time);
@@ -415,37 +432,6 @@ function chargePortal(
   ball.passes = 0;
   ball.boost = 1;
   ball.lastPair = null;
-}
-
-/** A steel hit in a steel loop heats the steel from the 8th consecutive hit and blasts it on the 24th (REQ-055, DES-023). */
-function heatSteel(w: World, ball: Ball, b: Block, r: number, c: number, spawned: Ball[], ev: GameEvent[]): void {
-  ball.steel += 1;
-  if (!ball.steelIds.includes(b.id)) ball.steelIds.push(b.id);
-  if (ball.steel < STEEL_HEAT_FROM) { ball.boost = 1; return; } // also ends any portal charge
-  if (ball.steel < STEEL_BLAST) {
-    const level = ball.steel - STEEL_HEAT_FROM + 1;
-    ball.boost = 1 + STEEL_BOOST * level;
-    ev.push({ type: 'steelHeat', r, c, level });
-    return;
-  }
-  const n = OVERLOAD_MULT * w.level.volley;
-  w.grid[r][c] = null; // the only way a steel block is ever destroyed (REQ-016)
-  spray(w, cellX(c) + CELL / 2, cellY(r) + CELL / 2, CELL / 2, n, null, spawned);
-  ev.push({ type: 'steelBlast', r, c, n });
-  ball.steel = 0;
-  ball.steelIds = [];
-  ball.boost = 1;
-}
-
-/** Heat level (0 = none) of each steel block by id: the longest steel run among flying balls that hit it. */
-export function steelHeat(w: World): Map<number, number> {
-  const out = new Map<number, number>();
-  for (const b of w.balls) {
-    if (b.state !== 'flying' || b.steel < STEEL_HEAT_FROM) continue;
-    const lv = b.steel - STEEL_HEAT_FROM + 1;
-    for (const id of b.steelIds) if (lv > (out.get(id) ?? 0)) out.set(id, lv);
-  }
-  return out;
 }
 
 /** Charge level (0 = none) of each portal pair: the most passes among flying balls that last used it. */

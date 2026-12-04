@@ -8,8 +8,13 @@
     "two": 8
   },
   "lowestRow": 6,
-  "hint": "Dev showcase: every mechanic on one board.",
+  "hint": "Dev showcase: every mechanic on one board. Top rows: mega blocks, rotating blocks, accelerator bumpers, gravity wells, and one-way gates.",
   "rows": [
+    "m3 m3 . . r6 . . . . . . r6 . A .",
+    ". . . . . . . . . . . . . . .",
+    "A . ^ ^ ^ G . . . G v v v . A",
+    ". . . . r4 . . . . . r4 . . . .",
+    "m4 . . . . . . . . . . . . . m4",
     "h6 h6 s3 s3 c4 c4 c4 c4 b2 b2 L| . 9 9 9",
     "h6 h6 s3 s3 c4 c4 c4 c4 b2 b2 . . 9 9 9",
     "Pa . . . p4 4 . . O . . . Pa . .",

@@ -22,4 +22,13 @@ describe('effects viewer list (REQ-053)', () => {
     for (let i = 0; i < s.simulate * 240 && !seen; i++) seen = step(s.world).some((e) => e.type === 'overload');
     expect(seen).toBe(true);
   });
+  it('the new-mechanic entries really produce their events (REQ-056..REQ-060)', async () => {
+    const { step } = await import('../../src/sim/sim');
+    for (const id of ['accel', 'grow', 'rotor', 'gate']) {
+      const s = VIEWER.find((v) => v.id === id)!.stage();
+      let seen = s.events.some((e) => e.type === id);
+      for (let i = 0; i < s.simulate * 240 && !seen; i++) seen = step(s.world).some((e) => e.type === id);
+      expect(seen, id).toBe(true);
+    }
+  });
 });

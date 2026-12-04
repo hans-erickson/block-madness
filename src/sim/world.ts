@@ -8,9 +8,9 @@ import {
 
 /** One meter per madness type of the level (DES-011). */
 export function makeMeters(level: Level): Meter[] {
-  const src: (MadnessKind | 'rotating')[] = Array.isArray(level.madness) ? level.madness : [level.madness];
+  const src: (MadnessKind | 'myriad')[] = Array.isArray(level.madness) ? level.madness : [level.madness];
   return src.map((source) => {
-    const type = source === 'rotating' ? 'mitosis' : source;
+    const type = source === 'myriad' ? 'mitosis' : source;
     return { source, type, value: 0, cap: MADNESS_CAP[type], ready: false };
   });
 }
@@ -22,11 +22,18 @@ export function newId(w: World): number {
 function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null {
   switch (tok.t) {
     case 'empty': return null;
-    case 'block': return { t: 'block', id: newId(w), kind: tok.kind, hp: tok.hp, maxHp: tok.hp, hidesSpinner: tok.hidesSpinner, webId: null, frozen: 0, burn: 0 };
+    case 'block': {
+      const b: Block = { t: 'block', id: newId(w), kind: tok.kind, hp: tok.hp, maxHp: tok.hp, hidesSpinner: tok.hidesSpinner, webId: null, frozen: 0, burn: 0 };
+      if (tok.kind === 'rotor') b.turn = 0;
+      return b;
+    }
     case 'pickup': return { t: 'pickup', id: newId(w) };
     case 'laser': return { t: 'laser', id: newId(w), dir: tok.dir, touched: false };
     case 'bumper': return { t: 'bumper', id: newId(w) };
     case 'portal': return { t: 'portal', id: newId(w), pair: tok.pair };
+    case 'accel': return { t: 'accel', id: newId(w) };
+    case 'well': return { t: 'well', id: newId(w) };
+    case 'gate': return { t: 'gate', id: newId(w), dir: tok.dir };
   }
 }
 
@@ -84,7 +91,7 @@ export function spawnSpiders(w: World, events: GameEvent[]): void {
     const t = SPIDER_TYPES[s.type];
     const sp: Spider = {
       id: newId(w), type: s.type, col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y, state: 'hanging',
-      webHp: typeWebHp(s.type, s.webHp), capture: t.capture, webId: null, lane: -1, dir: 1, hp: t.hp, curl: 0, burn: 0,
+      webHp: typeWebHp(s.type, s.webHp), capture: t.capture, webId: null, lane: -1, dir: 1, hp: t.hp, curl: 0,
     };
     w.spiders.push(sp);
     events.push({ type: 'spiderSpawn', id: sp.id });
@@ -142,7 +149,7 @@ export function makeBall(w: World, fireAt: number): Ball {
   return {
     id: newId(w), x: w.launcherX, y: LAUNCH_Y - BALL_R - 0.5, vx: 0, vy: 0, state: 'queued', fireAt,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
-    passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
+    passes: 0, lastPair: null, boost: 1, twin: false, mutual: false, accel: 1,
   };
 }
 

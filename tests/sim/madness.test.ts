@@ -69,8 +69,8 @@ describe('madness types (REQ-024, DES-011)', () => {
     rules.damage(4, col, 1, 'ball');
     rules.drain();
   };
-  it('rotating madness goes through every type in order, the meter showing the coming type (REQ-047)', () => {
-    const w = createWorld(lvl(['1 1 1 1 1 1 1 1 1 1 1 1 1 1 9'], { madness: 'rotating', volley: 1, lowestRow: 10 }));
+  it('Myriad madness goes through every type in order, the meter showing the coming type (REQ-047)', () => {
+    const w = createWorld(lvl(['1 1 1 1 1 1 1 1 1 1 1 1 1 1 9'], { madness: 'myriad', volley: 1, lowestRow: 10 }));
     const kinds: string[] = [];
     for (let i = 0; i < 7; i++) {
       const m = w.meters[0];
@@ -149,6 +149,9 @@ describe('madness types (REQ-024, DES-011)', () => {
     expect(w.balls.filter((b) => b.vx > 0)).toHaveLength(5);
     expect(w.balls.filter((b) => b.vx < 0)).toHaveLength(5);
     for (const b of w.balls.filter((b) => b.vx < 0)) expect(b.vx).toBeCloseTo(-0.6 * BALL_SPEED, 6);
+    // The twins are marked so they can be drawn in their own color (DES-013).
+    expect(w.balls.filter((b) => b.twin).every((b) => b.vx < 0)).toBe(true);
+    expect(w.balls.filter((b) => b.twin)).toHaveLength(5);
     runShot(w);
     fire(w, { x: 0.6, y: -0.8 });
     expect(w.balls).toHaveLength(5);

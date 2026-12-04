@@ -1,7 +1,7 @@
 // Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
-import { stepBall } from './physics';
+import { bendByWells, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
@@ -30,6 +30,7 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
     b.vx = dir.x * BALL_SPEED;
     b.vy = dir.y * BALL_SPEED;
     b.extra = extra;
+    b.mutual = extra;
     // The shot's madness is written onto each ball, which keeps it even while captured (DEC-022).
     b.mad = w.madness.slice();
     if (b.mad.includes('mega')) b.r = 2 * BALL_R;
@@ -45,6 +46,8 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
       t.mad = b.mad.slice();
       t.meteor = b.meteor;
       t.extra = true;
+      t.twin = true;
+      t.mutual = b.mutual;
       w.balls.push(t);
     }
   }
@@ -156,25 +159,8 @@ function nearestLandable(w: World, from: number): number | null {
   return null;
 }
 
-/** A burning spider sets a block it touches on fire, unless it is already burning (REQ-054). */
-function scorch(w: World, rules: Rules, r: number, c: number): void {
-  const b = getCell(w, r, c);
-  if (b && b.t === 'block' && b.burn === 0) rules.ignite(r, c);
-}
-
-/** What a burning spider touches: the block under it, or its own web block (REQ-054). */
-function scorchUnder(w: World, s: Spider, rules: Rules): void {
-  if (s.state === 'crawling' || s.state === 'settling') scorch(w, rules, s.lane - 1, colOf(s.x));
-  else if (s.state === 'webbing')
-    forEachCell(w, (cell, r, c) => { if (cell.t === 'block' && cell.kind === 'web' && cell.webId === s.webId) scorch(w, rules, r, c); });
-}
-
-function stepSpiders(w: World, ev: GameEvent[], rules: Rules): void {
+function stepSpiders(w: World, ev: GameEvent[]): void {
   for (const s of w.spiders.slice()) {
-    if (s.burn > 0) {
-      s.burn -= 1;
-      scorchUnder(w, s, rules);
-    }
     if (s.curl > 0) { s.curl -= 1; if (s.state !== 'webbing') continue; }
     if (s.state === 'descending' || s.state === 'seeking') {
       const c = colOf(s.x);
@@ -206,11 +192,7 @@ function stepSpiders(w: World, ev: GameEvent[], rules: Rules): void {
       const nx = s.x + s.dir * SPIDER_CRAWL_SPEED * SPIDER_TYPES[s.type].crawl * DT;
       const lc = Math.floor((nx + s.dir * SPIDER_R) / CELL);
       if (lc !== c) {
-        if (lc < 0 || lc >= COLS || occupied(w, s.lane, lc)) {
-          if (s.burn > 0) scorch(w, rules, s.lane, lc); // the block it turns at
-          s.dir = s.dir === 1 ? -1 : 1;
-          continue;
-        } // side wall or taller block
+        if (lc < 0 || lc >= COLS || occupied(w, s.lane, lc)) { s.dir = s.dir === 1 ? -1 : 1; continue; } // side wall or taller block
         if (!occupied(w, s.lane - 1, lc)) { s.state = 'settling'; s.col = lc; continue; } // the edge of its blocks
       }
       s.x = nx;
@@ -351,6 +333,7 @@ export function step(w: World): GameEvent[] {
   for (const b of w.balls) if (b.state === 'queued' && b.fireAt <= w.time) b.state = 'flying';
   // After the last block breaks, balls slow evenly to a halt, then fall (REQ-010).
   const halt = w.haltAt === null ? 1 : Math.max(0, 1 - (w.time - w.haltAt) / HALT_STEPS);
+  const wells = wellsOf(w);
 
   for (const b of w.balls) {
     if (b.state === 'falling') {
@@ -361,10 +344,12 @@ export function step(w: World): GameEvent[] {
     }
     if (b.state !== 'flying') continue;
     if (halt === 0) { startFall(b); continue; }
-    // A boosted ball moves in two half-steps so no sub-step exceeds the ball radius (DEC-019).
-    const subs = b.boost > 1 ? 2 : 1;
+    // A boosted or accelerated ball moves in sub-steps so none exceeds the ball radius (DEC-019).
+    const speed = b.boost * b.accel;
+    const subs = Math.ceil(speed);
     for (let i = 0; i < subs && b.state === 'flying'; i++) {
-      if (!stepBall(w, b, h, (b.boost * halt) / subs)) break;
+      if (wells.length) bendByWells(b, wells, halt / subs);
+      if (!stepBall(w, b, h, (speed * halt) / subs)) break;
       if (b.portalLock !== null) {
         const p = findPortal(w, b.portalLock);
         const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + b.r;
@@ -386,7 +371,7 @@ export function step(w: World): GameEvent[] {
     if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn');
   });
   rules.drain();
-  stepSpiders(w, ev, rules);
+  stepSpiders(w, ev);
   forEachCell(w, (cell) => {
     if (cell.t === 'spinner' && cell.spin > 0) {
       cell.angle += cell.spin * 0.35;
@@ -433,7 +418,6 @@ function resolve(w: World, ev: GameEvent[]): void {
     if (cell.t === 'spinner') cell.spin = 0;
   });
   w.madness = [];
-  for (const s of w.spiders) s.burn = 0; // a spider's fire goes out when the shot ends (REQ-054)
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
   // Remaining burn damage is dealt now (DEC-011); frozen blocks thaw at the end of the shot.
   const rules = new Rules(w, ev);

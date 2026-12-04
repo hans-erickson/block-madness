@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, type BlockKind, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -7,8 +7,9 @@ export interface LevelError {
 }
 
 const KIND_BY_PREFIX: Record<string, BlockKind> = {
-  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy',
+  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor',
 };
+const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 
 export function parseToken(tok: string): Token | null {
   if (tok === '.') return { t: 'empty' };
@@ -17,25 +18,28 @@ export function parseToken(tok: string): Token | null {
   if (tok === 'L-') return { t: 'laser', dir: 'h' };
   if (tok === 'L|') return { t: 'laser', dir: 'v' };
   if (tok === 'O') return { t: 'bumper' };
+  if (tok === 'A') return { t: 'accel' };
+  if (tok === 'G') return { t: 'well' };
+  if (tok in GATE_BY_TOKEN) return { t: 'gate', dir: GATE_BY_TOKEN[tok] };
   let m = /^P([a-z])$/.exec(tok);
   if (m) return { t: 'portal', pair: m[1] };
   m = /^([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false };
   m = /^p([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
-  m = /^([buhscfiw])([1-9][0-9]{0,3})$/.exec(tok);
+  m = /^([buhscfiwmr])([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
   return null;
 }
 
-/** One type, 'rotating' ('cycle' is the old name), or two different shot types (DES-007). */
+/** One type, 'myriad' ('rotating' and 'cycle' are old names), or two different shot types (DES-007). */
 function parseMadness(v: unknown, err: (p: string, m: string) => void): MadnessSpec {
   if (v === undefined) return 'mitosis';
-  if (v === 'rotating' || v === 'cycle') return 'rotating';
+  if (v === 'myriad' || v === 'rotating' || v === 'cycle') return 'myriad';
   if (typeof v === 'string' && (MADNESS_ORDER as string[]).includes(v)) return v as MadnessSpec;
   if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => (SHOT_MADNESS as string[]).includes(k)))
     return [v[0], v[1]] as MadnessSpec;
-  err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, rotating, or two different of ${SHOT_MADNESS.join(', ')}`);
+  err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, myriad, or two different of ${SHOT_MADNESS.join(', ')}`);
   return 'mitosis';
 }
 
@@ -85,6 +89,15 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   for (const [pair, n] of portalCounts) if (n !== 2) err('rows', `portal P${pair} appears ${n} times (needs exactly 2)`);
 
   if (!rows.flat().some((t) => t.t === 'block' && t.kind !== 'steel')) err('rows', 'needs at least one breakable block');
+
+  // A rotating block needs room to turn: no block in any of its eight neighbors (REQ-059).
+  rows.forEach((row, i) => row.forEach((t, j) => {
+    if (t.t !== 'block' || t.kind !== 'rotor') return;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const n = rows[i + di]?.[j + dj];
+      if ((di || dj) && n && n.t === 'block') err(`rows[${i}][${j}]`, 'a rotating block cannot be next to another block');
+    }
+  }));
 
   // Row index helper: rows[i] sits at visible row lowestRow + (rows.length - 1 - i).
   const rowAt = (r: number): Token[] | undefined => {

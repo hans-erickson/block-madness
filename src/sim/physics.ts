@@ -1,12 +1,13 @@
 // Ball physics and collision (DES-004, DEC-003).
 import { SIN_5DEG, normalize, reflect } from './math';
 import {
-  BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R,
+  ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R,
+  WELL_PULL, WELL_RANGE,
   VISIBLE_ROWS, W, cellX, cellY,
   type Ball, type Cell, type MovingWall, type Spider, type World, wallRect,
 } from './types';
 
-export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider';
+export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate';
 export type TriggerKind = 'pickup' | 'laser' | 'portal';
 
 export interface Contact {
@@ -49,6 +50,16 @@ function rectContact(bx: number, by: number, R: number, x0: number, y0: number, 
   return { nx: 1, ny: 0, depth: R + pr };
 }
 
+/** Contact with a square of half-side h centered at (cx, cy), turned 45° (standing on a corner). */
+function diamondContact(bx: number, by: number, R: number, cx: number, cy: number, h: number) {
+  const s = Math.SQRT1_2;
+  const dx = bx - cx, dy = by - cy;
+  const u = (dx + dy) * s, v = (dy - dx) * s; // the square's own axes
+  const k = rectContact(u, v, R, -h, -h, h, h);
+  if (!k) return null;
+  return { nx: (k.nx - k.ny) * s, ny: (k.nx + k.ny) * s, depth: k.depth };
+}
+
 function circleContact(bx: number, by: number, R: number, cx: number, cy: number, rad: number) {
   const dx = bx - cx, dy = by - cy;
   const d2 = dx * dx + dy * dy;
@@ -80,8 +91,25 @@ export function overlaps(w: World, ball: Ball): Found[] {
       switch (cell.t) {
         case 'block':
           kind = 'block';
-          hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
+          if (cell.kind === 'rotor') {
+            // A rotating block is a smaller square, upright or on a corner (REQ-059).
+            const h = ROTOR_SIDE / 2;
+            hit = (cell.turn ?? 0) % 2
+              ? diamondContact(ball.x, ball.y, ball.r, cx, cy, h)
+              : rectContact(ball.x, ball.y, ball.r, cx - h, cy - h, cx + h, cy + h);
+          } else hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
           break;
+        case 'accel': kind = 'accel'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, ACCEL_R); break;
+        case 'gate': {
+          // A thin bar across the middle of the cell (REQ-060).
+          kind = 'gate';
+          const e = CELL / 2 - CELL_INSET;
+          hit = cell.dir === 'up' || cell.dir === 'down'
+            ? rectContact(ball.x, ball.y, ball.r, cx - e, cy - GATE_HALF, cx + e, cy + GATE_HALF)
+            : rectContact(ball.x, ball.y, ball.r, cx - GATE_HALF, cy - e, cx + GATE_HALF, cy + e);
+          break;
+        }
+        case 'well': continue; // not solid; see bendByWells
         case 'spinner': kind = 'spinner'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, SPINNER_R); break;
         case 'bumper': kind = 'bumper'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, BUMPER_R); break;
         case 'pickup': kind = 'pickup'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R); break;
@@ -112,7 +140,34 @@ export function overlaps(w: World, ball: Ball): Found[] {
 }
 
 const isSolid = (k: Found['kind']): k is SolidKind =>
-  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider';
+  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate';
+
+/** Centers of the gravity wells on the field (REQ-057). */
+export function wellsOf(w: World): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++)
+    for (let c = 0; c < COLS; c++) if (w.grid[r][c]?.t === 'well') out.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
+  return out;
+}
+
+/**
+ * Gravity wells bend a ball's path toward them (REQ-057, DES-024): within WELL_RANGE the pull grows
+ * linearly toward the center. Only the direction changes; the speed stays the same.
+ */
+export function bendByWells(ball: Ball, wells: { x: number; y: number }[], dist = 1): void {
+  let bent = false;
+  for (const p of wells) {
+    const dx = p.x - ball.x, dy = p.y - ball.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= WELL_RANGE * WELL_RANGE || d2 < 1) continue;
+    const d = Math.sqrt(d2);
+    const a = WELL_PULL * (1 - d / WELL_RANGE) * DT * dist;
+    ball.vx += (dx / d) * a;
+    ball.vy += (dy / d) * a;
+    bent = true;
+  }
+  if (bent) fixVelocity(ball);
+}
 
 /** Keep speed constant and stop near-horizontal paths (DES-004 step 5). */
 export function fixVelocity(ball: Ball): void {
@@ -201,7 +256,7 @@ export function previewPath(w: World, dir: { x: number; y: number }, maxBounces 
   const ball: Ball = {
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
-    passes: 0, lastPair: null, boost: 1, steel: 0, steelIds: [],
+    passes: 0, lastPair: null, boost: 1, twin: false, mutual: false, accel: 1,
   };
   ball.y = LAUNCH_Y - BALL_R - 0.5;
   const pts = [{ x: ball.x, y: ball.y }];
@@ -211,7 +266,9 @@ export function previewPath(w: World, dir: { x: number; y: number }, maxBounces 
     trigger: () => {},
     reflected: () => { bounces++; },
   };
+  const wells = wellsOf(w);
   for (let i = 0; i < maxSteps; i++) {
+    if (wells.length) bendByWells(ball, wells);
     const vx = ball.vx, vy = ball.vy;
     const wallBounce = ball.x + vx * DT < BALL_R || ball.x + vx * DT > W - BALL_R || ball.y + vy * DT < BALL_R;
     stepBall(w, ball, h);

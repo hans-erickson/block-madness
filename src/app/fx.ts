@@ -39,13 +39,14 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   spiderSpawn: null,
   spiderLand: null,
   spiderHit: { name: 'Spider hit' },
-  spiderIgnite: { name: 'Spider catches fire' },
   release: { name: 'Captured balls released' },
   portalCharge: { name: 'Portal charge' },
   overload: { name: 'Overload', visual: (r, e) => { r.portalVanish(e.r2, e.c2, e.pair); r.portalVanish(e.r, e.c, e.pair); r.overloadBurst(e.r, e.c, e.pair); } },
-  steelHeat: { name: 'Steel heating' },
-  steelBlast: { name: 'Steel blast', visual: (r, e) => r.steelBlast(e.r, e.c) },
   spinner: { name: 'Spinner' },
+  accel: { name: 'Accelerator bumper', visual: (r, e) => { const p = mid(e.r, e.c); r.accelKick(p.x, p.y, e.speed); } },
+  grow: { name: 'Mega block grows a ball', visual: (r, e) => r.growRing(e.x, e.y) },
+  rotor: { name: 'Rotating block turns' },
+  gate: { name: 'Gate blocks a ball' },
   spinnerReveal: { name: 'Spinner revealed' },
   madness: { name: 'Madness volley' },
   mutualFire: { name: 'Mutual volley' },
@@ -69,6 +70,7 @@ export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]
     const fx = EFFECTS[e.type] as FxEntry | null;
     fx?.visual?.(renderer, e);
     const s = EVENT_SFX[e.type];
-    if (s) audio.play(s, e.type === 'portalCharge' || e.type === 'steelHeat' ? e.level : 0);
+    // Portal charge rises a semitone per level; an accelerator kick rises with the ball's speed.
+    if (s) audio.play(s, e.type === 'portalCharge' ? e.level : e.type === 'accel' ? Math.round((e.speed - 1) * 8) : 0);
   }
 }

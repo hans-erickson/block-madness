@@ -1,10 +1,10 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
 import {
-  BALL_R, BUMPER_R, CELL, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, STEEL_BLAST, STEEL_HEAT_FROM, VISIBLE_ROWS, W,
+  ACCEL_R, ACCEL_MAX, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, WELL_RANGE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
   cellX, cellY,
   type Block, type MadnessKind, type SpiderType, type World,
 } from '../../sim/types';
-import { portalCharges, steelHeat } from '../../sim/rules';
+import { portalCharges } from '../../sim/rules';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -58,6 +58,8 @@ function blockColor(b: Block, maxHp: number): string {
     case 'ice': return '#7fd8ff';
     case 'heavy': return '#9a7b5c';
     case 'web': return '#3a3158';
+    case 'mega': return '#d9822b';
+    case 'rotor': return `hsl(165, 60%, ${52 - Math.min(1, b.hp / Math.max(1, maxHp)) * 12}%)`;
     default: {
       const t = Math.min(1, b.hp / Math.max(1, maxHp));
       const hue = 200 + t * 130; // blue → magenta as HP rises
@@ -74,8 +76,20 @@ const px = (n: number) => n * K;
 
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
-  mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#7dff6a', magma: '#ff4030', mutual: '#ffd23a',
+  mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#a98bff', magma: '#ff4030', mutual: '#ffd23a',
 };
+/** Mirror-image twins of a Mirror volley (DES-013). */
+const TWIN_COLOR = '#4f6bff';
+/** A Meteor ball after its first second, when it no longer passes through blocks: cooled rock (DES-013). */
+const SPENT_METEOR = '#8c8178';
+type BallT = World['balls'][number];
+/** The color a ball shows for one of its madness types (twins and spent Meteor balls differ). */
+const madColor = (b: BallT, k: MadnessKind): string =>
+  k === 'mirror' && b.twin ? TWIN_COLOR : k === 'meteor' && b.meteor <= 0 ? SPENT_METEOR : MADNESS_COLOR[k];
+/** A ball's fill: element, else its first madness, else the Mutual volley's gold, else white (DEC-022). */
+const colorOf = (b: BallT): string =>
+  b.mutation ? ELEMENT_COLOR[b.mutation] : b.mad.length ? madColor(b, b.mad[0]) : b.mutual ? MADNESS_COLOR.mutual : PAL.ball;
+const hotMeteor = (b: BallT) => b.meteor > 0 && b.mad.includes('meteor');
 const ELEMENT_COLOR = { fire: '#ff6a2b', ice: '#8fe3ff', heavy: '#b9a48c' } as const;
 
 const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 85%, 62%)`;
@@ -91,7 +105,9 @@ export class Renderer {
   private rings: Ring[] = [];
   private strands: Strand[] = [];
   private charges = new Map<string, number>();
-  private heat = new Map<number, number>();
+  /** Shown angle of each rotating block, easing toward its 45° step. */
+  private turns = new Map<number, number>();
+  private frameDt = 0;
   /** Pushed stacks sliding up (REQ-050): k goes 1 → 0 over 0.15 s. */
   private slides: { c: number; r0: number; r1: number; k: number }[] = [];
   private shake = 0;
@@ -189,24 +205,23 @@ export class Renderer {
     this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
   }
 
+  /** An accelerator bumper kicks a ball: a hot ring, brighter for a faster ball (REQ-056). */
+  accelKick(x: number, y: number, speed: number): void {
+    const t = (speed - 1) / (ACCEL_MAX - 1);
+    this.ring(x, y, `hsl(${30 - 20 * t}, 100%, ${60 + 25 * t}%)`, ACCEL_R, ACCEL_R + CELL * (0.5 + 0.6 * t), 0.3, px(8));
+    this.burst(x, y, '#ffb347', 5 + Math.round(5 * t), Math.round(x + y), 260);
+  }
+
+  /** A ball grows into a Mega ball at a mega block (REQ-058). */
+  growRing(x: number, y: number): void {
+    this.ring(x, y, MADNESS_COLOR.mega, BALL_R, BALL_R * 4, 0.35, px(8));
+  }
+
   /** An overloaded portal implodes and is gone (REQ-052). */
   portalVanish(r: number, c: number, pair: string): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
     this.ring(x, y, portalColor(pair), CELL * 1.3, 0, 0.35, px(10));
     this.ring(x, y, 'rgba(255,255,255,0.9)', CELL * 0.8, 0, 0.25, px(6));
-  }
-
-  /** Steel blast (REQ-055): a white-hot flash, shock rings, glowing shards, "Overload!". */
-  steelBlast(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
-    this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 1.4, 0.15, px(50));
-    this.ring(x, y, '#ff8a2a', CELL * 0.4, CELL * 4, 0.6, px(16));
-    this.ring(x, y, '#fff27a', CELL * 0.2, CELL * 3, 0.45, px(8));
-    this.shakeFor(0.35);
-    this.burst(x, y, '#ffb347', 16, r * 17 + c, 460);
-    this.burst(x, y, '#cfd6e0', 12, r * 13 + c + 5, 380);
-    const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
-    this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
   }
 
   /** Bomb explosion: flash, two shock-wave rings, debris and sparks, screen shake (DES-013). */
@@ -258,6 +273,7 @@ export class Renderer {
     const off = -CELL * this.advanceT * this.advanceT;
     g.save();
     g.translate(0, off);
+    this.frameDt = dt;
     this.drawCells(w, dt);
     this.drawWalls(w);
     this.drawWebs(w);
@@ -284,7 +300,6 @@ export class Renderer {
   private drawCells(w: World, dt = 0): void {
     const g = this.ctx;
     this.charges = portalCharges(w);
-    this.heat = steelHeat(w);
     for (const s of this.slides) s.k = Math.max(0, s.k - dt / 0.15);
     this.slides = this.slides.filter((s) => s.k > 0);
     const slide = (r: number, c: number) => {
@@ -333,6 +348,69 @@ export class Renderer {
             g.restore();
             break;
           }
+          case 'accel': {
+            // Accelerator bumper (REQ-056): a hot ring around forward chevrons.
+            g.strokeStyle = '#ff8a3d';
+            g.lineWidth = px(8);
+            g.beginPath(); g.arc(cx, cy, ACCEL_R - px(4), 0, Math.PI * 2); g.stroke();
+            g.fillStyle = 'rgba(255,138,61,0.25)';
+            g.beginPath(); g.arc(cx, cy, ACCEL_R - px(8), 0, Math.PI * 2); g.fill();
+            g.save();
+            g.translate(cx, cy);
+            g.rotate(this.time * 3);
+            g.strokeStyle = '#ffe08a';
+            g.lineWidth = px(5);
+            g.lineCap = 'round';
+            g.beginPath();
+            for (const o of [-px(7), px(5)]) { g.moveTo(o - px(5), -px(9)); g.lineTo(o + px(4), 0); g.lineTo(o - px(5), px(9)); }
+            g.stroke();
+            g.restore();
+            break;
+          }
+          case 'well': {
+            // Gravity well (REQ-057): a dark core, rings drifting inward, and a faint edge at its range.
+            g.strokeStyle = 'rgba(176,140,255,0.16)';
+            g.lineWidth = px(3);
+            g.setLineDash([px(8), px(10)]);
+            g.beginPath(); g.arc(cx, cy, WELL_RANGE, 0, Math.PI * 2); g.stroke();
+            g.setLineDash([]);
+            for (let i = 0; i < 3; i++) {
+              const f = 1 - ((this.time * 0.6 + i / 3) % 1);
+              g.strokeStyle = `rgba(176,140,255,${0.55 * (1 - f)})`;
+              g.lineWidth = px(4);
+              g.beginPath(); g.arc(cx, cy, CELL * 0.15 + f * CELL * 0.75, 0, Math.PI * 2); g.stroke();
+            }
+            const grad = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.4);
+            grad.addColorStop(0, '#05030c');
+            grad.addColorStop(0.55, '#2a1a55');
+            grad.addColorStop(1, 'rgba(120,80,220,0)');
+            g.fillStyle = grad;
+            g.beginPath(); g.arc(cx, cy, CELL * 0.4, 0, Math.PI * 2); g.fill();
+            break;
+          }
+          case 'gate': {
+            // One-way gate (REQ-060): a bar with chevrons pointing the way balls may cross.
+            const v = cell.dir === 'up' || cell.dir === 'down';
+            const e = CELL / 2 - CELL_INSET;
+            g.fillStyle = '#5fe0c8';
+            if (v) g.fillRect(cx - e, cy - GATE_HALF, 2 * e, 2 * GATE_HALF);
+            else g.fillRect(cx - GATE_HALF, cy - e, 2 * GATE_HALF, 2 * e);
+            const [ux, uy] = cell.dir === 'up' ? [0, -1] : cell.dir === 'down' ? [0, 1] : cell.dir === 'left' ? [-1, 0] : [1, 0];
+            // One large chevron per cell on the side balls exit toward, drifting that way.
+            const drift = ((this.time * 1.2) % 1) * px(10);
+            g.strokeStyle = 'rgba(95,224,200,0.85)';
+            g.lineWidth = px(6);
+            g.lineCap = 'round';
+            g.lineJoin = 'round';
+            g.beginPath();
+            const bx = cx + ux * (px(22) + drift), by = cy + uy * (px(22) + drift), a = px(16);
+            g.moveTo(bx - ux * a - uy * a, by - uy * a - ux * a);
+            g.lineTo(bx, by);
+            g.lineTo(bx - ux * a + uy * a, by - uy * a + ux * a);
+            g.stroke();
+            g.lineJoin = 'miter';
+            break;
+          }
           case 'bumper': {
             g.strokeStyle = '#a0e7ff';
             g.lineWidth = px(8);
@@ -375,6 +453,7 @@ export class Renderer {
 
   private drawBlock(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
+    if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
@@ -385,26 +464,12 @@ export class Renderer {
     g.lineWidth = px(4);
     const q = (n: number) => px(n);
     switch (b.kind) {
-      case 'steel': {
-        const heat = this.heat.get(b.id);
-        if (heat) {
-          // Heating steel (REQ-055): dull red, then orange, then white-hot, glowing and pulsing harder.
-          const t = Math.min(1, heat / (STEEL_BLAST - STEEL_HEAT_FROM));
-          const color = `hsl(${8 + 42 * t}, 100%, ${38 + 55 * t}%)`;
-          g.save();
-          g.shadowColor = color;
-          g.shadowBlur = px(10 + 40 * t) * (1 + 0.25 * Math.sin(this.time * (6 + 14 * t)));
-          g.globalAlpha = 0.45 + 0.55 * t;
-          g.fillStyle = color;
-          g.beginPath(); g.roundRect(x, y, s, s, px(10)); g.fill();
-          g.restore();
-        }
-        g.fillStyle = heat ? 'rgba(80,20,0,0.6)' : '#4a5160';
+      case 'steel':
+        g.fillStyle = '#4a5160';
         for (const [dx, dy] of [[q(14), q(14)], [s - q(14), q(14)], [q(14), s - q(14)], [s - q(14), s - q(14)]]) {
           g.beginPath(); g.arc(x + dx, y + dy, q(5), 0, Math.PI * 2); g.fill();
         }
         return;
-      }
       case 'bomb':
         g.strokeStyle = '#3b1d00';
         g.beginPath(); g.moveTo(x + s - q(18), y + q(8)); g.quadraticCurveTo(x + s - q(4), y + q(2), x + s - q(8), y + q(16)); g.stroke();
@@ -432,6 +497,12 @@ export class Renderer {
         break;
       case 'fire': case 'ice': case 'heavy':
         this.elementIcon(b.kind, cx, cy, q(34));
+        break;
+      case 'mega':
+        // A small ball and a big ball (REQ-058).
+        g.fillStyle = 'rgba(255,240,210,0.4)';
+        g.beginPath(); g.arc(x + q(20), y + s - q(20), q(8), 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(x + s - q(24), y + q(24), q(16), 0, Math.PI * 2); g.fill();
         break;
     }
     if (b.frozen > 0) {
@@ -462,6 +533,37 @@ export class Renderer {
     }
     if (b.kind === 'web') return; // drawWebs labels it with the web's HP
     this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
+  }
+
+  /** A rotating block, eased toward its current 45° step (REQ-059). */
+  private drawRotor(b: Block, x0: number, y0: number, row: number): void {
+    const g = this.ctx;
+    const target = ((b.turn ?? 0) * Math.PI) / 4;
+    const shown = this.turns.get(b.id) ?? target;
+    const now = shown + (target - shown) * Math.min(1, this.frameDt * 14);
+    this.turns.set(b.id, Math.abs(target - now) < 1e-3 ? target : now);
+    const cx = x0 + CELL / 2, cy = y0 + CELL / 2, h = ROTOR_SIDE / 2;
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(now);
+    g.fillStyle = blockColor(b, this.maxHp);
+    g.beginPath(); g.roundRect(-h, -h, 2 * h, 2 * h, px(6)); g.fill();
+    // A turn arrow along the edge.
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.lineWidth = px(4);
+    g.beginPath(); g.arc(0, 0, h * 0.72, -Math.PI * 0.9, -Math.PI * 0.1); g.stroke();
+    if (row === 1) {
+      g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`;
+      g.lineWidth = px(7);
+      g.beginPath(); g.roundRect(-h + px(3), -h + px(3), 2 * h - px(6), 2 * h - px(6), px(6)); g.stroke();
+    }
+    g.restore();
+    if (b.frozen > 0) {
+      g.fillStyle = 'rgba(190,235,255,0.55)';
+      g.beginPath(); g.arc(cx, cy, h, 0, Math.PI * 2); g.fill();
+    }
+    if (b.burn > 0) this.flames(cx - h, cy - h, 2 * h, b.id);
+    this.text(String(b.hp), cx, cy + px(2), b.hp >= 100 ? px(26) : px(34), PAL.text);
   }
 
   /** Element symbols: flame, snowflake, weight (REQ-030). */
@@ -647,11 +749,6 @@ export class Renderer {
         this.spiderBody(s.x, y + px(6), 0, false, 0.8, true, s.type);
         g.globalAlpha = 1;
       } else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0, false, 1, false, s.type);
-      if (s.burn > 0) {
-        // A burning spider (REQ-054): flames over its body.
-        const sz = SPIDER_R * SPIDER_LOOK[s.type].scale * 2.6;
-        this.flames(s.x - sz / 2, y - sz * 0.75, sz, s.id);
-      }
       if (s.state !== 'webbing') {
         // Hit points as pips above the spider.
         g.fillStyle = curled ? 'rgba(255,255,255,0.4)' : '#ff8fb0';
@@ -819,18 +916,21 @@ export class Renderer {
   private drawBalls(w: World): void {
     const g = this.ctx;
     // Each ball is colored by its own madness (DEC-022), so a ball released from a web keeps its look.
-    const colorOf = (b: World['balls'][number]) => (b.mutation ? ELEMENT_COLOR[b.mutation] : b.mad.length ? MADNESS_COLOR[b.mad[0]] : PAL.ball);
-    // Short trails for madness and element balls.
+    // Short trails for madness, element, and Mutual balls; a long comet tail while Meteor is active.
     g.lineCap = 'round';
     for (const b of w.balls) {
-      if (b.state !== 'flying' || (!b.mutation && !b.mad.length)) continue;
-      const tx = b.x - b.vx * 0.03, ty = b.y - b.vy * 0.03;
+      if (b.state !== 'flying' || (!b.mutation && !b.mad.length && !b.mutual && b.accel <= 1)) continue;
+      const hot = hotMeteor(b);
+      // Accelerated balls (REQ-056) leave a longer trail, so their speed shows.
+      const k = (hot ? 0.075 : 0.03) * (b.accel > 1 ? 1 + (b.accel - 1) * 1.5 : 1);
+      const tx = b.x - b.vx * k, ty = b.y - b.vy * k;
       const grad = g.createLinearGradient(b.x, b.y, tx, ty);
-      grad.addColorStop(0, colorOf(b));
+      grad.addColorStop(0, hot ? '#ffffff' : colorOf(b));
+      if (hot) grad.addColorStop(0.3, MADNESS_COLOR.meteor);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       g.strokeStyle = grad;
-      g.lineWidth = b.r * 1.6;
-      g.globalAlpha = 0.6;
+      g.lineWidth = b.r * (hot ? 1.9 : 1.6);
+      g.globalAlpha = hot ? 0.85 : 0.6;
       g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tx, ty); g.stroke();
     }
     g.globalAlpha = 1;
@@ -856,21 +956,29 @@ export class Renderer {
       g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
     }
     g.globalAlpha = 1;
-    // Combined madness: a ring in the second type's color (DES-011).
-    const rings = new Map<string, World['balls']>();
+    // Combined madness: a ring in the second type's color (DES-011); Mutual balls with a madness: an outer gold ring.
+    const rings = new Map<string, { b: BallT; rr: number }[]>();
+    const ring = (c: string, b: BallT, rr: number) => { if (!rings.has(c)) rings.set(c, []); rings.get(c)!.push({ b, rr }); };
     for (const b of w.balls) {
-      if (b.state !== 'flying' || b.mutation || b.mad.length < 2) continue;
-      const c = MADNESS_COLOR[b.mad[1]];
-      if (!rings.has(c)) rings.set(c, []);
-      rings.get(c)!.push(b);
+      if (b.state !== 'flying' || b.mutation) continue;
+      if (b.mad.length >= 2) ring(madColor(b, b.mad[1]), b, b.r);
+      if (b.mutual && b.mad.length) ring(MADNESS_COLOR.mutual, b, b.r + BALL_R * 0.45);
     }
     g.lineWidth = BALL_R * 0.5;
     for (const [c, bs] of rings) {
       g.strokeStyle = c;
       g.beginPath();
-      for (const b of bs) { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); }
+      for (const { b, rr } of bs) { g.moveTo(b.x + rr, b.y); g.arc(b.x, b.y, rr, 0, Math.PI * 2); }
       g.stroke();
     }
+    // Active Meteor balls have a white-hot core (DES-013).
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    for (const b of w.balls) {
+      if (b.state !== 'flying' || !hotMeteor(b)) continue;
+      g.moveTo(b.x + b.r * 0.5, b.y); g.arc(b.x, b.y, b.r * 0.5, 0, Math.PI * 2);
+    }
+    g.fill();
     // Charged balls glow white, pointing up (REQ-050).
     g.strokeStyle = 'rgba(255,255,255,0.9)';
     g.lineWidth = BALL_R * 0.4;
@@ -929,7 +1037,7 @@ export class Renderer {
   private drawPreview(pts: { x: number; y: number }[], secondary: boolean, faint = false): void {
     const g = this.ctx;
     g.fillStyle = secondary ? MADNESS_COLOR.mutual : 'rgba(255,255,255,0.85)';
-    if (faint) g.fillStyle = MADNESS_COLOR.mirror;
+    if (faint) g.fillStyle = TWIN_COLOR; // the mirrored path is where the twins go
     g.globalAlpha = faint ? 0.45 : 1;
     const gap = CELL * 0.4, rad = CELL * (faint ? 0.05 : 0.07);
     let acc = 0;

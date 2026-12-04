@@ -21,7 +21,7 @@ function mechanics(L: Level): Set<string> {
   if (L.spiders.length) m.add('spider');
   const mad = L.madness;
   if (Array.isArray(mad)) m.add('multi');
-  else if (mad === 'rotating') m.add('rotating');
+  else if (mad === 'myriad') m.add('myriad');
   else if (mad === 'mutual') m.add('mutual');
   return m;
 }
@@ -29,9 +29,9 @@ function mechanics(L: Level): Set<string> {
 const INTRO: Record<string, number> = {
   pickup: 2, steel: 3, bomb: 4, laser: 5, chain: 6, harden: 7, spread: 8,
   spinner: 10, bumper: 11, portal: 12, wall: 13, spider: 14, colored: 16,
-  mutual: 21, push: 23, vwall: 25, rotating: 27, multi: 29,
+  mutual: 21, push: 23, vwall: 25, myriad: 27, multi: 29,
 };
-const ADVANCED = ['mutual', 'push', 'vwall', 'rotating', 'multi'];
+const ADVANCED = ['mutual', 'push', 'vwall', 'myriad', 'multi'];
 
 describe('campaign level placement rules (REQ-014, REQ-033, DEC-013)', () => {
   const at = (L: Level, r: number, c: number) => L.rows[r]?.[c];

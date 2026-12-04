@@ -10,11 +10,11 @@ export const MADNESS_TEXT: Record<MadnessKind, string> = {
   mutual: 'Mutual madness! Aim and release while your balls are in flight to fire a second volley of all your balls.',
 };
 
-/** Extra line for multi-madness and rotating levels (REQ-047, REQ-048). */
+/** Extra line for multi-madness and Myriad levels (REQ-047, REQ-048). */
 export function madnessText(kind: MadnessKind, spec: MadnessSpec, next?: MadnessKind): string {
   let t = MADNESS_TEXT[kind];
   if (Array.isArray(spec)) t += ' When both meters are full, their effects combine.';
-  else if (spec === 'rotating' && next) t += ` After that, the meter fills toward ${next} madness.`;
+  else if (spec === 'myriad' && next) t += ` After that, the meter fills toward ${next} madness.`;
   return t;
 }
 

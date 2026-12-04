@@ -11,7 +11,7 @@ function world(madness: MadnessKind): World {
   const webId = newId(w), spiderId = newId(w);
   w.grid[10][7] = { t: 'block', id: newId(w), kind: 'web', hp: 8, maxHp: 8, hidesSpinner: false, webId, frozen: 0, burn: 0 };
   w.webs.push({ id: webId, hp: 8, maxHp: 8, capture: 4, balls: [], spiderId });
-  w.spiders.push({ id: spiderId, type: 'standard', col: 7, x: X(7), y: cellY(10) + CELL / 2, state: 'webbing', webHp: 8, capture: 4, webId, lane: 11, dir: 1, hp: 3, curl: 0, burn: 0 });
+  w.spiders.push({ id: spiderId, type: 'standard', col: 7, x: X(7), y: cellY(10) + CELL / 2, state: 'webbing', webHp: 8, capture: 4, webId, lane: 11, dir: 1, hp: 3, curl: 0 });
   w.launcherX = X(7);
   Object.assign(w.meters[0], { ready: true });
   return w;

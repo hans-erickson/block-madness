@@ -8,8 +8,8 @@
     "two": 12
   },
   "lowestRow": 8,
-  "madness": "rotating",
-  "hint": "Rotating madness: the meter changes type every time it refills. Its color shows what is coming.",
+  "madness": "myriad",
+  "hint": "Myriad madness: the meter changes type every time it refills. Its color shows what is coming.",
   "rows": [
     "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
     "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",

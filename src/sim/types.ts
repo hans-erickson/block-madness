@@ -29,16 +29,24 @@ export const CHARGE_FROM_PASS = 3;
 export const OVERLOAD_PASSES = 12;
 export const CHARGE_BOOST = 0.04;
 export const OVERLOAD_MULT = 8;
-/** Steel heat (REQ-055, DES-023): heating starts on this consecutive steel hit, the blast comes on STEEL_BLAST. */
-export const STEEL_HEAT_FROM = 8;
-export const STEEL_BLAST = 24;
-export const STEEL_BOOST = 0.02;
+/** Accelerator bumpers (REQ-056, DES-024): each hit adds ACCEL_STEP to a ball's speed, up to ACCEL_MAX. */
+export const ACCEL_R = 15;
+export const ACCEL_STEP = 0.25;
+export const ACCEL_MAX = 2;
+/** From this speed on, a ball's momentum deals 1 extra damage per block hit. */
+export const ACCEL_HEAVY = 1.5;
+/** Gravity wells (REQ-057, DES-024): pull radius, and pull at the center in u/s² (falls off linearly to 0). */
+export const WELL_RANGE = 2.5 * CELL;
+export const WELL_PULL = 9000;
+/** Rotating blocks (REQ-059, DES-024): side of the square, smaller than a cell so it can turn. */
+export const ROTOR_SIDE = 40;
+/** One-way gates (REQ-060, DES-024): half the thickness of the bar. */
+export const GATE_HALF = 4;
 export const PICKUP_R = 12;
 export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
 export const SPIDER_HANG_Y = 20;
 export const SPIDER_CURL_STEPS = 2 * 240; // REQ-017
-export const SPIDER_BURN_STEPS = 4 * 240; // REQ-054
 export const SPIDER_CRAWL_SPEED = 72; // u/s along the top of the blocks (1.5 cells/s)
 
 /** Spider types (REQ-017, DES-012): HP, crawl-speed factor, web-HP factor, capture limit. */
@@ -56,7 +64,7 @@ export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web';
+  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor';
 
 export interface Block {
   t: 'block';
@@ -69,13 +77,22 @@ export interface Block {
   frozen: number; // frozen for the rest of the shot (ice), > 0 = frozen
   /** Steps of burning left (REQ-044); 0 = not burning. */
   burn: number;
+  /** Rotating blocks: 45° turns so far (odd = standing on a corner, REQ-059). */
+  turn?: number;
 }
 export interface Pickup { t: 'pickup'; id: number }
 export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
 export interface Spinner { t: 'spinner'; id: number; spin: number; angle: number }
 export interface Bumper { t: 'bumper'; id: number }
 export interface Portal { t: 'portal'; id: number; pair: string }
-export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal;
+/** Accelerator bumper (REQ-056). */
+export interface Accel { t: 'accel'; id: number }
+/** Gravity well (REQ-057): not solid; bends the paths of balls nearby. */
+export interface Well { t: 'well'; id: number }
+export type GateDir = 'up' | 'down' | 'left' | 'right';
+/** One-way gate (REQ-060): balls cross it only in `dir`. */
+export interface Gate { t: 'gate'; id: number; dir: GateDir }
+export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Gate;
 
 export interface MovingWall {
   id: number;
@@ -99,7 +116,7 @@ export interface MovingWall {
 }
 
 export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual';
-/** Rotating madness order (REQ-047). */
+/** Myriad madness order (REQ-047). */
 export const MADNESS_ORDER: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual'];
 /** Types that change a shot (and may pair up for multi-madness, REQ-048). */
 export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma'];
@@ -107,8 +124,8 @@ export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor
 export const MADNESS_CAP: Record<MadnessKind, number> = {
   mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120,
 };
-/** A level's madness: one type, rotating, or two types (multi-madness). */
-export type MadnessSpec = MadnessKind | 'rotating' | [MadnessKind, MadnessKind];
+/** A level's madness: one type, myriad, or two types (multi-madness). */
+export type MadnessSpec = MadnessKind | 'myriad' | [MadnessKind, MadnessKind];
 
 export type SpiderState = 'hanging' | 'seeking' | 'descending' | 'crawling' | 'settling' | 'webbing' | 'leaving';
 export interface Spider {
@@ -127,8 +144,6 @@ export interface Spider {
   hp: number;
   /** Steps left curled up after a hit (no movement, no damage). */
   curl: number;
-  /** Steps left on fire (REQ-054); a burning spider sets the blocks it touches on fire. */
-  burn: number;
 }
 
 export interface Web {
@@ -173,17 +188,19 @@ export interface Ball {
   lastPair: string | null;
   /** Speed multiplier from portal charging (1 = normal). */
   boost: number;
-  /** Consecutive steel-block hits without touching another block (DES-023). */
-  steel: number;
-  /** Steel blocks hit during the current steel streak. */
-  steelIds: number[];
+  /** The mirror-image twin of a Mirror volley ball (drawn in its own color). */
+  twin: boolean;
+  /** Fired in a Mutual volley (drawn in its own color). */
+  mutual: boolean;
+  /** Speed multiplier from accelerator bumpers (1 = normal, REQ-056). */
+  accel: number;
 }
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
 
 export interface Meter {
-  /** The level's type for this meter, or 'rotating'. */
-  source: MadnessKind | 'rotating';
+  /** The level's type for this meter, or 'myriad'. */
+  source: MadnessKind | 'myriad';
   /** The type this meter is filling toward. */
   type: MadnessKind;
   value: number; // half-points
@@ -213,7 +230,10 @@ export type Token =
   | { t: 'pickup' }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
-  | { t: 'portal'; pair: string };
+  | { t: 'portal'; pair: string }
+  | { t: 'accel' }
+  | { t: 'well' }
+  | { t: 'gate'; dir: GateDir };
 
 export interface Level {
   id: number | string;
@@ -279,13 +299,14 @@ export type GameEvent =
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
   | { type: 'spiderHit'; id: number; hp: number }
-  | { type: 'spiderIgnite'; id: number }
   | { type: 'release'; webId: number; n: number }
   | { type: 'portalCharge'; pair: string; level: number; r: number; c: number }
   | { type: 'overload'; pair: string; r: number; c: number; r2: number; c2: number; n: number }
-  | { type: 'steelHeat'; r: number; c: number; level: number }
-  | { type: 'steelBlast'; r: number; c: number; n: number }
   | { type: 'spinner'; id: number }
+  | { type: 'accel'; id: number; speed: number; r: number; c: number }
+  | { type: 'grow'; id: number; x: number; y: number }
+  | { type: 'rotor'; id: number; turn: number }
+  | { type: 'gate'; id: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }

@@ -64,9 +64,10 @@ describe('new level fields (DES-007)', () => {
     expect(L.chainDamage).toBe(3);
     expect(L.spiders[0]).toMatchObject({ type: 'standard', webHp: 8 });
   });
-  it('reads madness types, rotating (and its old name cycle), and multi-madness pairs', () => {
-    for (const m of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'rotating']) expect(ok({ madness: m }).madness).toBe(m);
-    expect(ok({ madness: 'cycle' }).madness).toBe('rotating');
+  it('reads madness types, myriad (and its old names rotating and cycle), and multi-madness pairs', () => {
+    for (const m of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'myriad']) expect(ok({ madness: m }).madness).toBe(m);
+    expect(ok({ madness: 'cycle' }).madness).toBe('myriad');
+    expect(ok({ madness: 'rotating' }).madness).toBe('myriad');
     expect(ok({ madness: ['mega', 'meteor'] }).madness).toEqual(['mega', 'meteor']);
   });
   it('rejects bad multi-madness pairs and trigger tokens', () => {

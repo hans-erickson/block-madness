@@ -122,7 +122,7 @@ lv('Block Madness', 10, 5, [
   spiders=[dict(atShot=2, col=0, webHp=10), dict(atShot=5, col=6, webHp=10)])
 
 # --- Levels 21–50: advanced mechanics (DEC-016). Focus levels: mutual 21, push 23, vertical walls 25,
-# rotating madness 27, multi-madness 29; then combinations with rising difficulty. ---
+# Myriad madness 27, multi-madness 29; then combinations with rising difficulty. ---
 V = lambda col, row, ln, lo, hi, **k: dict(axis='v', col=col, row=row, len=ln, range=[lo, hi], **k)
 H = lambda row, col, ln, lo, hi, **k: dict(row=row, col=col, len=ln, range=[lo, hi], **k)
 S = lambda at, col, web=8, **k: dict(atShot=at, col=col, webHp=web, **k)
@@ -168,7 +168,7 @@ lv('Roulette', 8, 4, [
   '5 5 . 5 . 5 5',
   '. + 5 5 5 + .',
   '4 4 4 . 4 4 4',
-  '3 . 3 . 3 . 3'], 'Rotating madness: the meter changes type every time it refills. Its color shows what is coming.')
+  '3 . 3 . 3 . 3'], 'Myriad madness: the meter changes type every time it refills. Its color shows what is coming.')
 lv('Wheel of Fortune', 8, 5, [
   '8 8 8 . 8 8 8',
   'Pa . 7 O 7 . Pb',
@@ -335,12 +335,12 @@ def scale(tok, m):
 # Madness type per level (DES-011); 1–9 use the default, split.
 MADNESS = {10: 'mirror', 11: 'mirror', 12: 'mirror', 13: 'mega', 14: 'mega', 15: 'meteor', 16: 'magma',
            17: 'magma', 18: 'meteor', 19: 'mega', 20: 'mitosis',
-           21: 'mutual', 22: 'mutual', 23: 'mitosis', 24: 'mirror', 25: 'mega', 26: 'meteor', 27: 'rotating',
-           28: 'rotating', 29: ['mitosis', 'mirror'], 30: ['mega', 'magma'], 31: 'mutual', 32: 'rotating',
-           33: ['mirror', 'mega'], 34: 'mutual', 35: ['mirror', 'mitosis'], 36: 'rotating', 37: 'mega',
-           38: 'mutual', 39: ['magma', 'mitosis'], 40: 'rotating', 41: 'meteor', 42: ['mega', 'meteor'],
-           43: 'mutual', 44: 'rotating', 45: ['magma', 'mirror'], 46: 'mutual', 47: 'rotating',
-           48: ['mitosis', 'mega'], 49: ['mitosis', 'meteor'], 50: 'rotating'}
+           21: 'mutual', 22: 'mutual', 23: 'mitosis', 24: 'mirror', 25: 'mega', 26: 'meteor', 27: 'myriad',
+           28: 'myriad', 29: ['mitosis', 'mirror'], 30: ['mega', 'magma'], 31: 'mutual', 32: 'myriad',
+           33: ['mirror', 'mega'], 34: 'mutual', 35: ['mirror', 'mitosis'], 36: 'myriad', 37: 'mega',
+           38: 'mutual', 39: ['magma', 'mitosis'], 40: 'myriad', 41: 'meteor', 42: ['mega', 'meteor'],
+           43: 'mutual', 44: 'myriad', 45: ['magma', 'mirror'], 46: 'mutual', 47: 'myriad',
+           48: ['mitosis', 'mega'], 49: ['mitosis', 'meteor'], 50: 'myriad'}
 only = sys.argv[1:]
 for i, l in enumerate(L, 1):
     if only and f'{i:02d}' not in only: continue

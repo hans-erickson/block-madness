@@ -154,9 +154,9 @@ export class Game {
     for (const e of ev) {
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;
-        const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'rotating')));
-        const rot = w.meters[i]?.source === 'rotating';
-        // A rotating meter has already moved on when Mutual is granted; otherwise it moves on when spent.
+        const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'myriad')));
+        const rot = w.meters[i]?.source === 'myriad';
+        // A Myriad meter has already moved on when Mutual is granted; otherwise it moves on when spent.
         const next = rot ? (e.kind === 'mutual' ? w.meters[i].type : MADNESS_ORDER[(MADNESS_ORDER.indexOf(e.kind) + 1) % MADNESS_ORDER.length]) : undefined;
         this.hud.madnessBurst(MADNESS_COLOR[e.kind], i);
         const ready = w.meters.filter((m) => m.ready).map((m) => m.type);

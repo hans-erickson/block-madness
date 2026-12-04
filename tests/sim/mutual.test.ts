@@ -43,6 +43,8 @@ describe('mutual madness (REQ-045)', () => {
     expect(ev).toContainEqual({ type: 'mutualFire', n: 10 });
     expect(w.balls.length - before).toBe(10);
     expect(w.balls.filter((b) => b.state === 'queued').every((b) => b.extra && b.x === w.firstReturnX)).toBe(true);
+    expect(w.balls.slice(before).every((b) => b.mutual)).toBe(true); // drawn in the Mutual color (DES-013)
+    expect(w.balls.slice(0, before).some((b) => b.mutual)).toBe(false);
     expect(w.mutual.held).toBe(false);
     runShot(w);
     expect(w.volley).toBe(10);
