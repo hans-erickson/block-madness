@@ -26,6 +26,15 @@ test('the effects viewer steps through effects with icon buttons and keys (REQ-0
   await speed.fill('0');
   await expect(page.getByTestId('fx-speed-text')).toHaveText('×1');
   await speed.blur(); // the arrow keys move between entries again
+  // Ball paths: off by default; the button toggles them and its tooltip follows.
+  const paths = page.getByTestId('fx-paths');
+  await expect(paths).toHaveAttribute('aria-pressed', 'false');
+  await expect(paths).toHaveAttribute('title', 'Show ball paths');
+  await paths.click();
+  await expect(paths).toHaveAttribute('aria-pressed', 'true');
+  await expect(paths).toHaveAttribute('title', 'Hide ball paths');
+  await paths.click();
+  await expect(paths).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('ArrowLeft'); // wraps to the last entry
   const total = Number((await label.textContent())!.match(/\/ (\d+)/)![1]);
   await expect(label).toHaveText(new RegExp(`^${total} / ${total} · `));

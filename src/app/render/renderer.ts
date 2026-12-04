@@ -35,6 +35,8 @@ export interface Overlay {
   /** An mutual reserve is held. */
   mutualHeld: boolean;
   showFps: number | null;
+  /** Effects viewer only: the paths the balls have taken, as polylines (REQ-053). */
+  traces?: { x: number; y: number }[][];
 }
 
 const PAL = {
@@ -289,6 +291,7 @@ export class Renderer {
     this.drawBlasts(dt);
     this.drawRings(dt);
     this.drawStrands(dt);
+    if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w);
     this.drawParticles(dt);
     this.drawFloaters(dt);
@@ -917,6 +920,23 @@ export class Renderer {
     }
     g.globalAlpha = 1;
     this.floaters = this.floaters.filter((f) => f.t < f.life);
+  }
+
+  /** Faint ball paths for the effects viewer (REQ-053). */
+  private drawTraces(traces: { x: number; y: number }[][]): void {
+    const g = this.ctx;
+    g.save();
+    g.strokeStyle = 'rgba(255,255,255,0.28)';
+    g.lineWidth = px(3);
+    g.lineJoin = 'round';
+    g.beginPath();
+    for (const t of traces) {
+      if (t.length < 2) continue;
+      g.moveTo(t[0].x, t[0].y);
+      for (let i = 1; i < t.length; i++) g.lineTo(t[i].x, t[i].y);
+    }
+    g.stroke();
+    g.restore();
   }
 
   private drawBalls(w: World): void {

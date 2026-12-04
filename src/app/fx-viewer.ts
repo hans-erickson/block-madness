@@ -13,6 +13,8 @@ const ICON = {
   prev: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
   replay: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
   next: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+  // A dotted curve ending in a ball.
+  paths: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" d="M3 21C5 11 12 7 16 7"/><circle cx="19" cy="7" r="3" fill="currentColor"/></svg>',
 };
 
 const SPEED_KEY = 'block-madness.fx-speed';
@@ -42,6 +44,10 @@ export class FxViewer {
     type: 'range', min: String(SPEED_MIN_LOG2), max: '0', step: '0.5', value: '0', class: 'fx-speed',
     title: 'Playback speed', 'aria-label': 'Playback speed', 'data-testid': 'fx-speed',
   }) as HTMLInputElement;
+  /** Ball paths (off by default): one polyline per ball segment, split where a ball jumps (portals). */
+  private showPaths = false;
+  private traces = new Map<number, { x: number; y: number }[][]>();
+  private pathsBtn = iconButton(ICON.paths, 'Show ball paths', 'fx-paths', () => this.togglePaths());
   private speedText = el('span', { class: 'fx-speed-text', 'data-testid': 'fx-speed-text' });
 
   constructor(root: HTMLElement) {
@@ -51,7 +57,9 @@ export class FxViewer {
       iconButton(ICON.prev, 'Previous effect', 'fx-prev', () => this.go(-1)),
       iconButton(ICON.replay, 'Replay effect', 'fx-replay', () => this.go(0)),
       iconButton(ICON.next, 'Next effect', 'fx-next', () => this.go(1)),
+      this.pathsBtn,
       el('label', { class: 'fx-speed-box' }, this.speedInput, this.speedText));
+    this.pathsBtn.setAttribute('aria-pressed', 'false');
     this.speedInput.addEventListener('input', () => this.setSpeed(Number(this.speedInput.value)));
     this.speedInput.addEventListener('pointerdown', (e) => e.stopPropagation());
     let saved = 0;
@@ -72,6 +80,7 @@ export class FxViewer {
       if (e.key === 'ArrowLeft') this.go(-1);
       else if (e.key === 'ArrowRight') this.go(1);
       else if (e.key === ' ') { e.preventDefault(); this.go(0); }
+      else if (e.key === 'p' || e.key === 'P') this.togglePaths();
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         this.setSpeed(Number(this.speedInput.value) + (e.key === 'ArrowUp' ? 0.5 : -0.5));
@@ -92,6 +101,33 @@ export class FxViewer {
     try { localStorage.setItem(SPEED_KEY, String(v)); } catch { /* storage unavailable */ }
   }
 
+  /** Turn the ball-path traces on or off; the button shows the state (aria-pressed) and its tooltip says what a click does. */
+  togglePaths(): void {
+    this.showPaths = !this.showPaths;
+    this.pathsBtn.setAttribute('aria-pressed', String(this.showPaths));
+    const tip = this.showPaths ? 'Hide ball paths' : 'Show ball paths';
+    this.pathsBtn.title = tip;
+    this.pathsBtn.setAttribute('aria-label', tip);
+  }
+
+  /** Add each moving ball's position to its trace (recorded even while hidden, so toggling on shows the whole path). */
+  private record(w: World): void {
+    for (const b of w.balls) {
+      if (b.state !== 'flying' && b.state !== 'falling') continue;
+      let segs = this.traces.get(b.id);
+      if (!segs) { segs = [[]]; this.traces.set(b.id, segs); }
+      let seg = segs[segs.length - 1];
+      const last = seg[seg.length - 1];
+      if (last) {
+        const dx = b.x - last.x, dy = b.y - last.y, d2 = dx * dx + dy * dy;
+        if (d2 < 9) continue; // under 3 units: nothing new to draw
+        if (d2 > 80 * 80) { seg = []; segs.push(seg); } // a portal jump starts a new segment
+      }
+      if (this.traceCount < 60000) { seg.push({ x: b.x, y: b.y }); this.traceCount++; }
+    }
+  }
+  private traceCount = 0;
+
   /** Move by `d` entries (0 replays the current one) and play it from the start. */
   go(d: number): void {
     this.index = (this.index + d + VIEWER.length) % VIEWER.length;
@@ -102,6 +138,8 @@ export class FxViewer {
     this.simLeft = s.simulate;
     this.simT = 0;
     this.acc = 0;
+    this.traces.clear();
+    this.traceCount = 0;
     this.renderer.setLevel(s.world);
     for (const b of this.hud.root.querySelectorAll('.mad-burst')) b.remove(); // leftovers from the previous entry
     this.showHud(s.world);
@@ -132,6 +170,7 @@ export class FxViewer {
         const ev: GameEvent[] = [];
         while (this.acc >= DT && this.simLeft > 0 && w.phase === 'flying') {
           ev.push(...step(w));
+          this.record(w);
           this.acc -= DT;
           this.simLeft -= DT;
           this.simT += DT;
@@ -142,7 +181,8 @@ export class FxViewer {
       this.showHud(w);
       // CSS animations (the HUD's "MADNESS!" burst) follow the playback speed too.
       for (const an of document.getAnimations()) if (an.playbackRate !== this.speed) an.playbackRate = this.speed;
-      this.renderer.draw(w, { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: w.mutual.held, showFps: null }, dt);
+      this.renderer.draw(w, { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: w.mutual.held, showFps: null,
+        traces: this.showPaths ? [...this.traces.values()].flat() : undefined }, dt);
     }
     requestAnimationFrame((tt) => this.frame(tt));
   }
