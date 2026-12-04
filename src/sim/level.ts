@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -36,11 +36,23 @@ export function parseToken(tok: string): Token | null {
 function parseMadness(v: unknown, err: (p: string, m: string) => void): MadnessSpec {
   if (v === undefined) return 'mitosis';
   if (v === 'myriad' || v === 'rotating' || v === 'cycle') return 'myriad';
-  if (typeof v === 'string' && (MADNESS_ORDER as string[]).includes(v)) return v as MadnessSpec;
-  if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => (SHOT_MADNESS as string[]).includes(k)))
+  const shot = [...SHOT_MADNESS, ...EXPERIMENTAL_MADNESS] as string[];
+  if (typeof v === 'string' && ([...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS] as string[]).includes(v)) return v as MadnessSpec;
+  if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => shot.includes(k)))
     return [v[0], v[1]] as MadnessSpec;
-  err('madness', `must be one of ${MADNESS_ORDER.join(', ')}, myriad, or two different of ${SHOT_MADNESS.join(', ')}`);
+  err('madness', `must be one of ${[...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS].join(', ')}, myriad, or two different of ${shot.join(', ')}`);
   return 'mitosis';
+}
+
+/**
+ * A madness override from a dev URL parameter (`?level=showcase&madness=mirrorTop`, or two types joined
+ * by a comma for multi-madness); null if it isn't a valid level madness.
+ */
+export function madnessFromParam(s: string): MadnessSpec | null {
+  let bad = false;
+  const parts = s.split(',').map((x) => x.trim());
+  const m = parseMadness(parts.length === 1 ? parts[0] : parts, () => { bad = true; });
+  return bad ? null : m;
 }
 
 const isInt = (v: unknown, min = -Infinity): v is number =>
@@ -109,8 +121,9 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   (json.walls ?? []).forEach((w: any, i: number) => {
     const p = `walls[${i}]`;
     if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1)) return err(p, 'needs integer row ≥ 1, col and len ≥ 1');
-    if (w.axis !== undefined && w.axis !== 'h' && w.axis !== 'v') return err(p, 'axis must be "h" or "v"');
+    if (w.axis !== undefined && w.axis !== 'h' && w.axis !== 'v' && w.axis !== 'creep') return err(p, 'axis must be "h", "v", or "creep"');
     if (w.axis === 'v') return vWall(w, p);
+    if (w.axis === 'creep') return creepWall(w, p);
     // `range: [min, max]` (left-edge columns); an older `route` list is read as its min..max.
     const src: unknown[] = Array.isArray(w.range) ? w.range : Array.isArray(w.route) ? w.route : [w.col, w.col];
     if (!src.length || !src.every((c) => isInt(c, 0))) return err(p, 'range must be integer columns');
@@ -126,6 +139,16 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     }
     walls.push({ axis: 'h', row: w.row, col: w.col, len: w.len, min, max, speed });
   });
+  /** A creeping wall (REQ-062): `len` cells wide from `col` at `row`, creeping `dir` "up" or "down". */
+  function creepWall(w: any, p: string): void {
+    if (w.dir !== 'up' && w.dir !== 'down') return void err(p, 'a creeping wall needs dir "up" or "down"');
+    if (w.col + w.len > COLS) return void err(p, `position ${w.col} with len ${w.len} leaves the grid`);
+    if (w.row >= VISIBLE_ROWS) return void err(p, `row must be below ${VISIBLE_ROWS}`);
+    const speed = w.speed === undefined ? CREEP_SPEED : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CREEP_SPEED);
+    const row = rowAt(w.row);
+    if (row) for (let k = w.col; k < w.col + w.len; k++) if (row[k] && row[k].t !== 'empty') err(p, `overlaps a cell at row ${w.row} col ${k}`);
+    walls.push({ axis: 'creep', row: w.row, col: w.col, len: w.len, min: 1, max: VISIBLE_ROWS - 1, speed, dir: w.dir === 'up' ? 1 : -1 });
+  }
   /** A vertical wall: `row` is its bottom row, `range` the bottom-row range (REQ-049). */
   function vWall(w: any, p: string): void {
     const src: unknown[] = Array.isArray(w.range) ? w.range : [w.row, w.row];

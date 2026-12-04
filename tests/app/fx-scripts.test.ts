@@ -52,4 +52,25 @@ describe('effects viewer list (REQ-053)', () => {
     expect([-3, -2.5, -2, -1.5, -1, -0.5, 0].map((v) => speedLabel(speedAt(v))))
       .toEqual(['×0.125', '×0.177', '×0.25', '×0.35', '×0.5', '×0.71', '×1']);
   });
+  it('each madness-in-action entry shows the type acting on blocks (REQ-024, REQ-063)', async () => {
+    const { step, canFireMutual, fireMutual } = await import('../../src/sim/sim');
+    const ids = VIEWER.map((v) => v.id);
+    for (const k of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'mirrorTop', 'mirrorSide']) {
+      expect(ids, k).toContain(`madnessAction-${k}`);
+      const s = VIEWER.find((v) => v.id === `madnessAction-${k}`)!.stage();
+      const w = s.world;
+      const seen = new Set<string>(s.events.map((e) => e.type));
+      let twins = w.balls.filter((b) => b.twin).length;
+      for (let i = 0; i < s.simulate * 240; i++) {
+        for (const e of step(w)) seen.add(e.type);
+        if (s.mutualAt !== undefined && i === Math.round(s.mutualAt * 240) && canFireMutual(w)) for (const e of fireMutual(w, { x: 0.5, y: -0.866 })) seen.add(e.type);
+        twins = Math.max(twins, w.balls.filter((b) => b.twin).length);
+      }
+      expect(seen.has('hit') || seen.has('break'), k).toBe(true);
+      if (k === 'mitosis') expect(seen.has('split'), k).toBe(true);
+      if (k === 'magma') expect(seen.has('ignite'), k).toBe(true);
+      if (k === 'mutual') expect(seen.has('mutualFire'), k).toBe(true);
+      if (k.startsWith('mirror')) expect(twins, k).toBeGreaterThan(0);
+    }
+  });
 });

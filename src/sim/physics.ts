@@ -252,13 +252,14 @@ export function stepBall(w: World, ball: Ball, h: Handler, dist = 1): boolean {
 }
 
 /** Trajectory preview (DES-008): path points from the launcher until `maxBounces` solid contacts. */
-export function previewPath(w: World, dir: { x: number; y: number }, maxBounces = 2, maxSteps = 900): { x: number; y: number }[] {
+export function previewPath(w: World, dir: { x: number; y: number }, maxBounces = 2, maxSteps = 900, start?: { x: number; y: number }): { x: number; y: number }[] {
   const ball: Ball = {
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
     passes: 0, lastPair: null, boost: 1, twin: false, mutual: false, accel: 1,
   };
   ball.y = LAUNCH_Y - BALL_R - 0.5;
+  if (start) { ball.x = start.x; ball.y = start.y; } // a twin volley's start (REQ-063)
   const pts = [{ x: ball.x, y: ball.y }];
   let bounces = 0;
   const h: Handler = {

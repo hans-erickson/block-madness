@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
   cellX, cellY,
-  type Block, type MadnessKind, type SpiderType, type World,
+  MIRROR_KINDS, type Block, type MadnessKind, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 
@@ -27,7 +27,7 @@ const SPIDER_LOOK: Record<SpiderType, { leg: string; body: string; head: string;
 export interface Overlay {
   preview: { x: number; y: number }[] | null;
   /** Faint mirrored path when the next shot has Mirror madness (REQ-002). */
-  mirrorPreview?: { x: number; y: number }[] | null;
+  mirrorPreview?: { x: number; y: number }[][] | null;
   aiming: boolean;
   cancel: boolean;
   /** Aiming the mutual reserve during flight (DES-010). */
@@ -79,6 +79,7 @@ const px = (n: number) => n * K;
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
   mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#a98bff', magma: '#ff4030', mutual: '#ffd23a',
+  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0',
 };
 /** Mirror-image twins of a Mirror volley (DES-013). */
 const TWIN_COLOR = '#4f6bff';
@@ -87,7 +88,7 @@ const SPENT_METEOR = '#8c8178';
 type BallT = World['balls'][number];
 /** The color a ball shows for one of its madness types (twins and spent Meteor balls differ). */
 const madColor = (b: BallT, k: MadnessKind): string =>
-  k === 'mirror' && b.twin ? TWIN_COLOR : k === 'meteor' && b.meteor <= 0 ? SPENT_METEOR : MADNESS_COLOR[k];
+  MIRROR_KINDS.includes(k) && b.twin ? TWIN_COLOR : k === 'meteor' && b.meteor <= 0 ? SPENT_METEOR : MADNESS_COLOR[k];
 /** A ball's fill: element, else its first madness, else the Mutual volley's gold, else white (DEC-022). */
 const colorOf = (b: BallT): string =>
   b.mutation ? ELEMENT_COLOR[b.mutation] : b.mad.length ? madColor(b, b.mad[0]) : b.mutual ? MADNESS_COLOR.mutual : PAL.ball;
@@ -296,7 +297,7 @@ export class Renderer {
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
-    if (ov.preview && ov.mirrorPreview) this.drawPreview(ov.mirrorPreview, false, true);
+    if (ov.preview && ov.mirrorPreview) for (const p of ov.mirrorPreview) this.drawPreview(p, false, true);
     if (ov.preview) this.drawPreview(ov.preview, ov.aimingMutual);
     if (ov.showFps !== null) {
       g.fillStyle = '#8f8';
@@ -639,6 +640,23 @@ export class Renderer {
       // Draw in a local frame where the wall travels along +x (DES-013): vertical walls are the same
       // beam turned upright, local x measured upward from the bottom of row 0.
       let bx: number, r0: number, r1: number;
+      if (m.axis === 'creep') {
+        // Creeping wall (REQ-062): the same beam with no rail, and chevrons along it pointing the way it creeps.
+        g.translate(0, m.y + CELL / 2);
+        this.drawBeam(cellX(m.col), m.len * CELL, cellX(m.col) + px(10), cellX(m.col) + px(10), 0);
+        g.strokeStyle = 'rgba(120,255,220,0.9)';
+        g.lineWidth = px(5);
+        g.lineCap = 'round';
+        const up = m.dir === 1 ? -1 : 1; // screen y of "ahead"
+        g.beginPath();
+        for (let k = 0; k < m.len; k++) {
+          const ax = cellX(m.col + k) + CELL / 2;
+          g.moveTo(ax - px(12), -up * px(5)); g.lineTo(ax, up * px(7)); g.lineTo(ax + px(12), -up * px(5));
+        }
+        g.stroke();
+        g.restore();
+        continue;
+      }
       if (m.axis === 'h') {
         g.translate(0, cellY(m.row) + CELL / 2);
         bx = m.x; r0 = cellX(m.min); r1 = cellX(m.max) + m.len * CELL;

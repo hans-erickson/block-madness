@@ -53,6 +53,7 @@ describe('level tokens for the new mechanics', () => {
     const cells = w.grid.flat().filter((c) => c);
     for (const t of ['accel', 'well', 'gate']) expect(cells.some((c) => c!.t === t), t).toBe(true);
     for (const k of ['mega', 'rotor']) expect(cells.some((c) => c!.t === 'block' && c!.kind === k), k).toBe(true);
+    expect(w.walls.some((m) => m.axis === 'creep'), 'creeping wall').toBe(true);
   });
 });
 
@@ -190,5 +191,119 @@ describe('the new mechanics in a real shot', () => {
       return hashWorld(w);
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('creeping walls (REQ-062)', () => {
+  /** A 3-wide wall at row 8 creeping up under a row of 1-HP blocks at row 9; more blocks at row 12. */
+  const creepWorld = (dir: 'up' | 'down' = 'up') => createWorld(lvl(
+    ['9', '.', '. . . . . 1 1 1', '.', '.', '. . . . . 1 1 1'],
+    { lowestRow: 9, walls: [{ axis: 'creep', row: 8, col: 5, len: 3, dir }] },
+  ));
+  const flyAway = (w: World) => launch(w, X(13), centerY(2), 0, BALL_SPEED); // keeps the shot running, far away
+  it('stays put while any block touches its leading face', () => {
+    const w = creepWorld();
+    flyAway(w);
+    const y = w.walls[0].y;
+    run(w, 240);
+    expect(w.walls[0].y).toBe(y);
+  });
+  it('creeps into cleared space until it touches the next blocks, then stops', () => {
+    const w = creepWorld();
+    for (const c of [5, 6, 7]) w.grid[9][c] = null;
+    flyAway(w).vy = 0.0001; // nearly parked, far from the wall
+    run(w, 240 * 7);
+    const m = w.walls[0];
+    expect(m.y).toBe(cellY(11)); // rose from row 8 to row 11, just under the blocks at row 12
+    expect(m.row).toBe(11);
+  });
+  it('one block still touching is enough to hold it', () => {
+    const w = creepWorld();
+    w.grid[9][5] = null; w.grid[9][6] = null;
+    flyAway(w);
+    run(w, 240 * 3);
+    expect(w.walls[0].y).toBe(cellY(8));
+  });
+  it('waits while a ball is in the row ahead, so it cannot trap one', () => {
+    const w = creepWorld();
+    for (const c of [5, 6, 7]) w.grid[9][c] = null;
+    const b = launch(w, X(6), centerY(9), BALL_SPEED * 0.6, -BALL_SPEED * 0.8);
+    b.vx = 0; b.vy = 0; // parked in the row ahead
+    run(w, 240);
+    expect(w.walls[0].y).toBe(cellY(8));
+    b.x = X(13); // gone
+    run(w, 240);
+    expect(w.walls[0].y).toBeLessThan(cellY(8));
+  });
+  it('creeps down too, never into row 0, and moves with the rows', () => {
+    const w = createWorld(lvl(['9', '.', '.'], { lowestRow: 10, walls: [{ axis: 'creep', row: 5, col: 2, len: 2, dir: 'down' }] }));
+    flyAway(w).x = X(12);
+    run(w, 240 * 12);
+    expect(w.walls[0].y).toBe(cellY(1));
+  });
+  it('a dev madness override parses like a level madness', async () => {
+    const { madnessFromParam } = await import('../../src/sim/level');
+    expect(madnessFromParam('mirrorTop')).toBe('mirrorTop');
+    expect(madnessFromParam('mega,mirrorSide')).toEqual(['mega', 'mirrorSide']);
+    expect(madnessFromParam('bogus')).toBeNull();
+  });
+  it('the loader checks dir', () => {
+    const base = { id: 1, name: 'x', seed: 1, volley: 1, stars: { three: 3, two: 5 }, lowestRow: 3, rows: ['1 . . . . . . . . . . . . . .'] };
+    expect(parseLevel({ ...base, walls: [{ axis: 'creep', row: 6, col: 0, len: 2 }] }).errors[0]?.message).toMatch(/dir/);
+    expect(parseLevel({ ...base, walls: [{ axis: 'creep', row: 6, col: 0, len: 2, dir: 'up' }] }).errors).toEqual([]);
+  });
+});
+
+describe('Top Mirror and Side Mirror madness (REQ-063)', () => {
+  const ready = (w: World) => { w.meters[0].ready = true; return w; };
+  const twins = (w: World) => w.balls.filter((b) => b.twin);
+  it('Top Mirror: each twin starts at the top above the launcher and heads down, reflected top-bottom', () => {
+    const w = ready(createWorld(lvl(['. . . . . . . . . . 9'], { madness: 'mirrorTop', volley: 3, lowestRow: 8 })));
+    w.launcherX = X(4);
+    fire(w, { x: 0.6, y: -0.8 });
+    expect(twins(w)).toHaveLength(3);
+    for (const t of twins(w)) {
+      expect(t.x).toBe(X(4));
+      expect(t.y).toBeLessThan(CELL);
+      expect(t.vx).toBeCloseTo(0.6 * BALL_SPEED, 6);
+      expect(t.vy).toBeCloseTo(0.8 * BALL_SPEED, 6);
+    }
+  });
+  it('Top Mirror: a block in the way moves the start along the top edge', () => {
+    const w = ready(createWorld(lvl(['. . . . 9'], { madness: 'mirrorTop', volley: 1, lowestRow: 19 })));
+    w.launcherX = X(4);
+    fire(w, { x: 0.6, y: -0.8 });
+    const t = twins(w)[0];
+    expect(Math.abs(t.x - X(4))).toBeGreaterThan(CELL / 2);
+  });
+  it('Side Mirror: aimed right, the twin starts on the left wall as high as the launcher is from it, heading right and up', () => {
+    const w = ready(createWorld(lvl(['. . . . . . . . . . . . . . 9'], { madness: 'mirrorSide', volley: 2, lowestRow: 18 })));
+    w.launcherX = X(4);
+    fire(w, { x: 0.6, y: -0.8 });
+    for (const t of twins(w)) {
+      expect(t.x).toBeLessThan(BALL_R + 1);
+      expect(t.y).toBeCloseTo(1056 - BALL_R - 0.5 - X(4), 6);
+      expect(t.vx).toBeCloseTo(0.8 * BALL_SPEED, 6);
+      expect(t.vy).toBeCloseTo(-0.6 * BALL_SPEED, 6);
+    }
+  });
+  it('Side Mirror: aimed left, from the right wall', () => {
+    const w = ready(createWorld(lvl(['9'], { madness: 'mirrorSide', volley: 1, lowestRow: 18 })));
+    w.launcherX = X(10);
+    fire(w, { x: -0.6, y: -0.8 });
+    const t = twins(w)[0];
+    expect(t.x).toBeGreaterThan(720 - BALL_R - 1);
+    expect(t.vx).toBeLessThan(0);
+    expect(t.vy).toBeLessThan(0);
+  });
+  it('the twins play out and the shot ends normally; not in the Myriad cycle', async () => {
+    const { runShot } = await import('../../src/sim/sim');
+    const { MADNESS_ORDER } = await import('../../src/sim/types');
+    const w = ready(createWorld(lvl(['9 9 9 9 9'], { madness: 'mirrorSide', volley: 3, lowestRow: 12 })));
+    fire(w, { x: 0.3, y: -1 });
+    runShot(w);
+    expect(w.phase).toBe('aiming');
+    expect(MADNESS_ORDER).not.toContain('mirrorSide');
+    expect(MADNESS_ORDER).not.toContain('mirrorTop');
   });
 });

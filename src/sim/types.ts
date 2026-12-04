@@ -97,15 +97,18 @@ export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | 
 
 export interface MovingWall {
   id: number;
-  /** Horizontal walls slide along a row; vertical walls slide up and down a column (DES-018). */
-  axis: 'h' | 'v';
-  /** Horizontal: its row. Vertical: its current bottom row (rounded down), kept for reference. */
+  /**
+   * Horizontal walls slide along a row; vertical walls slide up and down a column (DES-018); creeping
+   * walls are horizontal and creep up or down into space cleared ahead of them (REQ-062, DES-025).
+   */
+  axis: 'h' | 'v' | 'creep';
+  /** Horizontal: its row. Vertical and creeping: its current bottom row (rounded down), kept for reference. */
   row: number;
-  /** Vertical: its column. */
+  /** Vertical: its column. Creeping: its left column. */
   col: number;
   /** Horizontal: left edge in sim units (continuous). */
   x: number;
-  /** Vertical: top edge in sim units (continuous). */
+  /** Vertical and creeping: top edge in sim units (continuous). */
   y: number;
   /** Length (horizontal) or height (vertical) in cells. */
   len: number;
@@ -113,17 +116,24 @@ export interface MovingWall {
   min: number;
   max: number;
   speed: number;
+  /** +1 = right (horizontal) or up (vertical, creeping); −1 = left or down. */
   dir: 1 | -1;
 }
+/** Creeping walls (REQ-062): default speed, half a cell per second. */
+export const CREEP_SPEED = 24;
 
-export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual';
+export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual' | 'mirrorTop' | 'mirrorSide';
 /** Myriad madness order (REQ-047). */
 export const MADNESS_ORDER: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual'];
 /** Types that change a shot (and may pair up for multi-madness, REQ-048). */
 export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma'];
+/** Experimental types (REQ-063): usable by a level or the showcase override, but not in Myriad's cycle. */
+export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide'];
+/** The Mirror family: each fires a twin volley, from the bottom, the top, or a side (REQ-024, REQ-063). */
+export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
 export const MADNESS_CAP: Record<MadnessKind, number> = {
-  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120,
+  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60,
 };
 /** A level's madness: one type, myriad, or two types (multi-madness). */
 export type MadnessSpec = MadnessKind | 'myriad' | [MadnessKind, MadnessKind];
@@ -222,7 +232,7 @@ export interface MutualState {
   firedThisShot: boolean;
 }
 
-export interface WallSpec { axis: 'h' | 'v'; row: number; col: number; len: number; min: number; max: number; speed: number }
+export interface WallSpec { axis: 'h' | 'v' | 'creep'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1 }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
 
 export type Token =
@@ -327,6 +337,7 @@ export const isBreakable = (c: Cell | null | undefined): c is Block =>
 /** Rectangle of a moving wall in sim units. */
 export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {
   if (m.axis === 'v') { const x0 = cellX(m.col); return { x0, y0: m.y, x1: x0 + CELL, y1: m.y + m.len * CELL }; }
+  if (m.axis === 'creep') { const x0 = cellX(m.col); return { x0, y0: m.y, x1: x0 + m.len * CELL, y1: m.y + CELL }; }
   const y0 = cellY(m.row);
   return { x0: m.x, y0, x1: m.x + m.len * CELL, y1: y0 + CELL };
 }

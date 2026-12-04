@@ -1,13 +1,13 @@
 // Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
-import { bendByWells, stepBall, wellsOf } from './physics';
+import { bendByWells, fixVelocity, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, VISIBLE_ROWS, W,
-  cellX, cellY, vWallTop,
-  type Ball, type GameEvent, type MovingWall, type Spider, type World, isBreakable,
+  MIRROR_KINDS, cellX, cellY, vWallTop,
+  type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable,
 } from './types';
 import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, makeBall, newId, spawnSpiders, wallOccupies } from './world';
 
@@ -23,6 +23,50 @@ export function clampAim(dir: { x: number; y: number }): { x: number; y: number 
 
 const clampX = (x: number) => (x < BALL_R ? BALL_R : x > W - BALL_R ? W - BALL_R : x);
 
+/** Whether a ball of radius r at (x, y) would overlap any grid object or wall. */
+function blockedAt(w: World, x: number, y: number, r: number): boolean {
+  return overlaps(w, { x, y, r } as Ball).length > 0; // overlaps reads only the position and radius
+}
+
+/**
+ * Where a Mirror-family twin starts and which way it goes, for a volley launched from x along dir
+ * (REQ-024, REQ-063, DES-026):
+ * - mirror: from the launcher, reflected left-right;
+ * - mirrorTop: from the top edge above the launcher, reflected top-bottom (heading down);
+ * - mirrorSide: from the side wall the aim leans away from (left when straight up), reflected across the
+ *   diagonal through that bottom corner: as high up the wall as the launcher is from it, heading into the field.
+ * A start inside an object moves to the nearest free point along that edge.
+ */
+export function twinStart(w: World, kind: MadnessKind, x: number, dir: { x: number; y: number }, r = BALL_R): { x: number; y: number; dir: { x: number; y: number } } {
+  const bottom = LAUNCH_Y - r - 0.5;
+  if (kind === 'mirrorTop') {
+    const y = r + 0.5;
+    let sx = clampX(x);
+    for (let d = 0; d <= W; d += 4) {
+      const c = [sx - d, sx + d].find((v) => v >= r && v <= W - r && !blockedAt(w, v, y, r));
+      if (c !== undefined) { sx = c; break; }
+    }
+    return { x: sx, y, dir: { x: dir.x, y: -dir.y } };
+  }
+  if (kind === 'mirrorSide') {
+    const left = dir.x >= 0;
+    const fromWall = left ? x : W - x;
+    const sx = left ? r + 0.5 : W - r - 0.5;
+    let sy = Math.max(r, bottom - fromWall);
+    for (let d = 0; d <= LAUNCH_Y; d += 4) {
+      const c = [sy - d, sy + d].find((v) => v >= r && v <= bottom && !blockedAt(w, sx, v, r));
+      if (c !== undefined) { sy = c; break; }
+    }
+    // Left wall: (x, y) → (−y, −x); right wall: (x, y) → (y, x). Straight up becomes straight into the field.
+    const nd = left ? { x: -dir.y, y: -dir.x } : { x: dir.y, y: dir.x };
+    const v = { vx: nd.x, vy: nd.y } as Ball;
+    fixVelocity(v); // keep it off the horizontal (DES-004); reads and writes only the velocity
+    return { x: sx, y: sy, dir: { x: v.vx / BALL_SPEED, y: v.vy / BALL_SPEED } };
+  }
+  // Plain Mirror starts where every launched ball starts (makeBall's height, whatever the radius).
+  return { x, y: LAUNCH_Y - BALL_R - 0.5, dir: { x: -dir.x, y: dir.y } };
+}
+
 function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number }, startAt: number, extra = false): void {
   for (let i = 0; i < n; i++) {
     const b = makeBall(w, startAt + i * FIRE_INTERVAL_STEPS);
@@ -36,12 +80,15 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
     if (b.mad.includes('mega')) b.r = 2 * BALL_R;
     if (b.mad.includes('meteor')) b.meteor = METEOR_STEPS;
     w.balls.push(b);
-    if (w.madness.includes('mirror')) {
-      // The mirrored twin counts only for this shot (REQ-024); it can still split (DES-011).
+    for (const kind of w.madness) {
+      if (!MIRROR_KINDS.includes(kind)) continue;
+      // Each Mirror-family type adds a twin that counts only for this shot (REQ-024, REQ-063); it can still split (DES-011).
+      const st = twinStart(w, kind, x, dir, b.r);
       const t = makeBall(w, b.fireAt);
-      t.x = x;
-      t.vx = -b.vx;
-      t.vy = b.vy;
+      t.x = st.x;
+      t.y = st.y;
+      t.vx = st.dir.x * BALL_SPEED;
+      t.vy = st.dir.y * BALL_SPEED;
       t.r = b.r;
       t.mad = b.mad.slice();
       t.meteor = b.meteor;
@@ -246,6 +293,7 @@ function stepWalls(w: World): void {
   for (const m of w.walls) {
     if (m.speed <= 0 || m.max <= m.min) continue;
     if (m.axis === 'v') { stepVWall(w, m); continue; }
+    if (m.axis === 'creep') { stepCreep(w, m); continue; }
     const lo = cellX(m.min), hi = cellX(m.max);
     let nx = m.x + m.dir * m.speed * DT;
     if (nx <= lo) nx = lo;
@@ -303,10 +351,45 @@ function stepVWall(w: World, m: MovingWall): void {
   if (ny === top || ny === bottom) m.dir = ny === top ? -1 : 1;
 }
 
+/**
+ * A creeping wall (REQ-062, DES-025) moves one row at a time in its direction while the row ahead is
+ * free of objects and of balls, stopping at the first row with an object in it; it never enters row 0
+ * or leaves the visible rows. A ball in the row ahead pauses it, so it can't trap one.
+ */
+function stepCreep(w: World, m: MovingWall): void {
+  if (m.speed <= 0) return;
+  const top = cellY(VISIBLE_ROWS - 1), bottom = cellY(1); // its y range (rows 19..1)
+  const aligned = Math.abs(m.y - Math.round(m.y / CELL) * CELL) < 1e-6;
+  if (aligned) m.y = Math.round(m.y / CELL) * CELL;
+  // The row it is moving into (or would move into next, when aligned).
+  const fromRow = VISIBLE_ROWS - 1 - Math.floor((m.y + (m.dir === 1 ? CELL - 1e-6 : 0)) / CELL);
+  const ahead = aligned ? fromRow + m.dir : (m.dir === 1 ? VISIBLE_ROWS - 1 - Math.floor(m.y / CELL) : VISIBLE_ROWS - 1 - Math.floor((m.y + CELL) / CELL));
+  const yGoal = cellY(ahead);
+  if (aligned && (yGoal < top || yGoal > bottom)) return;
+  let full = false;
+  for (let c = m.col; c < m.col + m.len; c++) if (getCell(w, ahead, c)) full = true;
+  if (full && aligned) return; // touching something: wait until it is gone
+  // A ball anywhere in the row ahead (across the wall's width) pauses it.
+  const x0 = cellX(m.col), x1 = x0 + m.len * CELL, y0 = cellY(ahead), y1 = y0 + CELL;
+  for (const b of w.balls) {
+    if (b.state !== 'flying') continue;
+    if (b.x + b.r > x0 && b.x - b.r < x1 && b.y + b.r > y0 && b.y - b.r < y1) return;
+  }
+  if (full) {
+    // Something appeared in the row it was entering (a spread block, a web): back off to the row it left.
+    const back = cellY(ahead - m.dir);
+    m.y = m.dir === 1 ? Math.min(back, m.y + m.speed * DT) : Math.max(back, m.y - m.speed * DT);
+  } else {
+    m.y = m.dir === 1 ? Math.max(yGoal, m.y - m.speed * DT) : Math.min(yGoal, m.y + m.speed * DT);
+  }
+  m.row = VISIBLE_ROWS - 1 - Math.floor((m.y + CELL - 1e-6) / CELL);
+}
+
 /** After rows advance: walls move down one row with the grid (DES-018). */
 function advanceWalls(w: World): void {
   for (const m of w.walls) {
     if (m.axis === 'h') { m.row -= 1; continue; }
+    if (m.axis === 'creep') { m.row -= 1; m.y += CELL; continue; }
     m.min -= 1; m.max -= 1; m.row -= 1; m.y += CELL;
     if (m.min < 1) { m.min = 1; m.y = Math.min(m.y, vWallTop(1, m.len)); m.row = Math.max(m.row, 1); }
   }
@@ -316,7 +399,7 @@ function advanceWalls(w: World): void {
     for (let r = rBot; r <= rTop; r++) if (getCell(w, r, m.col)) return true;
     return false;
   };
-  w.walls = w.walls.filter((m) => (m.axis === 'h' ? m.row > 0 : m.max >= 1 && !overlaps(m)));
+  w.walls = w.walls.filter((m) => (m.axis === 'h' ? m.row > 0 : m.axis === 'creep' ? m.y + CELL <= cellY(0) + 1e-6 : m.max >= 1 && !overlaps(m)));
 }
 
 /** Advance the simulation by one fixed step. Only does work while balls are in flight. */

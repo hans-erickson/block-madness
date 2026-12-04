@@ -8,6 +8,14 @@ export const MADNESS_TEXT: Record<MadnessKind, string> = {
   meteor: 'Meteor madness! For their first second, your next shot’s balls smash straight through blocks.',
   magma: 'Magma madness! Every block your next shot hits catches fire.',
   mutual: 'Mutual madness! Aim and release while your balls are in flight to fire a second volley of all your balls.',
+  mirrorTop: 'Top Mirror madness! Your next shot also fires a mirror-image volley down from the top.',
+  mirrorSide: 'Side Mirror madness! Your next shot also fires a mirror-image volley in from the side.',
+};
+
+/** Display names (REQ-041); the experimental Mirror types have two words. */
+export const MADNESS_NAME: Record<MadnessKind, string> = {
+  mitosis: 'Mitosis', mirror: 'Mirror', mega: 'Mega', meteor: 'Meteor', magma: 'Magma', mutual: 'Mutual',
+  mirrorTop: 'Top Mirror', mirrorSide: 'Side Mirror',
 };
 
 /** Extra line for multi-madness and Myriad levels (REQ-047, REQ-048). */
@@ -25,12 +33,13 @@ const CLAUSE: Record<Exclude<MadnessKind, 'mutual'>, string> = {
   mega: 'balls are twice the size and deal double damage',
   meteor: 'for their first second, balls smash straight through blocks',
   magma: 'every block hit catches fire',
+  mirrorTop: 'a mirror-image volley also fires down from the top',
+  mirrorSide: 'a mirror-image volley also fires in from the side',
 };
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** Both multi-madness meters full: one madness named after both types, in the level's order. */
 export function combinedMadnessText(kinds: MadnessKind[]): string {
   const ks = kinds.filter((k): k is Exclude<MadnessKind, 'mutual'> => k !== 'mutual');
   if (ks.length < 2) return ks.length ? MADNESS_TEXT[ks[0]] : '';
-  return `${ks.map(cap).join(' ')} madness! On your next shot, ${CLAUSE[ks[0]]}, and ${CLAUSE[ks[1]]}.`;
+  return `${ks.map((k) => MADNESS_NAME[k]).join(' ')} madness! On your next shot, ${CLAUSE[ks[0]]}, and ${CLAUSE[ks[1]]}.`;
 }

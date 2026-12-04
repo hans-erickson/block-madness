@@ -1,11 +1,12 @@
 // Game controller: wires simulation, input, renderer, audio, HUD and screens.
 import { EXTRA_LEVELS, LEVELS } from '../levels';
+import { madnessFromParam } from '../sim/level';
 import { canFireMutual, createWorld, fire, fireMutual, mutualOrigin, recall, step } from '../sim/sim';
 import { previewPath } from '../sim/physics';
 import { starFill, starShot, stars } from '../sim/stars';
 import { BALL_R, LAUNCH_Y, MADNESS_ORDER, type GameEvent, type Level, type World } from '../sim/types';
 import { availableBalls } from '../sim/world';
-import { mirrorDir, type Aim } from './aim';
+import { twinAims, type Aim } from './aim';
 import { AudioFx } from './audio';
 import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
@@ -81,7 +82,10 @@ export class Game {
     });
 
     const lvlParam = params.get('level');
-    if (lvlParam && EXTRA_LEVELS[lvlParam]) this.startLevel(0, EXTRA_LEVELS[lvlParam]);
+    // Dev levels can take a madness override, e.g. ?level=showcase&madness=mirrorSide (REQ-063).
+    const madParam = params.get('madness');
+    const madOverride = madParam ? madnessFromParam(madParam) : null;
+    if (lvlParam && EXTRA_LEVELS[lvlParam]) this.startLevel(0, madOverride ? { ...EXTRA_LEVELS[lvlParam], madness: madOverride } : EXTRA_LEVELS[lvlParam]);
     else if (lvlParam && Number(lvlParam) >= 1 && Number(lvlParam) <= LEVELS.length) this.startLevel(Number(lvlParam));
     else this.showTitle();
     requestAnimationFrame((t) => this.frame(t));
@@ -199,8 +203,9 @@ export class Game {
         ? previewPath(mutual ? { ...w, launcherX: mutualOrigin(w) } : w, this.aim.dir)
         : null;
       this.lastPreviewLength = preview?.length ?? 0;
-      const md = preview && this.aim?.dir ? mirrorDir(w, this.aim.dir) : null;
-      const mirrorPreview = md ? previewPath(w, md) : null;
+      // One faint line per twin volley the next shot will fire (Mirror, Top Mirror, Side Mirror).
+      const twins = preview && this.aim?.dir ? twinAims(w, this.aim.dir) : [];
+      const mirrorPreview = twins.length ? twins.map((t) => previewPath(w, t.dir, 2, 900, t.start)) : null;
       this.renderer.draw(w, {
         preview, mirrorPreview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingMutual: mutual && this.aim !== null,
         mutualHeld: w.mutual.held, showFps: this.fps,

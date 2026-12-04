@@ -76,8 +76,8 @@ export function createWorld(level: Level): World {
   });
   for (const s of level.walls) {
     w.walls.push({
-      id: newId(w), axis: s.axis, row: s.row, col: s.col, x: cellX(s.col), y: vWallTop(s.row, s.len),
-      len: s.len, min: s.min, max: s.max, speed: s.speed, dir: 1,
+      id: newId(w), axis: s.axis, row: s.row, col: s.col, x: cellX(s.col), y: s.axis === 'creep' ? cellY(s.row) : vWallTop(s.row, s.len),
+      len: s.len, min: s.min, max: s.max, speed: s.speed, dir: s.dir ?? 1,
     });
   }
   spawnSpiders(w, []);

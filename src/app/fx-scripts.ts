@@ -5,12 +5,12 @@ import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import {
-  CELL, CELL_INSET, COLS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
-import { combinedMadnessText, madnessText } from './madness';
+import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
 
 /** Viewer playback speed (REQ-053): slider positions are log2 of the speed, from 1/8 (left) to 1 (right), in half steps. */
 export const SPEED_MIN_LOG2 = -3;
@@ -103,7 +103,35 @@ function portalLoop(): World {
   return w;
 }
 
-const MADNESS_KINDS = MADNESS_ORDER;
+const MADNESS_KINDS: MadnessKind[] = [...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS];
+
+/** A field of 3-HP blocks with gaps, for watching each madness type act on blocks. */
+const MAD_FIELD = [
+  '. . 3 3 3 3 3 . 3 3 3 3 3 . .',
+  '. . 3 3 3 3 3 . 3 3 3 3 3 . .',
+  '.',
+  '. . . . 3 3 . . . 3 3 . . . .',
+  '.',
+  '. 3 3 . . . . . . . . . 3 3 .',
+];
+
+/** A madness volley of type k fired into MAD_FIELD (REQ-024, REQ-063): the type's real effect on blocks. */
+function madnessInAction(k: MadnessKind): ViewerEntry {
+  return {
+    id: `madnessAction-${k}`, event: k === 'mutual' ? 'mutualFire' : 'madness', name: `${MADNESS_NAME[k]} madness in action`,
+    stage: () => {
+      const w = stage(MAD_FIELD, { madness: k, volley: 8, lowestRow: 7 });
+      w.launcherX = cellX(7) + CELL / 2;
+      if (k === 'mutual') w.mutual.held = true;
+      else w.meters[0].ready = true;
+      const ev = fire(w, { x: 0.28, y: -0.96 });
+      return {
+        world: w, events: ev, simulate: 4, mutualAt: k === 'mutual' ? 0.6 : undefined,
+        madness: { kinds: [k], text: madnessText(k, k) },
+      };
+    },
+  };
+}
 
 export const VIEWER: ViewerEntry[] = [
   { id: 'launch', event: 'launch', name: 'Launch', stage: () => { const w = base(); return { world: w, events: fire(w, toward(w, 6, 7)), simulate: 2 }; } },
@@ -223,6 +251,15 @@ export const VIEWER: ViewerEntry[] = [
     w.meters[0].ready = true;
     return { world: w, events: fire(w, toward(w, 6, 7)), simulate: 2.4 };
   } },
+  ...MADNESS_KINDS.map(madnessInAction),
+  { id: 'creep', name: 'Creeping wall', stage: () => {
+    // A creeping wall resting on three 1-HP blocks. They break at once, and the wall creeps down to the 9s
+    // (at 2.5 cells/s here instead of 0.5, to keep the entry short). Two balls at the edges keep the shot running.
+    const w = flying(stage(['. . . . . . 1 1 1', '.', '.', '. . . . . . 9 9 9'], { volley: 1, lowestRow: 8, walls: [{ axis: 'creep', row: 12, col: 6, len: 3, dir: 'down', speed: 120 }] }));
+    for (const c of [0, 14]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    const ev = [6, 7, 8].flatMap((c) => damage(w, 11, c, 1));
+    return { world: w, events: ev, simulate: 2.6 };
+  } },
   { id: 'mutualFire', event: 'mutualFire', name: 'Mutual volley', stage: () => {
     const w = base({ madness: 'mutual' });
     w.mutual.held = true;
@@ -234,7 +271,7 @@ export const VIEWER: ViewerEntry[] = [
     return { world: w, events: [{ type: 'push', c: 7, r0: 4, r1: 6 }], simulate: 0 };
   } },
   ...MADNESS_KINDS.map((k): ViewerEntry => ({
-    id: `madnessReady-${k}`, event: 'madnessReady', name: `Madness ready: ${k[0].toUpperCase()}${k.slice(1)}`, stage: () => {
+    id: `madnessReady-${k}`, event: 'madnessReady', name: `Madness ready: ${MADNESS_NAME[k]}`, stage: () => {
       const w = base({ madness: k });
       w.meters[0].ready = k !== 'mutual';
       return { world: w, events: [{ type: 'madnessReady', kind: k }], simulate: 0, madness: { kinds: [k], text: madnessText(k, k) } };

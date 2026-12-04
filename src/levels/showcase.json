@@ -8,7 +8,7 @@
     "two": 8
   },
   "lowestRow": 6,
-  "hint": "Dev showcase: every mechanic on one board. Top rows: mega blocks, rotating blocks, accelerator bumpers, gravity wells, and one-way gates.",
+  "hint": "Dev showcase: every mechanic on one board. Top rows: mega blocks, rotating blocks, accelerator bumpers, gravity wells, and one-way gates. Bottom right: a creeping wall. Try another madness with &madness=mirrorTop (or mirrorSide, or two types like mega,mirrorSide).",
   "rows": [
     "m3 m3 . . r6 . . . . . . r6 . A .",
     ". . . . . . . . . . . . . . .",
@@ -45,6 +45,13 @@
         14,
         16
       ]
+    },
+    {
+      "axis": "creep",
+      "row": 5,
+      "col": 12,
+      "len": 3,
+      "dir": "up"
     }
   ],
   "spiders": [
