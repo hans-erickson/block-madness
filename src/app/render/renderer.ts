@@ -1,6 +1,6 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
 import {
-  ACCEL_R, ACCEL_MAX, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, WELL_RANGE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
+  ACCEL_R, ACCEL_MAX, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
   cellX, cellY,
   type Block, type MadnessKind, type SpiderType, type World,
 } from '../../sim/types';
@@ -377,12 +377,8 @@ export class Renderer {
             break;
           }
           case 'well': {
-            // Gravity well (REQ-057): a dark core, rings drifting inward, and a faint edge at its range.
-            g.strokeStyle = 'rgba(176,140,255,0.16)';
-            g.lineWidth = px(3);
-            g.setLineDash([px(8), px(10)]);
-            g.beginPath(); g.arc(cx, cy, WELL_RANGE, 0, Math.PI * 2); g.stroke();
-            g.setLineDash([]);
+            // Gravity well (REQ-057): a dark core and rings drifting inward. Its range isn't drawn: the pull is
+            // weak at the edge, so a circle there looked like where the bending starts.
             for (let i = 0; i < 3; i++) {
               const f = 1 - ((this.time * 0.6 + i / 3) % 1);
               g.strokeStyle = `rgba(176,140,255,${0.55 * (1 - f)})`;
