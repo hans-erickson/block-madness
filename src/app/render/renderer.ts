@@ -212,6 +212,12 @@ export class Renderer {
     this.burst(x, y, '#ffb347', 5 + Math.round(5 * t), Math.round(x + y), 260);
   }
 
+  /** A spider takes a hit and curls up (REQ-017): a white flash ring and a few sparks. */
+  spiderHit(x: number, y: number): void {
+    this.ring(x, y, 'rgba(255,255,255,0.95)', SPIDER_R * 0.6, SPIDER_R * 2.6, 0.25, px(7));
+    this.burst(x, y, '#e6dcff', 6, Math.round(x * 3 + y), 220);
+  }
+
   /** A ball grows into a Mega ball at a mega block (REQ-058). */
   growRing(x: number, y: number): void {
     this.ring(x, y, MADNESS_COLOR.mega, BALL_R, BALL_R * 4, 0.35, px(8));

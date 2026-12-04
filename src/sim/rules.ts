@@ -339,7 +339,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type });
         } else {
           s.curl = SPIDER_CURL_STEPS;
-          ev.push({ type: 'spiderHit', id: s.id, hp: s.hp });
+          ev.push({ type: 'spiderHit', id: s.id, hp: s.hp, x: s.x, y: s.y });
         }
         return 'reflect';
       }

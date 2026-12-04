@@ -38,7 +38,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   spiderFall: { name: 'Spider falls', visual: (r, e) => r.fall(e.x, e.y, e.spider) },
   spiderSpawn: null,
   spiderLand: null,
-  spiderHit: { name: 'Spider hit' },
+  spiderHit: { name: 'Spider hit', visual: (r, e) => r.spiderHit(e.x, e.y) },
   release: { name: 'Captured balls released' },
   portalCharge: { name: 'Portal charge' },
   overload: { name: 'Overload', visual: (r, e) => { r.portalVanish(e.r2, e.c2, e.pair); r.portalVanish(e.r, e.c, e.pair); r.overloadBurst(e.r, e.c, e.pair); } },

@@ -35,9 +35,10 @@ export const ACCEL_STEP = 0.25;
 export const ACCEL_MAX = 2;
 /** From this speed on, a ball's momentum deals 1 extra damage per block hit. */
 export const ACCEL_HEAVY = 1.5;
-/** Gravity wells (REQ-057, DES-024): pull radius, and pull at the center in u/s² (falls off linearly to 0). */
-export const WELL_RANGE = 2.5 * CELL;
-export const WELL_PULL = 9000;
+/** Gravity wells (REQ-057, DES-024): pull radius, and pull at the center in u/s² (falls off linearly to 0).
+ * No circular orbit exists while WELL_PULL·WELL_RANGE/4 < BALL_SPEED², so a ball always gets away. */
+export const WELL_RANGE = 3 * CELL;
+export const WELL_PULL = 30000;
 /** Rotating blocks (REQ-059, DES-024): side of the square, smaller than a cell so it can turn. */
 export const ROTOR_SIDE = 40;
 /** One-way gates (REQ-060, DES-024): half the thickness of the bar. */
@@ -298,7 +299,7 @@ export type GameEvent =
   | { type: 'spiderFall'; x: number; y: number; spider: SpiderType }
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
-  | { type: 'spiderHit'; id: number; hp: number }
+  | { type: 'spiderHit'; id: number; hp: number; x: number; y: number }
   | { type: 'release'; webId: number; n: number }
   | { type: 'portalCharge'; pair: string; level: number; r: number; c: number }
   | { type: 'overload'; pair: string; r: number; c: number; r2: number; c2: number; n: number }

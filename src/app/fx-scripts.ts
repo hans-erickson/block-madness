@@ -5,7 +5,7 @@ import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import {
-  CELL, COLS, MADNESS_ORDER, SPIDER_TYPES, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -151,9 +151,16 @@ export const VIEWER: ViewerEntry[] = [
     return { world: w, events: ev, simulate: 0 };
   } },
   { id: 'spiderHit', event: 'spiderHit', name: 'Spider hit', stage: () => {
-    const w = base({ volley: 1, spiders: [{ atShot: 1, col: 7 }] });
-    w.launcherX = cellX(7) + CELL / 2;
-    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.6 };
+    // A spider crawling on top of the blocks; a ball drops onto it from above, and it curls up.
+    const w = flying(base({ volley: 1 }));
+    const t = SPIDER_TYPES.standard;
+    const lane = 10, x = cellX(5) + CELL / 2;
+    w.spiders.push({
+      id: newId(w), type: 'standard', col: 5, x, y: cellY(lane) + CELL + CELL_INSET - SPIDER_R, state: 'crawling',
+      webHp: 8, capture: t.capture, webId: null, lane, dir: 1, hp: t.hp, curl: 0,
+    });
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: x + 20, y: cellY(15), vx: -100, vy: 1497 });
+    return { world: w, events: [], simulate: 2.4 };
   } },
   { id: 'release', event: 'release', name: 'Captured balls released', stage: () => {
     const w = flying(base());
@@ -189,9 +196,12 @@ export const VIEWER: ViewerEntry[] = [
     return { world: w, events: fire(w, { x: 0.05, y: -1 }), simulate: 2.5 };
   } },
   { id: 'well', name: 'Gravity well', stage: () => {
-    const w = stage(['. . . . . . . . . . . 9 9 9 9', '.', '.', '.', '. . . . . . . . G'], { volley: 6, lowestRow: 8 });
-    w.launcherX = cellX(3) + CELL / 2;
-    return { world: w, events: fire(w, toward(w, 13, 10)), simulate: 2 };
+    // Balls rise in parallel at different distances from the well; each bends toward it, the nearest the most.
+    const w = flying(stage(['9 . . . . . . . . . . . . . 9', '.', '.', '.', '.', '.', '. . . . . . . G'], { volley: 1, lowestRow: 8 }));
+    [-2.5, -1.5, -0.7, 0.7, 1.5, 2.5].forEach((d, i) => {
+      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + d * CELL, y: cellY(3) + i * 12, vx: 0, vy: -1500 });
+    });
+    return { world: w, events: [], simulate: 2 };
   } },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });
