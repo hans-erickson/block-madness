@@ -142,6 +142,8 @@ export class Renderer {
   private pulses = new Map<string, number>();
   /** Plane flip animation (REQ-067): 1 → 0 over 0.35 s. */
   private flipT = 0;
+  /** When "Overheat!" last showed, so steel melting together shows it once. */
+  private overheatAt = -Infinity;
   /** Hot steel drawn this frame, for its halo and shimmer (REQ-068). */
   private hot: { x: number; y: number; s: number; h: number; id: number }[] = [];
   /** Drawing the back plane: no HP numbers and no danger outline. */
@@ -217,7 +219,7 @@ export class Renderer {
   switchPulse(ch: string): void { this.pulses.set(ch, 1); }
   /** The planes trade places (REQ-067). */
   planeFlip(): void { this.flipT = 1; this.backKey = ''; }
-  /** Steel melts (REQ-068): a hot flash, a ring, sparks flying up, and molten drops falling. */
+  /** Steel melts (REQ-068): a hot flash, a ring, sparks flying up, molten drops falling, and "Overheat!". */
   melt(r: number, c: number): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
     this.ring(x, y, 'rgba(255,240,200,0.95)', 0, CELL * 0.8, 0.15, px(24));
@@ -227,6 +229,10 @@ export class Renderer {
       this.particles.push({ x: x + (i - 4.5) * px(8), y: y + CELL * 0.35, vx: (i - 4.5) * px(12), vy: px(60 + (i % 3) * 40), life: 0.7, color: heatColor(0.55 + (i % 4) * 0.1, 1) });
     }
     this.shakeFor(0.12);
+    if (this.time - this.overheatAt < 1) return;
+    this.overheatAt = this.time;
+    const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
+    this.floater('Overheat!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, heatColor(0.8, 1), CELL * 1.5, true, 1.6);
   }
   /** A ball changed plane through a tunnel at (x, y) (REQ-067). */
   tunnelRing(x: number, y: number, to: 0 | 1): void {
@@ -743,7 +749,8 @@ export class Renderer {
       g.fillStyle = sg;
       g.beginPath(); g.moveTo(bx + s * 0.3, y); g.lineTo(bx + s * 0.3 + bw, y); g.lineTo(bx + bw - s * 0.3, y + s); g.lineTo(bx - s * 0.3, y + s); g.fill();
     }
-    const h = b.heat ?? 0;
+    // Drawn heat rises with the square of the real heat, so steel starts with only a faint warmth.
+    const h = (b.heat ?? 0) ** 2;
     if (h > 0) {
       // An uneven glow: a base tint plus three drifting hot spots that spread and brighten.
       g.fillStyle = heatColor(h * 0.4, 0.2 + 0.5 * h);

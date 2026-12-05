@@ -277,11 +277,11 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'melt', event: 'melt', name: 'Trapped balls melt steel', stage: () => {
     // Three balls trapped between two steel blocks, already warm: the steel glows, shimmers, and melts into slag.
     const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 3, lowestRow: 6, meltSteel: true }));
-    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.1, heatPool: 0, warmAt: 0 });
+    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.3, heatPool: 0, warmAt: 0 });
     for (const dx of [-10, 0, 10]) {
       w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500, idle: TRAP_STEPS, idleHits: TRAP_HITS });
     }
-    return { world: w, events: [], simulate: 7 };
+    return { world: w, events: [], simulate: 9 };
   } },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });

@@ -52,11 +52,11 @@ export const TUNNEL_R = 14;
  * block a trapped ball touched in the last WARM_STEPS heats at least fast enough to melt in
  * MELT_MAX_STEPS, and otherwise cools fully in COOL_STEPS. Melted steel becomes a SLAG_HP block.
  */
-export const TRAP_STEPS = 4 * 240;
-export const TRAP_HITS = 20;
+export const TRAP_STEPS = 8 * 240;
+export const TRAP_HITS = 30;
 export const MELT_HITS = 50;
-export const MELT_MIN_STEPS = 4 * 240;
-export const MELT_MAX_STEPS = 10 * 240;
+export const MELT_MIN_STEPS = 10 * 240;
+export const MELT_MAX_STEPS = 15 * 240;
 export const WARM_STEPS = 2 * 240;
 export const COOL_STEPS = 6 * 240;
 export const SLAG_HP = 2;
