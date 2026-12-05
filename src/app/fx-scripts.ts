@@ -5,7 +5,7 @@ import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import {
-  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, TRAP_STEPS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -261,17 +261,27 @@ export const VIEWER: ViewerEntry[] = [
     const ev = [9, 10, 11].flatMap((r) => damage(w, r, 4, 1));
     return { world: w, events: ev, simulate: 3 };
   } },
-  { id: 'planeFlip', event: 'planeFlip', name: 'Planes flip through a tunnel', stage: () => {
+  { id: 'planeFlip', event: 'planeFlip', name: 'Plane switch brings the other plane to the front', stage: () => {
+    // A ball hits the plane switch: plane B, with its 6s, comes to the front; the balls stay on plane A.
     const back = ['. . 6 6 6 6 6 6 6 6 6 6 6 . .', '.', '.', '.', '.'].map(padRow);
-    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . T'], { volley: 4, lowestRow: 8, planes: 'flip', back });
-    w.launcherX = cellX(7) + CELL / 2;
+    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . F'], { volley: 4, lowestRow: 8, back });
+    w.launcherX = cellX(7) + CELL / 2 + 3;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
   } },
-  { id: 'tunnel', event: 'tunnel', name: 'Split planes: a ball changes plane', stage: () => {
+  { id: 'tunnel', event: 'tunnel', name: 'A ball changes plane through a tunnel', stage: () => {
     const back = ['. . 6 6 6 6 6 6 6 6 6 6 6 . .', '.', '.', '.', '.'].map(padRow);
-    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . T'], { volley: 4, lowestRow: 8, planes: 'split', back });
+    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . T'], { volley: 4, lowestRow: 8, back });
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.01, y: -1 }), simulate: 3 };
+  } },
+  { id: 'melt', event: 'melt', name: 'Trapped balls melt steel', stage: () => {
+    // Three balls trapped between two steel blocks, already warm: the steel glows, shimmers, and melts into slag.
+    const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 3, lowestRow: 6, meltSteel: true }));
+    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.1, heatPool: 0, warmAt: 0 });
+    for (const dx of [-10, 0, 10]) {
+      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500, idle: TRAP_STEPS, idleHits: TRAP_HITS });
+    }
+    return { world: w, events: [], simulate: 7 };
   } },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });

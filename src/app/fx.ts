@@ -49,6 +49,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   gate: { name: 'Gate blocks a ball' },
   switch: { name: 'Switch flips', visual: (r, e) => r.switchPulse(e.ch) },
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
+  melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
   spinnerReveal: { name: 'Spinner revealed' },
   madness: { name: 'Madness volley' },

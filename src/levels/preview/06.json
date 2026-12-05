@@ -9,6 +9,7 @@
   },
   "lowestRow": 9,
   "madness": "mitosis",
+  "meltSteel": true,
   "hint": "Concept: two treasure rooms (top corners) full of extra balls and a bomb, each sealed by a sideways creeping wall. Break the column of blocks beside a wall, and it slides away from the door.",
   "rows": [
     "# # # # 2 2 2 2 2 2 2 # # # #",

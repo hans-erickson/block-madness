@@ -2,14 +2,14 @@
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, letPassOut, overlaps, stepBall, wellsOf } from './physics';
-import { Rules, gameHandler, meterFull, spendMeter, type PushReq } from './rules';
+import { Rules, gameHandler, meterFull, progress, spendMeter, type PushReq } from './rules';
 import {
-  BALL_R, BALL_SPEED, BURN_TICK, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
+  BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, TUNNEL_R, VISIBLE_ROWS, W,
   MIRROR_KINDS, cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable,
 } from './types';
-import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, makeBall, newId, onPlane, spawnSpiders, swapPlanes, wallOccupies } from './world';
+import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, wallOccupies } from './world';
 
 export { createWorld } from './world';
 
@@ -323,7 +323,7 @@ function push(w: World, p: PushReq, ev: GameEvent[]): void {
   if (t >= VISIBLE_ROWS || wallOccupies(w, t, c)) return;
   const x0 = cellX(c), y0 = cellY(t);
   for (const b of w.balls) {
-    if (b.state !== 'flying') continue;
+    if (b.state !== 'flying' || !onActive(w, b)) continue;
     const nx = Math.max(x0, Math.min(b.x, x0 + CELL)), ny = Math.max(y0, Math.min(b.y, y0 + CELL));
     if ((b.x - nx) ** 2 + (b.y - ny) ** 2 < b.r * b.r) return;
   }
@@ -373,7 +373,7 @@ function stepCreep(w: World, m: MovingWall): void {
   // A ball anywhere in the row ahead (across the wall's width) pauses it.
   const x0 = cellX(m.col), x1 = x0 + m.len * CELL, y0 = cellY(ahead), y1 = y0 + CELL;
   for (const b of w.balls) {
-    if (b.state !== 'flying') continue;
+    if (b.state !== 'flying' || !onActive(w, b)) continue;
     if (b.x + b.r > x0 && b.x - b.r < x1 && b.y + b.r > y0 && b.y - b.r < y1) return;
   }
   if (full) {
@@ -402,7 +402,7 @@ function stepCreepX(w: World, m: MovingWall): void {
   if (full && aligned) return;
   const x0 = cellX(ahead), x1 = x0 + CELL, y0 = m.y, y1 = m.y + m.len * CELL;
   for (const b of w.balls) {
-    if (b.state !== 'flying' || b.plane) continue;
+    if (b.state !== 'flying' || !onActive(w, b)) continue;
     if (b.x + b.r > x0 && b.x - b.r < x1 && b.y + b.r > y0 && b.y - b.r < y1) return;
   }
   const goal = full ? cellX(ahead - m.dir) : cellX(ahead);
@@ -434,16 +434,16 @@ export function step(w: World): GameEvent[] {
   w.time += 1;
   const spawned: Ball[] = [];
   const rules = new Rules(w, ev, spawned);
-  stepWalls(w);
+  for (const pl of planesOf(w)) onPlane(w, pl, () => stepWalls(w));
   const pushes: PushReq[] = [];
   const h = gameHandler(w, rules, ev, spawned, pushes);
 
   for (const b of w.balls) if (b.state === 'queued' && b.fireAt <= w.time) b.state = 'flying';
   // After the last block breaks, balls slow evenly to a halt, then fall (REQ-010).
   const halt = w.haltAt === null ? 1 : Math.max(0, 1 - (w.time - w.haltAt) / HALT_STEPS);
-  let wells = wellsOf(w);
-  const split = !!w.back && w.level.planes === 'split';
-  const backWells = split ? onPlane(w, 1, () => wellsOf(w)) : [];
+  const wells = wellsOf(w);
+  const backWells = w.back ? onPlane(w, 1, () => wellsOf(w)) : [];
+  const front = frontPlane(w);
 
   for (const b of w.balls) {
     if (b.state === 'falling') {
@@ -454,13 +454,14 @@ export function step(w: World): GameEvent[] {
     }
     if (b.state !== 'flying') continue;
     if (halt === 0) { startFall(b); continue; }
+    if (w.level.meltSteel) b.idle = (b.idle ?? 0) + 1;
     // A boosted or accelerated ball moves in sub-steps so none exceeds the ball radius (DEC-019).
     const speed = b.boost * b.accel;
     const subs = Math.ceil(speed);
     for (let i = 0; i < subs && b.state === 'flying'; i++) {
-      // Split planes: a ball on the back plane plays against it (REQ-067, DES-030).
-      const pl = split ? b.plane : 0;
-      const n0 = ev.length, p0 = pushes.length;
+      // Two planes: a ball plays against its own plane (REQ-067, DES-030).
+      const pl = b.plane ?? 0;
+      const n0 = ev.length;
       const alive = onPlane(w, pl, () => {
         const ws = pl ? backWells : wells;
         if (ws.length) bendByWells(b, ws, halt / subs);
@@ -472,10 +473,8 @@ export function step(w: World): GameEvent[] {
         }
         return true;
       });
-      if (pl) {
-        for (let k = n0; k < ev.length; k++) ev[k].plane = 1;
-        pushes.length = p0; // push blocks act on the front plane only
-      }
+      // Events on the plane drawn behind show only as breaks there (fx); the flip itself is shown in front.
+      if (pl !== front) for (let k = n0; k < ev.length; k++) if (ev[k].type !== 'planeFlip') ev[k].plane = 1;
       if (!alive) break;
       if (b.tunnelLock != null && !b.tunnelHit) {
         const tr = Math.floor(b.tunnelLock / COLS), tc = b.tunnelLock % COLS;
@@ -485,14 +484,9 @@ export function step(w: World): GameEvent[] {
       if (b.tunnelHit) {
         b.tunnelHit = false;
         const tr = Math.floor(b.tunnelLock! / COLS), tc = b.tunnelLock! % COLS;
-        if (split) {
-          b.plane = b.plane ? 0 : 1;
-          onPlane(w, b.plane, () => letPassOut(w, b));
-          ev.push({ type: 'tunnel', to: b.plane, r: tr, c: tc });
-        } else {
-          flipPlanes(w, tr, tc, ev);
-          wells = wellsOf(w);
-        }
+        b.plane = b.plane ? 0 : 1;
+        onPlane(w, b.plane, () => letPassOut(w, b));
+        ev.push({ type: 'tunnel', to: b.plane, r: tr, c: tc });
       }
       if (b.y >= LAUNCH_Y - b.r && b.vy > 0) ballHome(w, b, ev);
     }
@@ -501,8 +495,9 @@ export function step(w: World): GameEvent[] {
   if (spawned.length) w.balls.push(...spawned);
   if (halt === 0) for (const b of w.balls) if (b.state === 'flying') startFall(b);
   w.balls = w.balls.filter(inPlay);
-  for (const p of pushes) push(w, p, ev);
+  for (const p of pushes) onPlane(w, p.plane, () => push(w, p, ev));
 
+  if (w.level.meltSteel) for (const pl of planesOf(w)) onPlane(w, pl, () => heatSteel(w, ev));
   // Burning blocks lose 1 HP per second of game time (REQ-044).
   forEachCell(w, (cell, r, c) => {
     if (cell.t !== 'block' || cell.burn <= 0) return;
@@ -534,26 +529,6 @@ export function step(w: World): GameEvent[] {
   return ev;
 }
 
-/**
- * Flip mode (REQ-067, DES-030): the whole board switches planes. The tunnel is spent for this shot on
- * both planes, and every ball now overlapping something on the new plane passes out of it.
- */
-function flipPlanes(w: World, r: number, c: number, ev: GameEvent[]): void {
-  for (const grid of [w.grid, w.back!.grid]) { const t = grid[r]?.[c]; if (t?.t === 'tunnel') t.lastShot = w.shot; }
-  swapPlanes(w);
-  w.flipped = !w.flipped;
-  for (const b of w.balls) {
-    if (b.state !== 'flying') continue;
-    letPassOut(w, b);
-    if (b.tunnelLock == null) {
-      // A ball already sitting in another tunnel doesn't trigger it on arrival.
-      const tr = VISIBLE_ROWS - 1 - Math.floor(b.y / CELL), tc = Math.floor(b.x / CELL);
-      if (getCell(w, tr, tc)?.t === 'tunnel') b.tunnelLock = tr * COLS + tc;
-    }
-  }
-  ev.push({ type: 'planeFlip', flipped: !!w.flipped, r, c });
-}
-
 /** A ball crosses the launch line: it is back, and the first one sets the next launch point. */
 function ballHome(w: World, b: Ball, ev: GameEvent[]): void {
   b.state = 'returned';
@@ -579,7 +554,7 @@ function resolve(w: World, ev: GameEvent[]): void {
   w.madness = [];
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
   // Remaining burn damage is dealt now (DEC-011); frozen blocks thaw at the end of the shot.
-  for (const pl of w.back ? [0, 1] as const : [0] as const) onPlane(w, pl, () => {
+  for (const pl of planesOf(w)) onPlane(w, pl, () => {
     const rules = new Rules(w, ev);
     forEachCell(w, (cell, r, c) => {
       if (cell.t !== 'block' || cell.burn <= 0) return;
@@ -588,7 +563,11 @@ function resolve(w: World, ev: GameEvent[]): void {
       rules.damage(r, c, n, 'burn');
     });
     rules.drain();
-    forEachCell(w, (cell) => { if (cell.t === 'block') cell.frozen = 0; });
+    forEachCell(w, (cell) => {
+      if (cell.t !== 'block') return;
+      cell.frozen = 0;
+      if (cell.heat !== undefined) { delete cell.heat; delete cell.heatPool; delete cell.warmAt; } // steel cools between shots
+    });
   });
 
   if (breakableCount(w) === 0) {
@@ -597,36 +576,27 @@ function resolve(w: World, ev: GameEvent[]): void {
     return;
   }
 
-  w.grid.shift();
-  w.grid.push(emptyRow());
-  advanceWalls(w);
-  if (w.back) {
-    // The back plane advances too, but only the front can reach the red line: whatever reaches it on the
-    // back plane drops away (REQ-067, DEC-034).
-    w.back.grid.shift();
-    w.back.grid.push(emptyRow());
-    w.back.grid[0] = emptyRow();
-    onPlane(w, 1, () => advanceWalls(w));
-  }
+  // Both planes advance; either one reaching the red line ends the level (REQ-067, DEC-034).
+  let failed = false;
+  for (const pl of planesOf(w)) onPlane(w, pl, () => {
+    w.grid.shift();
+    w.grid.push(emptyRow());
+    advanceWalls(w);
+  });
   ev.push({ type: 'advance' });
-  // Portals reaching the bottom row wrap to the top visible row (REQ-028).
-  const top = VISIBLE_ROWS - 1;
-  for (let c = 0; c < COLS; c++) {
-    const cell = w.grid[0][c];
-    if (!cell || cell.t !== 'portal') continue;
-    w.grid[0][c] = null;
-    for (let d = 0; d < COLS; d++) {
-      const to = [c - d, c + d].find((cc) => cc >= 0 && cc < COLS && !w.grid[top][cc] && !wallOccupies(w, top, cc));
-      if (to !== undefined) { w.grid[top][to] = cell; ev.push({ type: 'portalWrap', id: cell.id, c: to }); break; }
+  wrapPortals(w, ev);
+  if (w.back) onPlane(w, 1, () => wrapPortals(w, ev));
+  wrapTwins(w);
+  for (const pl of planesOf(w)) onPlane(w, pl, () => {
+    for (let c = 0; c < COLS; c++) {
+      const cell = w.grid[0][c];
+      if (cell && !isBreakable(cell)) w.grid[0][c] = null;
     }
-  }
-  for (let c = 0; c < COLS; c++) {
-    const cell = w.grid[0][c];
-    if (cell && !isBreakable(cell)) w.grid[0][c] = null;
-  }
+    if (w.grid[0].some((cell) => isBreakable(cell))) failed = true;
+  });
   syncSpiders(w, true);
 
-  if (w.grid[0].some((cell) => isBreakable(cell))) {
+  if (failed) {
     w.phase = 'failed';
     ev.push({ type: 'fail' });
     return;
@@ -635,6 +605,71 @@ function resolve(w: World, ev: GameEvent[]): void {
   w.canRecall = false;
   w.phase = 'aiming';
   spawnSpiders(w, ev);
+}
+
+/**
+ * Steel heating (REQ-068, DES-031): steel a trapped ball touched lately heats up, from its hits but no
+ * faster than a melt in MELT_MIN_STEPS and no slower than one in MELT_MAX_STEPS; other steel cools.
+ * Steel that reaches full heat melts into a weak slag block, and every ball counts that as progress.
+ */
+function heatSteel(w: World, ev: GameEvent[]): void {
+  forEachCell(w, (cell, r, c) => {
+    if (cell.t !== 'block' || cell.kind !== 'steel' || cell.heat === undefined) return;
+    if (w.time - (cell.warmAt ?? -Infinity) <= WARM_STEPS) {
+      const take = Math.min(cell.heatPool ?? 0, 1 / MELT_MIN_STEPS);
+      cell.heatPool = (cell.heatPool ?? 0) - take;
+      cell.heat += Math.max(take, 1 / MELT_MAX_STEPS);
+    } else {
+      cell.heatPool = 0;
+      cell.heat -= 1 / COOL_STEPS;
+      if (cell.heat <= 0) { delete cell.heat; delete cell.heatPool; delete cell.warmAt; return; }
+    }
+    if (cell.heat < 1) return;
+    const id = newId(w);
+    w.grid[r][c] = { t: 'block', id, kind: 'std', hp: SLAG_HP, maxHp: SLAG_HP, hidesSpinner: false, webId: null, frozen: 0, burn: 0, slag: true };
+    ev.push({ type: 'melt', id, r, c });
+    for (const b of w.balls) progress(b);
+  });
+}
+
+/** The planes of the level: [0], or [0, 1] with a back plane. */
+const planesOf = (w: World): (0 | 1)[] => (w.back ? [0, 1] : [0]);
+
+const TOP = VISIBLE_ROWS - 1;
+/** The free column in the top row nearest to c, if any; `free` decides what counts as free. */
+function nearestFree(c: number, free: (cc: number) => boolean): number | undefined {
+  for (let d = 0; d < COLS; d++) {
+    const to = [c - d, c + d].find((cc) => cc >= 0 && cc < COLS && free(cc));
+    if (to !== undefined) return to;
+  }
+  return undefined;
+}
+
+/** Portals reaching the bottom row wrap to the top visible row (REQ-028). */
+function wrapPortals(w: World, ev: GameEvent[]): void {
+  for (let c = 0; c < COLS; c++) {
+    const cell = w.grid[0][c];
+    if (!cell || cell.t !== 'portal') continue;
+    w.grid[0][c] = null;
+    const to = nearestFree(c, (cc) => !w.grid[TOP][cc] && !wallOccupies(w, TOP, cc));
+    if (to !== undefined) { w.grid[TOP][to] = cell; ev.push({ type: 'portalWrap', id: cell.id, c: to }); }
+  }
+}
+
+/**
+ * Tunnels and plane switches reaching the bottom row wrap to the top like portals, to a column free on
+ * both planes, so each keeps its twin on the other plane (REQ-067).
+ */
+function wrapTwins(w: World): void {
+  const b = w.back;
+  if (!b) return;
+  for (let c = 0; c < COLS; c++) {
+    const f = w.grid[0][c], k = b.grid[0][c];
+    if (!f || !k || !((f.t === 'tunnel' && k.t === 'tunnel') || (f.t === 'switch' && k.t === 'switch' && f.ch === PLANE_CH))) continue;
+    w.grid[0][c] = null; b.grid[0][c] = null;
+    const to = nearestFree(c, (cc) => !w.grid[TOP][cc] && !b.grid[TOP][cc] && !wallOccupies(w, TOP, cc) && !onPlane(w, 1, () => wallOccupies(w, TOP, cc)));
+    if (to !== undefined) { w.grid[TOP][to] = f; b.grid[TOP][to] = k; }
+  }
 }
 
 /** Run until the current shot is resolved (headless helper). Auto-recalls stuck shots. */

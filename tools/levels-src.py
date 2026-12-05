@@ -97,7 +97,7 @@ lv('Web and Fire', 8, 5, [
   '10 10 b3/10 10 b3/10 10 10',
   '9 . 9 . 9 . 9',
   '. + . 7 . + .',
-  '8 L- . 8 . L- 8'], 'Bombs and lasers tear through webs too.',
+  '8 L- . 8 . L| 8'], 'Bombs and lasers tear through webs too.',
   spiders=[dict(atShot=2, col=1, webHp=8), dict(atShot=5, col=5, webHp=8)])
 lv('Through the Looking', 8, 5, [
   '11 11 11 11 11 11 11',

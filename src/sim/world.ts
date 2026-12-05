@@ -1,7 +1,7 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
 import { Rng } from './rng';
 import {
-  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp,
+  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp, PLANE_CH,
   type MadnessKind, type Meter,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Portal, type Spider, type World, isBreakable,
 } from './types';
@@ -93,13 +93,17 @@ export function createWorld(level: Level): World {
   fill(w.grid, level.rows);
   wireTrios(w.grid);
   if (level.back) {
-    // The back plane (REQ-067): its own grid, with a tunnel behind each front tunnel.
+    // The back plane (REQ-067): its own grid, with a tunnel and a plane switch behind each one in front.
     const grid = Array.from({ length: totalRows }, emptyRow);
     fill(grid, level.back);
-    w.grid.forEach((row, r) => row.forEach((cell, c) => { if (cell?.t === 'tunnel') grid[r][c] = { t: 'tunnel', id: newId(w), lastShot: 0 }; }));
+    w.grid.forEach((row, r) => row.forEach((cell, c) => {
+      if (cell?.t === 'tunnel') grid[r][c] = { t: 'tunnel', id: newId(w), lastShot: 0 };
+      if (cell?.t === 'switch' && cell.ch === PLANE_CH) grid[r][c] = { t: 'switch', id: newId(w), ch: PLANE_CH, lastShot: 0 };
+    }));
     wireTrios(grid);
     w.back = { grid, walls: [], spiders: [], webs: [] };
     w.flipped = false;
+    w.active = 0;
   }
   if (level.rows.concat(level.back ?? []).some((row) => row.some((t) => t.t === 'switch'))) w.channels = {};
   for (const s of level.walls) {
@@ -169,14 +173,21 @@ export function swapPlanes(w: World): void {
   if (!b) return;
   w.back = { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs };
   w.grid = b.grid; w.walls = b.walls; w.spiders = b.spiders; w.webs = b.webs;
+  w.active = w.active ? 0 : 1;
 }
 
-/** Run fn with plane `p` (0 = front, 1 = back) active; split mode keeps the front active otherwise. */
+/** Run fn with plane `p` (0 = the level's rows, 1 = its back rows) in `grid`, then put things back. */
 export function onPlane<T>(w: World, p: 0 | 1 | undefined, fn: () => T): T {
-  if (!p || !w.back) return fn();
+  if (!w.back || (p ?? 0) === (w.active ?? 0)) return fn();
   swapPlanes(w);
   try { return fn(); } finally { swapPlanes(w); }
 }
+
+/** The ball plays on the plane that is in `grid` right now. */
+export const onActive = (w: World, b: Ball): boolean => (b.plane ?? 0) === (w.active ?? 0);
+
+/** The plane in front (REQ-067): new shots launch onto it. */
+export const frontPlane = (w: World): 0 | 1 => (w.back && w.flipped ? 1 : 0);
 
 export function wallOccupies(w: World, r: number, c: number): boolean {
   const x0 = cellX(c), y0 = cellY(r), e = 1e-6;
@@ -196,6 +207,7 @@ export function makeBall(w: World, fireAt: number): Ball {
     id: newId(w), x: w.launcherX, y: LAUNCH_Y - BALL_R - 0.5, vx: 0, vy: 0, state: 'queued', fireAt,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
     passes: 0, lastPair: null, boost: 1, twin: false, mutual: false, accel: 1,
+    ...(w.back ? { plane: frontPlane(w) } : {}),
   };
 }
 

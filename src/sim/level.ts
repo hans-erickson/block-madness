@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -14,7 +14,8 @@ const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'lef
 /**
  * One cell token. Switch wiring (REQ-065): `S1` is a switch on channel 1; a `@1` suffix wires a gate
  * (`^@1`), well (`G@1` on, `g@1` off), rotating block (`r6@1`), or portal hub (`Pa@1`) to channel 1;
- * `D@1` / `d@1` is a closed / open door. `T` is a tunnel between the planes (REQ-067).
+ * `D@1` / `d@1` is a closed / open door. `T` is a tunnel between the planes, and `F` the plane switch
+ * (REQ-067).
  */
 export function parseToken(tok: string): Token | null {
   const at = tok.indexOf('@');
@@ -32,6 +33,7 @@ export function parseToken(tok: string): Token | null {
   const sw = /^S([1-9])$/.exec(tok);
   if (sw) return { t: 'switch', ch: sw[1] };
   if (tok === 'T') return { t: 'tunnel' };
+  if (tok === 'F') return { t: 'switch', ch: PLANE_CH };
   if (tok === '.') return { t: 'empty' };
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
   if (tok === '+') return { t: 'pickup' };
@@ -116,18 +118,19 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     return out;
   };
   const rows = parseRows(json.rows, 'rows');
-  // Two planes (REQ-067): `back` rows line up with `rows`; tunnels sit in `rows`, with "." behind them.
+  // Two planes (REQ-067): `back` rows line up with `rows`; tunnels and plane switches sit in `rows`, with
+  // "." behind them.
   const back = json.back === undefined ? undefined : parseRows(json.back, 'back');
-  const planes = json.planes === undefined ? 'flip' : json.planes;
-  if (json.planes !== undefined && planes !== 'flip' && planes !== 'split') err('planes', 'must be "flip" or "split"');
+  const both = (t: Token) => t.t === 'tunnel' || (t.t === 'switch' && t.ch === PLANE_CH);
   if (back) {
     if (back.length !== rows.length) err('back', `must have as many rows as rows (${rows.length})`);
     if ((json.spiders ?? []).length) err('spiders', 'a two-plane level cannot have spiders');
     back.forEach((row, i) => row.forEach((t, j) => {
-      if (t.t === 'tunnel') err(`back[${i}][${j}]`, 'tunnels go in rows; the back plane gets one at the same cell');
-      if (rows[i]?.[j]?.t === 'tunnel' && t.t !== 'empty') err(`back[${i}][${j}]`, 'must be "." behind a tunnel');
+      if (both(t)) err(`back[${i}][${j}]`, 'tunnels and plane switches go in rows; the back plane gets one at the same cell');
+      const f = rows[i]?.[j];
+      if (f && both(f) && t.t !== 'empty') err(`back[${i}][${j}]`, 'must be "." behind a tunnel or plane switch');
     }));
-  } else if (rows.flat().some((t) => t.t === 'tunnel')) err('rows', 'tunnels need a back plane');
+  } else if (rows.flat().some(both)) err('rows', 'tunnels and plane switches need a back plane');
   const planesList = back ? [rows, back] : [rows];
   const all = planesList.flatMap((p) => p.flat());
 
@@ -142,7 +145,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     }
   }
   // Every switch channel needs a target, and every target a switch.
-  const chOf = (t: Token) => ('ch' in t && t.ch ? t.ch : null);
+  const chOf = (t: Token) => ('ch' in t && t.ch && t.ch !== PLANE_CH ? t.ch : null);
   const switchChs = new Set(all.filter((t) => t.t === 'switch').map(chOf).filter((c): c is string => c !== null));
   const targetChs = new Set(all.filter((t) => t.t !== 'switch').map(chOf).filter((c): c is string => c !== null));
   for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);
@@ -242,7 +245,8 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
-      ...(back ? { back, planes } : {}),
+      ...(json.meltSteel === true ? { meltSteel: true } : {}),
+      ...(back ? { back } : {}),
     },
     errors: [],
   };

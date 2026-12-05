@@ -9,6 +9,7 @@
   },
   "lowestRow": 8,
   "madness": "mirrorTop",
+  "meltSteel": true,
   "hint": "Concept: Top Mirror madness. The mirror volley drops in from the top, so it can reach blocks that steel shields from below.",
   "rows": [
     "6 6 6 . . 6 6 6 6 6 . . 6 6 6",

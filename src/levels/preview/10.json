@@ -1,38 +1,38 @@
 {
   "id": "p10",
-  "name": "Flip Side",
+  "name": "Both Sides",
   "seed": 2010,
   "volley": 8,
   "stars": {
-    "three": 3,
-    "two": 14
+    "three": 2,
+    "two": 9
   },
   "lowestRow": 8,
   "madness": "mitosis",
-  "planes": "flip",
-  "hint": "Concept: two planes, flip version. The blurred board behind is the back plane. When a ball enters a tunnel, the whole board flips: every ball moves to the other plane. Each tunnel works once per shot. Steel hides the top blocks; reach them through the back plane and the upper tunnels. The down gates in the steel let balls back out.",
+  "meltSteel": true,
+  "hint": "Concept: two planes. The blurred board behind is the other plane. A ball that enters a tunnel moves to the other plane by itself and keeps playing there. Hit the plane switch (white, marked A or B) to bring the other plane to the front: new shots launch onto the plane in front. Blocks on either plane end the level at the red line, and tunnels wrap to the top like portals.",
   "rows": [
-    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
-    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
+    "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
     ". . . . . . . . . . . . . . .",
     ". . T . . . . . . . . . T . .",
     "# # # # v # # # # # v # # # #",
     ". . . . . . . . . . . . . . .",
-    "2 2 2 . . . . . . . . . 2 2 2",
+    "1 1 1 . . . . . . . . . 1 1 1",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . T . . . . . . .",
-    "2 2 . . 2 2 . . . 2 2 . . 2 2",
-    "2 2 . . 2 2 . . . 2 2 . . 2 2"
+    ". . . F . . . T . . . . . . .",
+    "1 1 . . 1 1 . . . 1 1 . . 1 1",
+    "1 1 . . 1 1 . . . 1 1 . . 1 1"
   ],
   "back": [
     ". . . . . . . . . . . . . . .",
-    "2 2 2 2 2 . . . . . 2 2 2 2 2",
+    "1 1 1 1 1 . . . . . 1 1 1 1 1",
     ". . . . . . . . . . . . . . .",
-    ". . . . . 2 2 2 2 2 . . . . .",
+    ". . . . . 1 1 1 1 1 . . . . .",
     ". . . . . . . . . . . . . . .",
     "# # # # # . . . . . # # # # #",
     ". . . . . . . . . . . . . . .",
-    ". . 2 2 . . . . . . . 2 2 . .",
+    ". . 1 1 . . . . . . . 1 1 . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."

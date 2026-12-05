@@ -45,6 +45,21 @@ export const ROTOR_SIDE = 40;
 export const GATE_HALF = 4;
 /** Tunnels between the planes (REQ-067, DES-030): a ball whose center comes this close switches planes. */
 export const TUNNEL_R = 14;
+/**
+ * Steel heating (REQ-068, DES-031): a ball is trapped once it has gone TRAP_STEPS without progress (no
+ * damage, pickup, or switch) and hit something solid TRAP_HITS times meanwhile. Each hit by a trapped
+ * ball adds 1/MELT_HITS heat to the steel, released no faster than a melt in MELT_MIN_STEPS; a steel
+ * block a trapped ball touched in the last WARM_STEPS heats at least fast enough to melt in
+ * MELT_MAX_STEPS, and otherwise cools fully in COOL_STEPS. Melted steel becomes a SLAG_HP block.
+ */
+export const TRAP_STEPS = 4 * 240;
+export const TRAP_HITS = 20;
+export const MELT_HITS = 50;
+export const MELT_MIN_STEPS = 4 * 240;
+export const MELT_MAX_STEPS = 10 * 240;
+export const WARM_STEPS = 2 * 240;
+export const COOL_STEPS = 6 * 240;
+export const SLAG_HP = 2;
 /** The back plane is drawn this much smaller, toward the field's center (REQ-067). */
 export const BACK_SCALE = 0.9;
 export const PICKUP_R = 12;
@@ -86,6 +101,12 @@ export interface Block {
   turn?: number;
   /** Switch channel that turns this rotating block (REQ-065). */
   ch?: string;
+  /** Steel heating (REQ-068): heat 0..1 (1 melts), heat from hits not yet released, last trapped hit. */
+  heat?: number;
+  heatPool?: number;
+  warmAt?: number;
+  /** Slag: what a melted steel block becomes (REQ-068). */
+  slag?: boolean;
 }
 export interface Pickup { t: 'pickup'; id: number }
 export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
@@ -103,7 +124,10 @@ export interface Well { t: 'well'; id: number; ch?: string; off?: boolean }
 export type GateDir = 'up' | 'down' | 'left' | 'right';
 /** One-way gate (REQ-060): balls cross it only in `dir`. */
 export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
-/** Switch (REQ-065): solid and unbreakable; the first ball to hit it in a shot toggles its channel. */
+/**
+ * Switch (REQ-065): solid and unbreakable; the first ball to hit it in a shot toggles its channel. Channel
+ * `F` is the plane switch (REQ-067): it sits at the same cell on both planes and changes which is in front.
+ */
 export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number }
 /** Door (REQ-065): solid while closed, empty while open; its channel's switches open and close it. */
 export interface Door { t: 'door'; id: number; ch: string; open: boolean }
@@ -113,6 +137,8 @@ export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | 
 /** Channel color by switch channel (REQ-065). */
 export const CHANNEL_COLOR: Record<string, string> = { '1': '#ff6bd6', '2': '#6bc8ff', '3': '#ffb347', '4': '#9dff6b' };
 export const channelColor = (ch: string): string => CHANNEL_COLOR[ch] ?? '#ffffff';
+/** The plane switch's channel (REQ-067). */
+export const PLANE_CH = 'F';
 
 export interface MovingWall {
   id: number;
@@ -225,12 +251,15 @@ export interface Ball {
   mutual: boolean;
   /** Speed multiplier from accelerator bumpers (1 = normal, REQ-056). */
   accel: number;
-  /** Split planes (REQ-067): 1 while the ball is on the back plane. */
+  /** Two planes (REQ-067): the plane the ball plays on (0 = the level's rows, 1 = its back rows). */
   plane?: 0 | 1;
   /** The tunnel cell (r·COLS + c) the ball is inside, so it doesn't switch back at once. */
   tunnelLock?: number | null;
   /** Set by the handler when the ball enters a tunnel; acted on after its step. */
   tunnelHit?: boolean;
+  /** Steel heating (REQ-068): steps and solid hits since the ball last made progress. */
+  idle?: number;
+  idleHits?: number;
 }
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
@@ -275,11 +304,6 @@ export type Token =
   | { t: 'door'; ch: string; open: boolean }
   | { t: 'tunnel' };
 
-/**
- * Two planes (REQ-067): `flip` = a tunnel flips the whole board; `split` = each ball switches plane on
- * its own. Only the front plane's rows can reach the red line.
- */
-export type PlaneMode = 'flip' | 'split';
 /** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */
 export interface PlaneState { grid: (Cell | null)[][]; walls: MovingWall[]; spiders: Spider[]; webs: Web[] }
 
@@ -297,9 +321,10 @@ export interface Level {
   walls: WallSpec[];
   spiders: SpiderSpec[];
   hint?: string;
+  /** Steel heats up under trapped balls and melts (REQ-068); showcase and concept levels only. */
+  meltSteel?: boolean;
   /** Back plane rows (REQ-067), aligned with `rows`. */
   back?: Token[][];
-  planes?: PlaneMode;
 }
 
 export interface World {
@@ -334,9 +359,14 @@ export interface World {
   lastDir: { x: number; y: number } | null;
   /** Switch channels that are on (REQ-065); absent in levels without switches. */
   channels?: Record<string, boolean>;
-  /** The inactive plane (REQ-067); absent in one-plane levels. */
+  /**
+   * Two planes (REQ-067, DES-030): the plane not in `grid`/`walls`/`spiders`/`webs` right now; absent in
+   * one-plane levels. Outside a swap, `grid` holds plane 0 (the level's rows) and `back` plane 1.
+   */
   back?: PlaneState;
-  /** Flip mode: true while the level's back plane is the one in front. */
+  /** Which plane is in `grid` right now (0 unless inside onPlane). */
+  active?: 0 | 1;
+  /** True while plane 1 is the one in front (the plane switch flips it). */
   flipped?: boolean;
 }
 
@@ -365,8 +395,9 @@ export type GameEvent = (
   | { type: 'rotor'; id: number; turn: number }
   | { type: 'gate'; id: number }
   | { type: 'switch'; id: number; ch: string; on: boolean }
-  | { type: 'planeFlip'; flipped: boolean; r: number; c: number }
+  | { type: 'planeFlip'; flipped: boolean }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }
+  | { type: 'melt'; id: number; r: number; c: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }
@@ -380,7 +411,7 @@ export type GameEvent = (
   | { type: 'clear' }
   | { type: 'fail' }
 ) & {
-  /** Split planes: the event happened on the back plane (REQ-067). */
+  /** Two planes: the event happened on the plane drawn behind (REQ-067). */
   plane?: 1;
 };
 

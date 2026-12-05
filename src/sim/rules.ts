@@ -6,8 +6,8 @@ import {
   cellX, cellY,
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
-import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
-import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R } from './types';
+import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
+import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, PLANE_CH, TRAP_HITS, TRAP_STEPS } from './types';
 import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
@@ -26,9 +26,17 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     else if (cell.t === 'well') cell.off = !cell.off;
     else if (cell.t === 'block' && cell.kind === 'rotor') { cell.turn = (cell.turn ?? 0) + 1; ev.push({ type: 'rotor', id: cell.id, turn: cell.turn }); }
   }
-  for (const b of w.balls) if (b.state === 'flying' && !b.plane) letPassOut(w, b);
+  for (const b of w.balls) if (b.state === 'flying') onPlane(w, b.plane, () => letPassOut(w, b));
   return on;
 }
+
+/** The ball made progress (REQ-068): it is not trapped. */
+export function progress(b: Ball): void {
+  if (b.idle !== undefined) { b.idle = 0; b.idleHits = 0; }
+}
+
+/** A trapped ball (REQ-068, DES-031): long without progress, and bouncing all the while. */
+export const trapped = (b: Ball): boolean => (b.idle ?? 0) >= TRAP_STEPS && (b.idleHits ?? 0) >= TRAP_HITS;
 
 /** A rotating block is among the eight neighbors of (r, c); nothing may grow there (REQ-059). */
 function nextToRotor(w: World, r: number, c: number): boolean {
@@ -256,13 +264,14 @@ export class Rules {
 }
 
 /** The ball-collision handler that applies game rules (used by sim.step). */
-export interface PushReq { r: number; c: number; id: number }
+export interface PushReq { r: number; c: number; id: number; plane?: 0 | 1 }
 
 export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ball[], pushes: PushReq[] = []): Handler {
   let spinBefore = 0;
   return {
     solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
       spinBefore = 0;
+      if (isNew && ball.idle !== undefined) ball.idleHits = (ball.idleHits ?? 0) + 1;
       if (kind === 'block') { ball.passes = 0; ball.boost = 1; } // touching a block ends a portal loop (DES-020)
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
@@ -270,7 +279,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         if (ball.charged) {
           // A charged ball pushes the block it hits (and the stack above it) up after this step (DES-019).
           ball.charged = false;
-          pushes.push({ r: k.r, c: k.c, id: b.id });
+          pushes.push({ r: k.r, c: k.c, id: b.id, plane: w.active ?? 0 });
         }
         if (b.webId !== null) {
           const web = w.webs.find((x) => x.id === b.webId);
@@ -283,14 +292,22 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
             rules.drain();
             return 'absorb';
           }
+          progress(ball);
           rules.damage(k.r, k.c, 1, 'ball');
           rules.drain();
           return 'reflect';
         }
         if (b.kind === 'steel') {
           ev.push({ type: 'hit', id: b.id });
+          if (trapped(ball)) {
+            // A trapped ball heats the steel it hits; the sim releases the heat over time (REQ-068).
+            b.heat ??= 0;
+            b.heatPool = (b.heatPool ?? 0) + 1 / MELT_HITS;
+            b.warmAt = w.time;
+          }
           return 'reflect';
         }
+        progress(ball);
         // Mega madness doubles the damage; an accelerated ball's momentum adds 1 (REQ-056).
         const amount = (ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0);
         if (b.kind === 'rotor') {
@@ -346,6 +363,17 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         const sw = k.cell;
         if (isNew && sw.lastShot !== w.shot) {
           sw.lastShot = w.shot;
+          progress(ball);
+          if (sw.ch === PLANE_CH) {
+            // The plane switch (REQ-067): the other plane comes to the front. Its twin on the other plane
+            // is spent for this shot too.
+            const twin = w.back?.grid[k.r]?.[k.c];
+            if (twin?.t === 'switch') twin.lastShot = w.shot;
+            w.flipped = !w.flipped;
+            ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on: w.flipped });
+            ev.push({ type: 'planeFlip', flipped: w.flipped });
+            return 'reflect';
+          }
           const on = toggleChannel(w, sw.ch, ev);
           ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on });
         } else if (isNew) ev.push({ type: 'hit', id: sw.id });
@@ -400,18 +428,19 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       const cell = k.cell;
       if (!cell) return;
       if (kind === 'pickup' && isNew && cell.t === 'pickup') {
+        progress(ball);
         w.grid[k.r][k.c] = null;
         w.volley += 1;
         ev.push({ type: 'pickup', r: k.r, c: k.c });
       } else if (kind === 'laser' && isNew && cell.t === 'laser') {
+        progress(ball);
         cell.touched = true;
         rules.laser(k.r, k.c, cell.dir);
         rules.drain();
       } else if (kind === 'tunnel' && cell.t === 'tunnel') {
-        // Tunnels (REQ-067): acted on after the ball's step, by the sim (it may swap the planes).
+        // Tunnels (REQ-067): the ball moves to the other plane after its step, by the sim.
         const key = k.r * COLS + k.c;
         if (ball.tunnelLock === key) return;
-        if (w.level.planes !== 'split' && cell.lastShot === w.shot) return; // flip mode: once per shot
         ball.tunnelLock = key;
         ball.tunnelHit = true;
       } else if (kind === 'portal' && cell.t === 'portal' && ball.portalLock !== cell.id) {
@@ -434,6 +463,7 @@ function spray(w: World, x: number, y: number, off: number, n: number, lock: num
     const b = makeBall(w, w.time);
     b.state = 'flying';
     b.extra = true;
+    if (w.back) b.plane = w.active ?? 0; // bonus balls stay on the plane they came from
     b.x = x + d.x * (off + b.r + 1);
     b.y = y + d.y * (off + b.r + 1);
     b.vx = d.x;

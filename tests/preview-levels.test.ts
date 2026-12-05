@@ -21,11 +21,11 @@ describe('concept preview levels (REQ-064)', () => {
     for (const t of ['accel', 'well', 'gate']) expect(toks.some((x) => x.t === t), t).toBe(true);
     for (const k of ['mega', 'rotor']) expect(toks.some((x) => x.t === 'block' && x.kind === k), k).toBe(true);
     expect(PREVIEW_LEVELS.some((L) => L.walls.some((w) => w.axis === 'creep'))).toBe(true);
-    // Switches, doors, sideways creeping walls, and both plane modes (REQ-065..REQ-067).
+    // Switches, doors, sideways creeping walls, and two planes with a plane switch (REQ-065..REQ-067).
     for (const t of ['switch', 'door', 'tunnel']) expect(toks.some((x) => x.t === t), t).toBe(true);
     expect(toks.some((x) => x.t === 'portal' && x.ch), 'portal trio').toBe(true);
     expect(PREVIEW_LEVELS.some((L) => L.walls.some((w) => w.axis === 'creepX')), 'sideways creeping wall').toBe(true);
-    expect(PREVIEW_LEVELS.map((L) => L.back && L.planes).filter(Boolean).sort()).toEqual(['flip', 'split']);
+    expect(PREVIEW_LEVELS.some((L) => L.back && L.rows.flat().some((t) => t.t === 'switch' && t.ch === 'F')), 'plane switch').toBe(true);
     const names = new Set(LEVELS.map((L) => L.name));
     for (const L of PREVIEW_LEVELS) expect(names.has(L.name)).toBe(false);
     expect(LEVELS.length).toBe(50);

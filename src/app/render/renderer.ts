@@ -1,10 +1,11 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
-  cellX, cellY, channelColor,
+  cellX, cellY, channelColor, PLANE_CH,
   MIRROR_KINDS, type Block, type MadnessKind, type PlaneState, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
+import { frontPlane } from '../../sim/world';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -62,6 +63,7 @@ const PAL = {
 };
 
 function blockColor(b: Block, maxHp: number): string {
+  if (b.slag) return '#4a3530'; // melted steel (REQ-068)
   switch (b.kind) {
     case 'steel': return PAL.steel;
     case 'bomb': return '#ff7a2f';
@@ -81,6 +83,15 @@ function blockColor(b: Block, maxHp: number): string {
     }
   }
 }
+
+/** Hot steel (REQ-068): dull red through orange to yellow-white as t goes from 0 to 1. */
+function heatColor(t: number, a: number): string {
+  const k = Math.max(0, Math.min(1, t));
+  const hue = 4 + 46 * k * k, light = 28 + 52 * k * k * k, sat = 100 - 20 * k * k * k;
+  return `hsla(${hue}, ${sat}%, ${light}%, ${a})`;
+}
+/** A fixed pseudo-random number in [0, 1) for a block and an index, so each block's hot spots differ. */
+const hash01 = (id: number, i: number): number => { const v = Math.sin(id * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 /** Scale factor: drawing sizes below were designed for 100-unit cells. */
 const K = CELL / 100;
@@ -131,6 +142,8 @@ export class Renderer {
   private pulses = new Map<string, number>();
   /** Plane flip animation (REQ-067): 1 → 0 over 0.35 s. */
   private flipT = 0;
+  /** Hot steel drawn this frame, for its halo and shimmer (REQ-068). */
+  private hot: { x: number; y: number; s: number; h: number; id: number }[] = [];
   /** Drawing the back plane: no HP numbers and no danger outline. */
   private onBack = false;
   /** The back plane, drawn sharp and then blurred, redrawn only when it changes. */
@@ -204,6 +217,17 @@ export class Renderer {
   switchPulse(ch: string): void { this.pulses.set(ch, 1); }
   /** The planes trade places (REQ-067). */
   planeFlip(): void { this.flipT = 1; this.backKey = ''; }
+  /** Steel melts (REQ-068): a hot flash, a ring, sparks flying up, and molten drops falling. */
+  melt(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(255,240,200,0.95)', 0, CELL * 0.8, 0.15, px(24));
+    this.ring(x, y, heatColor(0.7, 0.9), CELL * 0.3, CELL * 1.4, 0.45, px(8));
+    this.burst(x, y, heatColor(1, 1), 14, r * 31 + c, 300);
+    for (let i = 0; i < 10 && this.particles.length < 300; i++) {
+      this.particles.push({ x: x + (i - 4.5) * px(8), y: y + CELL * 0.35, vx: (i - 4.5) * px(12), vy: px(60 + (i % 3) * 40), life: 0.7, color: heatColor(0.55 + (i % 4) * 0.1, 1) });
+    }
+    this.shakeFor(0.12);
+  }
   /** A ball changed plane through a tunnel at (x, y) (REQ-067). */
   tunnelRing(x: number, y: number, to: 0 | 1): void {
     const p = projectBack(x, y);
@@ -320,13 +344,16 @@ export class Renderer {
     // between their sizes.
     this.flipT = Math.max(0, this.flipT - dt / 0.35);
     const k = this.flipT * this.flipT;
-    const split = !!w.back && w.level.planes === 'split';
-    if (w.back) {
+    // The plane in front is drawn sharp (REQ-067): plane 1 while the plane switch has flipped them.
+    const front = frontPlane(w);
+    const back: PlaneState | undefined = w.back && (w.flipped ? { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs } : w.back);
+    const wv: World = w.back && w.flipped ? { ...w, grid: w.back.grid, walls: w.back.walls, spiders: w.back.spiders, webs: w.back.webs } : w;
+    if (back) {
       g.save();
       g.translate(0, off);
-      this.drawBack(w, w.back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
+      this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
       g.restore();
-      if (split) this.withBack(BACK_SCALE, 0.35, () => this.drawBalls({ ...w, balls: w.balls.filter((b) => b.plane) }));
+      this.withBack(BACK_SCALE, 0.35, () => this.drawBalls({ ...w, balls: w.balls.filter((b) => (b.plane ?? 0) !== front) }));
     }
     g.save();
     g.translate(0, off);
@@ -337,23 +364,24 @@ export class Renderer {
       g.globalAlpha = 1 - (1 - BACK_ALPHA) * k;
     }
     if (w.back) this.drawTunnelTubes(w);
-    this.drawCells(w, dt);
-    this.drawWalls(w);
-    this.drawWebs(w);
+    this.drawCells(wv, dt);
+    this.drawHeat(dt);
+    this.drawWalls(wv);
+    this.drawWebs(wv);
     g.globalAlpha = 1;
     g.restore();
     if (w.back) {
-      const label = split ? 'Front plane' : w.flipped ? 'Plane B' : 'Plane A';
+      const label = w.flipped ? 'Plane B' : 'Plane A';
       g.save(); g.globalAlpha = 0.6; g.textAlign = 'left'; g.fillStyle = '#e8f4ff'; g.font = `600 ${px(40)}px system-ui, sans-serif`;
       g.fillText(label, px(14), px(44)); g.restore();
     }
-    this.drawSpiders(w, off);
+    this.drawSpiders(wv, off);
     this.drawFlashes(dt);
     this.drawBlasts(dt);
     this.drawRings(dt);
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
-    this.drawBalls(split ? { ...w, balls: w.balls.filter((b) => !b.plane) } : w);
+    this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
@@ -383,7 +411,7 @@ export class Renderer {
     b.grid.forEach((row, r) => row.forEach((cell, c) => {
       if (!cell) return;
       const x = cell as unknown as Record<string, unknown>;
-      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0}`);
+      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${Math.round(((x.heat as number) ?? 0) * 8)}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
@@ -407,6 +435,7 @@ export class Renderer {
       this.ctx = sharp; this.slides = []; this.onBack = true;
       const bw = { ...w, grid: b.grid, walls: b.walls, webs: b.webs, spiders: b.spiders, balls: [] };
       this.drawCells(bw, 0);
+      this.drawHeat(0);
       this.drawWalls(bw);
       this.ctx = main; this.slides = slides; this.onBack = false;
       blur.clearRect(0, 0, this.backBlur.width, this.backBlur.height);
@@ -435,7 +464,7 @@ export class Renderer {
   }
 
   /** A small badge in a cell's corner with its switch channel's color and number (REQ-065). */
-  private badge(cx: number, cy: number, ch: string): void {
+  private badge(cx: number, cy: number, ch: string, label = ch): void {
     const g = this.ctx, bx = cx + CELL * 0.33, by = cy - CELL * 0.33, pulse = this.pulses.get(ch) ?? 0;
     if (pulse > 0) {
       g.strokeStyle = channelColor(ch);
@@ -446,7 +475,7 @@ export class Renderer {
     }
     g.fillStyle = channelColor(ch);
     g.beginPath(); g.arc(bx, by, px(10), 0, Math.PI * 2); g.fill();
-    this.text(ch, bx, by + px(1), px(16), '#1a1530');
+    this.text(label, bx, by + px(1), px(16), '#1a1530');
   }
 
   private drawCells(w: World, dt = 0): void {
@@ -565,7 +594,9 @@ export class Renderer {
           }
           case 'switch': {
             // Switch (REQ-065): a plate with a lever, tilted left when off and right when on; dim once used this shot.
-            const on = !!w.channels?.[cell.ch], col = channelColor(cell.ch);
+            // The plane switch (REQ-067) is white, on while plane B is in front, and its badge names that plane.
+            const planeSw = cell.ch === PLANE_CH;
+            const on = planeSw ? !!w.flipped : !!w.channels?.[cell.ch], col = channelColor(cell.ch);
             const used = w.phase === 'flying' && cell.lastShot === w.shot;
             const x = x0 + CELL_INSET + px(4), y = y0 + CELL_INSET + px(4), sz = CELL - 2 * CELL_INSET - px(8);
             g.fillStyle = '#262a3a';
@@ -582,7 +613,7 @@ export class Renderer {
             g.fillStyle = on ? col : '#9aa0b4';
             g.beginPath(); g.arc(cx + tilt * px(12), cy - px(10), px(6), 0, Math.PI * 2); g.fill();
             g.globalAlpha = 1;
-            this.badge(cx, cy, cell.ch);
+            this.badge(cx, cy, cell.ch, planeSw ? (w.flipped ? 'B' : 'A') : undefined);
             break;
           }
           case 'door': {
@@ -617,8 +648,8 @@ export class Renderer {
             break;
           }
           case 'tunnel': {
-            // Tunnel (REQ-067): rings shrinking into the depth; dim once used this shot (flip mode).
-            const spent = w.level.planes !== 'split' && w.phase === 'flying' && cell.lastShot === w.shot;
+            // Tunnel (REQ-067): rings shrinking into the depth.
+            const spent = false;
             for (let i = 0; i < 4; i++) {
               const f = (this.time * 0.8 + i / 4) % 1;
               g.strokeStyle = `rgba(232,244,255,${(spent ? 0.25 : 0.8) * (1 - f)})`;
@@ -638,9 +669,11 @@ export class Renderer {
             break;
           }
           case 'portal': {
-            const col = portalColor(cell.pair);
-            // Switched trio (REQ-065): the hub shows a dashed line to the end it leads to; the other end is dim.
+            // Switched trio (REQ-065): the hub shows a dashed line to the end it leads to; the other end is
+            // dark gray and still.
             const active = cell.ch ? (w.channels?.[cell.ch] ? 1 : 0) : null;
+            const dim = cell.end !== undefined && cell.end !== active;
+            const col = dim ? '#4a4e5c' : portalColor(cell.pair);
             if (cell.hub) {
               for (let rr = 0; rr < Math.min(VISIBLE_ROWS, w.grid.length); rr++) for (let cc = 0; cc < COLS; cc++) {
                 const o = w.grid[rr][cc];
@@ -650,9 +683,7 @@ export class Renderer {
                 g.setLineDash([]); g.globalAlpha = 1;
               }
             }
-            const dim = cell.end !== undefined && cell.end !== active;
-            if (dim) g.globalAlpha = 0.25;
-            const lv = this.charges.get(cell.pair) ?? 0;
+            const lv = dim ? 0 : this.charges.get(cell.pair) ?? 0;
             if (lv > 0) {
               // Charging (REQ-052): the glow grows, brightens, and pulses faster with each pass.
               const pulse = 0.85 + 0.15 * Math.sin(this.time * (5 + lv * 1.5));
@@ -671,7 +702,8 @@ export class Renderer {
               g.globalAlpha = 1 - i * 0.3;
               g.lineWidth = px(4);
               g.beginPath();
-              g.arc(cx, cy, PORTAL_R - i * px(8), this.time * (2 + i), this.time * (2 + i) + Math.PI * 1.4);
+              const a0 = dim ? i : this.time * (2 + i);
+              g.arc(cx, cy, PORTAL_R - i * px(8), a0, a0 + Math.PI * 1.4);
               g.stroke();
             }
             g.globalAlpha = 1;
@@ -683,6 +715,112 @@ export class Renderer {
     }
   }
 
+  /**
+   * Steel (REQ-068): brushed metal with a bright bevel, a slow moving sheen, and rivets. Hot steel glows
+   * unevenly from a few drifting hot spots, its edge glows, and it joins the list for the halo and shimmer.
+   */
+  private drawSteel(b: Block, x: number, y: number, s: number): void {
+    const g = this.ctx, q = px, t = this.time;
+    const grad = g.createLinearGradient(x, y, x + s, y + s);
+    grad.addColorStop(0, '#d5dce6'); grad.addColorStop(0.45, '#8c95a6'); grad.addColorStop(0.55, '#a3acbb'); grad.addColorStop(1, '#4b5262');
+    g.fillStyle = grad;
+    g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
+    g.save();
+    g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.clip();
+    // Brushed grain.
+    g.lineWidth = q(1.5);
+    for (let i = 1; i < 9; i++) {
+      g.strokeStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)';
+      const yy = y + (s * i) / 9 + (hash01(b.id, i) - 0.5) * q(4);
+      g.beginPath(); g.moveTo(x, yy); g.lineTo(x + s, yy); g.stroke();
+    }
+    // A sheen sweeping across now and then, offset by position so neighbors don't flash together.
+    const u = ((t * 0.22 + (x * 0.7 + y) / (W * 2.2)) % 1.8) - 0.4;
+    if (u > -0.3 && u < 1.3) {
+      const bx = x + u * s * 1.4 - s * 0.2, bw = s * 0.22;
+      const sg = g.createLinearGradient(bx, 0, bx + bw, 0);
+      sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.38)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sg;
+      g.beginPath(); g.moveTo(bx + s * 0.3, y); g.lineTo(bx + s * 0.3 + bw, y); g.lineTo(bx + bw - s * 0.3, y + s); g.lineTo(bx - s * 0.3, y + s); g.fill();
+    }
+    const h = b.heat ?? 0;
+    if (h > 0) {
+      // An uneven glow: a base tint plus three drifting hot spots that spread and brighten.
+      g.fillStyle = heatColor(h * 0.4, 0.2 + 0.5 * h);
+      g.fillRect(x, y, s, s);
+      for (let i = 0; i < 3; i++) {
+        const sx = x + s * (0.2 + 0.6 * hash01(b.id, i + 10)) + Math.sin(t * 0.9 + i * 2.1) * q(6);
+        const sy = y + s * (0.2 + 0.6 * hash01(b.id, i + 20)) + Math.cos(t * 0.7 + i * 1.7) * q(6);
+        const rr = s * (0.22 + 0.55 * h) * (0.8 + 0.4 * hash01(b.id, i + 30));
+        const hg = g.createRadialGradient(sx, sy, 0, sx, sy, rr);
+        const flick = 0.9 + 0.1 * Math.sin(t * 13 + i * 5);
+        hg.addColorStop(0, heatColor(Math.min(1, h * 1.3 + 0.1), Math.min(1, (0.45 + 0.55 * h) * flick)));
+        hg.addColorStop(0.55, heatColor(h * 0.8, 0.45 * h));
+        hg.addColorStop(1, heatColor(h * 0.6, 0));
+        g.fillStyle = hg;
+        g.fillRect(x, y, s, s);
+      }
+    }
+    g.restore();
+    // Bevel: a bright upper-left edge and a dark lower-right one.
+    g.lineWidth = q(3);
+    g.strokeStyle = h > 0 ? heatColor(Math.min(1, h + 0.15), 0.6 + 0.4 * h) : 'rgba(255,255,255,0.6)';
+    g.beginPath(); g.moveTo(x + q(3), y + s - q(10)); g.lineTo(x + q(3), y + q(10)); g.arcTo(x + q(3), y + q(3), x + q(10), y + q(3), q(7)); g.lineTo(x + s - q(10), y + q(3)); g.stroke();
+    g.strokeStyle = h > 0 ? heatColor(h * 0.6, 0.5) : 'rgba(10,14,24,0.55)';
+    g.beginPath(); g.moveTo(x + s - q(3), y + q(10)); g.lineTo(x + s - q(3), y + s - q(10)); g.arcTo(x + s - q(3), y + s - q(3), x + s - q(10), y + s - q(3), q(7)); g.lineTo(x + q(10), y + s - q(3)); g.stroke();
+    // Rivets with a highlight.
+    for (const [dx, dy] of [[q(14), q(14)], [s - q(14), q(14)], [q(14), s - q(14)], [s - q(14), s - q(14)]]) {
+      g.fillStyle = h > 0.3 ? heatColor(h * 0.9, 1) : '#3e4452';
+      g.beginPath(); g.arc(x + dx, y + dy, q(5), 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.7)';
+      g.beginPath(); g.arc(x + dx - q(1.5), y + dy - q(1.5), q(1.8), 0, Math.PI * 2); g.fill();
+    }
+    if (h > 0) this.hot.push({ x, y, s, h, id: b.id });
+  }
+
+  /** Hot steel's halo, the heat shimmer rising from it, drips, and stray sparks (REQ-068). */
+  private drawHeat(dt: number): void {
+    const g = this.ctx, t = this.time, q = px;
+    for (const { x, y, s, h, id } of this.hot) {
+      const cx = x + s / 2, cy = y + s / 2;
+      const hr = s * (0.7 + 0.5 * h);
+      const halo = g.createRadialGradient(cx, cy, s * 0.35, cx, cy, hr);
+      halo.addColorStop(0, heatColor(h, 0.45 * h)); halo.addColorStop(1, heatColor(h * 0.5, 0));
+      g.fillStyle = halo;
+      g.fillRect(cx - hr, cy - hr, hr * 2, hr * 2);
+      // Shimmer: faint wavy columns of rising air, taller and brighter as it heats.
+      const rise = s * (0.5 + 0.9 * h);
+      for (let j = 0; j < 3; j++) {
+        const bx = x + s * (0.25 + 0.25 * j);
+        const lg = g.createLinearGradient(0, y, 0, y - rise);
+        lg.addColorStop(0, `rgba(255,236,210,${0.32 * h})`); lg.addColorStop(1, 'rgba(255,236,210,0)');
+        g.strokeStyle = lg; g.lineWidth = q(2.5);
+        g.beginPath();
+        for (let k = 0; k <= 12; k++) {
+          const yy = y - (rise * k) / 12;
+          const xx = bx + Math.sin(yy * 0.09 + t * 7 + j * 2.3) * q(2 + 5 * (k / 12));
+          if (k) g.lineTo(xx, yy); else g.moveTo(xx, yy);
+        }
+        g.stroke();
+      }
+      // Near melting it sags: glowing drips swell along the bottom edge.
+      if (h > 0.75) {
+        const d = (h - 0.75) / 0.25;
+        g.fillStyle = heatColor(1, 0.9);
+        for (let i = 0; i < 3; i++) {
+          const dx = x + s * (0.2 + 0.3 * i + 0.1 * hash01(id, i + 40));
+          const len = q(4 + 16 * d) * (0.6 + 0.6 * hash01(id, i + 50)) * (0.85 + 0.15 * Math.sin(t * 3 + i));
+          g.beginPath(); g.ellipse(dx, y + s + len * 0.4, q(4 + 2 * d), len * 0.6, 0, 0, Math.PI * 2); g.fill();
+        }
+      }
+      if (h > 0.5 && !this.onBack && this.particles.length < 300 && Math.random() < dt * 14 * (h - 0.5)) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2;
+        this.particles.push({ x: x + Math.random() * s, y: y + Math.random() * s * 0.3, vx: Math.cos(a) * q(160), vy: Math.sin(a) * q(260), life: 0.35, color: heatColor(1, 1) });
+      }
+    }
+    this.hot = [];
+  }
+
   private drawBlock(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
     if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
@@ -692,15 +830,24 @@ export class Renderer {
     g.roundRect(x, y, s, s, px(10));
     g.fill();
     const cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+    if (b.slag) {
+      // Slag (REQ-068): a dark crust with faintly glowing cracks.
+      g.strokeStyle = heatColor(0.35, 0.55 + 0.15 * Math.sin(this.time * 2 + b.id));
+      g.lineWidth = px(3);
+      g.beginPath();
+      for (let i = 0; i < 3; i++) {
+        let px0 = x + s * (0.15 + 0.7 * hash01(b.id, i)), py0 = y + px(8);
+        g.moveTo(px0, py0);
+        for (let k = 1; k <= 4; k++) { px0 += (hash01(b.id, i * 7 + k) - 0.5) * s * 0.3; py0 += (s - px(16)) / 4; g.lineTo(px0, py0); }
+      }
+      g.stroke();
+    }
     g.strokeStyle = 'rgba(0,0,0,0.35)';
     g.lineWidth = px(4);
     const q = (n: number) => px(n);
     switch (b.kind) {
       case 'steel':
-        g.fillStyle = '#4a5160';
-        for (const [dx, dy] of [[q(14), q(14)], [s - q(14), q(14)], [q(14), s - q(14)], [s - q(14), s - q(14)]]) {
-          g.beginPath(); g.arc(x + dx, y + dy, q(5), 0, Math.PI * 2); g.fill();
-        }
+        this.drawSteel(b, x, y, s);
         return;
       case 'bomb':
         g.strokeStyle = '#3b1d00';

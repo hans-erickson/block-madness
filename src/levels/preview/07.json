@@ -5,17 +5,18 @@
   "volley": 8,
   "stars": {
     "three": 3,
-    "two": 13
+    "two": 12
   },
   "lowestRow": 8,
   "madness": "mirror",
-  "hint": "Concept: switches. S1 opens the doors under the left vault; S2 (up between the steel walls) turns the right vault's gates around, so balls can get in. Each switch flips once per shot.",
+  "meltSteel": true,
+  "hint": "Concept: switches. S1 opens the doors under the left vault; S2 (up between the steel walls) turns the right vault's gates around, so balls can get in; the plain down gate in its floor always lets them out. Each switch flips once per shot.",
   "rows": [
-    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
     "# # # # # . . . . . # # # # #",
-    "4 4 4 4 # . . S2 . . # 4 4 4 4",
-    "4 4 4 4 # . . . . . # 4 4 4 4",
-    "D@1 D@1 D@1 D@1 # . . . . . # v@2 v@2 v@2 v@2",
+    "3 3 3 3 # . . S2 . . # 3 3 3 3",
+    "3 3 3 3 # . . . . . # 3 3 3 3",
+    "D@1 D@1 D@1 D@1 # . . . . . # v@2 v@2 v@2 v",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . S1 . . . . . . .",
     "3 3 . . . . . . . . . . . 3 3",

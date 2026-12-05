@@ -99,12 +99,9 @@ export class Game {
     // Dev levels can take a madness override, e.g. ?level=showcase&madness=mirrorSide (REQ-063).
     const madParam = params.get('madness');
     const madOverride = madParam ? madnessFromParam(madParam) : null;
-    // ...and a plane-mode override, e.g. ?level=showcase2&planes=split (REQ-067).
-    const planesParam = params.get('planes');
-    const planesOverride = planesParam === 'flip' || planesParam === 'split' ? planesParam : null;
     if (lvlParam && EXTRA_LEVELS[lvlParam]) {
       const L = EXTRA_LEVELS[lvlParam];
-      this.startLevel(0, { ...L, ...(madOverride ? { madness: madOverride } : {}), ...(planesOverride && L.back ? { planes: planesOverride } : {}) });
+      this.startLevel(0, { ...L, ...(madOverride ? { madness: madOverride } : {}) });
     }
     else if (lvlParam && Number(lvlParam) >= 1 && Number(lvlParam) <= this.levels.length) this.startLevel(Number(lvlParam));
     else this.showTitle();

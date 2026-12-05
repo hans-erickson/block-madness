@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLevel, parseToken } from '../../src/sim/level';
 import { step } from '../../src/sim/sim';
-import { BALL_SPEED, CELL, cellX, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_SPEED, CELL, VISIBLE_ROWS, cellX, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { breakableCount, createWorld, makeBall } from '../../src/sim/world';
 import { X, hpAt, lvl } from './helpers';
 
@@ -38,6 +38,7 @@ describe('level tokens and checks for switches, doors, and tunnels', () => {
     expect(parseToken('r6@1')).toEqual({ t: 'block', kind: 'rotor', hp: 6, hidesSpinner: false, ch: '1' });
     expect(parseToken('Pa@3')).toEqual({ t: 'portal', pair: 'a', ch: '3' });
     expect(parseToken('T')).toEqual({ t: 'tunnel' });
+    expect(parseToken('F')).toEqual({ t: 'switch', ch: 'F' });
     expect(parseToken('5@1')).toBeNull();
     expect(parseToken('D@0')).toBeNull();
   });
@@ -47,8 +48,10 @@ describe('level tokens and checks for switches, doors, and tunnels', () => {
     expect(errs(['D@2 5'])).toMatch(/channel 2 has targets but no switch/);
     expect(errs(['Pa Pa Pa 5'])).toMatch(/portal Pa/);
     expect(errs(['Pa@1 Pa Pa S1 5'])).toBe('');
-    expect(errs(['T 5'])).toMatch(/tunnels need a back plane/);
+    expect(errs(['T 5'])).toMatch(/need a back plane/);
+    expect(errs(['F 5'])).toMatch(/need a back plane/);
     expect(errs(['T 5'], { back: [R15('5 5')] })).toMatch(/must be "\." behind a tunnel/);
+    expect(errs(['F 5'], { back: [R15('. 5')] })).toBe('');
     expect(errs(['T 5'], { back: [R15('. 5')], spiders: [{ atShot: 1, col: 3 }] })).toMatch(/cannot have spiders/);
   });
 });
@@ -155,31 +158,14 @@ describe('sideways creeping walls (REQ-066)', () => {
 });
 
 describe('two planes (REQ-067)', () => {
-  // Front: a tunnel at (6, 7) and a 9 at (10, 7). Back: a 4 at (10, 7), the same cell as the front 9.
-  const planes = (mode: 'flip' | 'split') => createWorld(lvl(
-    ['. . . . . . . 9', '.', '.', '.', '. . . . . . . T'],
-    { lowestRow: 6, planes: mode, back: [R15('. . . . . . . 4'), R15('.'), R15('.'), R15('.'), R15('.')] },
+  // Front: a tunnel or plane switch at (6, 7) and a 9 at (10, 7). Back: a 4 at (10, 7), the same cell as the front 9.
+  const planes = (mid = 'T') => createWorld(lvl(
+    ['. . . . . . . 9', '.', '.', '.', `. . . . . . . ${mid}`],
+    { lowestRow: 6, back: [R15('. . . . . . . 4'), R15('.'), R15('.'), R15('.'), R15('.')] },
   ));
 
-  it('flip: a ball entering a tunnel swaps the whole board; the tunnel works once per shot', () => {
-    const w = planes('flip');
-    const front = w.grid;
-    const b = launch(w, X(7), centerY(4), 0, -BALL_SPEED);
-    const ev = run(w, 120, (e) => e.some((x) => x.type === 'planeFlip'));
-    expect(ev).toContainEqual(expect.objectContaining({ type: 'planeFlip', flipped: true }));
-    expect(w.grid).not.toBe(front);
-    expect(w.back!.grid).toBe(front);
-    // The ball keeps going up on the other plane and hits the 4, not the 9.
-    run(w, 120, () => hpAt(w, 10, 7) !== 4);
-    expect(hpAt(w, 10, 7)).toBe(3);
-    expect((w.back!.grid[10][7] as { hp: number }).hp).toBe(9);
-    // On the way back down it passes the spent tunnel without flipping again.
-    const more = run(w, 240);
-    expect(more.some((x) => x.type === 'planeFlip')).toBe(false);
-    expect(b.vy).toBeGreaterThan(0);
-  });
-  it('split: only the ball changes plane, and its hits land on the back plane', () => {
-    const w = planes('split');
+  it('a tunnel moves only the ball to the other plane, and its hits land there', () => {
+    const w = planes();
     const front = w.grid;
     const b = launch(w, X(7), centerY(4), 0, -BALL_SPEED);
     const ev = run(w, 240, () => (w.back!.grid[10][7] as { hp: number }).hp !== 4);
@@ -188,41 +174,66 @@ describe('two planes (REQ-067)', () => {
     expect(ev).toContainEqual(expect.objectContaining({ type: 'tunnel', to: 1 }));
     expect((w.back!.grid[10][7] as { hp: number }).hp).toBe(3);
     expect(hpAt(w, 10, 7)).toBe(9);
+    // Plane 1 is drawn behind, so its events are tagged for the back.
     expect(ev.filter((e) => e.type === 'dmg').every((e) => e.plane === 1)).toBe(true);
   });
+  it('the plane switch brings the other plane to the front once per shot; balls stay where they are', () => {
+    const w = planes('F');
+    expect(w.back!.grid[6][7]).toMatchObject({ t: 'switch', ch: 'F' });
+    const b = launch(w, X(7), centerY(4), 0, -BALL_SPEED);
+    const ev = run(w, 120, (e) => e.some((x) => x.type === 'planeFlip'));
+    expect(ev).toContainEqual({ type: 'planeFlip', flipped: true });
+    expect(w.flipped).toBe(true);
+    expect(b.plane ?? 0).toBe(0);
+    expect((w.back!.grid[6][7] as { lastShot: number }).lastShot).toBe(w.shot);
+    // A ball hitting it again this shot changes nothing.
+    b.x = X(7); b.y = centerY(4); b.vx = 0; b.vy = -BALL_SPEED; b.contacts = [];
+    const more = run(w, 120);
+    expect(more.some((x) => x.type === 'planeFlip')).toBe(false);
+    // New shots launch onto the plane in front.
+    expect(makeBall(w, 0).plane).toBe(1);
+  });
   it('a level clears only when both planes are empty', () => {
-    const w = planes('flip');
+    const w = planes();
     expect(breakableCount(w)).toBe(2);
     w.grid[10][7] = null;
     expect(breakableCount(w)).toBe(1);
   });
-  it('only the front plane reaches the red line; back blocks that reach it drop away', () => {
+  it('blocks on either plane reaching the red line end the level', () => {
     const w = createWorld(lvl(['. . . . . . . 9', '. . . . . . . T'], {
-      lowestRow: 1, planes: 'flip', back: [R15('. . . . . . . 5'), R15('5 5 5')],
+      lowestRow: 1, back: [R15('. . . . . . . 5'), R15('5 5 5')],
     }));
     launch(w, X(2), cellY(-1), 0, BALL_SPEED); // a ball already on its way home ends the shot at once
     w.balls = w.balls.slice(0, 1);
     run(w, 60, () => w.phase !== 'flying');
+    expect(w.phase).toBe('failed');
+  });
+  it('tunnels reaching the red line wrap to the top with their twin', () => {
+    const w = createWorld(lvl(['. . . . . . . 9', '. . . . . . . T'], {
+      lowestRow: 1, back: [R15('. . . . . . . 5'), R15('.')],
+    }));
+    launch(w, X(2), cellY(-1), 0, BALL_SPEED);
+    w.balls = w.balls.slice(0, 1);
+    run(w, 60, () => w.phase !== 'flying');
     expect(w.phase).toBe('aiming');
-    expect(w.back!.grid[0].every((c) => c === null)).toBe(true);
-    expect((w.back!.grid[1][7] as { hp: number }).hp).toBe(5);
+    const top = VISIBLE_ROWS - 1;
+    expect(w.grid[top][7]?.t).toBe('tunnel');
+    expect(w.back!.grid[top][7]?.t).toBe('tunnel');
   });
 });
 
 describe('showcase 2 (REQ-065..REQ-067)', () => {
-  it('loads with every switch target, a sideways creeping wall, and a back plane, in either plane mode', async () => {
+  it('loads with every switch target, a sideways creeping wall, a plane switch, and a back plane', async () => {
     const { default: json } = await import('../../src/levels/showcase2.json');
     const { loadLevel } = await import('../../src/sim/level');
     const { runShot, fire } = await import('../../src/sim/sim');
-    for (const planes of ['flip', 'split']) {
-      const w = createWorld(loadLevel({ ...json, planes }));
-      const kinds = new Set<string>(w.grid.flat().filter(Boolean).map((c) => (c!.t === 'block' && c!.kind === 'rotor' && c!.ch ? 'rotor@' : c!.t)));
-      for (const k of ['switch', 'door', 'gate', 'well', 'portal', 'rotor@', 'tunnel']) expect(kinds.has(k), k).toBe(true);
-      expect(w.walls.some((m) => m.axis === 'creepX')).toBe(true);
-      expect(w.back).toBeDefined();
-      fire(w, { x: 0.05, y: -1 });
-      runShot(w);
-      expect(w.phase).toBe('aiming');
-    }
+    const w = createWorld(loadLevel(json));
+    const kinds = new Set<string>(w.grid.flat().filter(Boolean).map((c) => (c!.t === 'block' && c!.kind === 'rotor' && c!.ch ? 'rotor@' : c!.t === 'switch' && c!.ch === 'F' ? 'F' : c!.t)));
+    for (const k of ['switch', 'door', 'gate', 'well', 'portal', 'rotor@', 'tunnel', 'F']) expect(kinds.has(k), k).toBe(true);
+    expect(w.walls.some((m) => m.axis === 'creepX')).toBe(true);
+    expect(w.back).toBeDefined();
+    fire(w, { x: 0.05, y: -1 });
+    runShot(w);
+    expect(w.phase).toBe('aiming');
   });
 });
