@@ -16,8 +16,19 @@ import { Store } from './store';
 import { combinedMadnessText, madnessText } from './madness';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
+/** A level set other than the campaign, e.g. the concept preview levels (REQ-064, DEC-031). */
+export interface LevelSet {
+  levels: Level[];
+  /** Shown on the title screen and as the level select's heading. */
+  title: string;
+  /** Separate save key, so preview stars never mix with campaign progress. */
+  storeKey: string;
+}
+
 export class Game {
-  private store = new Store();
+  private store: Store;
+  private levels: Level[];
+  private set: LevelSet | undefined;
   private audio = new AudioFx();
   private stepper = new FixedStepper();
   private renderer: Renderer;
@@ -37,7 +48,10 @@ export class Game {
   /** Number of points in the drawn aim preview (0 = none); read by e2e tests. */
   lastPreviewLength = 0;
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, set?: LevelSet) {
+    this.set = set;
+    this.levels = set?.levels ?? LEVELS;
+    this.store = new Store(undefined, set?.storeKey);
     const params = new URLSearchParams(location.search);
     this.fps = params.has('fps') ? 0 : null;
     this.nav = {
@@ -86,22 +100,22 @@ export class Game {
     const madParam = params.get('madness');
     const madOverride = madParam ? madnessFromParam(madParam) : null;
     if (lvlParam && EXTRA_LEVELS[lvlParam]) this.startLevel(0, madOverride ? { ...EXTRA_LEVELS[lvlParam], madness: madOverride } : EXTRA_LEVELS[lvlParam]);
-    else if (lvlParam && Number(lvlParam) >= 1 && Number(lvlParam) <= LEVELS.length) this.startLevel(Number(lvlParam));
+    else if (lvlParam && Number(lvlParam) >= 1 && Number(lvlParam) <= this.levels.length) this.startLevel(Number(lvlParam));
     else this.showTitle();
     requestAnimationFrame((t) => this.frame(t));
   }
 
   private showTitle(): void {
     this.world = null;
-    titleScreen(this.overlay, this.nav, this.store.muted);
+    titleScreen(this.overlay, this.nav, this.store.muted, this.set?.title);
   }
   private showLevels(): void {
     this.stepper.paused = false;
-    levelSelect(this.overlay, this.nav, LEVELS, (n) => this.store.unlocked(n), (n) => this.store.best(n));
+    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set || this.store.unlocked(n), (n) => this.store.best(n), this.set?.title);
   }
 
   startLevel(n: number, custom?: Level): void {
-    const L = custom ?? LEVELS[n - 1];
+    const L = custom ?? this.levels[n - 1];
     if (!L) return;
     this.levelNo = n;
     this.level = L;
@@ -219,7 +233,7 @@ export class Game {
     const s = stars(w.shotsUsed, w.level.stars);
     if (cleared && this.levelNo > 0) this.store.record(this.levelNo, s);
     resultScreen(this.overlay, this.nav, {
-      cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < LEVELS.length,
+      cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < this.levels.length,
     });
   }
 }

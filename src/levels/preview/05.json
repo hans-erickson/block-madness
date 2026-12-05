@@ -1,0 +1,28 @@
+{
+  "id": "p5",
+  "name": "Side Entrance",
+  "seed": 2005,
+  "volley": 9,
+  "stars": {
+    "three": 3,
+    "two": 10
+  },
+  "lowestRow": 9,
+  "madness": [
+    "mirrorSide",
+    "mega"
+  ],
+  "hint": "Concept: Side Mirror madness sends its volley in from the side wall. Everything new at once: gates, a well, rotating and mega blocks, and accelerators.",
+  "rows": [
+    "9 9 9 9 9 9 9 9 9 9 9 9 9 9 9",
+    "9 9 9 9 . . . . . . . 9 9 9 9",
+    ". . . . . . . G . . . . . . .",
+    "> . . . r8 . . . . . r8 . . . <",
+    ". . . . . . . . . . . . . . .",
+    "7 7 7 . . . m6 m6 m6 . . . 7 7 7",
+    "7 7 7 . . . . . . . . . 7 7 7",
+    ". . . . A . . . . . A . . . .",
+    "6 6 . . . . 6 6 6 . . . . 6 6",
+    "6 6 . . . . 6 6 6 . . . . 6 6"
+  ]
+}

@@ -20,9 +20,10 @@ function defaultStorage(): KV | null {
 
 export class Store {
   private data: SaveData = { best: {}, muted: false };
-  constructor(private kv: KV | null = defaultStorage()) {
+  /** `key` keeps a separate save, e.g. for the concept preview levels (DEC-031). */
+  constructor(private kv: KV | null = defaultStorage(), private key = STORE_KEY) {
     try {
-      const raw = this.kv?.getItem(STORE_KEY);
+      const raw = this.kv?.getItem(this.key);
       if (raw) {
         const d = JSON.parse(raw);
         if (d && typeof d === 'object') {
@@ -36,7 +37,7 @@ export class Store {
   }
   private save(): void {
     try {
-      this.kv?.setItem(STORE_KEY, JSON.stringify(this.data));
+      this.kv?.setItem(this.key, JSON.stringify(this.data));
     } catch {
       /* storage full or blocked: keep in memory */
     }

@@ -1,5 +1,5 @@
 // Level solver (DES-017, DEC-007): beam search over launch angles; writes NN.solution.json.
-// Usage: npm run solve -- <NN|all> [--beam 5] [--angles 41] [--max 40]
+// Usage: npm run solve -- <NN|all> [--beam 5] [--angles 41] [--max 40] [--dir preview]
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
@@ -17,7 +17,8 @@ const opt = (name: string, def: number) => {
 const BEAM = opt('beam', 5);
 const ANGLES = opt('angles', 61);
 const MAX = opt('max', 40);
-const dir = join(import.meta.dirname, '../src/levels');
+// --dir preview solves the concept preview levels (src/levels/preview, REQ-064) instead of the campaign.
+const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
 
 const dirs: [number, number][] = Array.from({ length: ANGLES }, (_, i) => {
   const deg = 8 + (164 * i) / (ANGLES - 1);
@@ -67,7 +68,7 @@ function solve(file: string): ShotInput[] | null {
   return null;
 }
 
-const target = args.find((a) => !a.startsWith('--') && !/^\d+$/.test(args[args.indexOf(a) - 1] ?? '') ) ?? 'all';
+const target = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'all';
 const files = readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f)).filter((f) => target === 'all' || f === `${target}.json`).sort();
 let failed = 0;
 for (const f of files) {

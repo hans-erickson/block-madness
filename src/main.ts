@@ -9,6 +9,11 @@ if (root) {
     void import('./app/fx-viewer').then(({ FxViewer }) => {
       (window as unknown as { __fx: unknown }).__fx = new FxViewer(root);
     });
+  } else if (import.meta.env.VITE_PREVIEW === '1') {
+    // Concept preview levels (REQ-064), from `./run.sh preview`; a normal build leaves them out.
+    void import('./levels/preview').then(({ PREVIEW_SET }) => {
+      (window as unknown as { __game: Game }).__game = new Game(root, PREVIEW_SET);
+    });
   } else {
     const game = new Game(root);
     (window as unknown as { __game: Game }).__game = game;

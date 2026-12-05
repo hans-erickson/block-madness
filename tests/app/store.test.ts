@@ -37,6 +37,13 @@ describe('store (REQ-032)', () => {
     s.record(3, 3);
     expect(s.best(3)).toBe(3);
   });
+  it('a separate key keeps a separate save (REQ-064)', () => {
+    const kv = new Mem();
+    new Store(kv, 'block-madness.preview.v1').record(1, 3);
+    expect(new Store(kv).best(1)).toBeUndefined();
+    expect(new Store(kv, 'block-madness.preview.v1').best(1)).toBe(3);
+    expect(kv.m.has(STORE_KEY)).toBe(false);
+  });
   it('persists mute', () => {
     const kv = new Mem();
     new Store(kv).muted = true;

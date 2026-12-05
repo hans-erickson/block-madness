@@ -3,6 +3,8 @@
 #   ./run.sh              start the dev server (npm run dev) on http://localhost:$PORT,
 #                         or an interactive shell if there is no package.json yet
 #   ./run.sh fx           start the dev server with the effects viewer (REQ-053) instead of the game
+#   ./run.sh preview      start the dev server with the concept preview levels (REQ-064) instead of
+#                         the campaign (src/levels/preview/; separate save, all levels unlocked)
 #   ./run.sh shell        interactive shell in the container
 #   ./run.sh <cmd...>     run an arbitrary command in the container (port still published)
 # Env: PORT (default 5173), BLOCK_MADNESS_IMAGE.
@@ -32,6 +34,10 @@ elif [[ "${1:-}" == "fx" ]]; then
   [[ -d "$ROOT/node_modules" ]] || run npm install
   echo ">> Effects viewer on http://localhost:$PORT"
   run env VITE_FX=1 npm run dev -- --host 0.0.0.0 --port "$PORT"
+elif [[ "${1:-}" == "preview" ]]; then
+  [[ -d "$ROOT/node_modules" ]] || run npm install
+  echo ">> Concept preview levels on http://localhost:$PORT"
+  run env VITE_PREVIEW=1 npm run dev -- --host 0.0.0.0 --port "$PORT"
 elif [[ $# -gt 0 ]]; then
   run "$@"
 elif [[ -f "$ROOT/package.json" ]]; then

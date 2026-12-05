@@ -109,3 +109,6 @@ button[hidden] { display: none; }
 .fx-speed-box { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font: 600 14px/1 system-ui, sans-serif; }
 .fx-speed { width: 120px; accent-color: var(--accent); }
 .fx-speed-text { min-width: 3.4em; text-align: left; font-variant-numeric: tabular-nums; }
+
+/* Level-set tag under the title, e.g. "Concept preview" (REQ-064). */
+.tag { margin: -0.4em 0 0.2em; color: #7ff0ff; font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; }

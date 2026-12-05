@@ -1,0 +1,27 @@
+{
+  "id": "p1",
+  "name": "Booster Gates",
+  "seed": 2001,
+  "volley": 8,
+  "stars": {
+    "three": 3,
+    "two": 10
+  },
+  "lowestRow": 8,
+  "madness": "mitosis",
+  "hint": "Concept: one-way gates (the chevrons) let balls up but not back down, and accelerator bumpers speed them up. A fast ball hits harder.",
+  "rows": [
+    "11 11 11 11 11 11 11 11 11 11 11 11 11 11 11",
+    "11 11 11 11 11 11 11 11 11 11 11 11 11 11 11",
+    ". . A . . . . . . . . . A . .",
+    "10 10 . . . 10 10 10 10 10 . . . 10 10",
+    ". . . . . . . A . . . . . . .",
+    "^ ^ ^ ^ . . ^ ^ ^ . . ^ ^ ^ ^",
+    ". . . . . . . . . . . . . . .",
+    "8 8 8 . . 8 8 . 8 8 . . 8 8 8",
+    "8 8 8 . + 8 8 . 8 8 + . 8 8 8",
+    ". . . . . . . . . . . . . . .",
+    "A . . 6 6 . . . . . 6 6 . . A",
+    ". . . 6 6 . . . . . 6 6 . . ."
+  ]
+}

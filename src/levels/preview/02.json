@@ -1,0 +1,27 @@
+{
+  "id": "p2",
+  "name": "Event Horizon",
+  "seed": 2002,
+  "volley": 8,
+  "stars": {
+    "three": 4,
+    "two": 11
+  },
+  "lowestRow": 8,
+  "madness": "meteor",
+  "hint": "Concept: gravity wells bend passing balls, and rotating blocks turn 45\u00b0 with each hit, changing how balls bounce off them.",
+  "rows": [
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    ". . . . . . . . . . . . . . .",
+    ". r6 . . . . . G . . . . . r6 .",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 . . . . . . . . . 4 4 4",
+    "4 4 4 . . r4 . . . r4 . . 4 4 4",
+    ". . . . . . . . . . . . . . .",
+    "4 4 . . G . . . . . G . . 4 4",
+    "4 4 . . . . 4 4 4 . . . . 4 4",
+    ". . . . . . 4 4 4 . . . . . .",
+    "3 3 3 . . . . . . . . . 3 3 3",
+    "3 3 3 . . . r4 . r4 . . . 3 3 3"
+  ]
+}

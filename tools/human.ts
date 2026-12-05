@@ -1,7 +1,7 @@
 // Player model for difficulty tuning (DES-017, DEC-010, REQ-040).
 // Each shot: simulate K random aims (10°–170°), keep the one leaving the least HP, then play it with
 // up to ±NOISE° aim error. Reports the clear rate over seeded attempts.
-// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3]
+// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3] [--dir preview]
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
@@ -62,7 +62,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const opt = (n: string, d: number) => { const i = args.indexOf(`--${n}`); return i >= 0 ? Number(args[i + 1]) : d; };
   const only = args.find((a, i) => /^\d\d$/.test(a) && !args[i - 1]?.startsWith('--'));
-  const dir = join(import.meta.dirname, '../src/levels');
+  const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
   for (const f of readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
     const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
     const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3) });

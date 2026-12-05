@@ -1,0 +1,48 @@
+{
+  "id": "p3",
+  "name": "Giants",
+  "seed": 2003,
+  "volley": 8,
+  "stars": {
+    "three": 4,
+    "two": 14
+  },
+  "lowestRow": 8,
+  "madness": "magma",
+  "hint": "Concept: a ball that hits a mega block (the big ring) becomes Mega. The creeping walls move into each row you clear, so the room shrinks.",
+  "rows": [
+    "9 9 9 9 9 m7 9 9 9 m7 9 9 9 9 9",
+    "9 9 9 9 9 9 9 9 9 9 9 9 9 9 9",
+    ". . . . . . . . . . . . . . .",
+    "m4 . . 7 7 7 . . . 7 7 7 . . m4",
+    ". . . 7 7 7 . + . 7 7 7 . . .",
+    ". . . . . . . . . . . . . . .",
+    "6 6 6 6 . . 6 6 6 . . 6 6 6 6",
+    "6 6 6 6 . . 6 6 6 . . 6 6 6 6",
+    ". . . . . . 4 4 4 . . . . . .",
+    ". . . . . . 4 4 4 . . . . . ."
+  ],
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 7,
+      "col": 5,
+      "len": 5,
+      "dir": "up"
+    },
+    {
+      "axis": "creep",
+      "row": 18,
+      "col": 0,
+      "len": 4,
+      "dir": "down"
+    },
+    {
+      "axis": "creep",
+      "row": 18,
+      "col": 11,
+      "len": 4,
+      "dir": "down"
+    }
+  ]
+}
