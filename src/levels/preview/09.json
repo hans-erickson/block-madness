@@ -1,0 +1,26 @@
+{
+  "id": "p9",
+  "name": "Pinball Vault",
+  "seed": 2009,
+  "volley": 8,
+  "stars": {
+    "three": 2,
+    "two": 11
+  },
+  "lowestRow": 8,
+  "madness": "mitosis",
+  "hint": "Concept: a vault reached by a route. Two up gates let balls into the vault, where they rattle around; the down gate between them is the way out. Steel guards the gates from below, so bend balls around it with the wells and rotating blocks.",
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 4 4 4 # 6 6 b5 6 6 # 4 4 4 4",
+    ". . . . # 6 6 6 6 6 # . . . .",
+    ". . . . # # ^ v ^ # # . . . .",
+    ". . . . G . . . . . G . . . .",
+    ". . . . . . # # # . . . . . .",
+    "4 4 . . . . . . . . . . . 4 4",
+    "4 4 . r4 . . . . . . . r4 . 4 4",
+    ". . . . . . . . . . . . . . .",
+    "3 3 3 . . 3 3 . 3 3 . . 3 3 3",
+    "3 3 3 . . . . . . . . . 3 3 3"
+  ]
+}

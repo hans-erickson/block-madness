@@ -1,0 +1,52 @@
+{
+  "id": "showcase2",
+  "name": "Showcase 2",
+  "seed": 8,
+  "volley": 12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 6,
+  "madness": "mitosis",
+  "hint": "Dev showcase 2: switches (S1\u2013S3) and what they control: a door sealing a vault, a gate that turns around, a portal trio (Pb), a well, and a rotating block. Top left: a treasure room behind a sideways creeping wall. Bottom center: a tunnel to the back plane. Try &planes=split.",
+  "rows": [
+    "# # # # 6 6 6 6 6 6 6 6 6 6 6",
+    "+ b3 + . 4 . . . # 9 9 9 # . Pb",
+    "5 5 5 . 4 . . . # 9 9 9 # . .",
+    "+ 5 + . 4 . . . # # D@1 # # . .",
+    "# # # # . . . . . . . . . . .",
+    ". . . . . . . . . . . . . ^@1 .",
+    ". . . . . . S1 . . . . . . . .",
+    ". Pb . . . . . g@2 . . . . . . .",
+    "5 5 . . . . . . . . . . . 5 5",
+    ". S2 . . . . . . . . . . . Pb@2 .",
+    ". . . . S3 . . . . . r6@3 . . . .",
+    "4 4 . . . . . T . . . . . 4 4",
+    "4 4 . . . . . . . . . . . 4 4"
+  ],
+  "back": [
+    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    ". . . . . . . . . . . . . . .",
+    "6 6 6 # . . . . . . . # 6 6 6",
+    ". . . . . . . . . . . . . . .",
+    ". . 5 5 5 . . . . . 5 5 5 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 15,
+      "col": 3,
+      "len": 3,
+      "dir": "right"
+    }
+  ]
+}

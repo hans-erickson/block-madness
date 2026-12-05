@@ -9,7 +9,7 @@ import { replay } from '../src/sim/replay';
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(6);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(12);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(i + 1).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
@@ -21,6 +21,11 @@ describe('concept preview levels (REQ-064)', () => {
     for (const t of ['accel', 'well', 'gate']) expect(toks.some((x) => x.t === t), t).toBe(true);
     for (const k of ['mega', 'rotor']) expect(toks.some((x) => x.t === 'block' && x.kind === k), k).toBe(true);
     expect(PREVIEW_LEVELS.some((L) => L.walls.some((w) => w.axis === 'creep'))).toBe(true);
+    // Switches, doors, sideways creeping walls, and both plane modes (REQ-065..REQ-067).
+    for (const t of ['switch', 'door', 'tunnel']) expect(toks.some((x) => x.t === t), t).toBe(true);
+    expect(toks.some((x) => x.t === 'portal' && x.ch), 'portal trio').toBe(true);
+    expect(PREVIEW_LEVELS.some((L) => L.walls.some((w) => w.axis === 'creepX')), 'sideways creeping wall').toBe(true);
+    expect(PREVIEW_LEVELS.map((L) => L.back && L.planes).filter(Boolean).sort()).toEqual(['flip', 'split']);
     const names = new Set(LEVELS.map((L) => L.name));
     for (const L of PREVIEW_LEVELS) expect(names.has(L.name)).toBe(false);
     expect(LEVELS.length).toBe(50);

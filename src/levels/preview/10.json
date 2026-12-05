@@ -1,0 +1,40 @@
+{
+  "id": "p10",
+  "name": "Flip Side",
+  "seed": 2010,
+  "volley": 8,
+  "stars": {
+    "three": 3,
+    "two": 14
+  },
+  "lowestRow": 8,
+  "madness": "mitosis",
+  "planes": "flip",
+  "hint": "Concept: two planes, flip version. The blurred board behind is the back plane. When a ball enters a tunnel, the whole board flips: every ball moves to the other plane. Each tunnel works once per shot. Steel hides the top blocks; reach them through the back plane and the upper tunnels. The down gates in the steel let balls back out.",
+  "rows": [
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    ". . . . . . . . . . . . . . .",
+    ". . T . . . . . . . . . T . .",
+    "# # # # v # # # # # v # # # #",
+    ". . . . . . . . . . . . . . .",
+    "2 2 2 . . . . . . . . . 2 2 2",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . T . . . . . . .",
+    "2 2 . . 2 2 . . . 2 2 . . 2 2",
+    "2 2 . . 2 2 . . . 2 2 . . 2 2"
+  ],
+  "back": [
+    ". . . . . . . . . . . . . . .",
+    "2 2 2 2 2 . . . . . 2 2 2 2 2",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . 2 2 2 2 2 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "# # # # # . . . . . # # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . 2 2 . . . . . . . 2 2 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

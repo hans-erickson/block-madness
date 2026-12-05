@@ -1,13 +1,23 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
 import {
-  ACCEL_R, ACCEL_MAX, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, VISIBLE_ROWS, W,
-  cellX, cellY,
-  MIRROR_KINDS, type Block, type MadnessKind, type SpiderType, type World,
+  ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
+  cellX, cellY, channelColor,
+  MIRROR_KINDS, type Block, type MadnessKind, type PlaneState, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
+/** The field's height and center: the back plane shrinks toward the center (REQ-067). */
+const FIELD_H = VISIBLE_ROWS * CELL;
+const FCX = W / 2, FCY = FIELD_H / 2;
+/** Where a point on the back plane is drawn. */
+export const projectBack = (x: number, y: number, s = BACK_SCALE) => ({ x: FCX + (x - FCX) * s, y: FCY + (y - FCY) * s });
+/** Back-plane cache resolution relative to logical units (it is blurred anyway). */
+const BACK_RES = 0.5;
+/** Back plane look (REQ-067): dimmed to this opacity and blurred by this many logical units. */
+const BACK_ALPHA = 0.5;
+const BACK_BLUR = 5;
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string }
 interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
@@ -117,6 +127,16 @@ export class Renderer {
   private advanceT = 0; // 0..1 tween for row advance
   private time = 0;
   private maxHp = 1;
+  /** Switch channels glowing after a flip (REQ-065): 1 → 0 over 0.6 s. */
+  private pulses = new Map<string, number>();
+  /** Plane flip animation (REQ-067): 1 → 0 over 0.35 s. */
+  private flipT = 0;
+  /** Drawing the back plane: no HP numbers and no danger outline. */
+  private onBack = false;
+  /** The back plane, drawn sharp and then blurred, redrawn only when it changes. */
+  private backSharp: HTMLCanvasElement | null = null;
+  private backBlur: HTMLCanvasElement | null = null;
+  private backKey = '';
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -180,6 +200,21 @@ export class Renderer {
     this.rings.push({ x, y, t: 0, life, color, r0, r1, width });
   }
   shakeFor(s: number): void { this.shake = Math.max(this.shake, s); }
+  /** A switch flipped: its channel's targets glow (REQ-065). */
+  switchPulse(ch: string): void { this.pulses.set(ch, 1); }
+  /** The planes trade places (REQ-067). */
+  planeFlip(): void { this.flipT = 1; this.backKey = ''; }
+  /** A ball changed plane through a tunnel at (x, y) (REQ-067). */
+  tunnelRing(x: number, y: number, to: 0 | 1): void {
+    const p = projectBack(x, y);
+    this.ring(x, y, '#e8f4ff', 4, CELL * 0.6, 0.35, px(4));
+    this.ring(p.x, p.y, to ? '#e8f4ff' : 'rgba(232,244,255,0.5)', 4, CELL * 0.5, 0.35, px(3));
+  }
+  /** A block broke on the back plane (split planes, REQ-067). */
+  backBurst(r: number, c: number): void {
+    const p = projectBack(cellX(c) + CELL / 2, cellY(r) + CELL / 2);
+    this.burst(p.x, p.y, 'rgba(190,170,255,0.8)', 6, r * 31 + c, 140);
+  }
 
   /** Web break (REQ-019): flash, ring, strands flying apart, sparks. */
   webBurst(r: number, c: number, type: SpiderType): void {
@@ -280,20 +315,45 @@ export class Renderer {
     // Row-advance tween: draw the grid shifted up and ease down.
     this.advanceT = Math.max(0, this.advanceT - dt / 0.2);
     const off = -CELL * this.advanceT * this.advanceT;
+    for (const [ch, v] of this.pulses) { const n = v - dt / 0.6; if (n <= 0) this.pulses.delete(ch); else this.pulses.set(ch, n); }
+    // Two planes (REQ-067): the back one first, smaller, dimmed, and blurred; during a flip both ease
+    // between their sizes.
+    this.flipT = Math.max(0, this.flipT - dt / 0.35);
+    const k = this.flipT * this.flipT;
+    const split = !!w.back && w.level.planes === 'split';
+    if (w.back) {
+      g.save();
+      g.translate(0, off);
+      this.drawBack(w, w.back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
+      g.restore();
+      if (split) this.withBack(BACK_SCALE, 0.35, () => this.drawBalls({ ...w, balls: w.balls.filter((b) => b.plane) }));
+    }
     g.save();
     g.translate(0, off);
     this.frameDt = dt;
+    if (k > 0) {
+      const s = 1 - (1 - BACK_SCALE) * k;
+      g.translate(FCX, FCY); g.scale(s, s); g.translate(-FCX, -FCY);
+      g.globalAlpha = 1 - (1 - BACK_ALPHA) * k;
+    }
+    if (w.back) this.drawTunnelTubes(w);
     this.drawCells(w, dt);
     this.drawWalls(w);
     this.drawWebs(w);
+    g.globalAlpha = 1;
     g.restore();
+    if (w.back) {
+      const label = split ? 'Front plane' : w.flipped ? 'Plane B' : 'Plane A';
+      g.save(); g.globalAlpha = 0.6; g.textAlign = 'left'; g.fillStyle = '#e8f4ff'; g.font = `600 ${px(40)}px system-ui, sans-serif`;
+      g.fillText(label, px(14), px(44)); g.restore();
+    }
     this.drawSpiders(w, off);
     this.drawFlashes(dt);
     this.drawBlasts(dt);
     this.drawRings(dt);
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
-    this.drawBalls(w);
+    this.drawBalls(split ? { ...w, balls: w.balls.filter((b) => !b.plane) } : w);
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
@@ -305,6 +365,88 @@ export class Renderer {
       g.textAlign = 'left';
       g.fillText(`${ov.showFps.toFixed(0)} fps  balls ${w.balls.length}`, 8, px(30) * 2);
     }
+  }
+
+  /** Draw fn under the back plane's projection and opacity. */
+  private withBack(s: number, alpha: number, fn: () => void): void {
+    const g = this.ctx;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(FCX, FCY); g.scale(s, s); g.translate(-FCX, -FCY);
+    fn();
+    g.restore();
+  }
+
+  /** What the back plane looks like right now, so its cached image is redrawn only when it changes. */
+  private backSignature(b: PlaneState, w: World): string {
+    const parts: string[] = [];
+    b.grid.forEach((row, r) => row.forEach((cell, c) => {
+      if (!cell) return;
+      const x = cell as unknown as Record<string, unknown>;
+      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0}`);
+    }));
+    for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
+    return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
+  }
+
+  /** The back plane (REQ-067): drawn once into a sharp image, blurred into a second, then scaled and dimmed. */
+  private drawBack(w: World, b: PlaneState, s: number, alpha: number): void {
+    const key = this.backSignature(b, w);
+    if (!this.backSharp || !this.backBlur) {
+      this.backSharp = document.createElement('canvas');
+      this.backBlur = document.createElement('canvas');
+      for (const cv of [this.backSharp, this.backBlur]) { cv.width = Math.ceil(W * BACK_RES); cv.height = Math.ceil(FIELD_H * BACK_RES); }
+    }
+    if (key !== this.backKey) {
+      this.backKey = key;
+      const sharp = this.backSharp.getContext('2d')!, blur = this.backBlur.getContext('2d')!;
+      sharp.setTransform(1, 0, 0, 1, 0, 0);
+      sharp.clearRect(0, 0, this.backSharp.width, this.backSharp.height);
+      sharp.setTransform(BACK_RES, 0, 0, BACK_RES, 0, 0);
+      const main = this.ctx, slides = this.slides;
+      this.ctx = sharp; this.slides = []; this.onBack = true;
+      const bw = { ...w, grid: b.grid, walls: b.walls, webs: b.webs, spiders: b.spiders, balls: [] };
+      this.drawCells(bw, 0);
+      this.drawWalls(bw);
+      this.ctx = main; this.slides = slides; this.onBack = false;
+      blur.clearRect(0, 0, this.backBlur.width, this.backBlur.height);
+      blur.filter = `blur(${BACK_BLUR * BACK_RES}px)`;
+      blur.drawImage(this.backSharp, 0, 0);
+      blur.filter = 'none';
+    }
+    this.withBack(s, alpha, () => this.ctx.drawImage(this.backBlur!, 0, 0, W, FIELD_H));
+  }
+
+  /** Each tunnel: a faint tube from its front opening to its opening on the back plane (REQ-067). */
+  private drawTunnelTubes(w: World): void {
+    const g = this.ctx;
+    for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
+      if (w.grid[r][c]?.t !== 'tunnel') continue;
+      const cx = cellX(c) + CELL / 2, cy = cellY(r) + CELL / 2, p = projectBack(cx, cy);
+      const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+      const r1 = TUNNEL_R + px(6), r2 = (TUNNEL_R + px(6)) * BACK_SCALE;
+      const grad = g.createLinearGradient(cx, cy, p.x, p.y);
+      grad.addColorStop(0, 'rgba(232,244,255,0.22)'); grad.addColorStop(1, 'rgba(232,244,255,0.05)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(cx + nx * r1, cy + ny * r1); g.lineTo(p.x + nx * r2, p.y + ny * r2);
+      g.lineTo(p.x - nx * r2, p.y - ny * r2); g.lineTo(cx - nx * r1, cy - ny * r1); g.closePath(); g.fill();
+    }
+  }
+
+  /** A small badge in a cell's corner with its switch channel's color and number (REQ-065). */
+  private badge(cx: number, cy: number, ch: string): void {
+    const g = this.ctx, bx = cx + CELL * 0.33, by = cy - CELL * 0.33, pulse = this.pulses.get(ch) ?? 0;
+    if (pulse > 0) {
+      g.strokeStyle = channelColor(ch);
+      g.globalAlpha = pulse;
+      g.lineWidth = px(6);
+      g.beginPath(); g.roundRect(cx - CELL / 2 + px(2), cy - CELL / 2 + px(2), CELL - px(4), CELL - px(4), px(10)); g.stroke();
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = channelColor(ch);
+    g.beginPath(); g.arc(bx, by, px(10), 0, Math.PI * 2); g.fill();
+    this.text(ch, bx, by + px(1), px(16), '#1a1530');
   }
 
   private drawCells(w: World, dt = 0): void {
@@ -379,8 +521,9 @@ export class Renderer {
           }
           case 'well': {
             // Gravity well (REQ-057): a dark core and rings drifting inward. Its range isn't drawn: the pull is
-            // weak at the edge, so a circle there looked like where the bending starts.
-            for (let i = 0; i < 3; i++) {
+            // weak at the edge, so a circle there looked like where the bending starts. A switched-off well is dim and still.
+            if (cell.off) g.globalAlpha = 0.3;
+            for (let i = 0; i < (cell.off ? 0 : 3); i++) {
               const f = 1 - ((this.time * 0.6 + i / 3) % 1);
               g.strokeStyle = `rgba(176,140,255,${0.55 * (1 - f)})`;
               g.lineWidth = px(4);
@@ -392,6 +535,8 @@ export class Renderer {
             grad.addColorStop(1, 'rgba(120,80,220,0)');
             g.fillStyle = grad;
             g.beginPath(); g.arc(cx, cy, CELL * 0.4, 0, Math.PI * 2); g.fill();
+            g.globalAlpha = 1;
+            if (cell.ch) this.badge(cx, cy, cell.ch);
             break;
           }
           case 'gate': {
@@ -415,6 +560,73 @@ export class Renderer {
             g.lineTo(bx - ux * a + uy * a, by - uy * a + ux * a);
             g.stroke();
             g.lineJoin = 'miter';
+            if (cell.ch) this.badge(cx, cy, cell.ch);
+            break;
+          }
+          case 'switch': {
+            // Switch (REQ-065): a plate with a lever, tilted left when off and right when on; dim once used this shot.
+            const on = !!w.channels?.[cell.ch], col = channelColor(cell.ch);
+            const used = w.phase === 'flying' && cell.lastShot === w.shot;
+            const x = x0 + CELL_INSET + px(4), y = y0 + CELL_INSET + px(4), sz = CELL - 2 * CELL_INSET - px(8);
+            g.fillStyle = '#262a3a';
+            g.beginPath(); g.roundRect(x, y, sz, sz, px(8)); g.fill();
+            g.strokeStyle = col;
+            g.globalAlpha = used ? 0.45 : 1;
+            g.lineWidth = px(4);
+            g.beginPath(); g.roundRect(x, y, sz, sz, px(8)); g.stroke();
+            g.lineCap = 'round';
+            g.lineWidth = px(7);
+            g.strokeStyle = on ? col : '#9aa0b4';
+            const tilt = on ? 1 : -1;
+            g.beginPath(); g.moveTo(cx, cy + px(12)); g.lineTo(cx + tilt * px(12), cy - px(10)); g.stroke();
+            g.fillStyle = on ? col : '#9aa0b4';
+            g.beginPath(); g.arc(cx + tilt * px(12), cy - px(10), px(6), 0, Math.PI * 2); g.fill();
+            g.globalAlpha = 1;
+            this.badge(cx, cy, cell.ch);
+            break;
+          }
+          case 'door': {
+            // Door (REQ-065): a striped plate in its channel's color when closed, a dashed outline when open.
+            const col = channelColor(cell.ch);
+            const x = x0 + CELL_INSET, y = y0 + CELL_INSET, sz = CELL - 2 * CELL_INSET;
+            if (cell.open) {
+              g.strokeStyle = col;
+              g.globalAlpha = 0.5;
+              g.lineWidth = px(3);
+              g.setLineDash([px(8), px(6)]);
+              g.beginPath(); g.roundRect(x + px(3), y + px(3), sz - px(6), sz - px(6), px(8)); g.stroke();
+              g.setLineDash([]);
+              g.globalAlpha = 1;
+            } else {
+              g.fillStyle = '#3a3f52';
+              g.beginPath(); g.roundRect(x, y, sz, sz, px(6)); g.fill();
+              g.save();
+              g.beginPath(); g.roundRect(x, y, sz, sz, px(6)); g.clip();
+              g.strokeStyle = col;
+              g.globalAlpha = 0.55;
+              g.lineWidth = px(6);
+              g.beginPath();
+              for (let d = -sz; d < sz; d += px(16)) { g.moveTo(x + d, y + sz); g.lineTo(x + d + sz, y); }
+              g.stroke();
+              g.restore();
+              g.strokeStyle = col;
+              g.lineWidth = px(3);
+              g.beginPath(); g.roundRect(x, y, sz, sz, px(6)); g.stroke();
+            }
+            this.badge(cx, cy, cell.ch);
+            break;
+          }
+          case 'tunnel': {
+            // Tunnel (REQ-067): rings shrinking into the depth; dim once used this shot (flip mode).
+            const spent = w.level.planes !== 'split' && w.phase === 'flying' && cell.lastShot === w.shot;
+            for (let i = 0; i < 4; i++) {
+              const f = (this.time * 0.8 + i / 4) % 1;
+              g.strokeStyle = `rgba(232,244,255,${(spent ? 0.25 : 0.8) * (1 - f)})`;
+              g.lineWidth = px(3);
+              g.beginPath(); g.arc(cx, cy, TUNNEL_R + px(8) - f * (TUNNEL_R), 0, Math.PI * 2); g.stroke();
+            }
+            g.fillStyle = spent ? 'rgba(20,24,40,0.6)' : '#05070f';
+            g.beginPath(); g.arc(cx, cy, TUNNEL_R * 0.55, 0, Math.PI * 2); g.fill();
             break;
           }
           case 'bumper': {
@@ -427,6 +639,19 @@ export class Renderer {
           }
           case 'portal': {
             const col = portalColor(cell.pair);
+            // Switched trio (REQ-065): the hub shows a dashed line to the end it leads to; the other end is dim.
+            const active = cell.ch ? (w.channels?.[cell.ch] ? 1 : 0) : null;
+            if (cell.hub) {
+              for (let rr = 0; rr < Math.min(VISIBLE_ROWS, w.grid.length); rr++) for (let cc = 0; cc < COLS; cc++) {
+                const o = w.grid[rr][cc];
+                if (o?.t !== 'portal' || o.pair !== cell.pair || o.end !== active) continue;
+                g.strokeStyle = col; g.globalAlpha = 0.35; g.lineWidth = px(3); g.setLineDash([px(6), px(8)]);
+                g.beginPath(); g.moveTo(cx, cy); g.lineTo(cellX(cc) + CELL / 2, cellY(rr) + CELL / 2); g.stroke();
+                g.setLineDash([]); g.globalAlpha = 1;
+              }
+            }
+            const dim = cell.end !== undefined && cell.end !== active;
+            if (dim) g.globalAlpha = 0.25;
             const lv = this.charges.get(cell.pair) ?? 0;
             if (lv > 0) {
               // Charging (REQ-052): the glow grows, brightens, and pulses faster with each pass.
@@ -450,6 +675,7 @@ export class Renderer {
               g.stroke();
             }
             g.globalAlpha = 1;
+            if (cell.hub) this.badge(cx, cy, cell.ch!);
             break;
           }
         }
@@ -459,7 +685,7 @@ export class Renderer {
 
   private drawBlock(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
-    if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); return; }
+    if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
@@ -527,7 +753,7 @@ export class Renderer {
       g.stroke();
     }
     if (b.burn > 0) this.flames(x, y, s, b.id);
-    if (row === 1) {
+    if (row === 1 && !this.onBack) {
       // One row above the fail line: pulsing danger outline.
       g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`;
       g.lineWidth = q(7);
@@ -537,7 +763,7 @@ export class Renderer {
       g.fillStyle = 'rgba(255,209,102,0.35)';
       g.beginPath(); g.arc(cx, cy, q(30), 0, Math.PI * 2); g.fill();
     }
-    if (b.kind === 'web') return; // drawWebs labels it with the web's HP
+    if (b.kind === 'web' || this.onBack) return; // drawWebs labels a web with its HP; the back plane hides HP (REQ-067)
     this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
   }
 
@@ -558,7 +784,7 @@ export class Renderer {
     g.strokeStyle = 'rgba(255,255,255,0.35)';
     g.lineWidth = px(4);
     g.beginPath(); g.arc(0, 0, h * 0.72, -Math.PI * 0.9, -Math.PI * 0.1); g.stroke();
-    if (row === 1) {
+    if (row === 1 && !this.onBack) {
       g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`;
       g.lineWidth = px(7);
       g.beginPath(); g.roundRect(-h + px(3), -h + px(3), 2 * h - px(6), 2 * h - px(6), px(6)); g.stroke();
@@ -569,7 +795,7 @@ export class Renderer {
       g.beginPath(); g.arc(cx, cy, h, 0, Math.PI * 2); g.fill();
     }
     if (b.burn > 0) this.flames(cx - h, cy - h, 2 * h, b.id);
-    this.text(String(b.hp), cx, cy + px(2), b.hp >= 100 ? px(26) : px(34), PAL.text);
+    if (!this.onBack) this.text(String(b.hp), cx, cy + px(2), b.hp >= 100 ? px(26) : px(34), PAL.text);
   }
 
   /** Element symbols: flame, snowflake, weight (REQ-030). */
@@ -640,17 +866,27 @@ export class Renderer {
       // Draw in a local frame where the wall travels along +x (DES-013): vertical walls are the same
       // beam turned upright, local x measured upward from the bottom of row 0.
       let bx: number, r0: number, r1: number;
-      if (m.axis === 'creep') {
-        // Creeping wall (REQ-062): the same beam with no rail, and chevrons along it pointing the way it creeps.
-        g.translate(0, m.y + CELL / 2);
-        this.drawBeam(cellX(m.col), m.len * CELL, cellX(m.col) + px(10), cellX(m.col) + px(10), 0);
+      if (m.axis === 'creep' || m.axis === 'creepX') {
+        // Creeping wall (REQ-062, REQ-066): the same beam with no rail, and chevrons along it pointing the way it
+        // creeps. A sideways one is drawn in a frame turned upright: local x runs up, local y runs right.
+        let x0: number, up: number;
+        if (m.axis === 'creep') {
+          g.translate(0, m.y + CELL / 2);
+          x0 = cellX(m.col);
+          up = m.dir === 1 ? -1 : 1; // local y of "ahead"
+        } else {
+          g.translate(m.x + CELL / 2, m.y + m.len * CELL);
+          g.rotate(-Math.PI / 2);
+          x0 = 0;
+          up = m.dir;
+        }
+        this.drawBeam(x0, m.len * CELL, x0 + px(10), x0 + px(10), 0);
         g.strokeStyle = 'rgba(120,255,220,0.9)';
         g.lineWidth = px(5);
         g.lineCap = 'round';
-        const up = m.dir === 1 ? -1 : 1; // screen y of "ahead"
         g.beginPath();
         for (let k = 0; k < m.len; k++) {
-          const ax = cellX(m.col + k) + CELL / 2;
+          const ax = x0 + k * CELL + CELL / 2;
           g.moveTo(ax - px(12), -up * px(5)); g.lineTo(ax, up * px(7)); g.lineTo(ax + px(12), -up * px(5));
         }
         g.stroke();

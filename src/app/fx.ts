@@ -47,6 +47,9 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   grow: { name: 'Mega block grows a ball', visual: (r, e) => r.growRing(e.x, e.y) },
   rotor: { name: 'Rotating block turns' },
   gate: { name: 'Gate blocks a ball' },
+  switch: { name: 'Switch flips', visual: (r, e) => r.switchPulse(e.ch) },
+  planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
+  tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
   spinnerReveal: { name: 'Spinner revealed' },
   madness: { name: 'Madness volley' },
   mutualFire: { name: 'Mutual volley' },
@@ -68,7 +71,9 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
 export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]): void {
   for (const e of evs) {
     const fx = EFFECTS[e.type] as FxEntry | null;
-    fx?.visual?.(renderer, e);
+    // Split planes: a back-plane event shows only a break, where the back plane is drawn (REQ-067).
+    if (e.plane) { if (e.type === 'break') renderer.backBurst(e.r, e.c); }
+    else fx?.visual?.(renderer, e);
     const s = EVENT_SFX[e.type];
     // Portal charge rises a semitone per level; an accelerator kick rises with the ball's speed.
     if (s) audio.play(s, e.type === 'portalCharge' ? e.level : e.type === 'accel' ? Math.round((e.speed - 1) * 8) : 0);

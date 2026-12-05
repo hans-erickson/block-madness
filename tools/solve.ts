@@ -33,6 +33,8 @@ function score(w: World): number {
   w.grid.forEach((row, r) => row.forEach((c) => {
     if (isBreakable(c)) { hp += c.hp; count++; lowest = Math.min(lowest, r); }
   }));
+  // The other plane's blocks still count (REQ-067); only the front plane can reach the red line.
+  for (const row of w.back?.grid ?? []) for (const c of row) if (isBreakable(c)) { hp += c.hp; count++; }
   const danger = Math.max(0, 4 - lowest);
   return hp + count * 2 + danger * danger * 40 + w.webs.length * 15 - (w.volley - w.captured) * 4;
 }

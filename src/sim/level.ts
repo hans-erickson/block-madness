@@ -11,7 +11,27 @@ const KIND_BY_PREFIX: Record<string, BlockKind> = {
 };
 const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 
+/**
+ * One cell token. Switch wiring (REQ-065): `S1` is a switch on channel 1; a `@1` suffix wires a gate
+ * (`^@1`), well (`G@1` on, `g@1` off), rotating block (`r6@1`), or portal hub (`Pa@1`) to channel 1;
+ * `D@1` / `d@1` is a closed / open door. `T` is a tunnel between the planes (REQ-067).
+ */
 export function parseToken(tok: string): Token | null {
+  const at = tok.indexOf('@');
+  if (at >= 0) {
+    const base = tok.slice(0, at), ch = tok.slice(at + 1);
+    if (!/^[1-9]$/.test(ch)) return null;
+    if (base === 'D' || base === 'd') return { t: 'door', ch, open: base === 'd' };
+    if (base === 'g') return { t: 'well', ch, off: true };
+    const t = parseToken(base);
+    if (!t) return null;
+    if (t.t === 'gate' || t.t === 'well' || t.t === 'portal') return { ...t, ch };
+    if (t.t === 'block' && t.kind === 'rotor') return { ...t, ch };
+    return null;
+  }
+  const sw = /^S([1-9])$/.exec(tok);
+  if (sw) return { t: 'switch', ch: sw[1] };
+  if (tok === 'T') return { t: 'tunnel' };
   if (tok === '.') return { t: 'empty' };
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
   if (tok === '+') return { t: 'pickup' };
@@ -78,35 +98,63 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const lowestRow = json.lowestRow;
   if (!isInt(lowestRow, 1) || lowestRow >= VISIBLE_ROWS) err('lowestRow', `must be an integer 1..${VISIBLE_ROWS - 1}`);
 
-  const rows: Token[][] = [];
-  if (!Array.isArray(json.rows) || json.rows.length === 0) err('rows', 'must be a non-empty array');
-  else {
-    json.rows.forEach((row: unknown, i: number) => {
-      if (typeof row !== 'string') return err(`rows[${i}]`, 'must be a string');
+  const parseRows = (src: unknown, name: string): Token[][] => {
+    const out: Token[][] = [];
+    if (!Array.isArray(src) || src.length === 0) { err(name, 'must be a non-empty array'); return out; }
+    src.forEach((row: unknown, i: number) => {
+      if (typeof row !== 'string') return err(`${name}[${i}]`, 'must be a string');
       const toks = row.trim().split(/\s+/);
-      if (toks.length !== COLS) err(`rows[${i}]`, `must have ${COLS} tokens, has ${toks.length}`);
+      if (toks.length !== COLS) err(`${name}[${i}]`, `must have ${COLS} tokens, has ${toks.length}`);
       const parsed: Token[] = [];
       toks.forEach((tok, j) => {
         const p = parseToken(tok);
-        if (!p) err(`rows[${i}][${j}]`, `unknown token "${tok}"`);
+        if (!p) err(`${name}[${i}][${j}]`, `unknown token "${tok}"`);
         parsed.push(p ?? { t: 'empty' });
       });
-      rows.push(parsed);
+      out.push(parsed);
     });
+    return out;
+  };
+  const rows = parseRows(json.rows, 'rows');
+  // Two planes (REQ-067): `back` rows line up with `rows`; tunnels sit in `rows`, with "." behind them.
+  const back = json.back === undefined ? undefined : parseRows(json.back, 'back');
+  const planes = json.planes === undefined ? 'flip' : json.planes;
+  if (json.planes !== undefined && planes !== 'flip' && planes !== 'split') err('planes', 'must be "flip" or "split"');
+  if (back) {
+    if (back.length !== rows.length) err('back', `must have as many rows as rows (${rows.length})`);
+    if ((json.spiders ?? []).length) err('spiders', 'a two-plane level cannot have spiders');
+    back.forEach((row, i) => row.forEach((t, j) => {
+      if (t.t === 'tunnel') err(`back[${i}][${j}]`, 'tunnels go in rows; the back plane gets one at the same cell');
+      if (rows[i]?.[j]?.t === 'tunnel' && t.t !== 'empty') err(`back[${i}][${j}]`, 'must be "." behind a tunnel');
+    }));
+  } else if (rows.flat().some((t) => t.t === 'tunnel')) err('rows', 'tunnels need a back plane');
+  const planesList = back ? [rows, back] : [rows];
+  const all = planesList.flatMap((p) => p.flat());
+
+  // Portals in pairs, or a switched trio: one hub with a channel and two plain ends (REQ-065).
+  for (const plane of planesList) {
+    const portals = new Map<string, Token[]>();
+    plane.flat().forEach((t) => t.t === 'portal' && portals.set(t.pair, [...(portals.get(t.pair) ?? []), t]));
+    for (const [pair, ts] of portals) {
+      const hubs = ts.filter((t) => t.t === 'portal' && t.ch).length;
+      if (!(ts.length === 2 && hubs === 0) && !(ts.length === 3 && hubs === 1))
+        err('rows', `portal P${pair} appears ${ts.length} times with ${hubs} hubs (needs a pair, or a trio with one P${pair}@N hub)`);
+    }
   }
+  // Every switch channel needs a target, and every target a switch.
+  const chOf = (t: Token) => ('ch' in t && t.ch ? t.ch : null);
+  const switchChs = new Set(all.filter((t) => t.t === 'switch').map(chOf).filter((c): c is string => c !== null));
+  const targetChs = new Set(all.filter((t) => t.t !== 'switch').map(chOf).filter((c): c is string => c !== null));
+  for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);
+  for (const c of targetChs) if (!switchChs.has(c)) err('rows', `channel ${c} has targets but no switch S${c}`);
 
-  // Portals in pairs.
-  const portalCounts = new Map<string, number>();
-  rows.flat().forEach((t) => t.t === 'portal' && portalCounts.set(t.pair, (portalCounts.get(t.pair) ?? 0) + 1));
-  for (const [pair, n] of portalCounts) if (n !== 2) err('rows', `portal P${pair} appears ${n} times (needs exactly 2)`);
-
-  if (!rows.flat().some((t) => t.t === 'block' && t.kind !== 'steel')) err('rows', 'needs at least one breakable block');
+  if (!all.some((t) => t.t === 'block' && t.kind !== 'steel')) err('rows', 'needs at least one breakable block');
 
   // A rotating block needs room to turn: no block in any of its eight neighbors (REQ-059).
-  rows.forEach((row, i) => row.forEach((t, j) => {
+  for (const plane of planesList) plane.forEach((row, i) => row.forEach((t, j) => {
     if (t.t !== 'block' || t.kind !== 'rotor') return;
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-      const n = rows[i + di]?.[j + dj];
+      const n = plane[i + di]?.[j + dj];
       if ((di || dj) && n && n.t === 'block') err(`rows[${i}][${j}]`, 'a rotating block cannot be next to another block');
     }
   }));
@@ -123,6 +171,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1)) return err(p, 'needs integer row ≥ 1, col and len ≥ 1');
     if (w.axis !== undefined && w.axis !== 'h' && w.axis !== 'v' && w.axis !== 'creep') return err(p, 'axis must be "h", "v", or "creep"');
     if (w.axis === 'v') return vWall(w, p);
+    if (w.axis === 'creep' && (w.dir === 'left' || w.dir === 'right')) return creepSide(w, p);
     if (w.axis === 'creep') return creepWall(w, p);
     // `range: [min, max]` (left-edge columns); an older `route` list is read as its min..max.
     const src: unknown[] = Array.isArray(w.range) ? w.range : Array.isArray(w.route) ? w.route : [w.col, w.col];
@@ -139,9 +188,20 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     }
     walls.push({ axis: 'h', row: w.row, col: w.col, len: w.len, min, max, speed });
   });
+  /** A sideways creeping wall (REQ-066): `len` cells tall from bottom row `row` in column `col`, creeping "left" or "right". */
+  function creepSide(w: any, p: string): void {
+    if (w.col >= COLS) return void err(p, 'col out of range');
+    if (w.row + w.len > VISIBLE_ROWS) return void err(p, `rows ${w.row}..${w.row + w.len - 1} leave the grid`);
+    const speed = w.speed === undefined ? CREEP_SPEED : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CREEP_SPEED);
+    for (let r = w.row; r < w.row + w.len; r++) {
+      const row = rowAt(r);
+      if (row && row[w.col] && row[w.col].t !== 'empty') err(p, `overlaps a cell at row ${r} col ${w.col}`);
+    }
+    walls.push({ axis: 'creepX', row: w.row, col: w.col, len: w.len, min: 0, max: COLS - 1, speed, dir: w.dir === 'right' ? 1 : -1 });
+  }
   /** A creeping wall (REQ-062): `len` cells wide from `col` at `row`, creeping `dir` "up" or "down". */
   function creepWall(w: any, p: string): void {
-    if (w.dir !== 'up' && w.dir !== 'down') return void err(p, 'a creeping wall needs dir "up" or "down"');
+    if (w.dir !== 'up' && w.dir !== 'down') return void err(p, 'a creeping wall needs dir "up", "down", "left", or "right"');
     if (w.col + w.len > COLS) return void err(p, `position ${w.col} with len ${w.len} leaves the grid`);
     if (w.row >= VISIBLE_ROWS) return void err(p, `row must be below ${VISIBLE_ROWS}`);
     const speed = w.speed === undefined ? CREEP_SPEED : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CREEP_SPEED);
@@ -182,6 +242,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
+      ...(back ? { back, planes } : {}),
     },
     errors: [],
   };

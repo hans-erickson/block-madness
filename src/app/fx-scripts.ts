@@ -38,13 +38,16 @@ export interface ViewerEntry {
   stage(): Staged;
 }
 
+/** A row padded to 15 tokens with empty cells. */
+const padRow = (r: string) => {
+  const t = r.trim().split(/\s+/);
+  while (t.length < COLS) t.push('.');
+  return t.join(' ');
+};
+
 /** A 15-column stage: rows listed top to bottom, the last one at visible row `lowest`. */
 function stage(rows: string[], opts: Record<string, unknown> = {}): World {
-  const pad = (r: string) => {
-    const t = r.trim().split(/\s+/);
-    while (t.length < COLS) t.push('.');
-    return t.join(' ');
-  };
+  const pad = padRow;
   return createWorld(loadLevel({
     id: 'fx', name: 'Effects', seed: 7, volley: 6, stars: { three: 5, two: 10 }, lowestRow: 6,
     ...opts, rows: rows.map(pad),
@@ -236,6 +239,39 @@ export const VIEWER: ViewerEntry[] = [
       w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + d * CELL, y: cellY(3) + i * 12, vx: 0, vy: -1500 });
     });
     return { world: w, events: [], simulate: 2 };
+  } },
+  // Switches, doors, and planes (REQ-065..REQ-067).
+  { id: 'switch', event: 'switch', name: 'Switch opens a door', stage: () => {
+    // A ball hits the switch; the door in front of the 9s opens, the gate turns around, and the well wakes up.
+    const w = stage(['. . . 9 9 9 . . . . . . . . .', '. . . . D@1 . . . . . . . . . .', '.', '. . . . . . . S1 . . . g@1 . . .', '.', '. . . . ^@1'], { volley: 4, lowestRow: 6 });
+    w.launcherX = cellX(7) + CELL / 2 + 3;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
+  { id: 'portalTrio', name: 'Switched portal trio', stage: () => {
+    // The hub (bottom) leads to the left end at first. A second ball flips the switch, so the third comes out on the right.
+    const w = flying(stage(['9 9 9 . . . . . . . . 9 9 9', '.', 'Pa . . . . . . . . . . . . Pa', '.', '.', '. . . . . . . S1', '.', '.', '. . . . . . Pa@1'], { volley: 1, lowestRow: 4 }));
+    const ball = (c: number, at: number) => ({ ...makeBall(w, at), state: at ? 'queued' as const : 'flying' as const, x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    w.balls.push(ball(6, 0), ball(7, 10), ball(6, 170));
+    return { world: w, events: [], simulate: 3.5 };
+  } },
+  { id: 'creepSide', name: 'Sideways creeping wall', stage: () => {
+    // Its column of 1-HP blocks breaks at once, and the wall creeps right to the 9s (fast here, to keep it short).
+    const w = flying(stage(['. . . . 1 . . . 9', '. . . . 1 . . . 9', '. . . . 1 . . . 9'], { volley: 1, lowestRow: 9, walls: [{ axis: 'creep', row: 9, col: 3, len: 3, dir: 'right', speed: 120 }] }));
+    for (const c of [0, 14]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    const ev = [9, 10, 11].flatMap((r) => damage(w, r, 4, 1));
+    return { world: w, events: ev, simulate: 3 };
+  } },
+  { id: 'planeFlip', event: 'planeFlip', name: 'Planes flip through a tunnel', stage: () => {
+    const back = ['. . 6 6 6 6 6 6 6 6 6 6 6 . .', '.', '.', '.', '.'].map(padRow);
+    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . T'], { volley: 4, lowestRow: 8, planes: 'flip', back });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
+  { id: 'tunnel', event: 'tunnel', name: 'Split planes: a ball changes plane', stage: () => {
+    const back = ['. . 6 6 6 6 6 6 6 6 6 6 6 . .', '.', '.', '.', '.'].map(padRow);
+    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . T'], { volley: 4, lowestRow: 8, planes: 'split', back });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.01, y: -1 }), simulate: 3 };
   } },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });

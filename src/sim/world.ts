@@ -3,7 +3,7 @@ import { Rng } from './rng';
 import {
   BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp,
   type MadnessKind, type Meter,
-  type Ball, type Block, type Cell, type GameEvent, type Level, type Spider, type World, isBreakable,
+  type Ball, type Block, type Cell, type GameEvent, type Level, type Portal, type Spider, type World, isBreakable,
 } from './types';
 
 /** One meter per madness type of the level (DES-011). */
@@ -25,16 +25,32 @@ function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null 
     case 'block': {
       const b: Block = { t: 'block', id: newId(w), kind: tok.kind, hp: tok.hp, maxHp: tok.hp, hidesSpinner: tok.hidesSpinner, webId: null, frozen: 0, burn: 0 };
       if (tok.kind === 'rotor') b.turn = 0;
+      if (tok.ch) b.ch = tok.ch;
       return b;
     }
     case 'pickup': return { t: 'pickup', id: newId(w) };
     case 'laser': return { t: 'laser', id: newId(w), dir: tok.dir, touched: false };
     case 'bumper': return { t: 'bumper', id: newId(w) };
-    case 'portal': return { t: 'portal', id: newId(w), pair: tok.pair };
+    case 'portal': return tok.ch ? { t: 'portal', id: newId(w), pair: tok.pair, ch: tok.ch, hub: true } : { t: 'portal', id: newId(w), pair: tok.pair };
     case 'accel': return { t: 'accel', id: newId(w) };
-    case 'well': return { t: 'well', id: newId(w) };
-    case 'gate': return { t: 'gate', id: newId(w), dir: tok.dir };
+    case 'well': return tok.ch ? { t: 'well', id: newId(w), ch: tok.ch, off: !!tok.off } : { t: 'well', id: newId(w) };
+    case 'gate': return tok.ch ? { t: 'gate', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'gate', id: newId(w), dir: tok.dir };
+    case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0 };
+    case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open };
+    case 'tunnel': return { t: 'tunnel', id: newId(w), lastShot: 0 };
   }
+}
+
+/** A switched portal trio's two plain portals become its ends 0 and 1, in reading order (REQ-065). */
+function wireTrios(grid: (Cell | null)[][]): void {
+  const hubs = new Map<string, string>();
+  const ends = new Map<string, Portal[]>();
+  for (let r = grid.length - 1; r >= 0; r--) for (const cell of grid[r]) {
+    if (!cell || cell.t !== 'portal') continue;
+    if (cell.hub) hubs.set(cell.pair, cell.ch!);
+    else ends.set(cell.pair, [...(ends.get(cell.pair) ?? []), cell]);
+  }
+  for (const [pair, ch] of hubs) (ends.get(pair) ?? []).forEach((p, i) => { p.ch = ch; p.end = i as 0 | 1; });
 }
 
 export const emptyRow = (): (Cell | null)[] => Array.from({ length: COLS }, () => null);
@@ -70,10 +86,22 @@ export function createWorld(level: Level): World {
     haltAt: null,
     lastDir: null,
   };
-  level.rows.forEach((row, i) => {
+  const fill = (grid: (Cell | null)[][], rows: Level['rows']) => rows.forEach((row, i) => {
     const r = level.lowestRow + (level.rows.length - 1 - i);
-    row.forEach((tok, c) => (w.grid[r][c] = tokenToCell(w, tok)));
+    row.forEach((tok, c) => (grid[r][c] = tokenToCell(w, tok)));
   });
+  fill(w.grid, level.rows);
+  wireTrios(w.grid);
+  if (level.back) {
+    // The back plane (REQ-067): its own grid, with a tunnel behind each front tunnel.
+    const grid = Array.from({ length: totalRows }, emptyRow);
+    fill(grid, level.back);
+    w.grid.forEach((row, r) => row.forEach((cell, c) => { if (cell?.t === 'tunnel') grid[r][c] = { t: 'tunnel', id: newId(w), lastShot: 0 }; }));
+    wireTrios(grid);
+    w.back = { grid, walls: [], spiders: [], webs: [] };
+    w.flipped = false;
+  }
+  if (level.rows.concat(level.back ?? []).some((row) => row.some((t) => t.t === 'switch'))) w.channels = {};
   for (const s of level.walls) {
     w.walls.push({
       id: newId(w), axis: s.axis, row: s.row, col: s.col, x: cellX(s.col), y: s.axis === 'creep' ? cellY(s.row) : vWallTop(s.row, s.len),
@@ -120,16 +148,34 @@ export function findCell(w: World, id: number): { cell: Cell; r: number; c: numb
 export const getCell = (w: World, r: number, c: number): Cell | null =>
   r >= 0 && r < w.grid.length && c >= 0 && c < COLS ? w.grid[r][c] : null;
 
+/** Breakable blocks left on both planes (a level clears when both are empty, REQ-067). */
 export function breakableCount(w: World): number {
   let n = 0;
   forEachCell(w, (cell) => { if (isBreakable(cell)) n++; });
+  for (const row of w.back?.grid ?? []) for (const cell of row) if (isBreakable(cell)) n++;
   return n;
 }
 
 export function totalBreakableHp(w: World): number {
   let n = 0;
   forEachCell(w, (cell) => { if (isBreakable(cell)) n += cell.hp; });
+  for (const row of w.back?.grid ?? []) for (const cell of row) if (isBreakable(cell)) n += cell.hp;
   return n;
+}
+
+/** Swap the active plane with the back plane (REQ-067, DES-030): all rules only ever see the active one. */
+export function swapPlanes(w: World): void {
+  const b = w.back;
+  if (!b) return;
+  w.back = { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs };
+  w.grid = b.grid; w.walls = b.walls; w.spiders = b.spiders; w.webs = b.webs;
+}
+
+/** Run fn with plane `p` (0 = front, 1 = back) active; split mode keeps the front active otherwise. */
+export function onPlane<T>(w: World, p: 0 | 1 | undefined, fn: () => T): T {
+  if (!p || !w.back) return fn();
+  swapPlanes(w);
+  try { return fn(); } finally { swapPlanes(w); }
 }
 
 export function wallOccupies(w: World, r: number, c: number): boolean {

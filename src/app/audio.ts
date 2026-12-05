@@ -3,12 +3,13 @@ import type { GameEvent } from '../sim/types';
 
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
-  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate';
+  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate'
+  | 'switch' | 'planeFlip' | 'tunnel';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -42,6 +43,12 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   rotor: [{ f: 0, type: 'noise', dur: 0.05, gain: 0.1 }, { f: 700, f2: 1000, type: 'square', dur: 0.05, gain: 0.04 }],
   // A dull thunk off the closed side of a gate (REQ-060).
   gate: [{ f: 220, f2: 140, type: 'square', dur: 0.06, gain: 0.07 }],
+  // A two-part clack: the switch, then its targets (REQ-065).
+  switch: [{ f: 0, type: 'noise', dur: 0.04, gain: 0.14 }, { f: 1200, f2: 900, type: 'square', dur: 0.05, gain: 0.05 }, { f: 360, f2: 240, type: 'triangle', dur: 0.12, gain: 0.12 }],
+  // A deep whoosh as the planes trade places (REQ-067).
+  planeFlip: [{ f: 0, type: 'noise', dur: 0.35, gain: 0.12 }, { f: 120, f2: 480, type: 'sine', dur: 0.35, gain: 0.2 }, { f: 960, f2: 240, type: 'triangle', dur: 0.3, gain: 0.05 }],
+  // A short hollow whoop as one ball changes plane (REQ-067).
+  tunnel: [{ f: 300, f2: 700, type: 'sine', dur: 0.12, gain: 0.1 }],
   // A deep boom plus a rising burst.
   overload: [{ f: 0, type: 'noise', dur: 0.55, gain: 0.35 }, { f: 90, f2: 28, type: 'sine', dur: 0.7, gain: 0.4 }, { f: 300, f2: 2600, type: 'sawtooth', dur: 0.7, gain: 0.1 }, { f: 600, f2: 3200, type: 'square', dur: 0.5, gain: 0.05 }],
 };

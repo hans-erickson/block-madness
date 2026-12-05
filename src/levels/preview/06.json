@@ -1,0 +1,41 @@
+{
+  "id": "p6",
+  "name": "Treasure Rooms",
+  "seed": 2006,
+  "volley": 10,
+  "stars": {
+    "three": 2,
+    "two": 13
+  },
+  "lowestRow": 9,
+  "madness": "mitosis",
+  "hint": "Concept: two treasure rooms (top corners) full of extra balls and a bomb, each sealed by a sideways creeping wall. Break the column of blocks beside a wall, and it slides away from the door.",
+  "rows": [
+    "# # # # 2 2 2 2 2 2 2 # # # #",
+    "+ + b4 . 2 2 2 2 2 2 2 . b4 + +",
+    "+ 2 + . 2 . . . . . 2 . + 2 +",
+    "# # # . 2 . . . . . 2 . # # #",
+    ". . . . . . . . . . . . . . .",
+    "2 2 2 . . 1 1 1 1 1 . . 2 2 2",
+    "2 2 2 . . 1 . . . 1 . . 2 2 2",
+    ". . . . . . . . . . . . . . .",
+    "1 1 . . 1 1 . . . 1 1 . . 1 1",
+    "1 1 . . 1 1 . + . 1 1 . . 1 1"
+  ],
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 16,
+      "col": 3,
+      "len": 2,
+      "dir": "right"
+    },
+    {
+      "axis": "creep",
+      "row": 16,
+      "col": 11,
+      "len": 2,
+      "dir": "left"
+    }
+  ]
+}

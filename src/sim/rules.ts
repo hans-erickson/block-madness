@@ -1,6 +1,6 @@
 // Damage and rules pipeline (DES-006), plus webs (DES-012) and the madness meter (DES-011).
 import { PI, T_15DEG, T_40DEG, evenDirs, rotate } from './math';
-import { fixVelocity, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
+import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MADNESS_CAP, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
@@ -9,6 +9,26 @@ import {
 import { blockAt, getCell, makeBall, newId, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R } from './types';
 import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+
+/**
+ * Toggle a switch channel (REQ-065, DES-028) on both planes: gates reverse, doors open or close, wells
+ * turn on or off, rotating blocks turn 45°, and portal trios change which end the hub leads to. A ball
+ * inside a door that closes passes out of it.
+ */
+export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
+  const ch2 = w.channels ?? (w.channels = {});
+  const on = (ch2[ch] = !ch2[ch]);
+  const REV = { up: 'down', down: 'up', left: 'right', right: 'left' } as const;
+  for (const grid of [w.grid, w.back?.grid ?? []]) for (const row of grid) for (const cell of row) {
+    if (!cell || !('ch' in cell) || cell.ch !== ch) continue;
+    if (cell.t === 'gate') cell.dir = REV[cell.dir];
+    else if (cell.t === 'door') cell.open = !cell.open;
+    else if (cell.t === 'well') cell.off = !cell.off;
+    else if (cell.t === 'block' && cell.kind === 'rotor') { cell.turn = (cell.turn ?? 0) + 1; ev.push({ type: 'rotor', id: cell.id, turn: cell.turn }); }
+  }
+  for (const b of w.balls) if (b.state === 'flying' && !b.plane) letPassOut(w, b);
+  return on;
+}
 
 /** A rotating block is among the eight neighbors of (r, c); nothing may grow there (REQ-059). */
 function nextToRotor(w: World, r: number, c: number): boolean {
@@ -321,6 +341,16 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         if (isNew) ev.push({ type: 'gate', id: k.id });
         return 'reflect';
       }
+      if (kind === 'switch' && k.cell && k.cell.t === 'switch') {
+        // The first ball to hit a switch in a shot toggles its channel (REQ-065, DEC-032).
+        const sw = k.cell;
+        if (isNew && sw.lastShot !== w.shot) {
+          sw.lastShot = w.shot;
+          const on = toggleChannel(w, sw.ch, ev);
+          ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on });
+        } else if (isNew) ev.push({ type: 'hit', id: sw.id });
+        return 'reflect';
+      }
       if (kind === 'spinner' && k.cell && k.cell.t === 'spinner') {
         spinBefore = k.cell.spin;
         if (isNew) {
@@ -377,8 +407,15 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         cell.touched = true;
         rules.laser(k.r, k.c, cell.dir);
         rules.drain();
+      } else if (kind === 'tunnel' && cell.t === 'tunnel') {
+        // Tunnels (REQ-067): acted on after the ball's step, by the sim (it may swap the planes).
+        const key = k.r * COLS + k.c;
+        if (ball.tunnelLock === key) return;
+        if (w.level.planes !== 'split' && cell.lastShot === w.shot) return; // flip mode: once per shot
+        ball.tunnelLock = key;
+        ball.tunnelHit = true;
       } else if (kind === 'portal' && cell.t === 'portal' && ball.portalLock !== cell.id) {
-        const partner = findPortalPartner(w, cell.id, cell.pair);
+        const partner = findPortalPartner(w, cell.id, cell.pair, cell.end === undefined && !cell.hub ? undefined : (w.channels?.[cell.ch!] ? 1 : 0));
         if (!partner) return;
         const px = cellX(partner.c) + CELL / 2, py = cellY(partner.r) + CELL / 2;
         const off = PORTAL_R + ball.r + 1;
@@ -445,13 +482,23 @@ export function portalCharges(w: World): Map<string, number> {
   return out;
 }
 
-export function findPortalPartner(w: World, id: number, pair: string): { r: number; c: number; id: number } | null {
+/**
+ * The portal a ball entering portal `id` comes out of. In a switched trio (REQ-065) `active` is the end
+ * the hub leads to: the hub leads there, that end leads back to the hub, and the other end leads nowhere.
+ */
+export function findPortalPartner(w: World, id: number, pair: string, active?: 0 | 1): { r: number; c: number; id: number } | null {
+  let self: { hub?: boolean; end?: 0 | 1 } | null = null;
+  const found: { r: number; c: number; id: number; hub?: boolean; end?: 0 | 1 }[] = [];
   for (let r = 0; r < w.grid.length; r++)
     for (let c = 0; c < COLS; c++) {
       const cell = w.grid[r][c];
-      if (cell && cell.t === 'portal' && cell.pair === pair && cell.id !== id) return { r, c, id: cell.id };
+      if (!cell || cell.t !== 'portal' || cell.pair !== pair) continue;
+      if (cell.id === id) self = cell;
+      else found.push({ r, c, id: cell.id, hub: cell.hub, end: cell.end });
     }
-  return null;
+  if (active === undefined) return found[0] ? { r: found[0].r, c: found[0].c, id: found[0].id } : null;
+  const pick = self?.hub ? found.find((p) => p.end === active) : self?.end === active ? found.find((p) => p.hub) : undefined;
+  return pick ? { r: pick.r, c: pick.c, id: pick.id } : null;
 }
 
 export { isBreakable };

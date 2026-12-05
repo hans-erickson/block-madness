@@ -13,7 +13,7 @@ import { createWorld } from '../src/sim/world';
 
 export interface ModelOpts { trials?: number; k?: number; noise?: number; seed?: number }
 
-const left = (w: World) => { let s = 0; for (const row of w.grid) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
+const left = (w: World) => { let s = 0; for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
 const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
 
 /**
@@ -48,14 +48,15 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
   return { rate: wins / trials, shots: wins ? shotsSum / wins : 0, gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity };
 }
 
-/** Scale every block HP token like tools/levels-src.py does (never below 1). */
+/** Scale every block HP token like tools/levels-src.py does (never below 1), on both planes. */
 export function scaleLevelJson(json: any, m: number): any {
   const scale = (tok: string) => {
     if (/^b\d+$/.test(tok)) return tok; // bombs keep their HP (DEC-013)
     const mm = /^([a-z]?)(\d+)$/.exec(tok);
     return mm ? `${mm[1]}${Math.max(1, Math.round(Number(mm[2]) * m))}` : tok;
   };
-  return { ...json, rows: json.rows.map((r: string) => r.split(/\s+/).map(scale).join(' ')) };
+  const rows = (rs: string[]) => rs.map((r: string) => r.split(/\s+/).map(scale).join(' '));
+  return { ...json, rows: rows(json.rows), ...(json.back ? { back: rows(json.back) } : {}) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

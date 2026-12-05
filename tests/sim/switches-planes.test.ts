@@ -1,0 +1,228 @@
+// Switches and doors (REQ-065), sideways creeping walls (REQ-066), and two planes (REQ-067).
+import { describe, expect, it } from 'vitest';
+import { parseLevel, parseToken } from '../../src/sim/level';
+import { step } from '../../src/sim/sim';
+import { BALL_SPEED, CELL, cellX, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
+import { breakableCount, createWorld, makeBall } from '../../src/sim/world';
+import { X, hpAt, lvl } from './helpers';
+
+function launch(w: World, x: number, y: number, vx: number, vy: number): Ball {
+  w.phase = 'flying';
+  const b: Ball = { ...makeBall(w, 0), state: 'flying', x, y, vx, vy };
+  w.balls = [b, { ...makeBall(w, 1e9) }]; // the queued ball keeps the shot running
+  return b;
+}
+const run = (w: World, n: number, until?: (ev: GameEvent[]) => boolean): GameEvent[] => {
+  const all: GameEvent[] = [];
+  for (let i = 0; i < n; i++) {
+    const ev = step(w);
+    all.push(...ev);
+    if (until?.(ev)) break;
+  }
+  return all;
+};
+const centerY = (r: number) => cellY(r) + CELL / 2;
+const raw = (rows: string[], extra: Record<string, unknown> = {}) => ({
+  id: 't', name: 't', seed: 1, volley: 1, stars: { three: 5, two: 10 }, lowestRow: 4, rows, ...extra,
+});
+const R15 = (s: string) => { const t = s.split(' '); while (t.length < 15) t.push('.'); return t.join(' '); };
+
+describe('level tokens and checks for switches, doors, and tunnels', () => {
+  it('parses switches, doors, wired targets, and tunnels', () => {
+    expect(parseToken('S1')).toEqual({ t: 'switch', ch: '1' });
+    expect(parseToken('D@2')).toEqual({ t: 'door', ch: '2', open: false });
+    expect(parseToken('d@2')).toEqual({ t: 'door', ch: '2', open: true });
+    expect(parseToken('^@1')).toEqual({ t: 'gate', dir: 'up', ch: '1' });
+    expect(parseToken('G@1')).toEqual({ t: 'well', ch: '1' });
+    expect(parseToken('g@1')).toEqual({ t: 'well', ch: '1', off: true });
+    expect(parseToken('r6@1')).toEqual({ t: 'block', kind: 'rotor', hp: 6, hidesSpinner: false, ch: '1' });
+    expect(parseToken('Pa@3')).toEqual({ t: 'portal', pair: 'a', ch: '3' });
+    expect(parseToken('T')).toEqual({ t: 'tunnel' });
+    expect(parseToken('5@1')).toBeNull();
+    expect(parseToken('D@0')).toBeNull();
+  });
+  it('rejects unwired switches and targets, bad trios, and tunnels without a back plane', () => {
+    const errs = (rows: string[], extra = {}) => parseLevel(raw(rows.map(R15), extra)).errors.map((e) => e.message).join(' | ');
+    expect(errs(['S1 5'])).toMatch(/S1 has no targets/);
+    expect(errs(['D@2 5'])).toMatch(/channel 2 has targets but no switch/);
+    expect(errs(['Pa Pa Pa 5'])).toMatch(/portal Pa/);
+    expect(errs(['Pa@1 Pa Pa S1 5'])).toBe('');
+    expect(errs(['T 5'])).toMatch(/tunnels need a back plane/);
+    expect(errs(['T 5'], { back: [R15('5 5')] })).toMatch(/must be "\." behind a tunnel/);
+    expect(errs(['T 5'], { back: [R15('. 5')], spiders: [{ atShot: 1, col: 3 }] })).toMatch(/cannot have spiders/);
+  });
+});
+
+describe('switches (REQ-065)', () => {
+  // Row 9: switch at col 7; row 6: door (col 2), gate (col 4), well (col 10), rotor (col 12), all on channel 1.
+  const world = () => createWorld(lvl([
+    '. . . . . . . S1',
+    '.',
+    '.',
+    '. . D@1 . ^@1 . . . . . G@1 . r5@1',
+    '. . . . . . . . . . . . . . 9',
+  ], { lowestRow: 5 }));
+  const cell = (w: World, r: number, c: number) => w.grid[r][c] as unknown as Record<string, unknown>;
+
+  it('the first hit in a shot toggles every target on its channel; later hits that shot do nothing', () => {
+    const w = world();
+    const b = launch(w, X(7), centerY(5), 0, -BALL_SPEED);
+    const ev = run(w, 200, (e) => e.some((x) => x.type === 'switch'));
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'switch', ch: '1', on: true }));
+    expect(w.channels).toEqual({ '1': true });
+    expect(cell(w, 6, 2).open).toBe(true);
+    expect(cell(w, 6, 4).dir).toBe('down');
+    expect(cell(w, 6, 10).off).toBe(true);
+    expect(cell(w, 6, 12).turn).toBe(1);
+    // The same ball comes back and hits it again in the same shot: no change.
+    Object.assign(b, { x: X(7), y: centerY(5), vx: 0, vy: -BALL_SPEED, contacts: [] });
+    const again = run(w, 200, (e) => e.some((x) => x.type === 'hit'));
+    expect(again.some((x) => x.type === 'switch')).toBe(false);
+    expect(w.channels).toEqual({ '1': true });
+    // Next shot: it toggles back.
+    w.shot += 1;
+    Object.assign(b, { x: X(7), y: centerY(5), vx: 0, vy: -BALL_SPEED, contacts: [] });
+    run(w, 200, (e) => e.some((x) => x.type === 'switch'));
+    expect(w.channels).toEqual({ '1': false });
+    expect(cell(w, 6, 2).open).toBe(false);
+  });
+  it('a closed door bounces balls; an open one lets them through', () => {
+    const w = world();
+    const b = launch(w, X(2), centerY(5), 0, -BALL_SPEED);
+    run(w, 60);
+    expect(b.vy).toBeGreaterThan(0); // bounced off the door
+    w.channels = { '1': true };
+    (w.grid[6][2] as { open: boolean }).open = true;
+    Object.assign(b, { x: X(2), y: centerY(5), vx: 0, vy: -BALL_SPEED, contacts: [] });
+    run(w, 60);
+    expect(b.y).toBeLessThan(cellY(6));
+  });
+  it('a ball inside a door when it closes passes out of it', () => {
+    const w = world();
+    (w.grid[6][2] as { open: boolean }).open = true;
+    const b = launch(w, X(2), centerY(6), 0, -BALL_SPEED);
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: X(7), y: centerY(7), vx: 0, vy: -BALL_SPEED });
+    run(w, 30, (e) => e.some((x) => x.type === 'switch'));
+    expect((w.grid[6][2] as { open: boolean }).open).toBe(false);
+    run(w, 20);
+    expect(b.y).toBeLessThan(cellY(6)); // kept going up, out of the door
+  });
+  it('a portal trio: the hub leads to end 0 while off, end 1 while on; the unused end leads nowhere', () => {
+    const w = createWorld(lvl(['Pa . . . . . Pa . . . . . . S1', '.', '.', '. . . . . . . . . . . . . . 9', '.', '. . . Pa@1'], { lowestRow: 4 }));
+    // Hub at (4, 3); end 0 at (9, 0), end 1 at (9, 6).
+    const b = launch(w, X(3), centerY(2), 0, -BALL_SPEED);
+    run(w, 60, (e) => e.length > 0 && b.y < centerY(8));
+    expect(Math.round((b.x - CELL / 2) / CELL)).toBe(0);
+    w.channels = { '1': true };
+    Object.assign(b, { x: X(3), y: centerY(2), vx: 0, vy: -BALL_SPEED, contacts: [], portalLock: null });
+    run(w, 60, () => b.y < centerY(8));
+    expect(Math.round((b.x - CELL / 2) / CELL)).toBe(6);
+    // End 0 is unused now: a ball through it keeps going.
+    Object.assign(b, { x: X(0), y: centerY(7), vx: 0, vy: -BALL_SPEED, contacts: [], portalLock: null });
+    run(w, 40);
+    expect(Math.round((b.x - CELL / 2) / CELL)).toBe(0);
+  });
+});
+
+describe('sideways creeping walls (REQ-066)', () => {
+  // A 2-tall wall in column 4, rows 8–9, creeping right; 1-HP blocks in column 5, a 9 in column 9.
+  const world = () => createWorld(lvl([
+    '. . . . . 1 . . . 9',
+    '. . . . . 1 . . . 9',
+  ], { lowestRow: 8, walls: [{ axis: 'creep', row: 8, col: 4, len: 2, dir: 'right' }] }));
+  it('stays while the column ahead holds anything, then creeps right until the next object', () => {
+    const w = world();
+    const m = w.walls[0];
+    expect(m.axis).toBe('creepX');
+    launch(w, X(13), centerY(3), 0, BALL_SPEED * 0.01);
+    run(w, 240);
+    expect(m.x).toBe(cellX(4));
+    w.grid[8][5] = null;
+    run(w, 240);
+    expect(m.x).toBe(cellX(4)); // the other block still holds it
+    w.grid[9][5] = null;
+    run(w, 240 * 12);
+    expect(m.x).toBe(cellX(8)); // stopped next to the 9s in column 9
+  });
+  it('waits while a ball is in the column ahead', () => {
+    const w = world();
+    w.grid[8][5] = null; w.grid[9][5] = null;
+    const b = launch(w, X(5), centerY(8), 0, 0.0001);
+    b.vy = 0; b.vx = 0;
+    run(w, 240);
+    expect(w.walls[0].x).toBe(cellX(4));
+  });
+});
+
+describe('two planes (REQ-067)', () => {
+  // Front: a tunnel at (6, 7) and a 9 at (10, 7). Back: a 4 at (10, 7), the same cell as the front 9.
+  const planes = (mode: 'flip' | 'split') => createWorld(lvl(
+    ['. . . . . . . 9', '.', '.', '.', '. . . . . . . T'],
+    { lowestRow: 6, planes: mode, back: [R15('. . . . . . . 4'), R15('.'), R15('.'), R15('.'), R15('.')] },
+  ));
+
+  it('flip: a ball entering a tunnel swaps the whole board; the tunnel works once per shot', () => {
+    const w = planes('flip');
+    const front = w.grid;
+    const b = launch(w, X(7), centerY(4), 0, -BALL_SPEED);
+    const ev = run(w, 120, (e) => e.some((x) => x.type === 'planeFlip'));
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'planeFlip', flipped: true }));
+    expect(w.grid).not.toBe(front);
+    expect(w.back!.grid).toBe(front);
+    // The ball keeps going up on the other plane and hits the 4, not the 9.
+    run(w, 120, () => hpAt(w, 10, 7) !== 4);
+    expect(hpAt(w, 10, 7)).toBe(3);
+    expect((w.back!.grid[10][7] as { hp: number }).hp).toBe(9);
+    // On the way back down it passes the spent tunnel without flipping again.
+    const more = run(w, 240);
+    expect(more.some((x) => x.type === 'planeFlip')).toBe(false);
+    expect(b.vy).toBeGreaterThan(0);
+  });
+  it('split: only the ball changes plane, and its hits land on the back plane', () => {
+    const w = planes('split');
+    const front = w.grid;
+    const b = launch(w, X(7), centerY(4), 0, -BALL_SPEED);
+    const ev = run(w, 240, () => (w.back!.grid[10][7] as { hp: number }).hp !== 4);
+    expect(w.grid).toBe(front);
+    expect(b.plane).toBe(1);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'tunnel', to: 1 }));
+    expect((w.back!.grid[10][7] as { hp: number }).hp).toBe(3);
+    expect(hpAt(w, 10, 7)).toBe(9);
+    expect(ev.filter((e) => e.type === 'dmg').every((e) => e.plane === 1)).toBe(true);
+  });
+  it('a level clears only when both planes are empty', () => {
+    const w = planes('flip');
+    expect(breakableCount(w)).toBe(2);
+    w.grid[10][7] = null;
+    expect(breakableCount(w)).toBe(1);
+  });
+  it('only the front plane reaches the red line; back blocks that reach it drop away', () => {
+    const w = createWorld(lvl(['. . . . . . . 9', '. . . . . . . T'], {
+      lowestRow: 1, planes: 'flip', back: [R15('. . . . . . . 5'), R15('5 5 5')],
+    }));
+    launch(w, X(2), cellY(-1), 0, BALL_SPEED); // a ball already on its way home ends the shot at once
+    w.balls = w.balls.slice(0, 1);
+    run(w, 60, () => w.phase !== 'flying');
+    expect(w.phase).toBe('aiming');
+    expect(w.back!.grid[0].every((c) => c === null)).toBe(true);
+    expect((w.back!.grid[1][7] as { hp: number }).hp).toBe(5);
+  });
+});
+
+describe('showcase 2 (REQ-065..REQ-067)', () => {
+  it('loads with every switch target, a sideways creeping wall, and a back plane, in either plane mode', async () => {
+    const { default: json } = await import('../../src/levels/showcase2.json');
+    const { loadLevel } = await import('../../src/sim/level');
+    const { runShot, fire } = await import('../../src/sim/sim');
+    for (const planes of ['flip', 'split']) {
+      const w = createWorld(loadLevel({ ...json, planes }));
+      const kinds = new Set<string>(w.grid.flat().filter(Boolean).map((c) => (c!.t === 'block' && c!.kind === 'rotor' && c!.ch ? 'rotor@' : c!.t)));
+      for (const k of ['switch', 'door', 'gate', 'well', 'portal', 'rotor@', 'tunnel']) expect(kinds.has(k), k).toBe(true);
+      expect(w.walls.some((m) => m.axis === 'creepX')).toBe(true);
+      expect(w.back).toBeDefined();
+      fire(w, { x: 0.05, y: -1 });
+      runShot(w);
+      expect(w.phase).toBe('aiming');
+    }
+  });
+});

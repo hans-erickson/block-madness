@@ -1,14 +1,14 @@
 // Ball physics and collision (DES-004, DEC-003).
 import { SIN_5DEG, normalize, reflect } from './math';
 import {
-  ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R,
+  ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R, TUNNEL_R,
   WELL_PULL, WELL_RANGE,
   VISIBLE_ROWS, W, cellX, cellY,
   type Ball, type Cell, type MovingWall, type Spider, type World, wallRect,
 } from './types';
 
-export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate';
-export type TriggerKind = 'pickup' | 'laser' | 'portal';
+export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door';
+export type TriggerKind = 'pickup' | 'laser' | 'portal' | 'tunnel';
 
 export interface Contact {
   id: number;
@@ -110,6 +110,16 @@ export function overlaps(w: World, ball: Ball): Found[] {
           break;
         }
         case 'well': continue; // not solid; see bendByWells
+        case 'switch': kind = 'switch'; hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET + 4, y0 + CELL_INSET + 4, x0 + CELL - CELL_INSET - 4, y0 + CELL - CELL_INSET - 4); break;
+        case 'door':
+          if (cell.open) continue; // an open door is empty space (REQ-065)
+          kind = 'door'; hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET); break;
+        case 'tunnel': {
+          kind = 'tunnel';
+          const dx = ball.x - cx, dy = ball.y - cy;
+          if (dx * dx + dy * dy < TUNNEL_R * TUNNEL_R) hit = { nx: 0, ny: 0, depth: 0 };
+          break;
+        }
         case 'spinner': kind = 'spinner'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, SPINNER_R); break;
         case 'bumper': kind = 'bumper'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, BUMPER_R); break;
         case 'pickup': kind = 'pickup'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R); break;
@@ -140,13 +150,13 @@ export function overlaps(w: World, ball: Ball): Found[] {
 }
 
 const isSolid = (k: Found['kind']): k is SolidKind =>
-  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate';
+  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate' || k === 'switch' || k === 'door';
 
 /** Centers of the gravity wells on the field (REQ-057). */
 export function wellsOf(w: World): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
   for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++)
-    for (let c = 0; c < COLS; c++) if (w.grid[r][c]?.t === 'well') out.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
+    for (let c = 0; c < COLS; c++) if (w.grid[r][c]?.t === 'well' && !(w.grid[r][c] as { off?: boolean }).off) out.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
   return out;
 }
 
@@ -167,6 +177,13 @@ export function bendByWells(ball: Ball, wells: { x: number; y: number }[], dist 
     bent = true;
   }
   if (bent) fixVelocity(ball);
+}
+
+/** Solid things the ball overlaps right now: it passes out of them instead of bouncing (a door closing on it, a plane switch). */
+export function letPassOut(w: World, ball: Ball): void {
+  const ids = overlaps(w, ball).filter((f) => isSolid(f.kind)).map((f) => f.k.id);
+  ball.contacts = [...new Set([...ball.contacts, ...ids])];
+  ball.passing = [...new Set([...ball.passing, ...ids])];
 }
 
 /** Keep speed constant and stop near-horizontal paths (DES-004 step 5). */

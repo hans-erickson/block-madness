@@ -43,6 +43,10 @@ export const WELL_PULL = 30000;
 export const ROTOR_SIDE = 40;
 /** One-way gates (REQ-060, DES-024): half the thickness of the bar. */
 export const GATE_HALF = 4;
+/** Tunnels between the planes (REQ-067, DES-030): a ball whose center comes this close switches planes. */
+export const TUNNEL_R = 14;
+/** The back plane is drawn this much smaller, toward the field's center (REQ-067). */
+export const BACK_SCALE = 0.9;
 export const PICKUP_R = 12;
 export const SPIDER_R = 12;
 export const SPIDER_SPEED = 300;
@@ -80,33 +84,49 @@ export interface Block {
   burn: number;
   /** Rotating blocks: 45° turns so far (odd = standing on a corner, REQ-059). */
   turn?: number;
+  /** Switch channel that turns this rotating block (REQ-065). */
+  ch?: string;
 }
 export interface Pickup { t: 'pickup'; id: number }
 export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
 export interface Spinner { t: 'spinner'; id: number; spin: number; angle: number }
 export interface Bumper { t: 'bumper'; id: number }
-export interface Portal { t: 'portal'; id: number; pair: string }
+/**
+ * Portal (REQ-028). In a switched trio (REQ-065), the hub carries the channel and leads to end 0 while
+ * the channel is off and to end 1 while it is on; each end carries the hub's channel and its index.
+ */
+export interface Portal { t: 'portal'; id: number; pair: string; ch?: string; hub?: boolean; end?: 0 | 1 }
 /** Accelerator bumper (REQ-056). */
 export interface Accel { t: 'accel'; id: number }
 /** Gravity well (REQ-057): not solid; bends the paths of balls nearby. */
-export interface Well { t: 'well'; id: number }
+export interface Well { t: 'well'; id: number; ch?: string; off?: boolean }
 export type GateDir = 'up' | 'down' | 'left' | 'right';
 /** One-way gate (REQ-060): balls cross it only in `dir`. */
-export interface Gate { t: 'gate'; id: number; dir: GateDir }
-export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Gate;
+export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
+/** Switch (REQ-065): solid and unbreakable; the first ball to hit it in a shot toggles its channel. */
+export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number }
+/** Door (REQ-065): solid while closed, empty while open; its channel's switches open and close it. */
+export interface Door { t: 'door'; id: number; ch: string; open: boolean }
+/** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
+export interface Tunnel { t: 'tunnel'; id: number; lastShot: number }
+export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Gate | Switch | Door | Tunnel;
+/** Channel color by switch channel (REQ-065). */
+export const CHANNEL_COLOR: Record<string, string> = { '1': '#ff6bd6', '2': '#6bc8ff', '3': '#ffb347', '4': '#9dff6b' };
+export const channelColor = (ch: string): string => CHANNEL_COLOR[ch] ?? '#ffffff';
 
 export interface MovingWall {
   id: number;
   /**
    * Horizontal walls slide along a row; vertical walls slide up and down a column (DES-018); creeping
-   * walls are horizontal and creep up or down into space cleared ahead of them (REQ-062, DES-025).
+   * walls are horizontal and creep up or down into space cleared ahead of them (REQ-062, DES-025);
+   * sideways creeping walls are vertical and creep left or right (REQ-066).
    */
-  axis: 'h' | 'v' | 'creep';
+  axis: 'h' | 'v' | 'creep' | 'creepX';
   /** Horizontal: its row. Vertical and creeping: its current bottom row (rounded down), kept for reference. */
   row: number;
   /** Vertical: its column. Creeping: its left column. */
   col: number;
-  /** Horizontal: left edge in sim units (continuous). */
+  /** Horizontal and sideways creeping: left edge in sim units (continuous). */
   x: number;
   /** Vertical and creeping: top edge in sim units (continuous). */
   y: number;
@@ -116,7 +136,7 @@ export interface MovingWall {
   min: number;
   max: number;
   speed: number;
-  /** +1 = right (horizontal) or up (vertical, creeping); −1 = left or down. */
+  /** +1 = right (horizontal, sideways creeping) or up (vertical, creeping); −1 = left or down. */
   dir: 1 | -1;
 }
 /** Creeping walls (REQ-062): default speed, half a cell per second. */
@@ -205,6 +225,12 @@ export interface Ball {
   mutual: boolean;
   /** Speed multiplier from accelerator bumpers (1 = normal, REQ-056). */
   accel: number;
+  /** Split planes (REQ-067): 1 while the ball is on the back plane. */
+  plane?: 0 | 1;
+  /** The tunnel cell (r·COLS + c) the ball is inside, so it doesn't switch back at once. */
+  tunnelLock?: number | null;
+  /** Set by the handler when the ball enters a tunnel; acted on after its step. */
+  tunnelHit?: boolean;
 }
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
@@ -232,19 +258,30 @@ export interface MutualState {
   firedThisShot: boolean;
 }
 
-export interface WallSpec { axis: 'h' | 'v' | 'creep'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1 }
+export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1 }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string }
   | { t: 'pickup' }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
-  | { t: 'portal'; pair: string }
+  | { t: 'portal'; pair: string; ch?: string }
   | { t: 'accel' }
-  | { t: 'well' }
-  | { t: 'gate'; dir: GateDir };
+  | { t: 'well'; ch?: string; off?: boolean }
+  | { t: 'gate'; dir: GateDir; ch?: string }
+  | { t: 'switch'; ch: string }
+  | { t: 'door'; ch: string; open: boolean }
+  | { t: 'tunnel' };
+
+/**
+ * Two planes (REQ-067): `flip` = a tunnel flips the whole board; `split` = each ball switches plane on
+ * its own. Only the front plane's rows can reach the red line.
+ */
+export type PlaneMode = 'flip' | 'split';
+/** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */
+export interface PlaneState { grid: (Cell | null)[][]; walls: MovingWall[]; spiders: Spider[]; webs: Web[] }
 
 export interface Level {
   id: number | string;
@@ -260,6 +297,9 @@ export interface Level {
   walls: WallSpec[];
   spiders: SpiderSpec[];
   hint?: string;
+  /** Back plane rows (REQ-067), aligned with `rows`. */
+  back?: Token[][];
+  planes?: PlaneMode;
 }
 
 export interface World {
@@ -292,9 +332,15 @@ export interface World {
   /** Step at which the balls began slowing to a halt after the last block broke; null otherwise. */
   haltAt: number | null;
   lastDir: { x: number; y: number } | null;
+  /** Switch channels that are on (REQ-065); absent in levels without switches. */
+  channels?: Record<string, boolean>;
+  /** The inactive plane (REQ-067); absent in one-plane levels. */
+  back?: PlaneState;
+  /** Flip mode: true while the level's back plane is the one in front. */
+  flipped?: boolean;
 }
 
-export type GameEvent =
+export type GameEvent = (
   | { type: 'launch' }
   | { type: 'hit'; id: number }
   | { type: 'dmg'; r: number; c: number; amount: number }
@@ -318,6 +364,9 @@ export type GameEvent =
   | { type: 'grow'; id: number; x: number; y: number }
   | { type: 'rotor'; id: number; turn: number }
   | { type: 'gate'; id: number }
+  | { type: 'switch'; id: number; ch: string; on: boolean }
+  | { type: 'planeFlip'; flipped: boolean; r: number; c: number }
+  | { type: 'tunnel'; to: 0 | 1; r: number; c: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }
@@ -329,7 +378,11 @@ export type GameEvent =
   | { type: 'allClear' }
   | { type: 'portalWrap'; id: number; c: number }
   | { type: 'clear' }
-  | { type: 'fail' };
+  | { type: 'fail' }
+) & {
+  /** Split planes: the event happened on the back plane (REQ-067). */
+  plane?: 1;
+};
 
 export const isBreakable = (c: Cell | null | undefined): c is Block =>
   !!c && c.t === 'block' && c.kind !== 'steel';
@@ -338,6 +391,7 @@ export const isBreakable = (c: Cell | null | undefined): c is Block =>
 export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {
   if (m.axis === 'v') { const x0 = cellX(m.col); return { x0, y0: m.y, x1: x0 + CELL, y1: m.y + m.len * CELL }; }
   if (m.axis === 'creep') { const x0 = cellX(m.col); return { x0, y0: m.y, x1: x0 + m.len * CELL, y1: m.y + CELL }; }
+  if (m.axis === 'creepX') return { x0: m.x, y0: m.y, x1: m.x + CELL, y1: m.y + m.len * CELL };
   const y0 = cellY(m.row);
   return { x0: m.x, y0, x1: m.x + m.len * CELL, y1: y0 + CELL };
 }
