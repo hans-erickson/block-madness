@@ -150,3 +150,15 @@ test('the star meter sits beside the shot count with three stars lit on shot 1 (
   const vw = page.viewportSize()!.width;
   expect(box!.x + box!.width).toBeLessThanOrEqual(vw);
 });
+
+test('a message disappears as soon as the player presses to aim (REQ-041)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'pointer press covered by the desktop project');
+  await page.goto('/?level=1');
+  const toast = page.locator('.toast');
+  await expect(toast).toBeVisible();
+  const p = await canvasPoint(page, 0.5, 0.4);
+  await page.mouse.move(...p);
+  await page.mouse.down();
+  await expect(toast).toBeHidden();
+  await page.mouse.up();
+});

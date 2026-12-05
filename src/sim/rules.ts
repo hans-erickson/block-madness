@@ -104,18 +104,19 @@ export class Rules {
       this.damageWeb(b.webId, 1);
       return;
     }
-    if (b.kind === 'steel') return;
+    if (b.kind === 'steel' || b.steel) return;
     const amount = b.frozen > 0 ? d.amount * 2 : d.amount; // ice: frozen blocks take double (REQ-030)
     b.hp -= amount;
     this.ev.push({ type: 'hit', id: b.id });
     if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount }); // REQ-042
+    if (b.kind === 'flare') this.ev.push({ type: 'flare', r: d.r, c: d.c, broke: b.hp <= 0 }); // REQ-070
     if (b.hp <= 0) this.breakBlock(b, d.r, d.c, d.source);
   }
 
   /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
   ignite(r: number, c: number): void {
     const b = blockAt(this.w, r, c);
-    if (!b || b.kind === 'steel' || b.webId !== null) return;
+    if (!b || b.kind === 'steel' || b.steel || b.webId !== null) return;
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
   }
@@ -305,6 +306,12 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
             b.heatPool = (b.heatPool ?? 0) + 1 / MELT_HITS;
             b.warmAt = w.time;
           }
+          return 'reflect';
+        }
+        if (b.steel) {
+          // Rotating steel turns 45° on every hit but never takes damage (REQ-069); not progress.
+          b.turn = (b.turn ?? 0) + 1;
+          ev.push({ type: 'hit', id: b.id }, { type: 'rotor', id: b.id, turn: b.turn });
           return 'reflect';
         }
         progress(ball);

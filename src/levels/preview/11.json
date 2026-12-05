@@ -1,0 +1,27 @@
+{
+  "id": "p11",
+  "name": "Turnstiles",
+  "seed": 2011,
+  "volley": 8,
+  "stars": {
+    "three": 3,
+    "two": 11
+  },
+  "lowestRow": 8,
+  "madness": "mitosis",
+  "meltSteel": true,
+  "hint": "Concept: rotating steel. The gray diamonds and squares are steel turnstiles: they never break, but every hit turns them 45°, so a turnstile that sends balls straight back now will send them sideways next time.",
+  "rows": [
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    ". . . . . . . . . . . . . . .",
+    ". R . . . R . . . R . . . R .",
+    ". . . . . . . . . . . . . . .",
+    "5 5 . . 5 5 5 . 5 5 5 . . 5 5",
+    ". . . . . . . . . . . . . . .",
+    ". . . R . . . R . . . R . . .",
+    ". . . . . . . . . . . . . . .",
+    "3 3 . . . 3 3 . 3 3 . . . 3 3",
+    "3 3 3 . . . . . . . . . 3 3 3"
+  ]
+}

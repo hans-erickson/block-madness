@@ -155,6 +155,24 @@ describe('sideways creeping walls (REQ-066)', () => {
     run(w, 240);
     expect(w.walls[0].x).toBe(cellX(4));
   });
+  // Two walls creeping toward each other (concept level 6): left wall in column 1 creeping right,
+  // right wall in column 11 creeping left; 1-HP blocks in column 2 hold the left one.
+  const facing = () => createWorld(lvl([
+    '. . 1 . . . . . . . . . . . 9',
+    '. . 1 . . . . . . . . . . . 9',
+  ], { lowestRow: 8, walls: [{ axis: 'creep', row: 8, col: 1, len: 2, dir: 'right' }, { axis: 'creep', row: 8, col: 11, len: 2, dir: 'left' }] }));
+  it('stops at another wall instead of passing it, and the wall that crept less moves first', () => {
+    const w = facing();
+    const [l, r] = w.walls;
+    launch(w, X(13), centerY(3), 0, BALL_SPEED * 0.01);
+    run(w, 240 * 20);
+    expect(l.x).toBe(cellX(1));
+    expect(r.x).toBe(cellX(3)); // crept up to the column of blocks holding the left wall
+    w.grid[8][2] = null; w.grid[9][2] = null;
+    run(w, 240 * 20);
+    expect(l.x).toBe(cellX(2)); // the left wall, still at its start, takes the freed column
+    expect(r.x).toBe(cellX(3)); // and the right wall stops against it: the left doorway is open
+  });
 });
 
 describe('two planes (REQ-067)', () => {

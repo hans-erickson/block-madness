@@ -19,7 +19,7 @@ const mid = (r: number, c: number) => ({ x: cellX(c) + CELL / 2, y: cellY(r) + C
 /** Every event type is listed; `null` marks events with neither a sound nor a visual. */
 export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   launch: { name: 'Launch' },
-  hit: { name: 'Block hit' },
+  hit: { name: 'Block hit', visual: (r, e) => r.blockHit(e.id) },
   dmg: {
     name: 'Damage number',
     visual: (r, e) => { const p = mid(e.r, e.c); r.floater(`−${e.amount}`, p.x, cellY(e.r) + CELL * 0.3, '#ffd0a0', CELL * 0.42, false, 0.9); },
@@ -50,6 +50,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   switch: { name: 'Switch flips', visual: (r, e) => r.switchPulse(e.ch) },
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
+  flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },
   tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
   spinnerReveal: { name: 'Spinner revealed' },
   madness: { name: 'Madness volley' },

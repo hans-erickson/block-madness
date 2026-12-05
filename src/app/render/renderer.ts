@@ -6,6 +6,7 @@ import {
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { frontPlane } from '../../sim/world';
+import { LIGHT, Midnight } from './midnight';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -73,6 +74,7 @@ function blockColor(b: Block, maxHp: number): string {
     case 'heavy': return '#9a7b5c';
     case 'web': return '#3a3158';
     case 'mega': return '#d9822b';
+    case 'flare': return '#c99a1e';
     case 'rotor': return `hsl(165, 60%, ${52 - Math.min(1, b.hp / Math.max(1, maxHp)) * 12}%)`;
     default: {
       const t = Math.min(1, b.hp / Math.max(1, maxHp));
@@ -152,6 +154,8 @@ export class Renderer {
   private backSharp: HTMLCanvasElement | null = null;
   private backBlur: HTMLCanvasElement | null = null;
   private backKey = '';
+  /** Midnight darkness and lights (REQ-070). */
+  private midnight = new Midnight();
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -180,7 +184,7 @@ export class Renderer {
 
   setLevel(w: World): void {
     let m = 1;
-    for (const row of w.grid) for (const c of row) if (c && c.t === 'block' && c.kind !== 'steel') m = Math.max(m, c.hp);
+    for (const row of w.grid) for (const c of row) if (c && c.t === 'block' && c.kind !== 'steel' && !c.steel) m = Math.max(m, c.hp);
     this.maxHp = m;
     this.particles = [];
     this.flashes = [];
@@ -192,6 +196,7 @@ export class Renderer {
     this.slides = [];
     this.shake = 0;
     this.advanceT = 0;
+    this.midnight.reset(!!w.level.midnight);
   }
 
   // Effect primitives, called from the effect registry (DES-022, src/app/fx.ts).
@@ -204,7 +209,23 @@ export class Renderer {
       this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color });
     }
   }
-  flashLine(kind: 'h' | 'v', r: number, c: number): void { this.flashes.push({ kind, r, c, life: 0.18 }); }
+  flashLine(kind: 'h' | 'v', r: number, c: number): void {
+    this.flashes.push({ kind, r, c, life: 0.18 });
+    // Midnight: the laser lights the line it cuts (REQ-070).
+    for (let i = 0; i < (kind === 'h' ? COLS : VISIBLE_ROWS); i++) {
+      const rr = kind === 'h' ? r : i, cc = kind === 'h' ? i : c;
+      this.midnight.light(cellX(cc) + CELL / 2, cellY(rr) + CELL / 2, LIGHT.laser, 0.5, 0.9);
+    }
+  }
+  /** A block was hit: in a midnight level it glows for a moment (REQ-070). */
+  blockHit(id: number): void { this.midnight.blockHit(id); }
+  /** A flare block was hit (REQ-070): a golden ring, and in a midnight level a wide light, widest when it breaks. */
+  flare(r: number, c: number, broke: boolean): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(255,236,170,0.9)', CELL * 0.2, CELL * (broke ? 2.4 : 1.6), 0.45, px(8));
+    if (broke) this.burst(x, y, '#ffe9a0', 16, r * 31 + c, 380);
+    this.midnight.light(x, y, broke ? LIGHT.flareBreak : LIGHT.flare, broke ? 2.6 : 2.0, 1, 0.45);
+  }
   floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number): void {
     if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop });
   }
@@ -229,6 +250,7 @@ export class Renderer {
       this.particles.push({ x: x + (i - 4.5) * px(8), y: y + CELL * 0.35, vx: (i - 4.5) * px(12), vy: px(60 + (i % 3) * 40), life: 0.7, color: heatColor(0.55 + (i % 4) * 0.1, 1) });
     }
     this.shakeFor(0.12);
+    this.midnight.light(x, y, LIGHT.melt, 1.0, 1, 0.5);
     if (this.time - this.overheatAt < 1) return;
     this.overheatAt = this.time;
     const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
@@ -250,6 +272,7 @@ export class Renderer {
   webBurst(r: number, c: number, type: SpiderType): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
     const big = type === 'large' ? 1.35 : 1;
+    this.midnight.light(x, y, LIGHT.web * big, 0.5, 0.8);
     this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 0.7 * big, 0.12, px(30));
     this.ring(x, y, SPIDER_LOOK[type].glow, CELL * 0.3, CELL * 1.6 * big, 0.5, px(8));
     const n = 14;
@@ -268,6 +291,7 @@ export class Renderer {
     this.ring(x, y, portalColor(pair), CELL * 0.4, CELL * 4, 0.6, px(16));
     this.ring(x, y, '#fff27a', CELL * 0.2, CELL * 3, 0.45, px(8));
     this.shakeFor(0.3);
+    this.midnight.light(x, y, LIGHT.overload, 1.0, 1, 0.3);
     this.burst(x, y, portalColor(pair), 24, r * 17 + c, 420);
     const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
     this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
@@ -301,6 +325,7 @@ export class Renderer {
   /** Bomb explosion: flash, two shock-wave rings, debris and sparks, screen shake (DES-013). */
   explode(x: number, y: number): void {
     this.blasts.push({ x, y, t: 0 });
+    this.midnight.light(x, y, LIGHT.bomb, 0.9, 1, 0.6);
     this.shake = Math.max(this.shake, 0.25);
     const colors = ['#ffdd57', '#ff9a3c', '#ff5a2b', '#9aa0aa', '#ffffff'];
     for (let i = 0; i < 30 && this.particles.length < 300; i++) {
@@ -382,6 +407,12 @@ export class Renderer {
       g.fillText(label, px(14), px(44)); g.restore();
     }
     this.drawSpiders(wv, off);
+    // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the
+    // effects, balls, text, launcher, and aim line so those stay visible.
+    if (this.midnight.on) {
+      const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
+      this.midnight.draw(g, wv, w.balls.filter(inFront), w.balls.filter((b) => !inFront(b)), off, dt);
+    }
     this.drawFlashes(dt);
     this.drawBlasts(dt);
     this.drawRings(dt);
@@ -884,6 +915,15 @@ export class Renderer {
       case 'fire': case 'ice': case 'heavy':
         this.elementIcon(b.kind, cx, cy, q(34));
         break;
+      case 'flare': {
+        // A glowing golden core that slowly pulses (REQ-070).
+        const pulse = 0.75 + 0.25 * Math.sin(this.time * 3 + b.id);
+        const core = g.createRadialGradient(cx, cy, 0, cx, cy, q(40));
+        core.addColorStop(0, `rgba(255,250,215,${0.95 * pulse})`); core.addColorStop(0.45, `rgba(255,214,110,${0.6 * pulse})`); core.addColorStop(1, 'rgba(255,190,60,0)');
+        g.fillStyle = core;
+        g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
+        break;
+      }
       case 'mega':
         // A small ball and a big ball (REQ-058).
         g.fillStyle = 'rgba(255,240,210,0.4)';
@@ -932,6 +972,15 @@ export class Renderer {
     g.save();
     g.translate(cx, cy);
     g.rotate(now);
+    if (b.steel) {
+      // Rotating steel (REQ-069): the steel look on the smaller square, a turn arrow, and no HP.
+      this.drawSteel(b, -h, -h, 2 * h);
+      g.strokeStyle = 'rgba(30,36,48,0.55)';
+      g.lineWidth = px(4);
+      g.beginPath(); g.arc(0, 0, h * 0.5, -Math.PI * 0.9, -Math.PI * 0.1); g.stroke();
+      g.restore();
+      return;
+    }
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath(); g.roundRect(-h, -h, 2 * h, 2 * h, px(6)); g.fill();
     // A turn arrow along the edge.

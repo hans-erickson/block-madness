@@ -8,8 +8,8 @@ import {
   ACCEL_MAX, ACCEL_STEP, BALL_R, BALL_SPEED, CELL, DT, cellY,
   type Ball, type GameEvent, type World,
 } from '../../src/sim/types';
-import { createWorld, makeBall } from '../../src/sim/world';
-import { X, hpAt, lvl } from './helpers';
+import { breakableCount, createWorld, makeBall } from '../../src/sim/world';
+import { X, hit, hpAt, lvl } from './helpers';
 
 /** A ball flying from (x, y) with velocity (vx, vy) as the only ball in play. */
 function launch(w: World, x: number, y: number, vx: number, vy: number): Ball {
@@ -127,6 +127,46 @@ describe('mega blocks (REQ-058)', () => {
     const ev = run(w, 120, () => hpAt(w, 6, 7) !== 9);
     expect(ev.some((e) => e.type === 'grow')).toBe(false);
     expect(hpAt(w, 6, 7)).toBe(7);
+  });
+});
+
+describe('rotating steel (REQ-069)', () => {
+  it('parses R and R@N', () => {
+    expect(parseToken('R')).toEqual({ t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true });
+    expect(parseToken('R@2')).toMatchObject({ kind: 'rotor', steel: true, ch: '2' });
+  });
+  it('turns 45° on each hit, sends a straight shot back, and takes no damage', () => {
+    const w = createWorld(lvl(['. . . . . . . R', '.', '.', '9'], { lowestRow: 7 }));
+    const b = launch(w, X(7) + 3, centerY(7), 0, -BALL_SPEED);
+    const ev = run(w, 200, (e) => e.some((x) => x.type === 'rotor'));
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'rotor', turn: 1 }));
+    expect(b.vx).toBe(0);
+    const cell = w.grid[10][7];
+    expect(cell && cell.t === 'block' && cell.steel && cell.hp).toBe(1);
+    expect(ev.some((x) => x.type === 'break')).toBe(false);
+  });
+  it('is untouched by a bomb and does not count toward clearing the level', () => {
+    const w = createWorld(lvl(['. . . . . . . R', '.', '. . . . . . . b1'], { lowestRow: 8 }));
+    expect(breakableCount(w)).toBe(1);
+    const ev = hit(w, 8, 7);
+    expect(ev.some((x) => x.type === 'bomb')).toBe(true);
+    const cell = w.grid[10][7];
+    expect(cell && cell.t === 'block' && cell.steel).toBe(true);
+    expect(breakableCount(w)).toBe(0);
+  });
+});
+
+describe('flare blocks and midnight (REQ-070)', () => {
+  it('parses lN as a flare block and the midnight flag', () => {
+    expect(parseToken('l4')).toMatchObject({ t: 'block', kind: 'flare', hp: 4 });
+    expect(lvl(['1'], { midnight: true }).midnight).toBe(true);
+    expect(lvl(['1']).midnight).toBeUndefined();
+  });
+  it('every hit on a flare block emits a flare event, marked when it breaks', () => {
+    const w = createWorld(lvl(['. . . l2'], { lowestRow: 8 }));
+    expect(hit(w, 8, 3)).toContainEqual({ type: 'flare', r: 8, c: 3, broke: false });
+    expect(hit(w, 8, 3)).toContainEqual({ type: 'flare', r: 8, c: 3, broke: true });
+    expect(w.grid[8][3]).toBeNull();
   });
 });
 

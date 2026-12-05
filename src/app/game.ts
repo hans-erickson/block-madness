@@ -48,12 +48,18 @@ export class Game {
   /** Number of points in the drawn aim preview (0 = none); read by e2e tests. */
   lastPreviewLength = 0;
 
+  /** Midnight forced on or off by the URL (REQ-070), or null to use the level's own flag. */
+  private midnightOverride: boolean | null = null;
+
   constructor(root: HTMLElement, set?: LevelSet) {
     this.set = set;
     this.levels = set?.levels ?? LEVELS;
     this.store = new Store(undefined, set?.storeKey);
     const params = new URLSearchParams(location.search);
     this.fps = params.has('fps') ? 0 : null;
+    // `&midnight=1` (or `=0`) turns Midnight on (or off) for any level while testing (REQ-070).
+    const mid = params.get('midnight');
+    this.midnightOverride = mid === null ? null : mid !== '0';
     this.nav = {
       play: (n) => this.startLevel(n),
       levels: () => this.showLevels(),
@@ -91,7 +97,8 @@ export class Game {
         const r = this.canvas.getBoundingClientRect();
         return { x: ((cx - r.left) * LOGICAL_W) / r.width, y: ((cy - r.top) * LOGICAL_H) / r.height };
       },
-      onAim: (a) => { this.aim = a; },
+      // Starting to aim clears any message (REQ-041).
+      onAim: (a) => { if (a) this.showToast(''); this.aim = a; },
       onRelease: (a) => this.release(a),
     });
 
@@ -118,8 +125,9 @@ export class Game {
   }
 
   startLevel(n: number, custom?: Level): void {
-    const L = custom ?? this.levels[n - 1];
-    if (!L) return;
+    const base = custom ?? this.levels[n - 1];
+    if (!base) return;
+    const L = this.midnightOverride === null ? base : { ...base, midnight: this.midnightOverride };
     this.levelNo = n;
     this.level = L;
     this.world = createWorld(L);

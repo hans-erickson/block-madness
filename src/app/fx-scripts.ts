@@ -283,6 +283,24 @@ export const VIEWER: ViewerEntry[] = [
     }
     return { world: w, events: [], simulate: 9 };
   } },
+  { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
+    // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.
+    const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 l3 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2'], { volley: 3, midnight: true });
+    w.launcherX = cellX(6) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 4 };
+  } },
+  { id: 'midnight', name: 'Midnight: fire and Meteor balls light more', stage: () => {
+    // Midnight (REQ-070): a Meteor volley lights a wide warm circle; each block it hits glows and fades.
+    const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 4 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 . . R . . 2 2'], { volley: 4, midnight: true, madness: 'meteor' });
+    w.meters[0].ready = true;
+    w.launcherX = cellX(8) + CELL / 2;
+    return { world: w, events: fire(w, { x: -0.25, y: -1 }), simulate: 4 };
+  } },
+  { id: 'rotorSteel', event: 'rotor', name: 'Rotating steel turns but never breaks', stage: () => {
+    const w = stage(['. . . . . . . 9', '.', '.', '. . . . . . . R', '.', '.', '.'], { volley: 3 });
+    w.launcherX = cellX(7) + CELL / 2 + 3;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
   { id: 'spinner', event: 'spinner', name: 'Spinner', stage: () => {
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .'], { volley: 3 });
     w.launcherX = cellX(7) + CELL / 2;

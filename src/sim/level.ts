@@ -7,14 +7,14 @@ export interface LevelError {
 }
 
 const KIND_BY_PREFIX: Record<string, BlockKind> = {
-  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor',
+  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare',
 };
 const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 
 /**
  * One cell token. Switch wiring (REQ-065): `S1` is a switch on channel 1; a `@1` suffix wires a gate
  * (`^@1`), well (`G@1` on, `g@1` off), rotating block (`r6@1`), or portal hub (`Pa@1`) to channel 1;
- * `D@1` / `d@1` is a closed / open door. `T` is a tunnel between the planes, and `F` the plane switch
+ * `D@1` / `d@1` is a closed / open door. `R` is rotating steel (REQ-069), wired as `R@1`. `T` is a tunnel between the planes, and `F` the plane switch
  * (REQ-067).
  */
 export function parseToken(tok: string): Token | null {
@@ -36,6 +36,7 @@ export function parseToken(tok: string): Token | null {
   if (tok === 'F') return { t: 'switch', ch: PLANE_CH };
   if (tok === '.') return { t: 'empty' };
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
+  if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };
   if (tok === '+') return { t: 'pickup' };
   if (tok === 'L-') return { t: 'laser', dir: 'h' };
   if (tok === 'L|') return { t: 'laser', dir: 'v' };
@@ -49,7 +50,7 @@ export function parseToken(tok: string): Token | null {
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false };
   m = /^p([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
-  m = /^([buhscfiwmr])([1-9][0-9]{0,3})$/.exec(tok);
+  m = /^([buhscfiwmrl])([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
   return null;
 }
@@ -151,7 +152,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);
   for (const c of targetChs) if (!switchChs.has(c)) err('rows', `channel ${c} has targets but no switch S${c}`);
 
-  if (!all.some((t) => t.t === 'block' && t.kind !== 'steel')) err('rows', 'needs at least one breakable block');
+  if (!all.some((t) => t.t === 'block' && t.kind !== 'steel' && !t.steel)) err('rows', 'needs at least one breakable block');
 
   // A rotating block needs room to turn: no block in any of its eight neighbors (REQ-059).
   for (const plane of planesList) plane.forEach((row, i) => row.forEach((t, j) => {
@@ -246,6 +247,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
       ...(json.meltSteel === true ? { meltSteel: true } : {}),
+      ...(json.midnight === true ? { midnight: true } : {}),
       ...(back ? { back } : {}),
     },
     errors: [],

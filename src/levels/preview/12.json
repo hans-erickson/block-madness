@@ -1,0 +1,28 @@
+{
+  "id": "p12",
+  "name": "Midnight",
+  "seed": 2012,
+  "volley": 8,
+  "stars": {
+    "three": 4,
+    "two": 12
+  },
+  "lowestRow": 8,
+  "madness": "magma",
+  "meltSteel": true,
+  "midnight": true,
+  "hint": "Concept: midnight. The board is dark: your balls light their way, and blocks glow for a moment when hit. Gold flare blocks light up a wide area each time you hit them. Bombs and the laser flash, and Magma madness fireballs burn brighter.",
+  "rows": [
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 5 l5 5 5 5 5 5 5 5 5 5 l5 5 5",
+    "# # # . . . . . . . . . # # #",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 4 . . . l4 . . . 4 4 4 4",
+    ". . . . . . . . . . . . . . .",
+    "3 3 3 . . . . L- . . . . 3 3 3",
+    ". . . . . . . . . . . . . . .",
+    "3 3 . . . b2 . . . b2 . . . 3 3",
+    ". . . . . . . . . . . . . . .",
+    "2 2 l2 . . . . . . . . . l2 2 2"
+  ]
+}

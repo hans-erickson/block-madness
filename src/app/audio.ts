@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -51,6 +51,8 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   tunnel: [{ f: 300, f2: 700, type: 'sine', dur: 0.12, gain: 0.1 }],
   // A sizzle and a sagging groan as steel melts (REQ-068).
   melt: [{ f: 0, type: 'noise', dur: 0.4, gain: 0.16 }, { f: 260, f2: 70, type: 'sawtooth', dur: 0.45, gain: 0.07 }, { f: 2400, f2: 1600, type: 'sine', dur: 0.3, gain: 0.03 }],
+  // A bright shimmering whoosh as a flare lights up (REQ-070).
+  flare: [{ f: 0, type: 'noise', dur: 0.18, gain: 0.08 }, { f: 1200, f2: 2400, type: 'sine', dur: 0.35, gain: 0.08 }, { f: 1800, f2: 3000, type: 'triangle', dur: 0.25, gain: 0.03 }],
   // A deep boom plus a rising burst.
   overload: [{ f: 0, type: 'noise', dur: 0.55, gain: 0.35 }, { f: 90, f2: 28, type: 'sine', dur: 0.7, gain: 0.4 }, { f: 300, f2: 2600, type: 'sawtooth', dur: 0.7, gain: 0.1 }, { f: 600, f2: 3200, type: 'square', dur: 0.5, gain: 0.05 }],
 };

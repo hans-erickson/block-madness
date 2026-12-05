@@ -84,7 +84,7 @@ export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor';
+  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare';
 
 export interface Block {
   t: 'block';
@@ -101,6 +101,8 @@ export interface Block {
   turn?: number;
   /** Switch channel that turns this rotating block (REQ-065). */
   ch?: string;
+  /** Rotating steel (REQ-069): a rotating block that never breaks. */
+  steel?: true;
   /** Steel heating (REQ-068): heat 0..1 (1 melts), heat from hits not yet released, last trapped hit. */
   heat?: number;
   heatPool?: number;
@@ -164,6 +166,8 @@ export interface MovingWall {
   speed: number;
   /** +1 = right (horizontal, sideways creeping) or up (vertical, creeping); −1 = left or down. */
   dir: 1 | -1;
+  /** Creeping walls: distance crept so far; the wall that has crept less moves first (REQ-066). */
+  crept?: number;
 }
 /** Creeping walls (REQ-062): default speed, half a cell per second. */
 export const CREEP_SPEED = 24;
@@ -292,7 +296,7 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true }
   | { t: 'pickup' }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
@@ -323,6 +327,8 @@ export interface Level {
   hint?: string;
   /** Steel heats up under trapped balls and melts (REQ-068); showcase and concept levels only. */
   meltSteel?: boolean;
+  /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
+  midnight?: boolean;
   /** Back plane rows (REQ-067), aligned with `rows`. */
   back?: Token[][];
 }
@@ -398,6 +404,8 @@ export type GameEvent = (
   | { type: 'planeFlip'; flipped: boolean }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }
   | { type: 'melt'; id: number; r: number; c: number }
+  /** A flare block was hit (REQ-070); `broke` when the hit broke it. */
+  | { type: 'flare'; r: number; c: number; broke: boolean }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }
@@ -416,7 +424,7 @@ export type GameEvent = (
 };
 
 export const isBreakable = (c: Cell | null | undefined): c is Block =>
-  !!c && c.t === 'block' && c.kind !== 'steel';
+  !!c && c.t === 'block' && c.kind !== 'steel' && !c.steel;
 
 /** Rectangle of a moving wall in sim units. */
 export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {

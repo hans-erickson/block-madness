@@ -7,7 +7,7 @@ import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, TUNNEL_R, VISIBLE_ROWS, W,
   MIRROR_KINDS, cellX, cellY, vWallTop,
-  type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable,
+  type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect,
 } from './types';
 import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, wallOccupies } from './world';
 
@@ -290,7 +290,11 @@ function syncSpiders(w: World, advanced: boolean): void {
 
 /** Moving walls slide back and forth while balls are in flight (DES-018, REQ-029). */
 function stepWalls(w: World): void {
-  for (const m of w.walls) {
+  // Creeping walls step after the others, the one that has crept least first, so when two want the
+  // same cells the one still nearest its start (still sealing its chamber) gets them (REQ-066).
+  const creeping = (m: MovingWall) => m.axis === 'creep' || m.axis === 'creepX';
+  const order = [...w.walls.filter((m) => !creeping(m)), ...w.walls.filter(creeping).sort((a, b) => (a.crept ?? 0) - (b.crept ?? 0))];
+  for (const m of order) {
     if (m.speed <= 0 || m.max <= m.min) continue;
     if (m.axis === 'v') { stepVWall(w, m); continue; }
     if (m.axis === 'creep') { stepCreep(w, m); continue; }
@@ -367,7 +371,7 @@ function stepCreep(w: World, m: MovingWall): void {
   const ahead = aligned ? fromRow + m.dir : (m.dir === 1 ? VISIBLE_ROWS - 1 - Math.floor(m.y / CELL) : VISIBLE_ROWS - 1 - Math.floor((m.y + CELL) / CELL));
   const yGoal = cellY(ahead);
   if (aligned && (yGoal < top || yGoal > bottom)) return;
-  let full = false;
+  let full = otherWallIn(w, m, cellX(m.col), cellY(ahead), cellX(m.col + m.len), cellY(ahead) + CELL);
   for (let c = m.col; c < m.col + m.len; c++) if (getCell(w, ahead, c)) full = true;
   if (full && aligned) return; // touching something: wait until it is gone
   // A ball anywhere in the row ahead (across the wall's width) pauses it.
@@ -376,6 +380,7 @@ function stepCreep(w: World, m: MovingWall): void {
     if (b.state !== 'flying' || !onActive(w, b)) continue;
     if (b.x + b.r > x0 && b.x - b.r < x1 && b.y + b.r > y0 && b.y - b.r < y1) return;
   }
+  const y0m = m.y;
   if (full) {
     // Something appeared in the row it was entering (a spread block, a web): back off to the row it left.
     const back = cellY(ahead - m.dir);
@@ -383,7 +388,18 @@ function stepCreep(w: World, m: MovingWall): void {
   } else {
     m.y = m.dir === 1 ? Math.max(yGoal, m.y - m.speed * DT) : Math.min(yGoal, m.y + m.speed * DT);
   }
+  m.crept = (m.crept ?? 0) + (m.y - y0m) * -m.dir;
   m.row = VISIBLE_ROWS - 1 - Math.floor((m.y + CELL - 1e-6) / CELL);
+}
+
+/** Whether a wall other than m covers any of the box (x0, y0)–(x1, y1); touching edges don't count (REQ-066). */
+function otherWallIn(w: World, m: MovingWall, x0: number, y0: number, x1: number, y1: number): boolean {
+  const e = 1e-6;
+  return w.walls.some((o) => {
+    if (o === m) return false;
+    const r = wallRect(o);
+    return r.x0 < x1 - e && r.x1 > x0 + e && r.y0 < y1 - e && r.y1 > y0 + e;
+  });
 }
 
 /**
@@ -397,7 +413,7 @@ function stepCreepX(w: World, m: MovingWall): void {
   const e = 1e-9;
   const ahead = m.dir === 1 ? Math.floor(m.x / CELL + e) + 1 : Math.ceil(m.x / CELL - e) - 1;
   if (ahead < 0 || ahead >= COLS) return;
-  let full = false;
+  let full = otherWallIn(w, m, cellX(ahead), m.y, cellX(ahead) + CELL, m.y + m.len * CELL);
   for (let r = m.row; r < m.row + m.len; r++) if (getCell(w, r, ahead)) full = true;
   if (full && aligned) return;
   const x0 = cellX(ahead), x1 = x0 + CELL, y0 = m.y, y1 = m.y + m.len * CELL;
@@ -406,7 +422,9 @@ function stepCreepX(w: World, m: MovingWall): void {
     if (b.x + b.r > x0 && b.x - b.r < x1 && b.y + b.r > y0 && b.y - b.r < y1) return;
   }
   const goal = full ? cellX(ahead - m.dir) : cellX(ahead);
+  const x0m = m.x;
   m.x = m.x < goal ? Math.min(goal, m.x + m.speed * DT) : Math.max(goal, m.x - m.speed * DT);
+  m.crept = (m.crept ?? 0) + (m.x - x0m) * m.dir;
   m.col = Math.round(m.x / CELL);
 }
 
