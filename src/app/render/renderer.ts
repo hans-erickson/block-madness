@@ -353,7 +353,7 @@ export class Renderer {
       g.translate(0, off);
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
       g.restore();
-      this.withBack(BACK_SCALE, 0.35, () => this.drawBalls({ ...w, balls: w.balls.filter((b) => (b.plane ?? 0) !== front) }));
+      this.withBack(BACK_SCALE, 1, () => this.drawBackBalls(w.balls.filter((b) => (b.plane ?? 0) !== front)));
     }
     g.save();
     g.translate(0, off);
@@ -1412,6 +1412,27 @@ export class Renderer {
       g.moveTo(b.x - rr * 0.7, b.y - rr * 0.2); g.lineTo(b.x, b.y - rr); g.lineTo(b.x + rr * 0.7, b.y - rr * 0.2);
     }
     g.stroke();
+  }
+
+  /**
+   * Balls on the plane behind (REQ-067): soft, dim, and out of focus like that plane, so a ball that
+   * goes through a tunnel visibly leaves the plane in front.
+   */
+  private drawBackBalls(balls: World['balls']): void {
+    const g = this.ctx;
+    for (const b of balls) {
+      if (b.state !== 'flying' && b.state !== 'falling') continue;
+      const rr = b.r * 2.4;
+      const grad = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, rr);
+      const c = colorOf(b);
+      grad.addColorStop(0, c);
+      grad.addColorStop(0.3, c);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = 0.45;
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(b.x, b.y, rr, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
   }
 
   private drawParticles(dt: number): void {

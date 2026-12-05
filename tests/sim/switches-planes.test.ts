@@ -193,6 +193,16 @@ describe('two planes (REQ-067)', () => {
     // New shots launch onto the plane in front.
     expect(makeBall(w, 0).plane).toBe(1);
   });
+  it('the aim preview follows the plane in front', async () => {
+    const { previewPath } = await import('../../src/sim/physics');
+    // Straight up column 7: plane 0's 9 is at row 10, plane 1's 4 lower, at row 8.
+    const w = createWorld(lvl(['. . . . . . . 9', '.', '.', '.', '.'], { lowestRow: 6, back: [R15('.'), R15('.'), R15('. . . . . . . 4'), R15('.'), R15('.')] }));
+    const top = (pts: { y: number }[]) => Math.min(...pts.map((p) => p.y));
+    const front = top(previewPath(w, { x: 0, y: -1 }, 1));
+    w.flipped = true;
+    const back = top(previewPath(w, { x: 0, y: -1 }, 1));
+    expect(back - front).toBeCloseTo(2 * CELL, 0); // it stops two rows lower, under the 4
+  });
   it('a level clears only when both planes are empty', () => {
     const w = planes();
     expect(breakableCount(w)).toBe(2);

@@ -270,6 +270,8 @@ export function stepBall(w: World, ball: Ball, h: Handler, dist = 1): boolean {
 
 /** Trajectory preview (DES-008): path points from the launcher until `maxBounces` solid contacts. */
 export function previewPath(w: World, dir: { x: number; y: number }, maxBounces = 2, maxSteps = 900, start?: { x: number; y: number }): { x: number; y: number }[] {
+  // Two planes (REQ-067): shots launch onto the plane in front, so the path is traced against it.
+  if (w.back && w.flipped) w = { ...w, grid: w.back.grid, walls: w.back.walls, spiders: w.back.spiders, webs: w.back.webs, back: undefined };
   const ball: Ball = {
     id: -1, x: w.launcherX, y: 0, vx: dir.x * BALL_SPEED, vy: dir.y * BALL_SPEED, state: 'flying', fireAt: 0,
     split: false, extra: false, charged: false, mutation: null, pierce: 0, r: BALL_R, mad: [], meteor: 0, contacts: [], passing: [], portalLock: null,
