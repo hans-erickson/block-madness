@@ -1,0 +1,21 @@
+{
+  "id": "treasury",
+  "name": "Treasury",
+  "seed": 3010,
+  "volley": 5,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "A gem! It is optional, and only a ball can break it. Find the way into the vault.",
+  "idea": "Gem: the vault opens only through one side gap, reached by a ball climbing the left lane and banking in.",
+  "rows": [
+    "4 4 . # # # # # # # . . . 4 4",
+    "4 4 . . . . *2 . . # . . . 4 4",
+    "4 4 . # # # # # # # . . . 4 4",
+    "3 3 . . . . . . . . . . . 3 3",
+    ". . . 2 2 2 . . . 2 2 2 . . .",
+    ". . . 2 2 2 . . . 2 2 2 . . ."
+  ]
+}

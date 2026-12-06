@@ -1,0 +1,22 @@
+{
+  "id": "steel-cup",
+  "name": "Steel Cup",
+  "seed": 3004,
+  "volley": 4,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "Get a ball into the cup and let it work.",
+  "idea": "A steel cup with a one-cell mouth: balls that get in bounce around inside for a long time.",
+  "rows": [
+    "2 2 2 . . . . . . . . . 2 2 2",
+    "2 2 . # # # # # # # # # . 2 2",
+    ". . . # 3 3 3 3 3 3 3 # . . .",
+    ". . . # . . . + . . . # . . .",
+    ". . . # 2 . . . . . 2 # . . .",
+    ". . . # # # . . . # # # . . .",
+    "1 1 . . . . . . . . . . . 1 1"
+  ]
+}

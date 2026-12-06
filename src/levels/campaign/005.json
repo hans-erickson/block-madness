@@ -1,0 +1,24 @@
+{
+  "id": "kaboom",
+  "name": "Kaboom",
+  "seed": 3005,
+  "volley": 4,
+  "stars": {
+    "three": 2,
+    "two": 7
+  },
+  "lowestRow": 10,
+  "bombBlast": 4,
+  "hint": "Bombs damage every block within two cells, and the closest ones most.",
+  "idea": "Each cluster hides a bomb under a gap in the shelf: one ball through the gap clears the cluster.",
+  "intro": true,
+  "rows": [
+    ". 1 1 1 . . 1 1 1 . . 1 1 1 .",
+    ". 1 b2 1 . . 1 b2 1 . . 1 b2 1 .",
+    ". 1 1 1 . . 1 1 1 . . 1 1 1 .",
+    "# # . # # # # . # # # # . # #",
+    ". . . . . . . . . . . . . . .",
+    "1 1 . . . . 1 1 1 . . . . 1 1",
+    "1 1 1 . . . . . . . . . 1 1 1"
+  ]
+}

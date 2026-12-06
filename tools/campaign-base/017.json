@@ -1,0 +1,22 @@
+{
+  "id": "booster",
+  "name": "Booster",
+  "seed": 3017,
+  "volley": 5,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "Accelerators speed balls up, and a fast ball hits harder.",
+  "idea": "Accelerators below the side gates fling balls up into the top rows, where fast balls hit harder.",
+  "intro": true,
+  "rows": [
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
+    ". . A . . . . . . . . . A . .",
+    "# # ^ # # # . . . # # # ^ # #",
+    ". . . . . . . A . . . . . . .",
+    "4 4 . . . 4 4 . 4 4 . . . 4 4"
+  ]
+}

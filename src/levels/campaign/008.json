@@ -1,0 +1,23 @@
+{
+  "id": "crossfire",
+  "name": "Crossfire",
+  "seed": 3008,
+  "volley": 5,
+  "stars": {
+    "three": 2,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "bombBlast": 4,
+  "hint": "Lasers set off bombs too.",
+  "idea": "A laser lane between two steel rooms sets off the bombs in both rooms at once.",
+  "rows": [
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "# 3 b2 3 # . . L- . . # 3 b2 3 #",
+    "# 3 3 3 # . . . . . # 3 3 3 #",
+    "# # . # # . . . . . # # . # #",
+    ". . . . . . 2 2 2 . . . . . .",
+    ". . . . . . 2 b2 2 . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2"
+  ]
+}

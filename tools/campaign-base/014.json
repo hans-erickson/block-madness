@@ -1,0 +1,23 @@
+{
+  "id": "holding-pattern",
+  "name": "Holding Pattern",
+  "seed": 3014,
+  "volley": 5,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "The longer they stay up there, the more they break.",
+  "idea": "Gates and bumpers keep balls bouncing near the top for a long while before the down gate lets them go.",
+  "rows": [
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 5 . . . . . . . . . . . 5 5",
+    ". . . O . . . O . . . O . . .",
+    "4 4 . . . . . . . . . . . 4 4",
+    "# # ^ # # # # v # # # # ^ # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . 3 3 . . . . . 3 3 . . .",
+    "2 . . . . . . . . . . . . . 2"
+  ]
+}

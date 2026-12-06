@@ -1,0 +1,23 @@
+{
+  "id": "fuse",
+  "name": "Fuse",
+  "seed": 3006,
+  "volley": 4,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "bombBlast": 4,
+  "hint": "Bombs set off bombs.",
+  "idea": "A row of bombs under a steel roof: find the one open end and the whole fuse goes off.",
+  "rows": [
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 b2 5 b2 5 b2 5 b2 5 b2 5 b2 5 b2 5",
+    "# # # # # # # # # # # # . . .",
+    ". . . . . . . . . . . . . . .",
+    "3 3 3 . . . . . . . . . . . .",
+    "3 3 . . . . . . . . . . . . ."
+  ]
+}

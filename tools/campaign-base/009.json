@@ -1,0 +1,22 @@
+{
+  "id": "upside-down",
+  "name": "Upside Down",
+  "seed": 3009,
+  "volley": 5,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "Everything is sealed from below. Send balls up the sides and let them fall in.",
+  "idea": "Twist: the steel is a floor, so balls must climb the side lanes and drop in from above.",
+  "rows": [
+    ". . # 4 4 4 4 4 4 4 4 4 # . .",
+    ". . # 4 4 4 4 4 4 4 4 4 # . .",
+    ". . # 3 3 3 + 3 3 3 + 3 # . .",
+    ". . # 2 2 2 2 2 2 2 2 2 # . .",
+    ". . # # # # # # # # # # # . .",
+    ". . . . . . . . . . . . . . .",
+    "2 . . . . . . . . . . . . . 2"
+  ]
+}

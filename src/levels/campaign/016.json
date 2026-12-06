@@ -1,0 +1,23 @@
+{
+  "id": "steel-turnstiles",
+  "name": "Steel Turnstiles",
+  "seed": 3016,
+  "volley": 5,
+  "stars": {
+    "three": 3,
+    "two": 9
+  },
+  "lowestRow": 10,
+  "hint": "Rotating steel never breaks, but every hit turns it 45°.",
+  "idea": "Rotating steel sits under each room mouth: every hit turns it, opening or closing the route.",
+  "intro": true,
+  "rows": [
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "# . . . # # . . . # # . . . #",
+    ". . . . . . . . . . . . . . .",
+    ". . R . . . . R . . . . R . .",
+    ". . . . . . . . . . . . . . .",
+    "2 2 . . . 2 . . . 2 . . . 2 2"
+  ]
+}

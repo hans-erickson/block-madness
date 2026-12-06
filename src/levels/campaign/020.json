@@ -1,0 +1,23 @@
+{
+  "id": "junction",
+  "name": "Junction",
+  "seed": 3020,
+  "volley": 6,
+  "stars": {
+    "three": 2,
+    "two": 9
+  },
+  "lowestRow": 10,
+  "bombBlast": 4,
+  "idea": "Everything from chapters 1 and 2: gates into bomb corners, a laser row, bumpers, a portal, and turnstiles.",
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 b3 4 4 # 4 4 L- 4 4 # 4 4 b3 4",
+    "4 4 4 4 # . . Pa . . # 4 4 4 4",
+    "# # ^ # # . O . O . # # ^ # #",
+    ". . A . . . . . . . . . A . .",
+    ". Pa . . . . . . . . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2",
+    ". . . . . . . r4 . . . R . . ."
+  ]
+}

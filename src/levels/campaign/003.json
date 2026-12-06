@@ -1,0 +1,22 @@
+{
+  "id": "iron-shelves",
+  "name": "Iron Shelves",
+  "seed": 3003,
+  "volley": 4,
+  "stars": {
+    "three": 2,
+    "two": 6
+  },
+  "lowestRow": 10,
+  "hint": "Steel never breaks, and you never need to break it. Aim through the gaps.",
+  "idea": "One steel shelf with wide gaps: thread a gap and the balls bounce along the top row above it.",
+  "intro": true,
+  "rows": [
+    "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
+    "1 1 1 . . . 1 1 1 . . . 1 1 1",
+    "# # # . . . # # # . . . # # #",
+    ". . . . . . . . . . . . . . .",
+    "1 1 . . . 1 1 . 1 1 . . . 1 1",
+    ". + . . . . . . . . . . . + ."
+  ]
+}

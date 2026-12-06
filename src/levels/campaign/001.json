@@ -1,0 +1,24 @@
+{
+  "id": "first-bounce",
+  "name": "First Bounce",
+  "seed": 3001,
+  "volley": 3,
+  "stars": {
+    "three": 2,
+    "two": 7
+  },
+  "lowestRow": 10,
+  "hint": "Press and hold to aim at a point, release to fire. Balls bounce off the walls.",
+  "idea": "Aim at a point: a straight shot up the open middle hits little, so angle off the walls into the banks.",
+  "intro": true,
+  "waive": {
+    "plain-grid": "The first level teaches aiming alone; steel arrives in level 2."
+  },
+  "rows": [
+    "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
+    "1 1 1 1 1 . . . . . 1 1 1 1 1",
+    "1 1 1 1 . . . . . . . 1 1 1 1",
+    "1 1 1 . . . . . . . . . 1 1 1",
+    "1 1 . . . . . . . . . . . 1 1"
+  ]
+}

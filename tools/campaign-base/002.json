@@ -1,0 +1,23 @@
+{
+  "id": "side-pocket",
+  "name": "Side Pocket",
+  "seed": 3002,
+  "volley": 3,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "Green rings add a ball to every shot after this one. Gray steel never breaks.",
+  "idea": "Rings sit in pockets sealed from below, so only a bank off the top row drops balls into them.",
+  "intro": true,
+  "rows": [
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    ". . . . . . . . . . . . . . .",
+    "+ . . # 2 2 2 . 2 2 2 # . . +",
+    ". + . # 1 1 . . . 1 1 # . + .",
+    "# # # # . . . . . . . # # # #",
+    ". . . . . . . . . . . . . . .",
+    "1 1 . . . . . . . . . . . 1 1"
+  ]
+}

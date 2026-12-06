@@ -1,0 +1,22 @@
+{
+  "id": "turnstile",
+  "name": "Turnstile",
+  "seed": 3015,
+  "volley": 5,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "Rotating blocks turn 45\u00b0 with each hit.",
+  "idea": "Rotating blocks in front of the rows turn 45\u00b0 with each hit, so the same shot goes somewhere new next time.",
+  "intro": true,
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    ". . . . . . . . . . . . . . .",
+    ". . r6 . . . . r6 . . . . r6 . .",
+    ". . . . . . . . . . . . . . .",
+    "3 3 . . . 3 3 . 3 3 . . . 3 3",
+    "# # . . . # # . # # . . . # #"
+  ]
+}

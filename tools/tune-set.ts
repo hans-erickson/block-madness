@@ -12,7 +12,7 @@ import { clearRate, scaleLevelJson } from './human';
 
 /** The trend: about 90% at level 1 down to about 30% at level 100; +10 points for a level that introduces a mechanic. */
 export function target(n: number, intro = false): number {
-  return Math.min(0.95, 0.9 - (0.6 * (n - 1)) / 99 + (intro ? 0.1 : 0));
+  return Math.min(0.92, 0.9 - (0.6 * (n - 1)) / 99 + (intro ? 0.1 : 0));
 }
 
 const MULTS = Array.from({ length: 19 }, (_, i) => Math.round((0.3 + 0.1 * i) * 100) / 100); // 0.3 … 2.1
