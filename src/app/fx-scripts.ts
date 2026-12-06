@@ -6,7 +6,7 @@ import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
-  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, TRAP_STEPS, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -291,14 +291,16 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.01, y: -1 }), simulate: 3 };
   } },
-  { id: 'melt', event: 'melt', name: 'Trapped balls melt steel', stage: () => {
-    // Three balls trapped between two steel blocks, already warm: the steel glows, shimmers, and melts into slag.
-    const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 3, lowestRow: 6, meltSteel: true }));
-    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.3, heatPool: 0, warmAt: 0 });
+  { id: 'melt', event: 'melt', name: 'Steel heats up and melts (for a future heating block)', stage: () => {
+    // REQ-068: nothing in play heats steel yet; here two steel blocks are already warm and kept warming
+    // (as a future heating block would), with balls bouncing between them: they glow, shimmer, and melt.
+    const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 3, lowestRow: 6 }));
+    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.6, heatPool: 1, warmAt: 1e9 });
+    w.heating = true;
     for (const dx of [-10, 0, 10]) {
-      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500, idle: TRAP_STEPS, idleHits: TRAP_HITS });
+      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500 });
     }
-    return { world: w, events: [], simulate: 9 };
+    return { world: w, events: [], simulate: 6 };
   } },
   { id: 'freed', event: 'freed', name: 'A trapped ball drops home (nowhere for a tornado to take it)', stage: () => {
     // REQ-079: two balls bounce between steel; the only block left is sealed in steel, so no spot can
@@ -332,7 +334,7 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(8) + CELL / 2;
     return { world: w, events: fire(w, { x: -0.25, y: -1 }), simulate: 4 };
   } },
-  { id: 'rotorSteel', event: 'rotor', name: 'Rotating steel turns but never breaks', stage: () => {
+  { id: 'rotorSteel', event: 'rotor', name: 'Rotating steel turns, and balls alone never break it', stage: () => {
     const w = stage(['. . . . . . . 9', '.', '.', '. . . . . . . R', '.', '.', '.'], { volley: 3 });
     w.launcherX = cellX(7) + CELL / 2 + 3;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };

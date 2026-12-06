@@ -61,7 +61,6 @@ export function mechanicsOf(L: Level): string[] {
   if (L.spiders.length) m.add('spiders');
   if (L.back) m.add('planes');
   if (L.midnight) m.add('midnight');
-  if (L.meltSteel) m.add('meltSteel');
   const mad = Array.isArray(L.madness) ? L.madness : [L.madness];
   for (const k of mad) if (k) m.add(`madness:${k}`);
   return [...m].sort();

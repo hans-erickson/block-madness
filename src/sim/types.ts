@@ -45,15 +45,14 @@ export const ROTOR_SIDE = 40;
 export const GATE_HALF = 4;
 /** Tunnels between the planes (REQ-067, DES-030): a ball whose center comes this close switches planes. */
 export const TUNNEL_R = 14;
-/**
- * Steel heating (REQ-068, DES-031): a ball is trapped once it has gone TRAP_STEPS without progress (no
- * damage, pickup, or switch) and hit something solid TRAP_HITS times meanwhile. Each hit by a trapped
- * ball adds 1/MELT_HITS heat to the steel, released no faster than a melt in MELT_MIN_STEPS; a steel
- * block a trapped ball touched in the last WARM_STEPS heats at least fast enough to melt in
- * MELT_MAX_STEPS, and otherwise cools fully in COOL_STEPS. Melted steel becomes a SLAG_HP block.
- */
-export const TRAP_STEPS = 8 * 240;
+/** A ball counts as trapped once it has hit something solid TRAP_HITS times without progress (REQ-079). */
 export const TRAP_HITS = 30;
+/**
+ * Steel heating (REQ-068, DES-031), kept for a future heating block: each `warmSteel` adds heat
+ * (MELT_HITS of the default amount melt a block), released no faster than a melt in MELT_MIN_STEPS; a
+ * steel block warmed in the last WARM_STEPS heats at least fast enough to melt in MELT_MAX_STEPS, and
+ * otherwise cools fully in COOL_STEPS. Melted steel becomes a SLAG_HP block.
+ */
 export const MELT_HITS = 50;
 export const MELT_MIN_STEPS = 10 * 240;
 export const MELT_MAX_STEPS = 15 * 240;
@@ -103,7 +102,7 @@ export interface Block {
   ch?: string;
   /** Rotating steel (REQ-069): a rotating block that never breaks. */
   steel?: true;
-  /** Steel heating (REQ-068): heat 0..1 (1 melts), heat from hits not yet released, last trapped hit. */
+  /** Steel heating (REQ-068): heat 0..1 (1 melts), heat not yet released, last time it was warmed. */
   heat?: number;
   heatPool?: number;
   warmAt?: number;
@@ -325,8 +324,6 @@ export interface Level {
   walls: WallSpec[];
   spiders: SpiderSpec[];
   hint?: string;
-  /** Steel heats up under trapped balls and melts (REQ-068); showcase and concept levels only. */
-  meltSteel?: boolean;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
   midnight?: boolean;
   /** Back plane rows (REQ-067), aligned with `rows`. */
@@ -382,6 +379,8 @@ export interface World {
   active?: 0 | 1;
   /** True while plane 1 is the one in front (the plane switch flips it). */
   flipped?: boolean;
+  /** Some steel is warm (REQ-068): the sim heats or cools it each step until none is. */
+  heating?: boolean;
   /** The tornado rescuing trapped balls (REQ-079, DES-041), while one is on the board. */
   tornado?: Tornado;
 }

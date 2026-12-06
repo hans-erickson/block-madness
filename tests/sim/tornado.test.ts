@@ -32,7 +32,7 @@ function runUntil(w: World, type: GameEvent['type'], max = 30 * 240): { at: numb
 }
 
 describe('the tornado (REQ-079)', () => {
-  it('comes for a ball trapped 12 s, carries it away from the trap, and flings it back into play', () => {
+  it('comes for a ball trapped 8 s, carries it away from the trap, and flings it back into play', () => {
     const w = board();
     const [b] = trap(w, [0]);
     b.mad = ['magma'];
@@ -78,13 +78,6 @@ describe('the tornado (REQ-079)', () => {
     expect(r.at).toBeGreaterThan(0);
     expect(r.ev.some((e) => e.type === 'tornado')).toBe(false);
     expect(b.state).toBe('falling');
-  });
-
-  it('never comes on a melting-steel level', () => {
-    const w = board(CAGE, { meltSteel: true });
-    trap(w, [RELEASE_STEPS - 5]);
-    w.balls.push({ ...makeBall(w, 1e9) }); // keeps the shot running while the steel melts
-    expect(runUntil(w, 'tornado', 20 * 240).at).toBe(-1);
   });
 
   it('drops what it holds on Recall and dissipates', () => {

@@ -9,8 +9,7 @@
   },
   "lowestRow": 8,
   "madness": "mitosis",
-  "meltSteel": true,
-  "hint": "Concept: rotating steel. The gray diamonds and squares are steel turnstiles: they never break, but every hit turns them 45°, so a turnstile that sends balls straight back now will send them sideways next time.",
+  "hint": "Concept: rotating steel. The gray diamonds and squares are steel turnstiles: balls alone can't break them, but every hit turns them 45°, so a turnstile that sends balls straight back now will send them sideways next time.",
   "rows": [
     "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
     "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",

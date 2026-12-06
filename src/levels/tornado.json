@@ -8,7 +8,7 @@
     "two": 10
   },
   "lowestRow": 9,
-  "hint": "Dev board (REQ-079): send balls up the gates into the empty room. Trapped 12 s, they call a tornado.",
+  "hint": "Dev board (REQ-079): send balls up the gates into the empty room. Trapped 8 s, they call a tornado.",
   "madness": "mitosis",
   "rows": [
     ". . . . . . . . . . . . . . .",

@@ -9,7 +9,6 @@
   },
   "lowestRow": 8,
   "madness": "mitosis",
-  "meltSteel": true,
   "hint": "Concept: two planes. The blurred board behind is the other plane. A ball that enters a tunnel moves to the other plane by itself and keeps playing there. Hit the plane switch (white, marked A or B) to bring the other plane to the front: new shots launch onto the plane in front. Blocks on either plane end the level at the red line, and tunnels wrap to the top like portals.",
   "rows": [
     "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",

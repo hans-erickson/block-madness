@@ -9,7 +9,6 @@
   },
   "lowestRow": 8,
   "madness": "meteor",
-  "meltSteel": true,
   "hint": "Concept: a switched portal trio. The hub (bottom) leads into the left vault; hit S1 and it leads into the right one instead. S1 also turns off the gravity well and turns both rotating blocks.",
   "rows": [
     "3 3 3 3 # . . . . . # 3 3 3 3",

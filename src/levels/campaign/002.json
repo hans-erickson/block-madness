@@ -8,7 +8,7 @@
     "two": 9
   },
   "lowestRow": 10,
-  "hint": "Green rings add a ball to every shot after this one. Gray steel never breaks.",
+  "hint": "Green rings add a ball to every shot after this one. Balls alone can't break gray steel.",
   "idea": "Rings sit in pockets sealed from below, so only a bank off the top row drops balls into them.",
   "intro": true,
   "rows": [

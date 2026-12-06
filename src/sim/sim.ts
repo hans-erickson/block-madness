@@ -476,8 +476,8 @@ export function step(w: World): GameEvent[] {
     if (halt === 0) { startFall(b); continue; }
     b.idle = (b.idle ?? 0) + 1;
     // A ball trapped where it can do nothing (an emptied room, a loop) calls the tornado, or drops home
-    // if there is nowhere to take it (REQ-079); on melting steel levels the steel melts instead (REQ-068).
-    if (!w.level.meltSteel && b.idle >= RELEASE_STEPS && (b.idleHits ?? 0) >= TRAP_HITS && !summonTornado(w, b, ev)) {
+    // if there is nowhere to take it (REQ-079).
+    if (b.idle >= RELEASE_STEPS && (b.idleHits ?? 0) >= TRAP_HITS && !summonTornado(w, b, ev)) {
       startFall(b); ev.push({ type: 'freed', x: b.x, y: b.y }); continue;
     }
     // A boosted or accelerated ball moves in sub-steps so none exceeds the ball radius (DEC-019).
@@ -524,7 +524,11 @@ export function step(w: World): GameEvent[] {
   w.balls = w.balls.filter(inPlay);
   for (const p of pushes) onPlane(w, p.plane, () => push(w, p, ev));
 
-  if (w.level.meltSteel) for (const pl of planesOf(w)) onPlane(w, pl, () => heatSteel(w, ev));
+  if (w.heating) {
+    let warm = false;
+    for (const pl of planesOf(w)) onPlane(w, pl, () => { warm = heatSteel(w, ev) || warm; });
+    if (!warm) delete w.heating;
+  }
   // Burning blocks lose 1 HP per second of game time (REQ-044).
   forEachCell(w, (cell, r, c) => {
     if (cell.t !== 'block' || cell.burn <= 0) return;
@@ -596,6 +600,7 @@ function resolve(w: World, ev: GameEvent[]): void {
       if (cell.heat !== undefined) { delete cell.heat; delete cell.heatPool; delete cell.warmAt; } // steel cools between shots
     });
   });
+  delete w.heating;
 
   if (breakableCount(w) === 0) {
     w.phase = 'cleared';
@@ -638,13 +643,16 @@ function resolve(w: World, ev: GameEvent[]): void {
 }
 
 /**
- * Steel heating (REQ-068, DES-031): steel a trapped ball touched lately heats up, from its hits but no
- * faster than a melt in MELT_MIN_STEPS and no slower than one in MELT_MAX_STEPS; other steel cools.
- * Steel that reaches full heat melts into a weak slag block, and every ball counts that as progress.
+ * Steel heating (REQ-068, DES-031): steel warmed lately (`warmSteel`) heats up, no faster than a melt
+ * in MELT_MIN_STEPS and no slower than one in MELT_MAX_STEPS; other steel cools. Steel that reaches
+ * full heat melts into a weak slag block, and every ball counts that as progress. Returns whether any
+ * steel is still warm.
  */
-function heatSteel(w: World, ev: GameEvent[]): void {
+function heatSteel(w: World, ev: GameEvent[]): boolean {
+  let warm = false;
   forEachCell(w, (cell, r, c) => {
     if (cell.t !== 'block' || cell.kind !== 'steel' || cell.heat === undefined) return;
+    warm = true;
     if (w.time - (cell.warmAt ?? -Infinity) <= WARM_STEPS) {
       const take = Math.min(cell.heatPool ?? 0, 1 / MELT_MIN_STEPS);
       cell.heatPool = (cell.heatPool ?? 0) - take;
@@ -660,6 +668,7 @@ function heatSteel(w: World, ev: GameEvent[]): void {
     ev.push({ type: 'melt', id, r, c });
     for (const b of w.balls) progress(b);
   });
+  return warm;
 }
 
 /** The planes of the level: [0], or [0, 1] with a back plane. */

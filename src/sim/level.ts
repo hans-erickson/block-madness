@@ -255,7 +255,6 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
-      ...(json.meltSteel === true ? { meltSteel: true } : {}),
       ...(json.midnight === true ? { midnight: true } : {}),
       ...(back ? { back } : {}),
       ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),

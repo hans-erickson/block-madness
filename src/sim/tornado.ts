@@ -10,7 +10,7 @@ import {
 import { onPlane, wallOccupies } from './world';
 
 /** Balls idle this long (and bouncing, TRAP_HITS) summon a tornado (REQ-079). */
-export const RELEASE_STEPS = 12 * 240;
+export const RELEASE_STEPS = 8 * 240;
 /** Other balls idle at least this long ride along. */
 export const GATHER_STEPS = 5 * 240;
 export const TORNADO_MAX = 12;

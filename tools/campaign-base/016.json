@@ -8,7 +8,7 @@
     "two": 10
   },
   "lowestRow": 10,
-  "hint": "Rotating steel never breaks, but every hit turns it 45\u00b0.",
+  "hint": "Balls alone can't break rotating steel, but every hit turns it 45\u00b0.",
   "idea": "Rotating steel sits under each room mouth: every hit turns it, opening or closing the route.",
   "intro": true,
   "rows": [

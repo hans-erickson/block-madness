@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
-import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, PLANE_CH, TRAP_HITS, TRAP_STEPS } from './types';
+import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, PLANE_CH } from './types';
 import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
@@ -30,13 +30,23 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
   return on;
 }
 
-/** The ball made progress (REQ-068): it is not trapped. */
+/** The ball made progress: it is not trapped (REQ-079). */
 export function progress(b: Ball): void {
   if (b.idle !== undefined) { b.idle = 0; b.idleHits = 0; }
 }
 
-/** A trapped ball (REQ-068, DES-031): long without progress, and bouncing all the while. */
-export const trapped = (b: Ball): boolean => (b.idle ?? 0) >= TRAP_STEPS && (b.idleHits ?? 0) >= TRAP_HITS;
+/**
+ * Heat a steel block (REQ-068, DES-031): `amount` of heat (1 melts), released over time by the sim no
+ * faster than a melt in MELT_MIN_STEPS. Kept for a future block that lets balls heat steel; nothing in
+ * play calls it yet.
+ */
+export function warmSteel(w: World, b: Block, amount = 1 / MELT_HITS): void {
+  if (b.kind !== 'steel') return;
+  b.heat ??= 0;
+  b.heatPool = (b.heatPool ?? 0) + amount;
+  b.warmAt = w.time;
+  w.heating = true;
+}
 
 /** A rotating block is among the eight neighbors of (r, c); nothing may grow there (REQ-059). */
 function nextToRotor(w: World, r: number, c: number): boolean {
@@ -310,12 +320,6 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.kind === 'steel') {
           ev.push({ type: 'hit', id: b.id });
-          if (w.level.meltSteel && trapped(ball)) {
-            // A trapped ball heats the steel it hits; the sim releases the heat over time (REQ-068).
-            b.heat ??= 0;
-            b.heatPool = (b.heatPool ?? 0) + 1 / MELT_HITS;
-            b.warmAt = w.time;
-          }
           return 'reflect';
         }
         if (b.steel) {

@@ -1,74 +1,77 @@
-// Steel heating under trapped balls (REQ-068, DES-031).
+// Steel heating (REQ-068, DES-031): kept for a future heating block. Nothing in play heats steel; these
+// tests drive it through `warmSteel`, as such a block would.
 import { describe, expect, it } from 'vitest';
+import { warmSteel } from '../../src/sim/rules';
 import { step } from '../../src/sim/sim';
-import { BALL_SPEED, CELL, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, TRAP_STEPS, cellY, type Ball, type Block, type World } from '../../src/sim/types';
+import { BALL_SPEED, CELL, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, cellY, type Ball, type Block, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { X, lvl } from './helpers';
 
-// Steel at (6, 7) and (10, 7) with three empty rows between: a ball moving straight up and down is trapped.
-const cage = (melt = true) => createWorld(lvl(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { lowestRow: 6, ...(melt ? { meltSteel: true } : {}) }));
-function trap(w: World, n: number): Ball[] {
+// Steel at (6, 7) and (10, 7) with three empty rows between; a 9 elsewhere keeps the level going.
+const cage = () => createWorld(lvl(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { lowestRow: 6 }));
+function bounce(w: World, n: number): Ball[] {
   w.phase = 'flying';
   const balls = Array.from({ length: n }, (_, i): Ball => ({ ...makeBall(w, 0), state: 'flying', x: X(7) + (i % 5) * 3 - 6, y: cellY(8) + CELL / 2 + i * 9, vx: 0, vy: i % 2 ? BALL_SPEED : -BALL_SPEED }));
   w.balls = [...balls, { ...makeBall(w, 1e9) }]; // a queued ball keeps the shot running
   return balls;
 }
-/** Steps until the first melt, or -1. */
-function meltAt(w: World, max: number): number {
-  for (let i = 1; i <= max; i++) if (step(w).some((e) => e.type === 'melt')) return i;
+const steel = (w: World, r: number) => w.grid[r][7] as Block;
+/** Steps until the first melt, or -1; `warm(i)` is called every step to heat as a heating block would. */
+function meltAt(w: World, max: number, warm: (i: number) => void): number {
+  bounce(w, 0); // a shot under way, with no ball in play
+  for (let i = 1; i <= max; i++) {
+    warm(i);
+    if (step(w).some((e: GameEvent) => e.type === 'melt')) return i;
+  }
   return -1;
 }
-const steel = (w: World, r: number) => w.grid[r][7] as Block;
 
 describe('steel heating (REQ-068)', () => {
-  it('one trapped ball melts steel after it is trapped, within the slowest melt time', () => {
+  it('steel warmed now and then melts no sooner than the quickest and no later than the slowest melt time', () => {
     const w = cage();
-    trap(w, 1);
-    const t = meltAt(w, TRAP_STEPS + MELT_MAX_STEPS + 2 * 240);
-    expect(t).toBeGreaterThan(TRAP_STEPS + MELT_MIN_STEPS);
-    expect(t).toBeLessThanOrEqual(TRAP_STEPS + MELT_MAX_STEPS + 2 * 240);
+    const t = meltAt(w, MELT_MAX_STEPS + 240, (i) => { if (i % 240 === 1) warmSteel(w, steel(w, 6)); });
+    expect(t).toBeGreaterThan(MELT_MIN_STEPS);
+    expect(t).toBeLessThanOrEqual(MELT_MAX_STEPS + 2);
   });
-  it('many trapped balls melt it sooner, but never faster than the quickest melt time', () => {
-    const one = cage(); trap(one, 1);
-    const many = cage(); trap(many, 12);
-    const t1 = meltAt(one, 30 * 240), tn = meltAt(many, 30 * 240);
-    expect(tn).toBeGreaterThan(0);
-    expect(tn).toBeLessThan(t1);
-    expect(tn).toBeGreaterThanOrEqual(TRAP_STEPS + MELT_MIN_STEPS - 2);
+  it('steel warmed constantly melts at the quickest melt time, never sooner', () => {
+    const w = cage();
+    const t = meltAt(w, MELT_MAX_STEPS, () => warmSteel(w, steel(w, 6)));
+    expect(t).toBeGreaterThanOrEqual(MELT_MIN_STEPS - 2);
+    expect(t).toBeLessThanOrEqual(MELT_MIN_STEPS + 2);
   });
   it('melted steel becomes a weak breakable slag block', () => {
     const w = cage();
-    trap(w, 6);
-    meltAt(w, 30 * 240);
-    const melted = [6, 10].map((r) => steel(w, r)).find((b) => b.slag)!;
-    expect(melted).toMatchObject({ kind: 'std', slag: true });
-    expect(melted.hp).toBeLessThanOrEqual(SLAG_HP);
+    meltAt(w, MELT_MAX_STEPS, () => warmSteel(w, steel(w, 6)));
+    expect(w.grid[6][7]).toMatchObject({ kind: 'std', slag: true });
+    expect((w.grid[6][7] as Block).hp).toBeLessThanOrEqual(SLAG_HP);
   });
-  it('nothing heats in a level without melting steel', () => {
-    const w = cage(false);
-    trap(w, 6);
-    expect(meltAt(w, 30 * 240)).toBe(-1);
-    expect(steel(w, 6).heat).toBeUndefined();
-  });
-  it('a ball that keeps making progress is never trapped', () => {
-    // The 9 at (10, 0) stands in for blocks a free ball keeps hitting.
+  it('balls bouncing on steel never heat it: a tornado comes for them instead (REQ-079)', () => {
     const w = cage();
-    const [b] = trap(w, 1);
-    for (let i = 0; i < 20 * 240; i++) {
-      if (i % 480 === 0) { b.idle = 0; b.idleHits = 0; } // as progress() does on a hit
-      step(w);
-    }
+    bounce(w, 3);
+    const ev: GameEvent[] = [];
+    for (let i = 0; i < 10 * 240; i++) ev.push(...step(w));
     expect(steel(w, 6).heat).toBeUndefined();
     expect(steel(w, 10).heat).toBeUndefined();
+    expect(w.heating).toBeUndefined();
+    expect(ev.some((e) => e.type === 'tornado')).toBe(true);
   });
-  it('steel no trapped ball touches cools down again', () => {
+  it('steel that is no longer warmed cools down, and then the sim stops checking', () => {
     const w = cage();
-    trap(w, 1);
+    bounce(w, 1);
     w.balls[0].x = X(2); // out of the cage
     Object.assign(steel(w, 6), { heat: 0.5, heatPool: 0, warmAt: -1e9 });
+    w.heating = true;
     for (let i = 0; i < COOL_STEPS / 4; i++) step(w);
     expect(steel(w, 6).heat).toBeCloseTo(0.25, 2);
     for (let i = 0; i < COOL_STEPS; i++) step(w);
     expect(steel(w, 6).heat).toBeUndefined();
+    expect(w.heating).toBeUndefined();
+  });
+  it('only steel takes heat', () => {
+    const w = cage();
+    const nine = w.grid[10][0] as Block;
+    warmSteel(w, nine);
+    expect(nine.heat).toBeUndefined();
+    expect(w.heating).toBeUndefined();
   });
 });
