@@ -145,7 +145,19 @@ export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string):
  * Level select: every level in sections (two, or one per chapter of 10, REQ-072), scrolled to the
  * highest unlocked level (DES-014).
  */
-export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[]): void {
+/** Gems in the level select (REQ-075, DES-037): which levels have one, which are collected, and the lock. */
+export interface GemView {
+  has(n: number): boolean;
+  got(n: number): boolean;
+  collected: number;
+  /** Gems needed to unlock the roguelike. */
+  needed: number;
+  roguelike(): void;
+}
+
+export const GEMS_NEEDED = 10;
+
+export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[], gems?: GemView): void {
   const scroll = el('div', { class: 'levels-scroll', 'data-testid': 'levels-scroll' });
   const sections: [string, number, number][] = [];
   if (chapters) chapters.forEach((ch, k) => { if (10 * k < levels.length) sections.push([`${k + 1} · ${ch.name}`, 10 * k + 1, Math.min(10 * k + 10, levels.length)]); });
@@ -160,6 +172,7 @@ export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n:
       const L = levels[n - 1];
       const b = button('', () => nav.play(n), '', `level-${n}`);
       b.append(el('span', {}, unlocked(n) ? String(n) : '🔒'), el('small', {}, unlocked(n) ? starStr(best(n) ?? 0) : ''));
+      if (gems?.has(n)) b.append(el('i', { class: gems.got(n) ? 'gem got' : 'gem', 'data-testid': `gem-${n}`, 'aria-label': gems.got(n) ? 'gem collected' : 'gem not collected' }, gems.got(n) ? '◆' : '◇'));
       b.title = L.name;
       b.disabled = !unlocked(n);
       if (unlocked(n)) last = b;
@@ -167,7 +180,16 @@ export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n:
     }
     scroll.append(el('h3', {}, title), grid);
   }
-  o.show(el('h2', {}, 'Levels'), scroll, el('div', { class: 'row' }, button('Back', nav.title)));
+  if (gems) {
+    // The roguelike stays locked until every gem is collected (REQ-075).
+    const left = Math.max(0, gems.needed - gems.collected);
+    const r = button(left ? `🔒 Roguelike · needs ${left} more gem${left === 1 ? '' : 's'}` : 'Roguelike', gems.roguelike, left ? '' : 'primary', 'roguelike');
+    r.disabled = left > 0;
+    scroll.append(el('h3', {}, 'Roguelike'), el('div', { class: 'row' }, r));
+  }
+  o.show(el('h2', {}, 'Levels'),
+    ...(gems ? [el('p', { class: 'gem-count', 'data-testid': 'gem-count' }, `◆ Gems ${gems.collected}/${gems.needed}`)] : []),
+    scroll, el('div', { class: 'row' }, button('Back', nav.title)));
   if (last) {
     const target = last;
     requestAnimationFrame(() => { scroll.scrollTop = Math.max(0, target.offsetTop - scroll.offsetTop - scroll.clientHeight / 2); });
@@ -185,12 +207,19 @@ export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
   );
 }
 
-export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean }): void {
+/** The roguelike isn't built yet (REQ-075): unlocking it shows this. */
+export function comingSoon(o: Overlay, nav: Nav): void {
+  o.show(el('h2', {}, 'Roguelike'), el('p', { 'data-testid': 'coming-soon' }, 'All ten gems! The roguelike is coming soon.'),
+    el('div', { class: 'row' }, button('Levels', nav.levels, 'primary', 'levels')));
+}
+
+export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'taken' | 'missed' }): void {
   if (r.cleared) {
     o.show(
       el('h2', {}, 'Level cleared!'),
       el('div', { class: 'stars', 'data-testid': 'stars' }, starStr(r.stars)),
       el('p', {}, `${r.shots} shot${r.shots === 1 ? '' : 's'}`),
+      ...(r.gem ? [el('p', { class: r.gem === 'taken' ? 'gem-result got' : 'gem-result', 'data-testid': 'gem-result' }, r.gem === 'taken' ? '◆ Gem collected!' : '◇ Gem missed')] : []),
       el('div', { class: 'row' },
         ...(r.hasNext ? [button('Next', () => nav.play(r.levelNo + 1), 'primary', 'next')] : []),
         button('Replay', nav.retry, '', 'replay'),

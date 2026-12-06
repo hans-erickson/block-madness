@@ -102,6 +102,12 @@ button[hidden] { display: none; }
 .levels button { min-height: 56px; min-width: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .levels button small { color: var(--accent); font-size: 12px; letter-spacing: 1px; }
 .levels button:disabled { opacity: 0.35; cursor: default; }
+.levels button { position: relative; }
+.levels .gem { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 12px; color: #3ad19a; opacity: 0.7; }
+.levels .gem.got { opacity: 1; text-shadow: 0 0 6px rgba(58,209,154,0.8); }
+.gem-count { margin: 0 0 4px; color: #3ad19a; font-weight: 700; }
+.gem-result { color: #8fa3b8; }
+.gem-result.got { color: #3ad19a; font-weight: 700; }
 .stars { font-size: 40px; color: var(--accent); letter-spacing: 6px; }
 .toast {
   position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%);

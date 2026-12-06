@@ -88,4 +88,19 @@ describe('store (REQ-032)', () => {
     expect(() => checkUniqueIds([{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }])).toThrow(/Duplicate level id "a"/);
     expect(checkUniqueIds([{ id: 1, name: 'A' }, { id: '2', name: 'B' }])).toHaveLength(2);
   });
+  it('collects gems once, keeps them, and counts them (REQ-075)', () => {
+    const kv = new Mem();
+    const s = new Store(kv);
+    expect(s.gem('treasury')).toBe(false);
+    s.collectGem('treasury');
+    s.collectGem('treasury');
+    const s2 = new Store(kv);
+    expect(s2.gem('treasury')).toBe(true);
+    expect(s2.gemCount(['treasury', 'lock-and-key', 'x'])).toBe(1);
+  });
+  it('a save without gems reads as none collected', () => {
+    const kv = new Mem();
+    kv.setItem(STORE_KEY, JSON.stringify({ best: { '1': 3 }, muted: true }));
+    expect(new Store(kv).gemCount([1, 2])).toBe(0);
+  });
 });

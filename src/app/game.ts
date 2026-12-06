@@ -14,7 +14,7 @@ import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
 import { combinedMadnessText, madnessText } from './madness';
-import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
 /** A level set other than the campaign, e.g. the concept preview levels (REQ-064, DEC-031). */
 export interface LevelSet {
@@ -126,7 +126,12 @@ export class Game {
   }
   private showLevels(): void {
     this.stepper.paused = false;
-    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set?.allUnlocked || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title, this.set?.chapters);
+    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set?.allUnlocked || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title, this.set?.chapters,
+      this.set?.gems ? {
+        has: (n) => hasGem(this.levels[n - 1]), got: (n) => this.store.gem(this.levels[n - 1].id),
+        collected: this.store.gemCount(this.levels.map((L) => L.id)), needed: GEMS_NEEDED,
+        roguelike: () => comingSoon(this.overlay, this.nav),
+      } : undefined);
   }
 
   startLevel(n: number, custom?: Level): void {
@@ -185,6 +190,7 @@ export class Game {
     if (!ev.length) return;
     playEffects(this.renderer, this.audio, ev);
     for (const e of ev) {
+      if (e.type === 'gem' && this.levelNo > 0) this.store.collectGem(this.levels[this.levelNo - 1].id); // REQ-074
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;
         const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'myriad')));
@@ -249,6 +255,12 @@ export class Game {
     if (cleared && this.levelNo > 0) this.store.record(this.levels[this.levelNo - 1].id, s);
     resultScreen(this.overlay, this.nav, {
       cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < this.levels.length,
+      ...(hasGem(w.level) ? { gem: w.gemTaken ? 'taken' as const : 'missed' as const } : {}),
     });
   }
+}
+
+/** The level holds a gem (REQ-074) on either plane. */
+export function hasGem(L: Level): boolean {
+  return [...L.rows, ...(L.back ?? [])].some((row) => row.some((t) => t.t === 'block' && t.kind === 'gem'));
 }

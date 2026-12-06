@@ -3,6 +3,8 @@
 // numbers 1..50, the keys of every save made before ids, so old saves read unchanged.
 export interface SaveData {
   best: Record<string, 1 | 2 | 3>;
+  /** Levels whose gem was collected (REQ-075); kept forever once set. */
+  gems: Record<string, true>;
   muted: boolean;
 }
 export type LevelId = string | number;
@@ -22,7 +24,7 @@ function defaultStorage(): KV | null {
 }
 
 export class Store {
-  private data: SaveData = { best: {}, muted: false };
+  private data: SaveData = { best: {}, gems: {}, muted: false };
   /** `key` keeps a separate save, e.g. for the concept preview levels (DEC-031). */
   constructor(private kv: KV | null = defaultStorage(), private key = STORE_KEY) {
     try {
@@ -32,6 +34,7 @@ export class Store {
         if (d && typeof d === 'object') {
           this.data.best = typeof d.best === 'object' && d.best ? d.best : {};
           this.data.muted = !!d.muted;
+          this.data.gems = typeof d.gems === 'object' && d.gems ? d.gems : {};
         }
       }
     } catch {
@@ -52,6 +55,18 @@ export class Store {
     const old = this.best(id) ?? 0;
     if (s > old) this.data.best[String(id)] = s;
     this.save();
+  }
+  gem(id: LevelId): boolean {
+    return this.data.gems[String(id)] === true;
+  }
+  /** A gem counts the moment it breaks, even if the attempt then fails (REQ-074, DEC-039). */
+  collectGem(id: LevelId): void {
+    if (this.gem(id)) return;
+    this.data.gems[String(id)] = true;
+    this.save();
+  }
+  gemCount(ids: LevelId[]): number {
+    return ids.filter((id) => this.gem(id)).length;
   }
   get muted(): boolean {
     return this.data.muted;
