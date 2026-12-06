@@ -40,7 +40,7 @@ The new chapters campaign (10 chapters of 10, built chapter by chapter) lives in
 ./run.sh               # dev server on http://localhost:5173 (PORT=... to change)
 ./run.sh campaign      # the new chapters campaign instead (separate save, all built levels open)
 ./run.sh preview       # the concept preview levels instead
-./run.sh fx            # the effects viewer instead
+./run.sh fx            # the effects viewer instead (←/→ step, Space replays, L lists every effect, P ball paths)
 ./run.sh shell         # interactive shell in the container
 ```
 

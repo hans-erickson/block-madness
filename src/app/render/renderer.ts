@@ -179,6 +179,11 @@ export class Renderer {
     this.scale = (cssW * dpr) / LOGICAL_W;
   }
 
+  /** The current frame as an image (the effects viewer's thumbnails). */
+  canvasDataUrl(): string {
+    return this.canvas.toDataURL('image/png');
+  }
+
   /** CSS pixels per logical unit. */
   cssScale(): number {
     return this.canvas.clientWidth / LOGICAL_W;

@@ -14,6 +14,9 @@ const ICON = {
   replay: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>',
   next: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
   // A dotted curve ending in a ball.
+  // A 2 × 2 grid of tiles: the list of every effect.
+  list: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>',
+  close: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>',
   paths: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" d="M3 21C5 11 12 7 16 7"/><circle cx="19" cy="7" r="3" fill="currentColor"/></svg>',
 };
 
@@ -49,6 +52,12 @@ export class FxViewer {
   private traces = new Map<number, { x: number; y: number }[][]>();
   private pathsBtn = iconButton(ICON.paths, 'Show ball paths', 'fx-paths', () => this.togglePaths());
   private speedText = el('span', { class: 'fx-speed-text', 'data-testid': 'fx-speed-text' });
+  /** Random access (the list panel): a filter box and one card per entry, with a thumbnail. */
+  private listPanel = el('div', { class: 'fx-list', 'data-testid': 'fx-list-panel', role: 'dialog', 'aria-label': 'All effects' });
+  private filter = el('input', { type: 'search', class: 'fx-filter', placeholder: 'Filter effects', 'aria-label': 'Filter effects', 'data-testid': 'fx-filter' }) as HTMLInputElement;
+  private cards: HTMLButtonElement[] = [];
+  private thumbs: HTMLImageElement[] = [];
+  private thumbNext = -1;
 
   constructor(root: HTMLElement) {
     const canvas = el('canvas');
@@ -57,6 +66,7 @@ export class FxViewer {
       iconButton(ICON.prev, 'Previous effect', 'fx-prev', () => this.go(-1)),
       iconButton(ICON.replay, 'Replay effect', 'fx-replay', () => this.go(0)),
       iconButton(ICON.next, 'Next effect', 'fx-next', () => this.go(1)),
+      iconButton(ICON.list, 'All effects (L)', 'fx-list', () => this.toggleList()),
       this.pathsBtn,
       el('label', { class: 'fx-speed-box' }, this.speedInput, this.speedText));
     this.pathsBtn.setAttribute('aria-pressed', 'false');
@@ -67,7 +77,8 @@ export class FxViewer {
     this.setSpeed(saved);
     this.hud.root.classList.add('fx-hud');
     this.toast.hidden = true;
-    root.append(el('div', { class: 'game fx' }, this.label, this.hud.root, stageBox, this.toast, bar));
+    this.buildList();
+    root.append(el('div', { class: 'game fx' }, this.label, this.hud.root, stageBox, this.toast, bar, this.listPanel));
     this.renderer = new Renderer(canvas);
     const onResize = () => this.renderer.resize();
     window.addEventListener('resize', onResize);
@@ -76,11 +87,18 @@ export class FxViewer {
     // Browsers start audio only after a gesture: the first click unlocks it and replays.
     root.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
     window.addEventListener('keydown', (e) => {
+      if (!this.listPanel.hidden) {
+        // The list is open: Escape (or L outside the filter box) closes it; Enter picks the first match.
+        if (e.key === 'Escape' || ((e.key === 'l' || e.key === 'L') && e.target !== this.filter)) { e.preventDefault(); this.toggleList(false); }
+        else if (e.key === 'Enter') { const first = this.cards.find((c) => !c.hidden); if (first) first.click(); }
+        return;
+      }
       if (e.target === this.speedInput) return; // the focused slider steps itself with the arrow keys
       if (e.key === 'ArrowLeft') this.go(-1);
       else if (e.key === 'ArrowRight') this.go(1);
       else if (e.key === ' ') { e.preventDefault(); this.go(0); }
       else if (e.key === 'p' || e.key === 'P') this.togglePaths();
+      else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); this.toggleList(true); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         this.setSpeed(Number(this.speedInput.value) + (e.key === 'ArrowUp' ? 0.5 : -0.5));
@@ -108,6 +126,78 @@ export class FxViewer {
     const tip = this.showPaths ? 'Hide ball paths' : 'Show ball paths';
     this.pathsBtn.title = tip;
     this.pathsBtn.setAttribute('aria-label', tip);
+  }
+
+  /** The list panel: a filter box over a grid of cards (thumbnail, number, and name), one per entry. */
+  private buildList(): void {
+    const grid = el('div', { class: 'fx-grid' });
+    VIEWER.forEach((entry, i) => {
+      const img = el('img', { class: 'fx-thumb', alt: '' }) as HTMLImageElement;
+      const card = el('button', { class: 'fx-card', 'data-testid': `fx-item-${i + 1}`, title: entry.name },
+        img, el('span', { class: 'fx-card-text' }, el('b', {}, `${i + 1}`), ` ${entry.name}`)) as HTMLButtonElement;
+      card.addEventListener('click', (e) => { e.stopPropagation(); this.toggleList(false); this.index = i; this.go(0); });
+      this.cards.push(card);
+      this.thumbs.push(img);
+      grid.append(card);
+    });
+    this.filter.addEventListener('input', () => {
+      const q = this.filter.value.trim().toLowerCase();
+      VIEWER.forEach((entry, i) => { this.cards[i].hidden = !!q && !`${i + 1} ${entry.name}`.toLowerCase().includes(q); });
+    });
+    const close = iconButton(ICON.close, 'Close (Esc)', 'fx-list-close', () => this.toggleList(false));
+    this.listPanel.append(el('div', { class: 'fx-list-head' }, this.filter, close), grid);
+    this.listPanel.hidden = true;
+    this.listPanel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
+  /** Open or close the list; opening marks and shows the current entry and starts drawing thumbnails. */
+  toggleList(open = this.listPanel.hidden): void {
+    this.listPanel.hidden = !open;
+    if (!open) return;
+    this.cards.forEach((c, i) => c.setAttribute('aria-current', String(i === this.index)));
+    this.cards[this.index].scrollIntoView({ block: 'center' });
+    this.filter.focus();
+    if (this.thumbNext < 0) { this.thumbNext = 0; setTimeout(() => this.drawThumbs(), 0); }
+  }
+
+  /**
+   * Thumbnails, one entry per task so the list stays responsive: each entry is staged on a small hidden
+   * renderer, played silently for a moment so its effect is under way, and kept as an image.
+   */
+  private thumbRenderer: Renderer | null = null;
+  private drawThumbs(): void {
+    if (this.thumbNext >= VIEWER.length) return;
+    if (!this.thumbRenderer) {
+      const c = el('canvas');
+      document.body.append(el('div', { class: 'fx-thumb-stage', 'aria-hidden': 'true' }, c));
+      this.thumbRenderer = new Renderer(c);
+      this.thumbRenderer.resize();
+    }
+    const i = this.thumbNext++;
+    try { this.thumbs[i].src = this.thumbOf(i); } catch { /* a thumbnail is a convenience: leave it blank */ }
+    setTimeout(() => this.drawThumbs(), 0);
+  }
+  private thumbOf(i: number): string {
+    const r = this.thumbRenderer!, s = VIEWER[i].stage(), w = s.world;
+    const mute = new AudioFx();
+    mute.muted = true;
+    r.setLevel(w);
+    if (s.events.length) playEffects(r, mute, s.events);
+    const FRAME = 1 / 30;
+    const total = Math.min(1.2, Math.max(0.25, s.simulate * 0.5));
+    let simLeft = s.simulate, t = 0, acc = 0;
+    for (let f = 0; f * FRAME < total; f++) {
+      acc += FRAME;
+      const ev: GameEvent[] = [];
+      while (acc >= DT && simLeft > 0 && w.phase === 'flying') {
+        ev.push(...step(w));
+        acc -= DT; simLeft -= DT; t += DT;
+        if (s.mutualAt !== undefined && t >= s.mutualAt && canFireMutual(w)) ev.push(...fireMutual(w, { x: 0.5, y: -0.866 }));
+      }
+      if (ev.length) playEffects(r, mute, ev);
+      r.draw(w, { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: w.mutual.held, showFps: null }, FRAME);
+    }
+    return r.canvasDataUrl();
   }
 
   /** Add each moving ball's position to its trace (recorded even while hidden, so toggling on shows the whole path). */

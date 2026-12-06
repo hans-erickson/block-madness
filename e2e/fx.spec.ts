@@ -48,3 +48,34 @@ test('the normal game has no effects viewer', async ({ page }) => {
   await expect(page.getByTestId('play')).toBeVisible();
   await expect(page.getByTestId('fx-label')).toHaveCount(0);
 });
+
+test('the list opens on a button or L, filters by name, and jumps to the chosen entry (REQ-053)', async ({ page }) => {
+  await page.goto('/');
+  const label = page.getByTestId('fx-label');
+  const panel = page.getByTestId('fx-list-panel');
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId('fx-list')).toHaveAttribute('title', 'All effects (L)');
+  await page.getByTestId('fx-list').click();
+  await expect(panel).toBeVisible();
+  await expect(page.getByTestId('fx-item-1')).toHaveAttribute('aria-current', 'true');
+  // Filtering keeps only matching cards; Enter plays the first.
+  await page.getByTestId('fx-filter').fill('tornado');
+  const shown = panel.locator('.fx-card:visible');
+  expect(await shown.count()).toBeGreaterThanOrEqual(3);
+  for (const t of await shown.allTextContents()) expect(t.toLowerCase()).toContain('tornado');
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeHidden();
+  await expect(label).toHaveText(/ · .*tornado/i);
+  // L opens it again, Escape closes it; a click on a card jumps there.
+  await page.keyboard.press('l');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.keyboard.press('l');
+  await page.getByTestId('fx-filter').fill('');
+  await page.getByTestId('fx-item-6').click();
+  await expect(label).toHaveText(/^6 \/ \d+ · /);
+  // Thumbnails are drawn in the background.
+  await page.keyboard.press('l');
+  await expect(page.getByTestId('fx-item-1').locator('img')).toHaveAttribute('src', /^data:image\/png/);
+});
