@@ -9,13 +9,13 @@
   },
   "lowestRow": 10,
   "hint": "One-way gates let balls through in the arrow's direction only.",
-  "idea": "Up gates let balls into the top room but not out; the single down gate in the middle is the only way home.",
+  "idea": "Up gates let balls into the top room but not out; the down gates in the middle are the only way home.",
   "intro": true,
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     ". . . . . . . . . . . . . . .",
-    "# # # ^ ^ # # v # # ^ ^ # # #",
+    "# # ^ ^ # v # v # v # ^ ^ # #",
     ". . . . . . . . . . . . . . .",
     "2 2 . . . 2 2 2 2 2 . . . 2 2",
     "2 2 . . . . . . . . . . . 2 2"

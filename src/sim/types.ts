@@ -54,6 +54,11 @@ export const TUNNEL_R = 14;
  */
 export const TRAP_STEPS = 8 * 240;
 export const TRAP_HITS = 30;
+/**
+ * Trapped balls (REQ-079, DES-041): on a level without melting steel, a ball that has gone RELEASE_STEPS
+ * without progress and hit something solid TRAP_HITS times meanwhile drops home, like a recalled ball.
+ */
+export const RELEASE_STEPS = 12 * 240;
 export const MELT_HITS = 50;
 export const MELT_MIN_STEPS = 10 * 240;
 export const MELT_MAX_STEPS = 15 * 240;
@@ -416,6 +421,8 @@ export type GameEvent = (
   | { type: 'flare'; r: number; c: number; broke: boolean }
   | { type: 'gem'; r: number; c: number }
   | { type: 'gemLost'; r: number; c: number }
+  /** A trapped ball dropped home on its own (REQ-079). */
+  | { type: 'freed'; x: number; y: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }

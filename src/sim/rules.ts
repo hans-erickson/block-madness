@@ -310,7 +310,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.kind === 'steel') {
           ev.push({ type: 'hit', id: b.id });
-          if (trapped(ball)) {
+          if (w.level.meltSteel && trapped(ball)) {
             // A trapped ball heats the steel it hits; the sim releases the heat over time (REQ-068).
             b.heat ??= 0;
             b.heatPool = (b.heatPool ?? 0) + 1 / MELT_HITS;

@@ -5,7 +5,7 @@ import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import {
-  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, TRAP_STEPS, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, TRAP_STEPS, RELEASE_STEPS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -282,6 +282,15 @@ export const VIEWER: ViewerEntry[] = [
       w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500, idle: TRAP_STEPS, idleHits: TRAP_HITS });
     }
     return { world: w, events: [], simulate: 9 };
+  } },
+  { id: 'freed', event: 'freed', name: 'A trapped ball drops home', stage: () => {
+    // REQ-079: two balls bounce between steel with nothing to break; when they have been stuck long
+    // enough they say so and fall home.
+    const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 2, lowestRow: 6 }));
+    for (const dx of [-8, 8]) {
+      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500, idle: RELEASE_STEPS - 240 * (dx > 0 ? 1 : 2), idleHits: TRAP_HITS });
+    }
+    return { world: w, events: [], simulate: 4 };
   } },
   { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
     // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.

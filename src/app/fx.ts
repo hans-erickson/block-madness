@@ -53,6 +53,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },
   gem: { name: 'Gem collected', visual: (r, e) => r.gem(e.r, e.c) },
   gemLost: null,
+  freed: { name: 'Trapped ball drops home', visual: (r, e) => r.freed(e.x, e.y) },
   tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
   spinnerReveal: { name: 'Spinner revealed' },
   madness: { name: 'Madness volley' },

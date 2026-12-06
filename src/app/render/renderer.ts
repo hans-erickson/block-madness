@@ -268,6 +268,10 @@ export class Renderer {
     const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
     this.floater('Overheat!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, heatColor(0.8, 1), CELL * 1.5, true, 1.6);
   }
+  /** A trapped ball gave up and drops home (REQ-079): a quiet word where it was. */
+  freed(x: number, y: number): void {
+    this.floater('Stuck', Math.max(CELL * 2, Math.min(W - CELL * 2, x)), Math.max(CELL, y - CELL * 0.6), '#9fb4d0', CELL * 0.7, false, 1.2);
+  }
   /** A ball changed plane through a tunnel at (x, y) (REQ-067). */
   tunnelRing(x: number, y: number, to: 0 | 1): void {
     const p = projectBack(x, y);

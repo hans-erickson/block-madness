@@ -4,7 +4,7 @@ import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, type PushReq } from './rules';
 import {
-  BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
+  BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, RELEASE_STEPS, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, TUNNEL_R, VISIBLE_ROWS, W,
   MIRROR_KINDS, cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect,
@@ -472,7 +472,10 @@ export function step(w: World): GameEvent[] {
     }
     if (b.state !== 'flying') continue;
     if (halt === 0) { startFall(b); continue; }
-    if (w.level.meltSteel) b.idle = (b.idle ?? 0) + 1;
+    b.idle = (b.idle ?? 0) + 1;
+    // A ball trapped where it can do nothing (an emptied room, a loop) drops home (REQ-079); on melting
+    // steel levels the steel melts instead (REQ-068).
+    if (!w.level.meltSteel && b.idle >= RELEASE_STEPS && (b.idleHits ?? 0) >= TRAP_HITS) { startFall(b); ev.push({ type: 'freed', x: b.x, y: b.y }); continue; }
     // A boosted or accelerated ball moves in sub-steps so none exceeds the ball radius (DEC-019).
     const speed = b.boost * b.accel;
     const subs = Math.ceil(speed);
