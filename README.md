@@ -44,6 +44,12 @@ The new chapters campaign (10 chapters of 10, built chapter by chapter) lives in
 ./run.sh shell         # interactive shell in the container
 ```
 
+### Dev boards
+
+Open these on the dev server: `?level=showcase` and `?level=showcase2` (every mechanic),
+`?level=tornado` (shoot up the gates into the empty room: balls trapped there for 12 s call the
+tornado). Add `&midnight=1` to any of them for Midnight.
+
 ### Snapshots
 
 Press **S** at any time while playing (or **Save snapshot** on the pause screen) to save the exact game

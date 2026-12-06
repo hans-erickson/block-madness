@@ -1,7 +1,7 @@
 // Steel heating under trapped balls (REQ-068, DES-031).
 import { describe, expect, it } from 'vitest';
 import { step } from '../../src/sim/sim';
-import { BALL_SPEED, CELL, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, RELEASE_STEPS, SLAG_HP, TRAP_STEPS, cellY, type Ball, type Block, type World } from '../../src/sim/types';
+import { BALL_SPEED, CELL, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, TRAP_STEPS, cellY, type Ball, type Block, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { X, lvl } from './helpers';
 
@@ -49,15 +49,6 @@ describe('steel heating (REQ-068)', () => {
     trap(w, 6);
     expect(meltAt(w, 30 * 240)).toBe(-1);
     expect(steel(w, 6).heat).toBeUndefined();
-  });
-  it('on a level without melting steel, a trapped ball drops home after RELEASE_STEPS (REQ-079)', () => {
-    const w = cage(false);
-    const [b] = trap(w, 1);
-    let at = -1;
-    for (let i = 1; i <= 20 * 240 && at < 0; i++) if (step(w).some((e) => e.type === 'freed')) at = i;
-    expect(at).toBeGreaterThanOrEqual(RELEASE_STEPS);
-    expect(at).toBeLessThan(RELEASE_STEPS + 240);
-    expect(b.state).toBe('falling');
   });
   it('a ball that keeps making progress is never trapped', () => {
     // The 9 at (10, 0) stands in for blocks a free ball keeps hitting.

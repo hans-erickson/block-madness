@@ -54,11 +54,6 @@ export const TUNNEL_R = 14;
  */
 export const TRAP_STEPS = 8 * 240;
 export const TRAP_HITS = 30;
-/**
- * Trapped balls (REQ-079, DES-041): on a level without melting steel, a ball that has gone RELEASE_STEPS
- * without progress and hit something solid TRAP_HITS times meanwhile drops home, like a recalled ball.
- */
-export const RELEASE_STEPS = 12 * 240;
 export const MELT_HITS = 50;
 export const MELT_MIN_STEPS = 10 * 240;
 export const MELT_MAX_STEPS = 15 * 240;
@@ -387,6 +382,25 @@ export interface World {
   active?: 0 | 1;
   /** True while plane 1 is the one in front (the plane switch flips it). */
   flipped?: boolean;
+  /** The tornado rescuing trapped balls (REQ-079, DES-041), while one is on the board. */
+  tornado?: Tornado;
+}
+
+/** The tornado (DES-041). Held balls are out of `World.balls` until it flings them. */
+export interface Tornado {
+  phase: 'in' | 'carry' | 'release' | 'out';
+  x: number;
+  y: number;
+  plane: 0 | 1;
+  /** Steps in the current phase. */
+  t: number;
+  /** Funnel rotation (radians), for drawing. */
+  spin: number;
+  dest: { x: number; y: number };
+  /** Balls it is coming for (ids), while arriving. */
+  targets: number[];
+  /** Held balls with their orbit offset from the center (before the vertical squash). */
+  held: { ball: Ball; ox: number; oy: number }[];
 }
 
 export type GameEvent = (
@@ -421,8 +435,13 @@ export type GameEvent = (
   | { type: 'flare'; r: number; c: number; broke: boolean }
   | { type: 'gem'; r: number; c: number }
   | { type: 'gemLost'; r: number; c: number }
-  /** A trapped ball dropped home on its own (REQ-079). */
+  /** A trapped ball dropped home: no spot for the tornado to take it (REQ-079). */
   | { type: 'freed'; x: number; y: number }
+  /** The tornado (REQ-079, DES-041): arrives, takes the balls, flings them out, dissipates. */
+  | { type: 'tornado'; x: number; y: number }
+  | { type: 'tornadoGrab'; x: number; y: number; n: number }
+  | { type: 'tornadoRelease'; x: number; y: number; n: number }
+  | { type: 'tornadoGone' }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }

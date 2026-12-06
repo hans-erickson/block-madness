@@ -1,0 +1,26 @@
+{
+  "id": "tornado",
+  "name": "Tornado (dev)",
+  "seed": 7,
+  "volley": 6,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 9,
+  "hint": "Dev board (REQ-079): send balls up the gates into the empty room. Trapped 12 s, they call a tornado.",
+  "madness": "mitosis",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "# # # # ^ ^ # # # ^ ^ # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 . . . 4 4 4 . . . 4 4 4",
+    ". . . . . . . . . . . . . . .",
+    "3 3 . . 3 3 . . . 3 3 . . 3 3",
+    ". . . . . . . . . . . . . . .",
+    "2 . . 2 . . 2 . 2 . . 2 . . 2"
+  ]
+}

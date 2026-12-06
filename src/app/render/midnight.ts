@@ -111,6 +111,11 @@ export class Midnight {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }
     }
+    // The tornado (REQ-079) carries a dim light, and its held balls light their own way.
+    if (w.tornado) {
+      cut(w.tornado.x, w.tornado.y - CELL * 0.4, 2.2 * CELL, 0.45);
+      for (const h of w.tornado.held) cut(h.ball.x, h.ball.y, LIGHT.ball * CELL, 0.8);
+    }
     for (const l of this.lights) {
       const k = 1 - l.t / l.life;
       const a = l.a * Math.sqrt(k); // holds bright, then fades

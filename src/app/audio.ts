@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', gem: 'gem', gemLost: null, freed: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', gem: 'gem', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -56,6 +56,10 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   // A deep boom plus a rising burst.
   // A bright two-note chime as the gem breaks (REQ-074).
   gem: [{ f: 1568, f2: 2093, type: 'sine', dur: 0.4, gain: 0.13 }, { f: 3136, f2: 4186, type: 'triangle', dur: 0.3, gain: 0.03 }, { f: 0, type: 'noise', dur: 0.05, gain: 0.04 }],
+  // The tornado (REQ-079): a long rising rush of wind; a suck-in as it takes the balls; a gusty burst as it lets go.
+  tornado: [{ f: 0, type: 'noise', dur: 1.1, gain: 0.13 }, { f: 70, f2: 210, type: 'sawtooth', dur: 1.1, gain: 0.035 }],
+  tornadoGrab: [{ f: 220, f2: 620, type: 'sine', dur: 0.3, gain: 0.08 }, { f: 0, type: 'noise', dur: 0.2, gain: 0.06 }],
+  tornadoRelease: [{ f: 0, type: 'noise', dur: 0.4, gain: 0.22 }, { f: 640, f2: 160, type: 'triangle', dur: 0.35, gain: 0.08 }],
   overload: [{ f: 0, type: 'noise', dur: 0.55, gain: 0.35 }, { f: 90, f2: 28, type: 'sine', dur: 0.7, gain: 0.4 }, { f: 300, f2: 2600, type: 'sawtooth', dur: 0.7, gain: 0.1 }, { f: 600, f2: 3200, type: 'square', dur: 0.5, gain: 0.05 }],
 };
 

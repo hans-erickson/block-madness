@@ -5,6 +5,7 @@ import {
   MIRROR_KINDS, type Block, type MadnessKind, type PlaneState, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
+import { OUT_STEPS } from '../../sim/tornado';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
 
@@ -268,6 +269,89 @@ export class Renderer {
     const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
     this.floater('Overheat!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, heatColor(0.8, 1), CELL * 1.5, true, 1.6);
   }
+  /**
+   * The tornado (REQ-079, DES-041): a gray-blue funnel of swirling rings with dust specks, wide at the top
+   * and narrow at the bottom, its held balls orbiting at its waist. Fades in as it arrives and out as it
+   * dissipates; on the plane behind, only a ghost of it shows.
+   */
+  private drawTornado(t: NonNullable<World['tornado']>, inFront: boolean): void {
+    const g = this.ctx;
+    const fade = t.phase === 'out' ? Math.max(0, 1 - t.t / OUT_STEPS) : t.phase === 'in' ? Math.min(1, t.t / 60) : 1;
+    const a0 = fade * (inFront ? 1 : 0.35);
+    if (a0 <= 0) return;
+    // The funnel: ring k at height f (0 = the tip at the bottom, 1 = the wide top); the tip sways.
+    const H = CELL * 4.4, BOT = CELL * 1.7;
+    const sway = (f: number) => Math.sin(t.spin * 0.35 + f * 2.6) * CELL * 0.35 * (1 - f) + Math.sin(t.spin * 0.13) * CELL * 0.1;
+    const ring = (f: number) => {
+      const rx = CELL * (0.18 + 1.45 * f * f + 0.3 * f);
+      return { cx: t.x + sway(f), cy: t.y + BOT - f * H, rx, ry: rx * 0.3 };
+    };
+    const rings = 13;
+    g.save();
+    g.lineCap = 'round';
+    // A translucent body between the rings.
+    const left: [number, number][] = [], right: [number, number][] = [];
+    for (let k = 0; k <= 24; k++) { const r = ring(k / 24); left.push([r.cx - r.rx, r.cy]); right.push([r.cx + r.rx, r.cy]); }
+    const body = g.createLinearGradient(0, t.y + BOT, 0, t.y + BOT - H);
+    body.addColorStop(0, `rgba(150,165,195,${0.1 * a0})`);
+    body.addColorStop(1, `rgba(185,200,228,${0.24 * a0})`);
+    g.fillStyle = body;
+    g.beginPath();
+    g.moveTo(...left[0]);
+    for (const p of left) g.lineTo(...p);
+    const top = ring(1);
+    g.ellipse(top.cx, top.cy, top.rx, top.ry, 0, Math.PI, 0, true);
+    for (const p of [...right].reverse()) g.lineTo(...p);
+    g.closePath();
+    g.fill();
+    for (const back of [true, false]) {
+      for (let k = 0; k < rings; k++) {
+        const f = k / (rings - 1), r = ring(f);
+        const start = (t.spin * (1.5 - 0.7 * f) + k * 0.9) % (2 * Math.PI);
+        g.strokeStyle = back ? `rgba(140,160,198,${0.35 * a0})` : `rgba(222,232,248,${0.7 * a0})`;
+        g.lineWidth = px(back ? 4 : 6) * (0.5 + 0.8 * f);
+        g.beginPath();
+        // Back half: the upper arc of the ellipse; front: a sweeping part of the lower arc.
+        if (back) g.ellipse(r.cx, r.cy, r.rx, r.ry, 0, Math.PI, 2 * Math.PI);
+        else g.ellipse(r.cx, r.cy, r.rx, r.ry, 0, start * 0.25, start * 0.25 + Math.PI * 0.8);
+        g.stroke();
+      }
+      if (back) {
+        // Held balls orbit at the waist, between the back and front of the funnel.
+        g.globalAlpha = a0;
+        for (const h of t.held) {
+          g.fillStyle = colorOf(h.ball);
+          g.beginPath(); g.arc(h.ball.x, h.ball.y, h.ball.r, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    // Dust and debris whirling around it, brighter in front.
+    for (let i = 0; i < 44; i++) {
+      const f = (i * 0.618) % 1, r = ring(f);
+      const ang = t.spin * (2 - f) + i * 2.4;
+      const x = r.cx + Math.cos(ang) * r.rx * 1.08, y = r.cy + Math.sin(ang) * r.ry * 1.08;
+      const sz = px(i % 5 ? 5 : 9);
+      g.fillStyle = `rgba(${i % 3 ? '200,210,225' : '150,130,110'},${(Math.sin(ang) > 0 ? 0.95 : 0.4) * a0})`;
+      g.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+    }
+    g.restore();
+  }
+  /** The tornado arrives (REQ-079): its name floats in from the side it comes from. */
+  tornadoIn(x: number, y: number): void {
+    // Announced at the top center, out of the funnel's way; a flash of light where it comes in.
+    this.floater('Tornado!', W / 2, CELL * 1.6, '#cfe0f5', CELL * 1.3, true, 1.6);
+    this.midnight.light(Math.max(0, Math.min(W, x)), y, 3, 1.2, 0.8);
+  }
+  /** The tornado flings its balls out (REQ-079): a burst of dust and a gust of light. */
+  tornadoRelease(x: number, y: number): void {
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2, sp = px(180 + (i % 5) * 70);
+      this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, life: 0.6, color: i % 3 ? '#c8d4e6' : '#8c7d6e' });
+    }
+    this.midnight.light(x, y, 3.5, 0.8, 1);
+    this.shakeFor(0.08);
+  }
   /** A trapped ball gave up and drops home (REQ-079): a quiet word where it was. */
   freed(x: number, y: number): void {
     this.floater('Stuck', Math.max(CELL * 2, Math.min(W - CELL * 2, x)), Math.max(CELL, y - CELL * 0.6), '#9fb4d0', CELL * 0.7, false, 1.2);
@@ -438,6 +522,7 @@ export class Renderer {
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
+    if (w.tornado) this.drawTornado(w.tornado, !w.back || w.tornado.plane === front);
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);

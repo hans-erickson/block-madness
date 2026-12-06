@@ -4,8 +4,9 @@
 import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
+import { RELEASE_STEPS } from '../sim/tornado';
 import {
-  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, TRAP_STEPS, RELEASE_STEPS, cellX, cellY, typeWebHp,
+  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, TRAP_STEPS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -135,6 +136,22 @@ function madnessInAction(k: MadnessKind): ViewerEntry {
     },
   };
 }
+
+/**
+ * Three balls trapped between steel (one about to give up, two idle long enough to ride along) and
+ * blocks below; the tornado sweeps in, takes them, carries them clear, and flings them out (REQ-079).
+ */
+function tornadoStage() {
+    // REQ-079: three balls trapped between steel (one about to give up, two idle long enough to ride
+    // along) and blocks below; the tornado sweeps in, takes them, carries them clear, and flings them out.
+    const w = flying(stage(['. . . . . . . #', '.', '.', '.', '. . . . . . . #', '.', '.', '3 3 . . 3 3 . . . 3 3 . . 3 3', '2 2 2 . . . 2 2 2 . . . 2 2 2'], { volley: 3, lowestRow: 2, madness: 'magma' }));
+    w.balls.push(
+      { ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(8) + CELL / 2, vx: 0, vy: -1500, idle: RELEASE_STEPS - 30, idleHits: TRAP_HITS, mad: ['magma'] },
+      { ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + 6, y: cellY(9) + CELL / 2, vx: 0, vy: 1500, idle: 6 * 240, idleHits: TRAP_HITS },
+      { ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 - 6, y: cellY(7) + CELL / 2, vx: 0, vy: -1500, idle: 6 * 240, idleHits: TRAP_HITS },
+    );
+    return { world: w, events: [], simulate: 6 };
+  }
 
 export const VIEWER: ViewerEntry[] = [
   { id: 'launch', event: 'launch', name: 'Launch', stage: () => { const w = base(); return { world: w, events: fire(w, toward(w, 6, 7)), simulate: 2 }; } },
@@ -283,15 +300,19 @@ export const VIEWER: ViewerEntry[] = [
     }
     return { world: w, events: [], simulate: 9 };
   } },
-  { id: 'freed', event: 'freed', name: 'A trapped ball drops home', stage: () => {
-    // REQ-079: two balls bounce between steel with nothing to break; when they have been stuck long
-    // enough they say so and fall home.
-    const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 2, lowestRow: 6 }));
+  { id: 'freed', event: 'freed', name: 'A trapped ball drops home (nowhere for a tornado to take it)', stage: () => {
+    // REQ-079: two balls bounce between steel; the only block left is sealed in steel, so no spot can
+    // see it and no tornado comes: when they have been stuck long enough they say so and fall home.
+    const w = flying(stage(['# # # . . . . #', '# 9 # . . . . .', '# # # . . . . .', '.', '. . . . . . . #'], { volley: 2, lowestRow: 6 }));
     for (const dx of [-8, 8]) {
       w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500, idle: RELEASE_STEPS - 240 * (dx > 0 ? 1 : 2), idleHits: TRAP_HITS });
     }
     return { world: w, events: [], simulate: 4 };
   } },
+  // The tornado (REQ-079): each entry plays the whole rescue; they differ in the moment they name.
+  { id: 'tornado', event: 'tornado', name: 'A tornado comes for trapped balls', stage: () => tornadoStage() },
+  { id: 'tornadoGrab', event: 'tornadoGrab', name: 'The tornado takes the balls', stage: () => tornadoStage() },
+  { id: 'tornadoRelease', event: 'tornadoRelease', name: 'The tornado flings them out and dissipates', stage: () => tornadoStage() },
   { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
     // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 l3 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2'], { volley: 3, midnight: true });
