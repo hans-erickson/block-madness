@@ -241,6 +241,13 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     spiders.push({ atShot: s.atShot, col: s.col, webHp, type });
   });
 
+  // Design notes for the chapters campaign (REQ-076, DES-035): never shown to the player.
+  if (json.idea !== undefined && typeof json.idea !== 'string') err('idea', 'must be a string');
+  if (json.intro !== undefined && typeof json.intro !== 'boolean') err('intro', 'must be true or false');
+  const waive = json.waive;
+  if (waive !== undefined && (typeof waive !== 'object' || waive === null || Object.values(waive).some((v) => typeof v !== 'string' || !v)))
+    err('waive', 'must map report flags to reasons');
+
   if (errors.length) return { level: null, errors };
   return {
     level: {
@@ -249,6 +256,9 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       ...(json.meltSteel === true ? { meltSteel: true } : {}),
       ...(json.midnight === true ? { midnight: true } : {}),
       ...(back ? { back } : {}),
+      ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),
+      ...(json.intro === true ? { intro: true } : {}),
+      ...(waive ? { waive: waive as Record<string, string> } : {}),
     },
     errors: [],
   };

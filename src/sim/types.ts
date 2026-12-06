@@ -331,6 +331,12 @@ export interface Level {
   midnight?: boolean;
   /** Back plane rows (REQ-067), aligned with `rows`. */
   back?: Token[][];
+  /** The level's idea in one sentence (REQ-076); a design note, never shown. */
+  idea?: string;
+  /** Introduces a mechanic: may sit above the clear-rate trend (REQ-072, DES-035). */
+  intro?: boolean;
+  /** Level-report flags accepted on purpose, each with its reason (DES-038). */
+  waive?: Record<string, string>;
 }
 
 export interface World {

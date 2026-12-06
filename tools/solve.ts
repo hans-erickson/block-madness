@@ -71,12 +71,12 @@ function solve(file: string): ShotInput[] | null {
 }
 
 const target = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'all';
-const files = readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f)).filter((f) => target === 'all' || f === `${target}.json`).sort();
+const files = readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f)).filter((f) => target === 'all' || f === `${target}.json`).sort();
 let failed = 0;
 for (const f of files) {
   const t0 = Date.now();
   const shots = solve(f);
-  const id = f.slice(0, 2);
+  const id = f.replace(/\.json$/, '');
   if (!shots) {
     console.log(`${id}: NO SOLUTION within ${MAX} shots (beam ${BEAM}, angles ${ANGLES})`);
     failed++;

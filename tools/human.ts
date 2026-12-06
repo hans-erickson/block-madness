@@ -64,11 +64,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (n: string, d: number) => { const i = args.indexOf(`--${n}`); return i >= 0 ? Number(args[i + 1]) : d; };
   const only = args.find((a, i) => /^\d\d$/.test(a) && !args[i - 1]?.startsWith('--'));
   const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
-  for (const f of readdirSync(dir).filter((f) => /^\d\d\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
+  for (const f of readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
     const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
     const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3) });
     const mad = Array.isArray(level.madness) ? level.madness.join('+') : level.madness;
-    console.log(`${f.slice(0, 2)}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') +
+    console.log(`${f.replace('.json', '')}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') +
       `  (three-star ${level.stars.three}; ${mad} madness every ${Number.isFinite(r.gap) ? (r.gap + 1).toFixed(1) : '–'} shots, gap ${Number.isFinite(r.gap) ? r.gap.toFixed(1) : '–'})`);
   }
 }

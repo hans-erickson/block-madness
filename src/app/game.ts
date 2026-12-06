@@ -23,6 +23,12 @@ export interface LevelSet {
   title: string;
   /** Separate save key, so preview stars never mix with campaign progress. */
   storeKey: string;
+  /** Every level playable without unlocking (dev sets). */
+  allUnlocked?: boolean;
+  /** Chapters of 10 levels each, in order (REQ-072, DES-035); the level select groups by them. */
+  chapters?: { name: string; theme: string }[];
+  /** The set has gems (REQ-075, DES-037). */
+  gems?: boolean;
 }
 
 export class Game {
@@ -120,7 +126,7 @@ export class Game {
   }
   private showLevels(): void {
     this.stepper.paused = false;
-    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title);
+    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set?.allUnlocked || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title, this.set?.chapters);
   }
 
   startLevel(n: number, custom?: Level): void {

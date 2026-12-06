@@ -141,11 +141,18 @@ export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string):
   );
 }
 
-/** Level select: every level in two sections, scrolled to the highest unlocked level (DES-014). */
-export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics'): void {
+/**
+ * Level select: every level in sections (two, or one per chapter of 10, REQ-072), scrolled to the
+ * highest unlocked level (DES-014).
+ */
+export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[]): void {
   const scroll = el('div', { class: 'levels-scroll', 'data-testid': 'levels-scroll' });
-  const sections: [string, number, number][] = [[firstTitle, 1, Math.min(20, levels.length)]];
-  if (levels.length > 20) sections.push(['Advanced', 21, levels.length]);
+  const sections: [string, number, number][] = [];
+  if (chapters) chapters.forEach((ch, k) => { if (10 * k < levels.length) sections.push([`${k + 1} · ${ch.name}`, 10 * k + 1, Math.min(10 * k + 10, levels.length)]); });
+  else {
+    sections.push([firstTitle, 1, Math.min(20, levels.length)]);
+    if (levels.length > 20) sections.push(['Advanced', 21, levels.length]);
+  }
   let last: HTMLButtonElement | null = null;
   for (const [title, from, to] of sections) {
     const grid = el('div', { class: 'levels' });

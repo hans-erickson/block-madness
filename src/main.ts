@@ -14,6 +14,11 @@ if (root) {
     void import('./levels/preview').then(({ PREVIEW_SET }) => {
       (window as unknown as { __game: Game }).__game = new Game(root, PREVIEW_SET);
     });
+  } else if (import.meta.env.VITE_CAMPAIGN === '1') {
+    // The chapters campaign in progress (REQ-072, DEC-037), from `./run.sh campaign`; a normal build leaves it out.
+    void import('./levels/campaign').then(({ CAMPAIGN_SET }) => {
+      (window as unknown as { __game: Game }).__game = new Game(root, CAMPAIGN_SET);
+    });
   } else {
     const game = new Game(root);
     (window as unknown as { __game: Game }).__game = game;

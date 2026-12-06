@@ -15,6 +15,8 @@ const walk = (d: string): void => {
       if (/\.(php|py|rb|cgi)$/.test(f)) throw new Error(`server-side file in dist: ${p}`);
       // The effects viewer must not ship (REQ-053, DEC-020).
       if (/\.(js|html)$/.test(f) && /FxViewer|fx-viewer|Previous effect/.test(readFileSync(p, 'utf8'))) throw new Error(`effects viewer in dist: ${p}`);
+      // Dev level sets stay out of a normal build (REQ-064, REQ-072).
+      if (/\.(js|html)$/.test(f) && /block-madness\.(preview|campaign)\.v1/.test(readFileSync(p, 'utf8'))) throw new Error(`dev level set in dist: ${p}`);
     }
   }
 };
