@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "solve": "tsx tools/solve.ts",
     "report": "tsx tools/report.ts",
+    "snapshot": "tsx tools/snapshot.ts",
     "test:e2e": "npm run build && playwright test",
     "perf": "npm run build && node tools/perf.mjs",
     "size": "npm run build && tsx tools/size.ts"

@@ -206,3 +206,16 @@ test('the launcher leaves no marks along the bottom edge when it moves (DES-013)
   expect(stray).toBe(0);
   await page.close();
 });
+
+test('S during a shot saves a snapshot (a download without the dev server), and the pause screen has the button (REQ-078)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard shortcut covered by the desktop project');
+  await page.goto('/?level=1');
+  await drag(page, await canvasPoint(page, 0.5, 0.6), await canvasPoint(page, 0.35, 0.3), false);
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('s');
+  expect((await download).suggestedFilename()).toMatch(/^snapshot-.*\.json$/);
+  await expect(page.getByTestId('toast')).toHaveText(/Snapshot downloaded/);
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('snapshot')).toBeVisible();
+  await expect(page.getByTestId('toast')).toBeVisible(); // above the pause screen
+});

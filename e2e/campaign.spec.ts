@@ -1,5 +1,7 @@
 // The chapters campaign (REQ-072, REQ-075): `./run.sh campaign` shows chapters, gem markers, and the roguelike lock.
 import { expect, test } from '@playwright/test';
+import { unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 
 test('lists the built chapters with gem markers and a locked roguelike', async ({ page }) => {
   await page.goto('/');
@@ -32,4 +34,25 @@ test('nine gems keep the lock; ten open it; a collected gem shows filled', async
   await page.getByTestId('play').click();
   await page.getByTestId('roguelike').click();
   await expect(page.getByTestId('coming-soon')).toBeVisible();
+});
+
+test('the dev server saves a snapshot to snapshots/ and ?snapshot= opens it paused (REQ-078)', async ({ page }) => {
+  await page.goto('/?level=1');
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('s');
+  const toast = page.getByTestId('toast');
+  await expect(toast).toHaveText(/Snapshot saved: snapshots\/.+\.json/);
+  const name = (await toast.textContent())!.replace('Snapshot saved: snapshots/', '');
+  try {
+    await page.goto(`/?snapshot=${name}`);
+    await expect(toast).toHaveText(new RegExp(`Snapshot ${name.replace(/\./g, '\\.')}: shot 1, step [1-9]`));
+    await expect(page.getByTestId('resume')).toBeVisible();
+  } finally {
+    unlinkSync(join('snapshots', name));
+  }
 });

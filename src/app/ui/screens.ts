@@ -128,6 +128,8 @@ export interface Nav {
   resume(): void;
   retry(): void;
   toggleMute(): void;
+  /** Save a snapshot of the game state (REQ-078). */
+  snapshot?(): void;
 }
 
 export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string): void {
@@ -203,7 +205,9 @@ export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
       button('Resume', nav.resume, 'primary', 'resume'),
       button('Retry', nav.retry, '', 'retry'),
       button('Levels', nav.levels, '', 'levels')),
-    el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound')),
+    el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound'),
+      ...(nav.snapshot ? [button('Save snapshot', nav.snapshot, '', 'snapshot')] : [])),
+    el('p', { class: 'hint' }, 'Snapshot: press S any time to save the exact game state.'),
   );
 }
 

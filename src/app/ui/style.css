@@ -153,3 +153,7 @@ button[hidden] { display: none; }
   .game:not(.fx) .hud [data-testid=recall] { grid-row: 3; grid-column: 3; }
   .game:not(.fx) .toast { left: calc(var(--side-w) + (100% - var(--side-w)) / 2); max-width: calc((100% - var(--side-w)) * 0.9); }
 }
+
+/* Snapshot hint on the pause screen (REQ-078). */
+.overlay p.hint { font-size: 0.8rem; opacity: 0.6; margin: 0.25rem 0 0; }
+.toast.top { z-index: 15; }

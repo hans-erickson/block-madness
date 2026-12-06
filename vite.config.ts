@@ -1,7 +1,57 @@
-import { defineConfig } from 'vite';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * Snapshots (REQ-078, DES-040), dev server only: POST /__snapshot saves the JSON body to
+ * snapshots/<time>-<level>.json; GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`).
+ */
+function snapshots(): Plugin {
+  const dir = join(import.meta.dirname, 'snapshots');
+  return {
+    name: 'block-madness-snapshots',
+    configureServer(server) {
+      server.middlewares.use('/__snapshot', (req, res) => {
+        const send = (code: number, body: unknown) => {
+          res.statusCode = code;
+          res.setHeader('content-type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        const name = decodeURIComponent((req.url ?? '/').slice(1).split('?')[0]);
+        if (req.method === 'GET') {
+          if (!name) return send(200, { snapshots: readdirSafe(dir) });
+          if (!/^[\w.-]+$/.test(name)) return send(400, { error: 'bad name' });
+          try { res.setHeader('content-type', 'application/json'); res.end(readFileSync(join(dir, name.endsWith('.json') ? name : `${name}.json`))); }
+          catch { send(404, { error: 'no such snapshot' }); }
+          return;
+        }
+        if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
+        let body = '';
+        req.on('data', (c: Buffer) => { body += c; });
+        req.on('end', () => {
+          let snap: { format?: string; created?: string; levelId?: unknown; levelNo?: number };
+          try { snap = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
+          if (snap.format !== 'block-madness-snapshot') return send(400, { error: 'not a snapshot' });
+          const when = (snap.created ?? new Date().toISOString()).replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
+          const level = String(snap.levelId ?? (snap.levelNo || 'custom')).replace(/[^\w-]/g, '');
+          mkdirSync(dir, { recursive: true });
+          let file = `${when}-${level}.json`;
+          for (let k = 2; readdirSafe(dir).includes(file); k++) file = `${when}-${level}-${k}.json`;
+          writeFileSync(join(dir, file), body.endsWith('\n') ? body : `${body}\n`);
+          send(200, { name: file });
+        });
+      });
+    },
+  };
+}
+
+function readdirSafe(d: string): string[] {
+  try { return readdirSync(d).filter((f) => f.endsWith('.json')).sort(); } catch { return []; }
+}
 
 export default defineConfig({
   base: './',
+  plugins: [snapshots()],
   server: { host: '0.0.0.0', strictPort: true },
   build: { outDir: 'dist', target: 'es2022' },
 });

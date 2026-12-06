@@ -44,6 +44,19 @@ The new chapters campaign (10 chapters of 10, built chapter by chapter) lives in
 ./run.sh shell         # interactive shell in the container
 ```
 
+### Snapshots
+
+Press **S** at any time while playing (or **Save snapshot** on the pause screen) to save the exact game
+state. With the dev server it lands in `snapshots/<time>-<level>.json` (gitignored); a built game
+downloads the file instead. A snapshot holds the level as played and every input since it started,
+each stamped with its simulation step, so replaying it rebuilds the state exactly.
+
+```bash
+# open it in the game, paused (dev server)
+#   http://localhost:5173/?snapshot=<name>.json
+./build.sh npm run snapshot -- <name> [--seconds 60]   # replay it, then run on: does the shot ever end?
+```
+
 Project docs (spec, design, plan, status) are tracked separately in `~/agentic/projects/block-madness`.
 
 ## License
