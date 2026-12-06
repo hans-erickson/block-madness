@@ -1,6 +1,8 @@
 // Level report (REQ-077, DES-038): flags dull levels, passes shaped ones, and is deterministic.
 import { describe, expect, it } from 'vitest';
-import { reportLevel } from '../../tools/report';
+import { readFileSync } from 'node:fs';
+import { loadLevel } from '../../src/sim/level';
+import { LIMITS, reportLevel } from '../../tools/report';
 import { lvl } from '../sim/helpers';
 
 const ROW = (t: string) => Array(15).fill(t).join(' ');
@@ -35,5 +37,15 @@ describe('level report (REQ-077)', () => {
   it('shows a waived flag as waived', () => {
     const L = { ...lvl([ROW('99')], { lowestRow: 4 }), waive: { 'plain-grid': 'first level: no steel yet' } };
     expect(reportLevel(L).waived).toContain('plain-grid');
+  });
+});
+
+describe('portal loops (REQ-077, REQ-052)', () => {
+  it('flags a level whose portals sit against steel, where portal loops are common', () => {
+    // Wormholes before the redesign (snapshot 20261206-194701-wormholes), with its solution for the samples.
+    const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+    const r = reportLevel(loadLevel(read('./wormholes-loop.json')), read('./wormholes-loop.solution.json'));
+    expect(r.overload).toBeGreaterThan(LIMITS.overload);
+    expect(r.flags).toContain('portal-loop');
   });
 });

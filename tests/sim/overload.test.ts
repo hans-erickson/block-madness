@@ -77,6 +77,29 @@ describe('portal charge and Overload (REQ-052)', () => {
     expect(ball.boost).toBe(1);
   });
 
+  it('a portal loop that only bounces off steel still charges and overloads (snapshot 20261206-194701-wormholes)', () => {
+    // A portal sealed above a steel shelf, its twin just below the same shelf: a vertical ball goes
+    // portal → steel → portal → steel forever unless steel contacts keep the pass count.
+    const rows: string[] = [];
+    for (let r = 16; r >= 1; r--) {
+      if (r === 13) rows.push('. . . . . Pa');
+      else if (r === 11) rows.push('# # # # # # # #');
+      else if (r === 9) rows.push('. Pa');
+      else if (r === 4) rows.push('. . . . . . . . . . . 9');
+      else rows.push('.');
+    }
+    const w = createWorld(lvl(rows, { lowestRow: 1, volley: 2 }));
+    w.launcherX = X(10);
+    fire(w, { x: 0.0001, y: -1 });
+    const ev: GameEvent[] = [];
+    while (!w.balls.some((b) => b.state === 'flying')) ev.push(...step(w));
+    const b = w.balls.find((x) => x.state === 'flying')!;
+    for (const o of w.balls) if (o !== b) o.state = 'returned';
+    Object.assign(b, { x: X(1), y: 960 - 10 * CELL - CELL / 2, vx: 0, vy: -BALL_SPEED, contacts: [] });
+    runUntil(w, ev, (e) => e.some((x) => x.type === 'overload'), 240 * 30);
+    expect(ev.some((e) => e.type === 'overload')).toBe(true);
+  });
+
   it('is deterministic', () => {
     const a = startLoop(), b = startLoop();
     runUntil(a.w, a.ev, (e) => e.some((x) => x.type === 'overload'));

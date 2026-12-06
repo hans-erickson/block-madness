@@ -1,0 +1,23 @@
+{
+  "id": "wormholes",
+  "name": "Wormholes",
+  "seed": 3012,
+  "volley": 5,
+  "stars": {
+    "three": 2,
+    "two": 7
+  },
+  "lowestRow": 10,
+  "hint": "A ball entering a portal leaves its twin.",
+  "idea": "Each sealed room holds one end of a portal; the other end waits in the open, on the far side.",
+  "intro": true,
+  "rows": [
+    "1 1 1 1 1 # 2 2 2 # 1 1 1 1 1",
+    "1 . Pa . 1 # . . . # 1 . Pb . 1",
+    "1 1 1 1 1 # . . . # 1 1 1 1 1",
+    "# # # # # # . . . # # # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . Pb . . . . . . . . . Pa . .",
+    "1 1 . . . . . . . . . . . 1 1"
+  ]
+}

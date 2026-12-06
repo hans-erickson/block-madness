@@ -2,9 +2,9 @@
 // Usage: npm run snapshot -- <file|name> [--seconds 60]      (a bare name is looked up in snapshots/)
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isSnapshot, restoreSnapshot } from '../src/sim/snapshot';
+import { ReplayDiverged, isSnapshot, restoreSnapshot } from '../src/sim/snapshot';
 import { step } from '../src/sim/sim';
-import { DT, isBreakable, type World } from '../src/sim/types';
+import { DT, isBreakable, type GameEvent, type World } from '../src/sim/types';
 
 const left = (w: World) => {
   let s = 0;
@@ -28,13 +28,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const si = args.indexOf('--seconds');
   const seconds = si >= 0 ? Number(args[si + 1]) : 60;
-  const name = args.find((a, i) => !a.startsWith('--') && i !== si + 1);
+  const name = args.find((a, i) => !a.startsWith('--') && !(si >= 0 && i === si + 1));
   if (!name) { console.error('usage: npm run snapshot -- <file|name> [--seconds 60]'); process.exit(2); }
   const path = existsSync(name) ? name : join(import.meta.dirname, '../snapshots', name.endsWith('.json') ? name : `${name}.json`);
   const snap: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (!isSnapshot(snap)) { console.error(`${path}: not a snapshot`); process.exit(2); }
-  const { world: w, exact } = restoreSnapshot(snap);
   console.log(`${snap.set} level ${snap.levelNo} (${snap.levelId ?? 'custom'}) "${snap.level.name}", taken ${snap.created}`);
+  // Portal overloads on the way show what changed when a replay diverges.
+  const notable = (ev: GameEvent[], w: World) => { for (const e of ev) if (e.type === 'overload') console.log(`  portal overload at step ${w.time}, shot ${w.shot}`); };
+  let restored: { world: World; exact: boolean };
+  try { restored = restoreSnapshot(snap, notable); }
+  catch (e) {
+    if (!(e instanceof ReplayDiverged)) throw e;
+    const d = e.world;
+    console.log(`the recorded run no longer happens: ${e.message.replace('snapshot replay: ', '')}`);
+    console.log(`shot ${d.shot}, phase ${d.phase}, HP left ${left(d)} (the snapshot was taken at shot ${snap.shot}, step ${snap.time})`);
+    process.exit(0);
+  }
+  const { world: w, exact } = restored;
   console.log(`shot ${w.shot}, step ${w.time}${w.phase === 'flying' ? ` (${f((w.time - w.shotStart) * DT)} s into the shot)` : ''}, phase ${w.phase}; ${snap.inputs.length} inputs; replay ${exact ? 'exact' : 'DIFFERS from the saved state'}`);
   const flying = w.balls.filter((b) => b.state === 'flying');
   console.log(`${w.balls.length} balls (${flying.length} flying), HP left ${left(w)}`);

@@ -10,8 +10,8 @@ import { DT, isBreakable, type Level, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 /** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
-export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3 } as const;
-export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid';
+export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05 } as const;
+export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop';
 
 export interface LevelReport {
   name: string;
@@ -23,6 +23,8 @@ export interface LevelReport {
   watchMax: number;
   /** Mutual levels only: share of sampled shots still flying after LIMITS.window seconds. */
   window: number | null;
+  /** Share of sampled shots in which a portal pair overloaded (a portal loop); meant to be rare. */
+  overload: number;
   mechanics: string[];
   flags: Flag[];
   waived: Flag[];
@@ -34,6 +36,11 @@ const dir = (deg: number): [number, number] => {
   return [Number(Math.cos(a).toFixed(6)), Number((-Math.sin(a)).toFixed(6))];
 };
 /** What is left to break, as the player model measures it (HP + 2 per block). */
+const portals = (w: World) => {
+  let n = 0;
+  for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (c?.t === 'portal') n++;
+  return n;
+};
 const left = (w: World) => {
   let s = 0;
   for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2;
@@ -75,15 +82,16 @@ function samples(L: Level, sol?: Solution): World[] {
 }
 
 export function reportLevel(L: Level, sol?: Solution): LevelReport {
-  let spread = 0, good = 0, watchSum = 0, watchMax = 0, long = 0, n = 0;
+  let spread = 0, good = 0, watchSum = 0, watchMax = 0, long = 0, n = 0, over = 0;
   const states = samples(L, sol);
   for (const w0 of states) {
     const before = left(w0);
     const dmg: number[] = [];
     for (const deg of ANGLES) {
       const w = cloneWorld(w0);
-      const t0 = w.time;
+      const t0 = w.time, p0 = portals(w0);
       playShot(w, { dir: dir(deg) }, 1, undefined, true);
+      if (portals(w) < p0) over++;
       dmg.push(w.phase === 'cleared' ? before : Math.max(0, before - left(w)));
       const t = (w.time - t0) * DT;
       watchSum += t; watchMax = Math.max(watchMax, t); n++;
@@ -101,8 +109,9 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
   if (spread < LIMITS.spread || good > LIMITS.goodAims) flags.push('flat-aim');
   if (watchMean > LIMITS.watch && !decision) flags.push('long-watch');
   if (!mechanics.some(shapes)) flags.push('plain-grid');
+  if (over / n > LIMITS.overload) flags.push('portal-loop');
   const waived = flags.filter((f) => L.waive?.[f]);
-  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, mechanics, flags, waived };
+  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, overload: over / n, mechanics, flags, waived };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -126,6 +135,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const fl = r.flags.map((x) => (r.waived.includes(x) ? `${x} (waived)` : x)).join(', ') || 'ok';
       console.log(`${id} ${r.name.padEnd(18)} spread ${r.spread.toFixed(2)}  good ${(100 * r.goodAims).toFixed(0).padStart(3)}%  ` +
         `watch ${r.watchMean.toFixed(1)}s (max ${r.watchMax.toFixed(1)}s)` + (r.window === null ? '' : `  window ${(100 * r.window).toFixed(0)}%`) +
+        (r.overload ? `  overload ${(100 * r.overload).toFixed(0)}%` : '') +
         `  [${fl}]  ${r.mechanics.join(' ')}`);
     }
   }

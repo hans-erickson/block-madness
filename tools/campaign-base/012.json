@@ -9,15 +9,16 @@
   },
   "lowestRow": 10,
   "hint": "A ball entering a portal leaves its twin.",
-  "idea": "Each sealed room holds one end of a portal; the other end waits in the open, on the far side.",
+  "idea": "Each sealed room holds one end of a portal; the other ends wait side by side under the open shaft.",
   "intro": true,
   "rows": [
-    "4 4 4 4 4 # 5 5 5 # 4 4 4 4 4",
-    "4 . Pa . 4 # . . . # 4 . Pb . 4",
-    "4 4 4 4 4 # . . . # 4 4 4 4 4",
+    "1 1 1 1 1 # 2 2 2 # 1 1 1 1 1",
+    "1 . Pa . 1 # . . . # 1 . Pb . 1",
+    "1 . . . 1 # . . . # 1 . . . 1",
+    "1 1 1 1 1 # . . . # 1 1 1 1 1",
     "# # # # # # . . . # # # # # #",
     ". . . . . . . . . . . . . . .",
-    ". . Pb . . . . . . . . . Pa . .",
-    "2 2 . . . . . . . . . . . 2 2"
+    ". . . . . . Pb . Pa . . . . . .",
+    "1 1 . . . . . . . . . . . 1 1"
   ]
 }

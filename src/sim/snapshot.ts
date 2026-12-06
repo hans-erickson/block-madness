@@ -4,7 +4,7 @@
 // people and tools to inspect; restoring never reads it.
 import { hashWorld, snapshot as stateJson } from './hash';
 import { fire, fireMutual, recall, step } from './sim';
-import type { Level, Phase, World } from './types';
+import type { GameEvent, Level, Phase, World } from './types';
 import { createWorld } from './world';
 
 export interface SnapshotInput {
@@ -55,24 +55,30 @@ export function applyInput(w: World, i: SnapshotInput): boolean {
   return hashWorld(w) !== before;
 }
 
-function advance(w: World, t: number): void {
+function advance(w: World, t: number, onEvents?: (ev: GameEvent[], w: World) => void): void {
   while (w.time < t) {
-    if (w.phase !== 'flying') throw new Error(`snapshot replay: the shot ended at step ${w.time}, before step ${t}`);
-    step(w);
+    if (w.phase !== 'flying') throw new ReplayDiverged(`the shot ended at step ${w.time}, before step ${t}`, w);
+    const ev = step(w);
+    if (onEvents && ev.length) onEvents(ev, w);
   }
-  if (w.time > t) throw new Error(`snapshot replay: already at step ${w.time}, past step ${t}`);
+  if (w.time > t) throw new ReplayDiverged(`already at step ${w.time}, past step ${t}`, w);
+}
+
+/** The replay no longer follows the recorded run (the game changed since); `world` is where it got to. */
+export class ReplayDiverged extends Error {
+  constructor(msg: string, readonly world: World) { super(`snapshot replay: ${msg}`); }
 }
 
 /**
  * Rebuild the snapshot's world by replaying its inputs. `exact` is false when the result's hash differs
  * from the stored one (the simulation or the level changed since the snapshot was taken).
  */
-export function restoreSnapshot(s: Snapshot): { world: World; exact: boolean } {
+export function restoreSnapshot(s: Snapshot, onEvents?: (ev: GameEvent[], w: World) => void): { world: World; exact: boolean } {
   const w = createWorld(s.level);
   for (const i of s.inputs) {
-    advance(w, i.t);
-    if (!applyInput(w, i)) throw new Error(`snapshot replay: input ${i.kind} at step ${i.t} had no effect`);
+    advance(w, i.t, onEvents);
+    if (!applyInput(w, i)) throw new ReplayDiverged(`input ${i.kind} at step ${i.t} had no effect`, w);
   }
-  advance(w, s.time);
+  advance(w, s.time, onEvents);
   return { world: w, exact: hashWorld(w) === s.hash };
 }

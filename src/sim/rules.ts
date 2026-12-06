@@ -281,7 +281,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
     solid(kind: SolidKind, k: Contact, ball: Ball, isNew: boolean): SolidResult {
       spinBefore = 0;
       if (isNew && ball.idle !== undefined) ball.idleHits = (ball.idleHits ?? 0) + 1;
-      if (kind === 'block') { ball.passes = 0; ball.boost = 1; } // touching a block ends a portal loop (DES-020)
+      // Touching a block ends a portal loop (DES-020); steel doesn't: a loop that only bounces off steel
+      // between portals makes no progress, and it must still charge and overload.
+      if (kind === 'block' && !(k.cell?.t === 'block' && (k.cell.kind === 'steel' || k.cell.steel))) { ball.passes = 0; ball.boost = 1; }
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
