@@ -7,7 +7,9 @@
   --accent: #ffcf5a;
   --mad: #ff5edb;
   --good: #2fd1a5;
-  --hud-h: 56px;
+  /* Portrait: a 56 px bar plus the madness meter strip under it. Landscape: a panel this wide. */
+  --hud-h: 74px;
+  --side-w: 210px;
 }
 * { box-sizing: border-box; }
 html, body {
@@ -18,7 +20,7 @@ html, body {
 }
 #app { position: fixed; inset: 0; display: flex; justify-content: center; }
 .game { position: relative; height: 100%; width: 100%; max-width: calc((100vh - var(--hud-h)) * 0.7); display: flex; flex-direction: column; }
-.hud { height: var(--hud-h); display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--panel); }
+.hud { height: var(--hud-h); display: flex; flex-wrap: wrap; align-items: center; align-content: space-evenly; column-gap: 6px; padding: 2px 6px 4px; background: var(--panel); }
 .hud .title { flex: 1; min-width: 0; font-size: 14px; line-height: 1.15; overflow: hidden; }
 .hud .title b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud .title span { color: var(--muted); font-size: 12px; }
@@ -46,24 +48,20 @@ html, body {
 .meter { width: 70px; height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; flex: none; }
 .meter > i { display: block; height: 100%; width: 0; background: var(--mad); transition: width .2s; }
 .meter { position: relative; }
-.meters { display: flex; flex-direction: column; gap: 3px; align-items: center; flex: none; }
-/* A narrow game (a short window or a small phone): the star meter moves up beside the level name, which
-   truncates instead, and the madness meters narrow, so the star meter is never clipped (REQ-051). */
-.game { container-type: inline-size; }
-@container (max-width: 355px) {
-  .hud .title { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-content: center; }
-  .hud .title .line2 { display: contents; }
-  .hud .title > b { grid-row: 1; grid-column: 1; }
-  .hud .title .starmeter { grid-row: 1; grid-column: 2; width: 46px; }
-  .hud .title .line2 > span:first-child { grid-row: 2; grid-column: 1 / span 2; }
-  .meter { width: 48px; }
-}
-.meters .meter + .meter { height: 9px; }
+/* The madness meters: a strip under the bar (DES-014), side by side on multi-madness levels. */
+.meters { order: 10; flex: 1 0 100%; display: flex; gap: 10px; align-items: center; justify-content: center; height: 12px; }
+.meters .meter { flex: 0 1 160px; }
 .mutual-badge { font: 800 10px/1 system-ui, sans-serif; color: #1a1400; background: #ffd23a; border-radius: 4px; padding: 2px 5px; animation: mad-pulse .7s ease-in-out infinite alternate; --mad: #ffd23a; }
 .meter.ready { animation: mad-pulse .7s ease-in-out infinite alternate; }
 @keyframes mad-pulse {
   from { box-shadow: 0 0 4px var(--mad); transform: scale(1); }
   to { box-shadow: 0 0 18px 4px var(--mad); transform: scale(1.12); }
+}
+/* The meters are wide now (strip or side panel): they pulse in height only, so they never spill sideways. */
+.meters .meter.ready { animation-name: mad-pulse-wide; }
+@keyframes mad-pulse-wide {
+  from { box-shadow: 0 0 4px var(--mad); transform: scaleY(1); }
+  to { box-shadow: 0 0 14px 3px var(--mad); transform: scaleY(1.35); }
 }
 .hud { position: relative; }
 .mad-burst {
@@ -126,3 +124,26 @@ button[hidden] { display: none; }
 
 /* Level-set tag under the title, e.g. "Concept preview" (REQ-064). */
 .tag { margin: -0.4em 0 0.2em; color: #7ff0ff; font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/*
+ * Landscape windows (desktop-like): the HUD becomes a panel beside the board, so the board takes the full
+ * height and the level name has room to wrap (DES-014). Not in the effects viewer, which keeps its bar.
+ */
+@media (min-aspect-ratio: 1/1) {
+  .game:not(.fx) { flex-direction: row; max-width: calc(100vh * 0.7 + var(--side-w)); }
+  .game:not(.fx) .hud {
+    width: var(--side-w); height: 100%; flex: none; display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto auto 1fr; align-content: start; gap: 16px 8px; padding: 18px 14px;
+  }
+  .game:not(.fx) .hud .title { grid-column: 1 / -1; grid-row: 1; font-size: 17px; line-height: 1.25; overflow: visible; }
+  .game:not(.fx) .hud .title b { white-space: normal; }
+  .game:not(.fx) .hud .title span { font-size: 14px; }
+  .game:not(.fx) .hud .title .line2 { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 8px; }
+  .game:not(.fx) .hud .title .starmeter { flex: none; width: 100%; height: 24px; }
+  .game:not(.fx) .hud .meters { grid-column: 1 / -1; grid-row: 2; flex-direction: column; align-items: stretch; height: auto; gap: 8px; }
+  .game:not(.fx) .hud .meters .meter { flex: none; width: auto; }
+  .game:not(.fx) .hud [data-testid=pause] { grid-row: 3; grid-column: 1; }
+  .game:not(.fx) .hud [data-testid=ff] { grid-row: 3; grid-column: 2; }
+  .game:not(.fx) .hud [data-testid=recall] { grid-row: 3; grid-column: 3; }
+  .game:not(.fx) .toast { left: calc(var(--side-w) + (100% - var(--side-w)) / 2); max-width: calc((100% - var(--side-w)) * 0.9); }
+}

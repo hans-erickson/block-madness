@@ -66,16 +66,15 @@ export class Game {
       title: () => this.showTitle(),
       resume: () => this.resume(),
       retry: () => this.levelNo && this.startLevel(this.levelNo),
-      toggleMute: () => { this.toggleMute(); this.showTitle(); },
+      // Sound on/off sits on the title and pause screens (DES-014); redraw whichever is showing.
+      toggleMute: () => { this.toggleMute(); if (this.world && this.stepper.paused) pauseScreen(this.overlay, this.nav, this.store.muted); else this.showTitle(); },
     };
     this.hud = new Hud({
       pause: () => this.pause(),
       ff: () => this.cycleSpeed(),
       recall: () => this.world && recall(this.world),
-      mute: () => this.toggleMute(),
     });
     this.audio.muted = this.store.muted;
-    this.hud.setMuted(this.store.muted);
     this.toast.hidden = true;
     const stage = el('div', { class: 'stage' }, this.canvas);
     root.append(el('div', { class: 'game' }, this.hud.root, stage, this.toast, this.overlay.root));
@@ -158,7 +157,7 @@ export class Game {
   private pause(): void {
     if (!this.world || this.world.phase === 'cleared' || this.world.phase === 'failed') return;
     this.stepper.paused = true;
-    pauseScreen(this.overlay, this.nav);
+    pauseScreen(this.overlay, this.nav, this.store.muted);
   }
   private resume(): void {
     this.stepper.paused = false;
@@ -174,7 +173,6 @@ export class Game {
   private toggleMute(): void {
     this.store.muted = !this.store.muted;
     this.audio.muted = this.store.muted;
-    this.hud.setMuted(this.store.muted);
   }
 
   private handle(ev: GameEvent[]): void {

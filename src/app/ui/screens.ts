@@ -62,17 +62,19 @@ export class Hud {
   private mutualBadge = el('span', { class: 'mutual-badge', 'data-testid': 'mutual' }, 'MUTUAL');
   ffBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
-  muteBtn: HTMLButtonElement;
   pauseBtn: HTMLButtonElement;
 
-  constructor(h: { pause(): void; ff(): void; recall(): void; mute(): void }) {
+  /**
+   * The HUD (DES-014): a bar above the board with the madness meters in a strip under it, or a panel
+   * beside the board in landscape windows (CSS decides). Mute lives on the title and pause screens.
+   */
+  constructor(h: { pause(): void; ff(): void; recall(): void }) {
     this.pauseBtn = button('⏸', h.pause, '', 'pause');
     this.ffBtn = button('×1', h.ff, '', 'ff');
     this.recallBtn = button('⤓', h.recall, '', 'recall');
     this.recallBtn.title = 'Recall balls';
     this.recallBtn.hidden = true;
-    this.muteBtn = button('🔊', h.mute, '', 'mute');
-    this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, el('div', { class: 'line2' }, this.info, this.stars.root)), this.meterBox, this.recallBtn, this.ffBtn, this.muteBtn);
+    this.root = el('div', { class: 'hud' }, this.pauseBtn, el('div', { class: 'title' }, this.name, el('div', { class: 'line2' }, this.info, this.stars.root)), this.recallBtn, this.ffBtn, this.meterBox);
   }
   /** One bar per madness meter (two on multi-madness levels), and the mutual reserve badge. */
   set(levelNo: number, name: string, shot: number, balls: number, meters: HudMeter[], mutual: boolean): void {
@@ -107,7 +109,6 @@ export class Hud {
     setTimeout(() => b.remove(), 1600);
   }
   setSpeed(s: number): void { this.ffBtn.textContent = `×${s}`; }
-  setMuted(m: boolean): void { this.muteBtn.textContent = m ? '🔇' : '🔊'; }
 }
 
 export class Overlay {
@@ -166,13 +167,14 @@ export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n:
   }
 }
 
-export function pauseScreen(o: Overlay, nav: Nav): void {
+export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
   o.show(
     el('h2', {}, 'Paused'),
     el('div', { class: 'row' },
       button('Resume', nav.resume, 'primary', 'resume'),
       button('Retry', nav.retry, '', 'retry'),
       button('Levels', nav.levels, '', 'levels')),
+    el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound')),
   );
 }
 

@@ -81,21 +81,30 @@ test('clearing a level shows results with stars (REQ-010, REQ-031)', async ({ pa
 
 test('all buttons are at least 44 px tap targets (REQ-037)', async ({ page }) => {
   await page.goto('/?level=1');
-  const buttons = await page.locator('.hud button:visible').all();
-  expect(buttons.length).toBeGreaterThanOrEqual(3);
-  for (const b of buttons) {
-    const box = (await b.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-  }
+  const check = async (sel: string, min: number) => {
+    const buttons = await page.locator(sel).all();
+    expect(buttons.length).toBeGreaterThanOrEqual(min);
+    for (const b of buttons) {
+      const box = (await b.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  };
+  await check('.hud button:visible', 2); // pause and fast-forward (recall appears mid-shot)
+  await page.getByTestId('pause').click();
+  await check('.overlay button:visible', 4); // resume, retry, levels, sound
 });
 
-test('mute persists across reloads (REQ-034)', async ({ page }) => {
+test('sound is switched on the pause screen and stays off across reloads (REQ-034)', async ({ page }) => {
   await page.goto('/?level=1');
-  await page.getByTestId('mute').click();
-  await expect(page.getByTestId('mute')).toHaveText('🔇');
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('sound')).toHaveText('Sound: on');
+  await page.getByTestId('sound').click();
+  await expect(page.getByTestId('sound')).toHaveText('Sound: off');
+  await expect(page.getByTestId('resume')).toBeVisible(); // still paused
   await page.reload();
-  await expect(page.getByTestId('mute')).toHaveText('🔇');
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('sound')).toHaveText('Sound: off');
 });
 
 test('level select lists every level, fits the screen width, and scrolls vertically (REQ-035)', async ({ page }) => {

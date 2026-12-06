@@ -29,7 +29,7 @@ function iconButton(icon: string, tip: string, testId: string, onClick: () => vo
 export class FxViewer {
   private renderer: Renderer;
   private audio = new AudioFx();
-  private hud = new Hud({ pause() {}, ff() {}, recall() {}, mute() {} });
+  private hud = new Hud({ pause() {}, ff() {}, recall() {} });
   private label = el('div', { class: 'fx-label', 'data-testid': 'fx-label' });
   private toast = el('div', { class: 'toast' });
   private index = 0;
