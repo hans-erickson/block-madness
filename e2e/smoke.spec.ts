@@ -125,7 +125,8 @@ test('level select lists every level, fits the screen width, and scrolls vertica
   expect(m.sw).toBeLessThanOrEqual(m.cw); // no horizontal scrolling
   if (n > 20) {
     expect(m.sh).toBeGreaterThan(m.ch);
-    expect(m.top).toBeGreaterThan(0); // scrolled toward the highest unlocked level
+    // scrolled toward the highest unlocked level (set on the next animation frame)
+    await expect.poll(() => page.getByTestId('levels-scroll').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
     await expect(page.getByText('Advanced')).toBeVisible();
   }
   await last.scrollIntoViewIfNeeded();

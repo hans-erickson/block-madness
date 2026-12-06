@@ -24,12 +24,23 @@ Requires Podman. All tooling runs inside a container:
 ./build.sh npm run perf      # fps with 100 balls (?level=stress)
 ```
 
-Levels are generated from `tools/levels-src.py`; `tools/tune-levels.py` re-tunes HP and stars with the solver.
+The 50-level campaign is generated from `tools/levels-src.py`; `tools/tune-levels.py` re-tunes HP and stars with the solver.
+
+The new chapters campaign (10 chapters of 10, built chapter by chapter) lives in `src/levels/campaign/NNN.json`:
+
+```bash
+./build.sh npm run report -- campaign            # level report: aim spread, watch time, design flags
+./build.sh npx tsx tools/tune-set.ts 001 002     # tune HP to the clear-rate trend, solve, set stars
+./build.sh npm run solve -- 010 --dir campaign   # re-solve one level (and its gem, if it has one)
+```
 
 ## Run
 
 ```bash
 ./run.sh               # dev server on http://localhost:5173 (PORT=... to change)
+./run.sh campaign      # the new chapters campaign instead (separate save, all built levels open)
+./run.sh preview       # the concept preview levels instead
+./run.sh fx            # the effects viewer instead
 ./run.sh shell         # interactive shell in the container
 ```
 
