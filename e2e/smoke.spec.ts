@@ -162,3 +162,15 @@ test('a message disappears as soon as the player presses to aim (REQ-041)', asyn
   await expect(toast).toBeHidden();
   await page.mouse.up();
 });
+
+test('the star meter stays fully visible in short and narrow windows (REQ-051)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'viewport sizes are set explicitly');
+  for (const [width, height] of [[1280, 720], [800, 600], [1280, 480], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?level=showcase');
+    const star = (await page.getByTestId('starmeter').boundingBox())!;
+    const title = (await page.locator('.hud .title').boundingBox())!;
+    expect(star.width, `${width}x${height}`).toBeGreaterThanOrEqual(36);
+    expect(star.x + star.width, `${width}x${height}`).toBeLessThanOrEqual(title.x + title.width + 1);
+  }
+});
