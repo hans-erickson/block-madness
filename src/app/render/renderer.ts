@@ -338,9 +338,12 @@ export class Renderer {
   draw(w: World, ov: Overlay, dt: number): void {
     this.time += dt;
     const g = this.ctx;
-    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    // Clear the whole backing store: its height is rounded on its own, so it can be a pixel or two taller
+    // than LOGICAL_H × scale, and the launcher's tip would otherwise leave marks in that strip.
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = PAL.bg;
-    g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    g.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
 
     // Screen shake after explosions.
     if (this.shake > 0) {

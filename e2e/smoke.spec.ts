@@ -183,3 +183,25 @@ test('the star meter stays fully visible in short and narrow windows (REQ-051)',
     expect(star.x + star.width, `${width}x${height}`).toBeLessThanOrEqual(title.x + title.width + 1);
   }
 });
+
+test('the launcher leaves no marks along the bottom edge when it moves (DES-013)', async ({ browser, isMobile }) => {
+  test.skip(isMobile, 'a desktop window size reproduces the rounding');
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+  await page.goto('/?level=1');
+  for (const x of [100, 600, 360]) {
+    await page.evaluate((lx) => { (window as any).__game.world.launcherX = lx; }, x);
+    await page.waitForTimeout(150);
+  }
+  const stray = await page.evaluate(() => {
+    const c = document.querySelector('canvas')!; const g = c.getContext('2d')!;
+    const lx = ((window as any).__game.world.launcherX * c.width) / 720, margin = (40 * c.width) / 720;
+    let n = 0;
+    for (let y = c.height - 3; y < c.height; y++) {
+      const d = g.getImageData(0, y, c.width, 1).data;
+      for (let x = 0; x < c.width; x++) if (Math.abs(x - lx) > margin && d[x * 4] > 120 && d[x * 4 + 1] > 90) n++;
+    }
+    return n;
+  });
+  expect(stray).toBe(0);
+  await page.close();
+});
