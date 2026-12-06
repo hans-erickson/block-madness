@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { STORE_KEY, Store, type KV } from '../../src/app/store';
+import { STORE_KEY, Store, unlockedAt, type KV } from '../../src/app/store';
+import { LEVELS } from '../../src/levels';
+import { checkUniqueIds } from '../../src/sim/level';
 import { stars } from '../../src/sim/stars';
 
 class Mem implements KV {
@@ -19,15 +21,35 @@ describe('stars (REQ-031)', () => {
 });
 
 describe('store (REQ-032)', () => {
+  const ids = [1, 2, 3, 4, 5];
   it('unlocks in sequence and survives reload', () => {
     const kv = new Mem();
     const s = new Store(kv);
-    expect(s.unlocked(1)).toBe(true);
-    expect(s.unlocked(4)).toBe(false);
+    expect(unlockedAt(s, ids, 1)).toBe(true);
+    expect(unlockedAt(s, ids, 4)).toBe(false);
     s.record(3, 2);
     const s2 = new Store(kv);
-    expect(s2.unlocked(4)).toBe(true);
+    expect(unlockedAt(s2, ids, 4)).toBe(true);
     expect(s2.best(3)).toBe(2);
+  });
+  it('reads a save made before level ids (REQ-073)', () => {
+    const kv = new Mem();
+    kv.setItem(STORE_KEY, JSON.stringify({ best: { '3': 2 }, muted: false }));
+    const s = new Store(kv);
+    const campaign = LEVELS.map((L) => L.id);
+    expect(campaign.slice(0, 50)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(s.best(campaign[2])).toBe(2);
+    expect(unlockedAt(s, campaign, 4)).toBe(true);
+  });
+  it('stars follow the level id, not its position (REQ-073)', () => {
+    const s = new Store(new Mem());
+    s.record('steel-cup', 3);
+    const order = ['side-pocket', 'steel-cup', 'kaboom'];
+    const swapped = ['steel-cup', 'side-pocket', 'kaboom'];
+    expect(s.best(order[1])).toBe(3);
+    expect(s.best(swapped[0])).toBe(3);
+    expect(unlockedAt(s, swapped, 2)).toBe(true);
+    expect(unlockedAt(s, order, 2)).toBe(false);
   });
   it('keeps the best rating', () => {
     const s = new Store(new Mem());
@@ -52,14 +74,18 @@ describe('store (REQ-032)', () => {
   it('works when storage throws', () => {
     const bad: KV = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
     const s = new Store(bad);
-    expect(s.unlocked(1)).toBe(true);
+    expect(unlockedAt(s, ids, 1)).toBe(true);
     s.record(1, 3);
     expect(s.best(1)).toBe(3);
   });
   it('works with no storage and with corrupt data', () => {
-    expect(new Store(null).unlocked(1)).toBe(true);
+    expect(unlockedAt(new Store(null), ids, 1)).toBe(true);
     const kv = new Mem();
     kv.setItem(STORE_KEY, '{not json');
-    expect(new Store(kv).unlocked(2)).toBe(false);
+    expect(unlockedAt(new Store(kv), ids, 2)).toBe(false);
+  });
+  it('rejects a level set with duplicate ids (REQ-073)', () => {
+    expect(() => checkUniqueIds([{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }])).toThrow(/Duplicate level id "a"/);
+    expect(checkUniqueIds([{ id: 1, name: 'A' }, { id: '2', name: 'B' }])).toHaveLength(2);
   });
 });

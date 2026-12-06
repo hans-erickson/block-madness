@@ -1,5 +1,5 @@
 // Bundled levels (DES-007). Files NN.json are levels; NN.solution.json are solver outputs (DES-017).
-import { loadLevel } from '../sim/level';
+import { checkUniqueIds, loadLevel } from '../sim/level';
 import type { Solution } from '../sim/replay';
 import type { Level } from '../sim/types';
 
@@ -10,7 +10,7 @@ const extraFiles = import.meta.glob<{ default: unknown }>('./[a-z]*.json', { eag
 const byName = (files: Record<string, { default: unknown }>) =>
   Object.keys(files).sort().map((k) => files[k].default);
 
-export const LEVELS: Level[] = byName(levelFiles).map(loadLevel);
+export const LEVELS: Level[] = checkUniqueIds(byName(levelFiles).map(loadLevel));
 export const SOLUTIONS: Record<string, Solution> = Object.fromEntries(
   Object.entries(solutionFiles).map(([k, v]) => [k.match(/(\d\d)\.solution/)![1], v.default]),
 );

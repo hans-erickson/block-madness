@@ -1,8 +1,11 @@
 // Local persistence (REQ-032, DES-015). Survives missing or throwing storage.
+// Saves are keyed by each level's stable id (REQ-073, DES-034). The 50-level campaign's ids are its
+// numbers 1..50, the keys of every save made before ids, so old saves read unchanged.
 export interface SaveData {
   best: Record<string, 1 | 2 | 3>;
   muted: boolean;
 }
+export type LevelId = string | number;
 export const STORE_KEY = 'block-madness.v1';
 
 export interface KV {
@@ -42,16 +45,12 @@ export class Store {
       /* storage full or blocked: keep in memory */
     }
   }
-  best(levelIndex: number): 1 | 2 | 3 | undefined {
-    return this.data.best[String(levelIndex)];
+  best(id: LevelId): 1 | 2 | 3 | undefined {
+    return this.data.best[String(id)];
   }
-  /** Level numbers are 1-based. Level 1 is always unlocked; N unlocks when N-1 is cleared. */
-  unlocked(level: number): boolean {
-    return level === 1 || this.best(level - 1) !== undefined;
-  }
-  record(level: number, s: 1 | 2 | 3): void {
-    const old = this.best(level) ?? 0;
-    if (s > old) this.data.best[String(level)] = s;
+  record(id: LevelId, s: 1 | 2 | 3): void {
+    const old = this.best(id) ?? 0;
+    if (s > old) this.data.best[String(id)] = s;
     this.save();
   }
   get muted(): boolean {
@@ -61,4 +60,9 @@ export class Store {
     this.data.muted = m;
     this.save();
   }
+}
+
+/** Levels unlock in order: the first always, each later one once the one before it has stars (REQ-032). */
+export function unlockedAt(store: Pick<Store, 'best'>, ids: LevelId[], n: number): boolean {
+  return n === 1 || (n >= 2 && n <= ids.length && store.best(ids[n - 2]) !== undefined);
 }

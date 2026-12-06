@@ -12,7 +12,7 @@ import { attachAimInput } from './input';
 import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { playEffects } from './fx';
-import { Store } from './store';
+import { Store, unlockedAt } from './store';
 import { combinedMadnessText, madnessText } from './madness';
 import { Hud, Overlay, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 
@@ -120,7 +120,7 @@ export class Game {
   }
   private showLevels(): void {
     this.stepper.paused = false;
-    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set || this.store.unlocked(n), (n) => this.store.best(n), this.set?.title);
+    levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title);
   }
 
   startLevel(n: number, custom?: Level): void {
@@ -240,7 +240,7 @@ export class Game {
   private finish(w: World): void {
     const cleared = w.phase === 'cleared';
     const s = stars(w.shotsUsed, w.level.stars);
-    if (cleared && this.levelNo > 0) this.store.record(this.levelNo, s);
+    if (cleared && this.levelNo > 0) this.store.record(this.levels[this.levelNo - 1].id, s);
     resultScreen(this.overlay, this.nav, {
       cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < this.levels.length,
     });

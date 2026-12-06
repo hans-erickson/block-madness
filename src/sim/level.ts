@@ -260,3 +260,14 @@ export function loadLevel(json: unknown): Level {
   if (!r.level) throw new Error('Invalid level: ' + r.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
   return r.level;
 }
+
+/** A level set's ids must be unique: saves are keyed by them (REQ-073, DES-034). Returns the set. */
+export function checkUniqueIds<T extends { id: number | string; name: string }>(levels: T[]): T[] {
+  const seen = new Map<string, string>();
+  for (const L of levels) {
+    const k = String(L.id);
+    if (seen.has(k)) throw new Error(`Duplicate level id "${k}": "${seen.get(k)}" and "${L.name}"`);
+    seen.set(k, L.name);
+  }
+  return levels;
+}
