@@ -1,0 +1,39 @@
+// Level report (REQ-077, DES-038): flags dull levels, passes shaped ones, and is deterministic.
+import { describe, expect, it } from 'vitest';
+import { reportLevel } from '../../tools/report';
+import { lvl } from '../sim/helpers';
+
+const ROW = (t: string) => Array(15).fill(t).join(' ');
+
+describe('level report (REQ-077)', () => {
+  it('flags an open field where every aim does about the same', () => {
+    // One wall of identical tough blocks across the top: any aim bounces once and comes home.
+    const L = lvl([ROW('99'), '.', '.', '.', '.', '.', '.', '.', '.', '.', '.'], { lowestRow: 4, volley: 1 });
+    const r = reportLevel(L);
+    expect(r.flags).toContain('plain-grid');
+    expect(r.flags).toContain('flat-aim');
+  });
+  it('passes a steel cup where aim decides whether balls get in', () => {
+    const L = lvl([
+      '. . . . . . . . . . . . . . .',
+      '. . . # 3 3 3 3 3 3 3 # . . .',
+      '. . . # 3 3 3 3 3 3 3 # . . .',
+      '. . . # . . . . . . . # . . .',
+      '. . . # # # # . # # # # . . .',
+      '. . . . . . . . . . . . . . .',
+      '2 2 . . . . . . . . . . . 2 2',
+    ], { lowestRow: 6, volley: 3 });
+    const r = reportLevel(L);
+    expect(r.flags).not.toContain('plain-grid');
+    expect(r.flags).not.toContain('flat-aim');
+    expect(r.mechanics).toContain('steel');
+  });
+  it('gives identical numbers on two runs', () => {
+    const L = lvl(['. . 3 3 # 3 3 .', '. . O . . . . 2'], { lowestRow: 5, volley: 2 });
+    expect(reportLevel(L)).toEqual(reportLevel(L));
+  });
+  it('shows a waived flag as waived', () => {
+    const L = { ...lvl([ROW('99')], { lowestRow: 4 }), waive: { 'plain-grid': 'first level: no steel yet' } };
+    expect(reportLevel(L).waived).toContain('plain-grid');
+  });
+});

@@ -1,0 +1,135 @@
+// Level report (REQ-077, DES-038, DEC-040): how much aim matters, how long players watch, and whether a
+// long watch offers a second shot. Deterministic: fixed sample states and a fixed sweep of angles.
+// Usage: npm run report -- <dir> [NNN…] [--json]     (dir: campaign | preview | . for the 50-level campaign)
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { cloneWorld } from '../src/sim/clone';
+import { loadLevel } from '../src/sim/level';
+import { playShot, replay, type Solution } from '../src/sim/replay';
+import { DT, isBreakable, type Level, type World } from '../src/sim/types';
+import { createWorld } from '../src/sim/world';
+
+/** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
+export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3 } as const;
+export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid';
+
+export interface LevelReport {
+  name: string;
+  /** (best − median) / best damage over the angle sweep, averaged over the sample states. */
+  spread: number;
+  /** Share of angles within 20% of the best, averaged over the sample states. */
+  goodAims: number;
+  watchMean: number;
+  watchMax: number;
+  /** Mutual levels only: share of sampled shots still flying after LIMITS.window seconds. */
+  window: number | null;
+  mechanics: string[];
+  flags: Flag[];
+  waived: Flag[];
+}
+
+const ANGLES = Array.from({ length: 33 }, (_, i) => 10 + 5 * i);
+const dir = (deg: number): [number, number] => {
+  const a = (deg * Math.PI) / 180;
+  return [Number(Math.cos(a).toFixed(6)), Number((-Math.sin(a)).toFixed(6))];
+};
+/** What is left to break, as the player model measures it (HP + 2 per block). */
+const left = (w: World) => {
+  let s = 0;
+  for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2;
+  return s;
+};
+
+export function mechanicsOf(L: Level): string[] {
+  const m = new Set<string>();
+  for (const row of [...L.rows, ...(L.back ?? [])]) for (const t of row) {
+    if (t.t === 'empty') continue;
+    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel ? 'rotorSteel' : t.kind); }
+    else m.add(t.t === 'laser' ? 'laser' : t.t);
+  }
+  for (const w of L.walls) m.add(`wall:${w.axis}`);
+  if (L.spiders.length) m.add('spiders');
+  if (L.back) m.add('planes');
+  if (L.midnight) m.add('midnight');
+  if (L.meltSteel) m.add('meltSteel');
+  const mad = Array.isArray(L.madness) ? L.madness : [L.madness];
+  for (const k of mad) if (k) m.add(`madness:${k}`);
+  return [...m].sort();
+}
+
+/** Pieces that shape the balls' paths (REQ-076): a level with none of them is an open field. */
+const SHAPERS = ['steel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'door', 'tunnel', 'spinner', 'planes'];
+const shapes = (m: string) => SHAPERS.includes(m) || m.startsWith('wall:');
+
+const hasMutual = (L: Level) => L.madness === 'myriad' || (Array.isArray(L.madness) ? L.madness : [L.madness]).includes('mutual');
+
+/** The states the report samples: the start, and before shots 2, ⌈s/2⌉, and s−1 of the solution. */
+function samples(L: Level, sol?: Solution): World[] {
+  const out = [createWorld(L)];
+  const s = sol?.shots.length ?? 0;
+  for (const k of [...new Set([2, Math.ceil(s / 2), s - 1])].filter((k) => k >= 2 && k <= s).sort((a, b) => a - b)) {
+    const w = replay(L, { shots: sol!.shots.slice(0, k - 1) }).world;
+    if (w.phase === 'aiming') out.push(w);
+  }
+  return out;
+}
+
+export function reportLevel(L: Level, sol?: Solution): LevelReport {
+  let spread = 0, good = 0, watchSum = 0, watchMax = 0, long = 0, n = 0;
+  const states = samples(L, sol);
+  for (const w0 of states) {
+    const before = left(w0);
+    const dmg: number[] = [];
+    for (const deg of ANGLES) {
+      const w = cloneWorld(w0);
+      const t0 = w.time;
+      playShot(w, { dir: dir(deg) }, 1, undefined, true);
+      dmg.push(w.phase === 'cleared' ? before : Math.max(0, before - left(w)));
+      const t = (w.time - t0) * DT;
+      watchSum += t; watchMax = Math.max(watchMax, t); n++;
+      if (t >= LIMITS.window) long++;
+    }
+    const sorted = [...dmg].sort((a, b) => a - b), best = sorted[sorted.length - 1], median = sorted[Math.floor(sorted.length / 2)];
+    spread += best > 0 ? (best - median) / best : 0;
+    good += best > 0 ? dmg.filter((d) => d >= 0.8 * best).length / dmg.length : 1;
+  }
+  spread /= states.length; good /= states.length;
+  const watchMean = watchSum / n;
+  const mechanics = mechanicsOf(L);
+  const decision = hasMutual(L) || mechanics.includes('switch');
+  const flags: Flag[] = [];
+  if (spread < LIMITS.spread || good > LIMITS.goodAims) flags.push('flat-aim');
+  if (watchMean > LIMITS.watch && !decision) flags.push('long-watch');
+  if (!mechanics.some(shapes)) flags.push('plain-grid');
+  const waived = flags.filter((f) => L.waive?.[f]);
+  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, mechanics, flags, waived };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const json = args.includes('--json');
+  const [set = 'campaign', ...only] = args.filter((a) => !a.startsWith('--'));
+  const d = join(import.meta.dirname, '../src/levels', set === '.' ? '' : set);
+  const files = readdirSync(d).filter((f) => /^\d{2,3}\.json$/.test(f) && (!only.length || only.includes(f.replace('.json', '')))).sort();
+  let bad = 0;
+  const all: Record<string, LevelReport> = {};
+  for (const f of files) {
+    const id = f.replace('.json', '');
+    const L = loadLevel(JSON.parse(readFileSync(join(d, f), 'utf8')));
+    const solPath = join(d, `${id}.solution.json`);
+    const sol = existsSync(solPath) ? (JSON.parse(readFileSync(solPath, 'utf8')) as Solution) : undefined;
+    const r = reportLevel(L, sol);
+    all[id] = r;
+    const open = r.flags.filter((x) => !r.waived.includes(x));
+    if (open.length) bad++;
+    if (!json) {
+      const fl = r.flags.map((x) => (r.waived.includes(x) ? `${x} (waived)` : x)).join(', ') || 'ok';
+      console.log(`${id} ${r.name.padEnd(18)} spread ${r.spread.toFixed(2)}  good ${(100 * r.goodAims).toFixed(0).padStart(3)}%  ` +
+        `watch ${r.watchMean.toFixed(1)}s (max ${r.watchMax.toFixed(1)}s)` + (r.window === null ? '' : `  window ${(100 * r.window).toFixed(0)}%`) +
+        `  [${fl}]  ${r.mechanics.join(' ')}`);
+    }
+  }
+  if (json) console.log(JSON.stringify(all, null, 1));
+  else console.log(`${files.length} levels, ${bad} with unwaived flags`);
+  process.exit(bad ? 1 : 0);
+}
