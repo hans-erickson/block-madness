@@ -62,7 +62,7 @@ export function scaleLevelJson(json: any, m: number): any {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const opt = (n: string, d: number) => { const i = args.indexOf(`--${n}`); return i >= 0 ? Number(args[i + 1]) : d; };
-  const only = args.find((a, i) => /^\d\d$/.test(a) && !args[i - 1]?.startsWith('--'));
+  const only = args.find((a, i) => /^\d{2,3}$/.test(a) && !args[i - 1]?.startsWith('--'));
   const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
   for (const f of readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
     const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
