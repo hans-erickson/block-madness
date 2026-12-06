@@ -9,7 +9,11 @@ export interface ShotInput {
   /** Fire the mutual reserve `atStep` steps after the shot was fired (DES-010). */
   mutual?: { atStep: number; dir: [number, number] };
 }
-export interface Solution { shots: ShotInput[] }
+/**
+ * A recorded solution. `shots` is the fewest-shot clear found (it sets the stars); on a level with a gem,
+ * `gemShots` is a clear that also takes the gem (REQ-074, DES-036).
+ */
+export interface Solution { shots: ShotInput[]; gemShots?: ShotInput[] }
 
 export interface ReplayResult {
   world: World;

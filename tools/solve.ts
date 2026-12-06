@@ -26,7 +26,12 @@ const dirs: [number, number][] = Array.from({ length: ANGLES }, (_, i) => {
   return [Number(Math.cos(a).toFixed(6)), Number((-Math.sin(a)).toFixed(6))];
 });
 
+/** Solving for the gem (REQ-074): a clear counts only with the gem taken, and a lost gem is a dead end. */
+let wantGem = false;
+const gemLeft = (w: World) => [w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((c) => c?.t === 'block' && c.kind === 'gem')));
+
 function score(w: World): number {
+  if (wantGem && !w.gemTaken && (w.phase === 'cleared' || !gemLeft(w))) return Infinity;
   if (w.phase === 'cleared') return -1e9;
   if (w.phase === 'failed') return Infinity;
   let hp = 0, lowest = VISIBLE_ROWS + 99, count = 0;
@@ -36,7 +41,7 @@ function score(w: World): number {
   // The other plane's blocks still count (REQ-067); only the front plane can reach the red line.
   for (const row of w.back?.grid ?? []) for (const c of row) if (isBreakable(c)) { hp += c.hp; count++; }
   const danger = Math.max(0, 4 - lowest);
-  return hp + count * 2 + danger * danger * 40 + w.webs.length * 15 - (w.volley - w.captured) * 4;
+  return hp + count * 2 + danger * danger * 40 + w.webs.length * 15 - (w.volley - w.captured) * 4 + (wantGem && !w.gemTaken ? 300 : 0);
 }
 
 interface Node { w: World; shots: ShotInput[]; s: number }
@@ -75,6 +80,7 @@ const files = readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f)).filter((
 let failed = 0;
 for (const f of files) {
   const t0 = Date.now();
+  wantGem = false;
   const shots = solve(f);
   const id = f.replace(/\.json$/, '');
   if (!shots) {
@@ -85,7 +91,21 @@ for (const f of files) {
   const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
   const check = replay(level, { shots });
   if (check.outcome !== 'cleared') throw new Error(`${id}: solution does not replay to cleared`);
-  writeFileSync(join(dir, `${id}.solution.json`), JSON.stringify({ shots }) + '\n');
+  // A level with a gem also needs a clear that takes it (REQ-074); the stars stay with the plain clear.
+  let gemShots: ShotInput[] | null = null;
+  if (gemLeft(createWorld(level))) {
+    wantGem = true;
+    gemShots = solve(f);
+    wantGem = false;
+    const g = gemShots && replay(level, { shots: gemShots });
+    if (!g || g.outcome !== 'cleared' || !g.world.gemTaken) {
+      console.log(`${id}: NO SOLUTION that takes the gem within ${MAX} shots`);
+      failed++;
+      continue;
+    }
+    console.log(`${id}: gem taken in a ${gemShots!.length}-shot clear`);
+  }
+  writeFileSync(join(dir, `${id}.solution.json`), JSON.stringify(gemShots ? { shots, gemShots } : { shots }) + '\n');
   console.log(`${id}: cleared in ${shots.length} shots (${((Date.now() - t0) / 1000).toFixed(1)}s); level stars = three ${level.stars.three}, two ${level.stars.two}`);
 }
 process.exit(failed ? 1 : 0);
