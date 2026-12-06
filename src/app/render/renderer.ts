@@ -275,70 +275,99 @@ export class Renderer {
     this.floater('Overheat!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, heatColor(0.8, 1), CELL * 1.5, true, 1.6);
   }
   /**
-   * The tornado (REQ-079, DES-041): a gray-blue funnel of swirling rings with dust specks, wide at the top
-   * and narrow at the bottom, its held balls orbiting at its waist. Fades in as it arrives and out as it
-   * dissipates; on the plane behind, only a ghost of it shows.
+   * The tornado (REQ-079, DES-041): a dirty, smoky funnel of soft puffs in many grays (darker and browner
+   * near the ground, paler at the top) swirling at different speeds, a few faint wind streaks, and
+   * whirling debris; its held balls orbit at its waist, between the puffs behind and those in front.
+   * Fades in as it arrives and out as it dissipates; on the plane behind, only a ghost of it shows.
    */
+  private puffs: HTMLCanvasElement[] | null = null;
   private drawTornado(t: NonNullable<World['tornado']>, inFront: boolean): void {
     const g = this.ctx;
     const fade = t.phase === 'out' ? Math.max(0, 1 - t.t / OUT_STEPS) : t.phase === 'in' ? Math.min(1, t.t / 60) : 1;
     const a0 = fade * (inFront ? 1 : 0.35);
     if (a0 <= 0) return;
-    // The funnel: ring k at height f (0 = the tip at the bottom, 1 = the wide top); the tip sways.
+    if (!this.puffs) {
+      // Soft round sprites: grays from soot to pale smoke, and two dust browns.
+      this.puffs = ['52,52,56', '74,73,76', '98,97,98', '122,120,118', '148,146,142', '176,174,170', '204,202,198', '112,94,74', '138,118,92'].map((rgb) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const pg = c.getContext('2d')!;
+        const grad = pg.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, `rgba(${rgb},0.9)`); grad.addColorStop(0.45, `rgba(${rgb},0.55)`); grad.addColorStop(1, `rgba(${rgb},0)`);
+        pg.fillStyle = grad;
+        pg.fillRect(0, 0, 64, 64);
+        return c;
+      });
+    }
+    const puffs = this.puffs;
+    const rnd = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    // The funnel: height f (0 = the tip at the bottom, 1 = the wide top); the tip sways.
     const H = CELL * 4.4, BOT = CELL * 1.7;
     const sway = (f: number) => Math.sin(t.spin * 0.35 + f * 2.6) * CELL * 0.35 * (1 - f) + Math.sin(t.spin * 0.13) * CELL * 0.1;
     const ring = (f: number) => {
       const rx = CELL * (0.18 + 1.45 * f * f + 0.3 * f);
       return { cx: t.x + sway(f), cy: t.y + BOT - f * H, rx, ry: rx * 0.3 };
     };
-    const rings = 13;
     g.save();
-    g.lineCap = 'round';
-    // A translucent body between the rings.
+    // A dim, dirty core: darker at the bottom.
     const left: [number, number][] = [], right: [number, number][] = [];
-    for (let k = 0; k <= 24; k++) { const r = ring(k / 24); left.push([r.cx - r.rx, r.cy]); right.push([r.cx + r.rx, r.cy]); }
+    for (let k = 0; k <= 24; k++) { const r = ring(k / 24); left.push([r.cx - r.rx * 0.6, r.cy]); right.push([r.cx + r.rx * 0.6, r.cy]); }
+    // Fades out toward the top, so the smoke, not a hard edge, shapes the funnel.
     const body = g.createLinearGradient(0, t.y + BOT, 0, t.y + BOT - H);
-    body.addColorStop(0, `rgba(150,165,195,${0.1 * a0})`);
-    body.addColorStop(1, `rgba(185,200,228,${0.24 * a0})`);
+    body.addColorStop(0, `rgba(70,66,62,${0.3 * a0})`);
+    body.addColorStop(0.55, `rgba(105,103,100,${0.13 * a0})`);
+    body.addColorStop(0.9, 'rgba(140,140,142,0)');
     g.fillStyle = body;
     g.beginPath();
-    g.moveTo(...left[0]);
     for (const p of left) g.lineTo(...p);
-    const top = ring(1);
-    g.ellipse(top.cx, top.cy, top.rx, top.ry, 0, Math.PI, 0, true);
     for (const p of [...right].reverse()) g.lineTo(...p);
     g.closePath();
     g.fill();
-    for (const back of [true, false]) {
-      for (let k = 0; k < rings; k++) {
-        const f = k / (rings - 1), r = ring(f);
-        const start = (t.spin * (1.5 - 0.7 * f) + k * 0.9) % (2 * Math.PI);
-        g.strokeStyle = back ? `rgba(140,160,198,${0.35 * a0})` : `rgba(222,232,248,${0.7 * a0})`;
-        g.lineWidth = px(back ? 4 : 6) * (0.5 + 0.8 * f);
-        g.beginPath();
-        // Back half: the upper arc of the ellipse; front: a sweeping part of the lower arc.
-        if (back) g.ellipse(r.cx, r.cy, r.rx, r.ry, 0, Math.PI, 2 * Math.PI);
-        else g.ellipse(r.cx, r.cy, r.rx, r.ry, 0, start * 0.25, start * 0.25 + Math.PI * 0.8);
-        g.stroke();
-      }
-      if (back) {
-        // Held balls orbit at the waist, between the back and front of the funnel.
-        g.globalAlpha = a0;
-        for (const h of t.held) {
-          g.fillStyle = colorOf(h.ball);
-          g.beginPath(); g.arc(h.ball.x, h.ball.y, h.ball.r, 0, Math.PI * 2); g.fill();
-        }
-        g.globalAlpha = 1;
-      }
+    // Smoke puffs: each one circles the funnel at its own height, speed, and distance.
+    const N = 90;
+    const puff = (k: number, front: boolean) => {
+      const f = Math.min(1, (k * 0.618034) % 1 + (rnd(k) - 0.5) * 0.06);
+      const ang = t.spin * (1.7 - 0.9 * f) * (0.8 + 0.4 * rnd(k + 1)) + rnd(k + 2) * 2 * Math.PI;
+      if ((Math.sin(ang) > 0) !== front) return;
+      const r = ring(Math.max(0, f)), out = 0.55 + 0.55 * rnd(k + 3);
+      const x = r.cx + Math.cos(ang) * r.rx * out, y = r.cy + Math.sin(ang) * r.ry * out + (rnd(k + 4) - 0.5) * CELL * 0.25;
+      const size = CELL * (0.45 + 1.0 * f) * (0.6 + 0.8 * rnd(k + 5));
+      // Dirtier low down: the darkest grays and the browns near the ground, pale smoke up top.
+      const dirt = rnd(k + 6) < 0.22 * (1 - f) ? 7 + (k % 2) : Math.min(6, Math.max(0, Math.round(f * 5 + (rnd(k + 7) - 0.5) * 3)));
+      g.globalAlpha = (front ? 0.34 : 0.2) * a0 * (0.6 + 0.4 * rnd(k + 8));
+      g.drawImage(puffs[dirt], x - size / 2, y - size * 0.4, size, size * 0.8);
+    };
+    for (let k = 0; k < N; k++) puff(k, false);
+    // Held balls orbit at the waist, between the smoke behind and in front.
+    g.globalAlpha = a0;
+    for (const h of t.held) {
+      g.fillStyle = colorOf(h.ball);
+      g.beginPath(); g.arc(h.ball.x, h.ball.y, h.ball.r, 0, Math.PI * 2); g.fill();
     }
-    // Dust and debris whirling around it, brighter in front.
-    for (let i = 0; i < 44; i++) {
-      const f = (i * 0.618) % 1, r = ring(f);
-      const ang = t.spin * (2 - f) + i * 2.4;
-      const x = r.cx + Math.cos(ang) * r.rx * 1.08, y = r.cy + Math.sin(ang) * r.ry * 1.08;
-      const sz = px(i % 5 ? 5 : 9);
-      g.fillStyle = `rgba(${i % 3 ? '200,210,225' : '150,130,110'},${(Math.sin(ang) > 0 ? 0.95 : 0.4) * a0})`;
-      g.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+    for (let k = 0; k < N; k++) puff(k, true);
+    // A few faint, uneven wind streaks sweeping around the front.
+    g.lineCap = 'round';
+    for (let k = 0; k < 7; k++) {
+      const f = 0.1 + 0.85 * ((k * 0.618034) % 1), r = ring(f);
+      const st = t.spin * (1.6 - 0.7 * f) + k * 1.7;
+      const shade = 150 + Math.round(70 * rnd(k + 20));
+      g.globalAlpha = 0.28 * a0;
+      g.strokeStyle = `rgb(${shade},${shade - 2},${shade - 6})`;
+      g.lineWidth = px(2 + 3 * rnd(k + 21)) * (0.6 + f);
+      g.beginPath();
+      g.ellipse(r.cx, r.cy, r.rx * 0.95, r.ry * 0.95, 0, st % (2 * Math.PI) * 0.2 + 0.2, st % (2 * Math.PI) * 0.2 + 0.2 + Math.PI * (0.35 + 0.3 * rnd(k + 22)));
+      g.stroke();
+    }
+    // Debris: grit, bits of dirt and rubble whirling around it, brighter in front.
+    for (let i = 0; i < 56; i++) {
+      const f = (i * 0.618034 + 0.31) % 1, r = ring(f);
+      const ang = t.spin * (2.1 - f) * (0.85 + 0.3 * rnd(i + 40)) + i * 2.4;
+      const x = r.cx + Math.cos(ang) * r.rx * (0.9 + 0.35 * rnd(i + 41)), y = r.cy + Math.sin(ang) * r.ry * 1.1;
+      const sz = px(2 + 7 * rnd(i + 42) * rnd(i + 43));
+      const c = rnd(i + 44) < 0.35 ? `${120 + (i % 3) * 15},${100 + (i % 3) * 12},${78 + (i % 3) * 10}` : `${80 + (i % 6) * 25},${80 + (i % 6) * 25},${84 + (i % 6) * 24}`;
+      g.globalAlpha = (Math.sin(ang) > 0 ? 0.9 : 0.35) * a0;
+      g.fillStyle = `rgb(${c})`;
+      g.save(); g.translate(x, y); g.rotate(ang * 1.7 + i); g.fillRect(-sz / 2, -sz / 2, sz, sz * (0.5 + rnd(i + 45))); g.restore();
     }
     g.restore();
   }
