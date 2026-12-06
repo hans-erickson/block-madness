@@ -49,3 +49,12 @@ describe('portal loops (REQ-077, REQ-052)', () => {
     expect(r.flags).toContain('portal-loop');
   });
 });
+
+describe('gems by chance (REQ-077, REQ-074)', () => {
+  it('flags a gem that random aiming takes in most games, and passes the redesigned one', () => {
+    const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+    // Lock and Key before the fix (snapshot 20261206-201646-lock-and-key): a 3 HP gem in a room.
+    expect(reportLevel(loadLevel(read('./lock-and-key-easy.json'))).flags).toContain('easy-gem');
+    expect(reportLevel(loadLevel(read('../../src/levels/campaign/019.json'))).flags).not.toContain('easy-gem');
+  }, 120_000);
+});

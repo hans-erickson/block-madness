@@ -8,10 +8,11 @@ import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type Solution } from '../src/sim/replay';
 import { DT, isBreakable, type Level, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
+import { Rng } from '../src/sim/rng';
 
 /** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
-export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05 } as const;
-export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop';
+export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05, gemRandom: 0.3 } as const;
+export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem';
 
 export interface LevelReport {
   name: string;
@@ -25,6 +26,8 @@ export interface LevelReport {
   window: number | null;
   /** Share of sampled shots in which a portal pair overloaded (a portal loop); meant to be rare. */
   overload: number;
+  /** Gem levels only: share of random-play games (GEM_GAMES, aims uniform 15°–165°) that take the gem. */
+  gemRandom: number | null;
   mechanics: string[];
   flags: Flag[];
   waived: Flag[];
@@ -81,6 +84,24 @@ function samples(L: Level, sol?: Solution): World[] {
   return out;
 }
 
+const GEM_GAMES = 100;
+const hasGemBlock = (L: Level) => [...L.rows, ...(L.back ?? [])].some((row) => row.some((t) => t.t === 'block' && t.kind === 'gem'));
+
+/** How often a player who aims at random takes the gem (REQ-074: a gem should take intent). */
+export function gemRandomRate(L: Level, games = GEM_GAMES): number {
+  const rng = new Rng(11);
+  let got = 0;
+  for (let g = 0; g < games; g++) {
+    const w = createWorld(L);
+    for (let s = 0; s < 25 && w.phase === 'aiming' && !w.gemTaken; s++) {
+      const a = ((15 + 150 * rng.next()) * Math.PI) / 180;
+      playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 30);
+    }
+    if (w.gemTaken) got++;
+  }
+  return got / games;
+}
+
 export function reportLevel(L: Level, sol?: Solution): LevelReport {
   let spread = 0, good = 0, watchSum = 0, watchMax = 0, long = 0, n = 0, over = 0;
   const states = samples(L, sol);
@@ -110,8 +131,10 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
   if (watchMean > LIMITS.watch && !decision) flags.push('long-watch');
   if (!mechanics.some(shapes)) flags.push('plain-grid');
   if (over / n > LIMITS.overload) flags.push('portal-loop');
+  const gemRandom = hasGemBlock(L) ? gemRandomRate(L) : null;
+  if (gemRandom !== null && gemRandom > LIMITS.gemRandom) flags.push('easy-gem');
   const waived = flags.filter((f) => L.waive?.[f]);
-  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, overload: over / n, mechanics, flags, waived };
+  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, overload: over / n, gemRandom, mechanics, flags, waived };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -136,6 +159,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`${id} ${r.name.padEnd(18)} spread ${r.spread.toFixed(2)}  good ${(100 * r.goodAims).toFixed(0).padStart(3)}%  ` +
         `watch ${r.watchMean.toFixed(1)}s (max ${r.watchMax.toFixed(1)}s)` + (r.window === null ? '' : `  window ${(100 * r.window).toFixed(0)}%`) +
         (r.overload ? `  overload ${(100 * r.overload).toFixed(0)}%` : '') +
+        (r.gemRandom === null ? '' : `  gem by chance ${(100 * r.gemRandom).toFixed(0)}%`) +
         `  [${fl}]  ${r.mechanics.join(' ')}`);
     }
   }

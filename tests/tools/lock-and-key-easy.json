@@ -1,0 +1,22 @@
+{
+  "id": "lock-and-key",
+  "name": "Lock and Key",
+  "seed": 3019,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 11
+  },
+  "lowestRow": 10,
+  "hint": "Another gem. Turn the steel to open the way.",
+  "idea": "Gem: rotating steel stands under the vault's only gap; turn it until a ball glances in.",
+  "rows": [
+    "3 3 3 3 3 # # # # # 3 3 3 3 3",
+    "3 3 3 3 3 # . *3 . # 3 3 3 3 3",
+    "2 2 2 2 2 # # . # # 2 2 2 2 2",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . R . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "1 1 . . 1 1 . . . 1 1 . . 1 1"
+  ]
+}
