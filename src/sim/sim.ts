@@ -608,7 +608,10 @@ function resolve(w: World, ev: GameEvent[]): void {
   for (const pl of planesOf(w)) onPlane(w, pl, () => {
     for (let c = 0; c < COLS; c++) {
       const cell = w.grid[0][c];
-      if (cell && !isBreakable(cell)) w.grid[0][c] = null;
+      if (cell && !isBreakable(cell)) {
+        if ((cell as { kind?: string }).kind === 'gem') ev.push({ type: 'gemLost', r: 0, c }); // missed, never a failure (REQ-074)
+        w.grid[0][c] = null;
+      }
     }
     if (w.grid[0].some((cell) => isBreakable(cell))) failed = true;
   });

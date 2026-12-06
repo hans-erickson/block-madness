@@ -84,7 +84,7 @@ export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare';
+  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare' | 'gem';
 
 export interface Block {
   t: 'block';
@@ -363,6 +363,8 @@ export interface World {
   madness: MadnessKind[];
   madnessVolleys: number;
   shotsUsed: number;
+  /** The level's gem was broken in this attempt (REQ-074). */
+  gemTaken?: boolean;
   canRecall: boolean;
   /** No breakable blocks remain (set mid-shot; REQ-010). */
   allClear: boolean;
@@ -412,6 +414,8 @@ export type GameEvent = (
   | { type: 'melt'; id: number; r: number; c: number }
   /** A flare block was hit (REQ-070); `broke` when the hit broke it. */
   | { type: 'flare'; r: number; c: number; broke: boolean }
+  | { type: 'gem'; r: number; c: number }
+  | { type: 'gemLost'; r: number; c: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }
@@ -429,8 +433,9 @@ export type GameEvent = (
   plane?: 1;
 };
 
+/** Blocks that count toward clearing and failing; not steel, rotating steel, or gems (REQ-016, REQ-074). */
 export const isBreakable = (c: Cell | null | undefined): c is Block =>
-  !!c && c.t === 'block' && c.kind !== 'steel' && !c.steel;
+  !!c && c.t === 'block' && c.kind !== 'steel' && !c.steel && c.kind !== 'gem';
 
 /** Rectangle of a moving wall in sim units. */
 export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {

@@ -289,6 +289,12 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(6) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 4 };
   } },
+  { id: 'gem', event: 'gem', name: 'A ball breaks the gem', stage: () => {
+    // A gem (REQ-074): only a ball's own hit breaks it; a bomb beside it leaves it alone.
+    const w = stage(['. . . 4 4 b1 4 4 4', '. . . 4 . *2 . 4', '.', '. . . . . . . .'], { volley: 3 });
+    w.launcherX = cellX(5) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
   { id: 'midnight', name: 'Midnight: fire and Meteor balls light more', stage: () => {
     // Midnight (REQ-070): a Meteor volley lights a wide warm circle; each block it hits glows and fades.
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 4 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 . . R . . 2 2'], { volley: 4, midnight: true, madness: 'meteor' });

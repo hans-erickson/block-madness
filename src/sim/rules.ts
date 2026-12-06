@@ -105,6 +105,7 @@ export class Rules {
       return;
     }
     if (b.kind === 'steel' || b.steel) return;
+    if (b.kind === 'gem' && d.source !== 'ball') return; // only a ball's own hit reaches a gem (REQ-074)
     const amount = b.frozen > 0 ? d.amount * 2 : d.amount; // ice: frozen blocks take double (REQ-030)
     b.hp -= amount;
     this.ev.push({ type: 'hit', id: b.id });
@@ -116,13 +117,20 @@ export class Rules {
   /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
   ignite(r: number, c: number): void {
     const b = blockAt(this.w, r, c);
-    if (!b || b.kind === 'steel' || b.steel || b.webId !== null) return;
+    if (!b || b.kind === 'steel' || b.steel || b.kind === 'gem' || b.webId !== null) return;
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
   }
 
   breakBlock(b: Block, r: number, c: number, source: Source = 'ball'): void {
     const w = this.w;
+    if (b.kind === 'gem') {
+      // The gem is collected the moment it breaks (REQ-074, DEC-039); it sets off nothing else.
+      w.grid[r][c] = null;
+      w.gemTaken = true;
+      this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c }, { type: 'gem', r, c });
+      return;
+    }
     w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 } : null;
     this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });

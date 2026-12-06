@@ -106,7 +106,7 @@ export class Midnight {
         if (gl > 0) { cut(cx, cy, LIGHT.glow * CELL, gl); warmGlows.push({ x: cx, y: cy, r: CELL * 0.6, a: 0.25 * gl }); }
         if (cell.heat) cut(cx, cy, (0.8 + 1.2 * cell.heat) * CELL, 0.3 + 0.7 * cell.heat);
         if (cell.burn > 0) cut(cx, cy, 1.3 * CELL, 0.7);
-        if (cell.kind === 'flare') cut(cx, cy, LIGHT.faint * CELL, 0.35);
+        if (cell.kind === 'flare' || cell.kind === 'gem') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
       } else if (cell.t === 'portal' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }

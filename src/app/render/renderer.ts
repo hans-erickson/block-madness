@@ -75,6 +75,7 @@ function blockColor(b: Block, maxHp: number): string {
     case 'web': return '#3a3158';
     case 'mega': return '#d9822b';
     case 'flare': return '#c99a1e';
+    case 'gem': return '#123a33';
     case 'rotor': return `hsl(165, 60%, ${52 - Math.min(1, b.hp / Math.max(1, maxHp)) * 12}%)`;
     default: {
       const t = Math.min(1, b.hp / Math.max(1, maxHp));
@@ -225,6 +226,17 @@ export class Renderer {
     this.ring(x, y, 'rgba(255,236,170,0.9)', CELL * 0.2, CELL * (broke ? 2.4 : 1.6), 0.45, px(8));
     if (broke) this.burst(x, y, '#ffe9a0', 16, r * 31 + c, 380);
     this.midnight.light(x, y, broke ? LIGHT.flareBreak : LIGHT.flare, broke ? 2.6 : 2.0, 1, 0.45);
+  }
+  /** The gem breaks (REQ-074): a bright ring, green shards, and "Gem!". */
+  gem(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 0.9, 0.15, px(26));
+    this.ring(x, y, '#3ad19a', CELL * 0.3, CELL * 2.6, 0.6, px(10));
+    this.burst(x, y, '#7dffcb', 20, r * 29 + c, 400);
+    this.burst(x, y, '#ffffff', 8, r * 13 + c, 260);
+    this.midnight.light(x, y, LIGHT.flare, 1.6, 1, 0.3);
+    const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
+    this.floater('Gem!', Math.max(CELL * 3, Math.min(W - CELL * 3, x)), ty, '#7dffcb', CELL * 1.5, true, 1.8);
   }
   floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number): void {
     if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop });
@@ -865,6 +877,7 @@ export class Renderer {
   private drawBlock(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
     if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
+    if (b.kind === 'gem') { this.drawGem(b, x0, y0); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
@@ -962,6 +975,37 @@ export class Renderer {
     }
     if (b.kind === 'web' || this.onBack) return; // drawWebs labels a web with its HP; the back plane hides HP (REQ-067)
     this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
+  }
+
+  /** A gem (REQ-074, DES-036): a faceted emerald on a dark setting, a glint that sweeps by now and then, and its HP. */
+  private drawGem(b: Block, x0: number, y0: number): void {
+    const g = this.ctx, q = (n: number) => px(n);
+    const cx = x0 + CELL / 2, cy = y0 + CELL / 2, r = CELL * 0.5;
+    const pts: [number, number][] = [[0, -0.92], [0.86, -0.42], [0.86, 0.42], [0, 0.92], [-0.86, 0.42], [-0.86, -0.42]];
+    const at = ([dx, dy]: [number, number]): [number, number] => [cx + dx * r, cy + dy * r];
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.6);
+    glow.addColorStop(0, 'rgba(58,209,154,0.35)'); glow.addColorStop(1, 'rgba(58,209,154,0)');
+    g.fillStyle = glow;
+    g.fillRect(x0, y0, CELL, CELL);
+    g.fillStyle = '#3ad19a';
+    g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, ...at(p))); g.closePath(); g.fill();
+    // Facets: a lighter table on top, darker sides below.
+    const table: [number, number][] = [[0, -0.6], [0.5, -0.3], [0, 0], [-0.5, -0.3]];
+    g.fillStyle = 'rgba(210,255,236,0.55)';
+    g.beginPath(); table.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, ...at(p))); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(8,70,52,0.45)';
+    g.beginPath(); g.moveTo(...at([0, 0])); g.lineTo(...at([0.86, 0.42])); g.lineTo(...at([0, 0.92])); g.lineTo(...at([-0.86, 0.42])); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(230,255,245,0.8)';
+    g.lineWidth = q(3);
+    g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, ...at(p))); g.closePath(); g.stroke();
+    // A glint sweeps across every few seconds.
+    const t = (this.time * 0.45 + hash01(b.id, 3)) % 1;
+    if (t < 0.25) {
+      const k = t / 0.25, gx = cx + (k * 2 - 1) * r * 0.7, gy = cy - r * 0.35;
+      g.fillStyle = `rgba(255,255,255,${Math.sin(k * Math.PI) * 0.9})`;
+      g.beginPath(); g.moveTo(gx, gy - q(10)); g.lineTo(gx + q(3), gy); g.lineTo(gx, gy + q(10)); g.lineTo(gx - q(3), gy); g.closePath(); g.fill();
+    }
+    if (!this.onBack) this.text(String(b.hp), cx, cy + q(2), q(34), '#ffffff');
   }
 
   /** A rotating block, eased toward its current 45° step (REQ-059). */

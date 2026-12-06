@@ -38,6 +38,8 @@ export function parseToken(tok: string): Token | null {
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };
   if (tok === '+') return { t: 'pickup' };
+  const gem = /^\*([1-9][0-9]?)$/.exec(tok); // a gem with N HP (REQ-074)
+  if (gem) return { t: 'block', kind: 'gem', hp: Number(gem[1]), hidesSpinner: false };
   if (tok === 'L-') return { t: 'laser', dir: 'h' };
   if (tok === 'L|') return { t: 'laser', dir: 'v' };
   if (tok === 'O') return { t: 'bumper' };
