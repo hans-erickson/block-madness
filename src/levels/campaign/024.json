@@ -1,0 +1,23 @@
+{
+  "id": "overgrowth",
+  "name": "Overgrowth",
+  "seed": 3024,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 11
+  },
+  "lowestRow": 10,
+  "hint": "Vines grow into an empty cell whenever a neighbor breaks.",
+  "idea": "Vines grow into empty cells when a neighbor breaks, so clear the vine patches before they fill the gaps.",
+  "intro": true,
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 s2 s2 4 4 4 # # # 4 4 4 s2 s2 4",
+    "4 s2 . . 4 4 . . . 4 4 . . s2 4",
+    "4 . . . 3 3 . . . 3 3 . . . 4",
+    "# # . . . . . + . . . . . # #",
+    ". . . . . . . . . . . . . . .",
+    "3 3 3 . . . . . . . . . 3 3 3"
+  ]
+}

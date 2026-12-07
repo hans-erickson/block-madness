@@ -1,0 +1,23 @@
+{
+  "id": "daisy-chain",
+  "name": "Daisy Chain",
+  "seed": 3021,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "hint": "Breaking a chain block damages the rest of its chain.",
+  "idea": "One hit on a chain block hurts its whole chain, so hit the link that is easiest to reach.",
+  "intro": true,
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "c5 c5 c5 c5 c5 . . . . . c5 c5 c5 c5 c5",
+    "c5 # # # # . . . . . # # # # c5",
+    "c5 . . . . . . . . . . . . . c5",
+    "c5 . . . 3 3 . . . 3 3 . . . c5",
+    ". . . . . . . . . . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2"
+  ]
+}

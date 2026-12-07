@@ -1,0 +1,23 @@
+{
+  "id": "wildfire",
+  "name": "Wildfire",
+  "seed": 3025,
+  "volley": 6,
+  "stars": {
+    "three": 2,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "A ball that hits a fire block catches fire, and the blocks it hits burn.",
+  "idea": "A fire block sets balls alight, and everything they touch burns down over three seconds.",
+  "intro": true,
+  "rows": [
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "2 2 2 2 # 2 2 2 2 2 # 2 2 2 2",
+    "2 2 2 2 # 2 2 2 2 2 # 2 2 2 2",
+    ". . . . # . . . . . # . . . .",
+    ". Pa . . . . . . . . . . . Pa .",
+    ". . f1 . . . . . . . . . f1 . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

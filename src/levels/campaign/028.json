@@ -1,0 +1,23 @@
+{
+  "id": "bonfire",
+  "name": "Bonfire",
+  "seed": 3028,
+  "volley": 7,
+  "stars": {
+    "three": 3,
+    "two": 12
+  },
+  "lowestRow": 10,
+  "bombBlast": 4,
+  "idea": "Fire, vines, chains, and bombs: burn the garden before it grows back.",
+  "rows": [
+    "7 7 s3 s3 7 7 7 b3 7 7 7 s3 s3 7 7",
+    "7 s3 . . s3 7 7 7 7 7 s3 . . s3 7",
+    "c5 c5 c5 c5 c5 # . . . # c5 c5 c5 c5 c5",
+    ". . . . . # . . . # . . . . .",
+    ". . . . . . . O . . . . . . .",
+    ". . f3 . . . . . . . . . f3 . .",
+    ". . . . i3 . . . . . w3 . . . .",
+    "4 4 . . . . . . . . . . . 4 4"
+  ]
+}

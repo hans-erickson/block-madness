@@ -1,0 +1,23 @@
+{
+  "id": "wrecking-ball",
+  "name": "Wrecking Ball",
+  "seed": 3027,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "hint": "A heavy ball smashes through the next three blocks it hits.",
+  "idea": "A heavy ball smashes through three blocks, so send it down the thickest column.",
+  "intro": true,
+  "rows": [
+    "6 6 6 6 6 # 6 6 6 # 6 6 6 6 6",
+    "6 6 6 6 6 # 6 6 6 # 6 6 6 6 6",
+    "6 6 6 6 6 # 6 6 6 # 6 6 6 6 6",
+    "6 6 6 6 6 # # . # # 6 6 6 6 6",
+    ". . . . . . . L| . . . . . . .",
+    ". . w2 . . . . . . . . . w2 . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

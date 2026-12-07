@@ -1,0 +1,23 @@
+{
+  "id": "hard-shell",
+  "name": "Hard Shell",
+  "seed": 3023,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 12
+  },
+  "lowestRow": 10,
+  "hint": "Armored blocks gain 1 HP whenever a neighbor breaks.",
+  "idea": "Armored blocks gain HP when a neighbor breaks, so break them first or leave them standing alone.",
+  "intro": true,
+  "rows": [
+    "3 3 3 h4 3 3 3 3 3 3 3 h4 3 3 3",
+    "3 3 h4 3 h4 3 3 # 3 3 h4 3 h4 3 3",
+    ". . . h4 . . . # . . . h4 . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . O . . . O . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2"
+  ]
+}

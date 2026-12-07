@@ -1,0 +1,23 @@
+{
+  "id": "backfire",
+  "name": "Backfire",
+  "seed": 3029,
+  "volley": 7,
+  "stars": {
+    "three": 4,
+    "two": 13
+  },
+  "lowestRow": 10,
+  "hint": "Careful: a broken chain is a broken neighbor too.",
+  "idea": "Every chain link that breaks hardens the armored blocks beside it, so the chain works against you unless they are frozen or gone first.",
+  "rows": [
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "h5 h5 h5 h5 h5 h5 h5 h5 h5 h5 h5 h5 h5 h5 h5",
+    "c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2",
+    "h5 h5 h5 h5 . . . . . . . h5 h5 h5 h5",
+    ". . . . . . . # . . . . . . .",
+    ". . i2 . . . . . . . . . i2 . .",
+    ". . . . . . . f2 . . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2"
+  ]
+}

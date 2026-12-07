@@ -1,0 +1,23 @@
+{
+  "id": "cold-snap",
+  "name": "Cold Snap",
+  "seed": 3026,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 10
+  },
+  "lowestRow": 10,
+  "hint": "An ice ball freezes what it hits: frozen blocks take double damage and stop hardening.",
+  "idea": "An ice ball freezes the armored cups so they take double damage and stop hardening around the blocks inside.",
+  "intro": true,
+  "rows": [
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "2 h3 h3 h3 2 2 2 # 2 2 2 h3 h3 h3 2",
+    ". h3 2 h3 . . . # . . . h3 2 h3 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . i2 . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "1 1 . . . A . . . A . . . 1 1"
+  ]
+}
