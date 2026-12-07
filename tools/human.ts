@@ -18,14 +18,16 @@ const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180
 
 /**
  * Fraction of attempts the model clears, the mean shots of the cleared ones, and the mean number of
- * normal shots per madness volley or mutual volley (REQ-046; Infinity if none happened).
+ * normal shots per madness volley or mutual volley (REQ-046; Infinity if none happened), and the meter
+ * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039).
  */
-export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number } {
+export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number } {
   const { trials = 30, k = 4, noise = 3, seed = 12345 } = o;
   const rng = new Rng(seed);
-  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0;
+  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0, meterGames = 0;
   for (let t = 0; t < trials; t++) {
     const w = createWorld(level);
+    const madBefore = madVolleys;
     let n = 0;
     while (w.phase !== 'cleared' && w.phase !== 'failed' && n < 60) {
       let best = 90, bestS = Infinity;
@@ -44,8 +46,12 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       madVolleys += (w.madnessVolleys - before) + (shot.mutual ? 1 : 0);
     }
     if (w.phase === 'cleared') { wins++; shotsSum += n; }
+    if (madVolleys > madBefore) meterGames++;
   }
-  return { rate: wins / trials, shots: wins ? shotsSum / wins : 0, gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity };
+  return {
+    rate: wins / trials, shots: wins ? shotsSum / wins : 0,
+    gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity, meter: meterGames / trials,
+  };
 }
 
 /** Scale every block HP token like tools/levels-src.py does (never below 1), on both planes. */

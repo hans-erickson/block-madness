@@ -39,7 +39,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     let k = 0;
     for (let i = 0; i < MULTS.length; i++) if (sm[i] >= tgt) k = i;
     const m = MULTS[k];
-    console.log(`${id} target ${Math.round(tgt * 100)}%  ×${m}  rates ${raw.map((r) => Math.round(r.rate * 100)).join(',')}`);
+    console.log(`${id} target ${Math.round(tgt * 100)}%  ×${m}  rates ${raw.map((r) => Math.round(r.rate * 100)).join(',')}  meter ${Math.round(raw[k].meter * 100)}%`);
     if (dry) continue;
     const tuned = scaleLevelJson(base, m);
     writeFileSync(join(dir, f), JSON.stringify(tuned, null, 2) + '\n');
@@ -48,6 +48,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const three = sol.shots.length;
     const two = Math.max(three + 1, Math.ceil(raw[k].shots || three + 3));
     writeFileSync(join(dir, f), JSON.stringify({ ...tuned, stars: { three, two } }, null, 2) + '\n');
-    console.log(`${id} stars three ${three}, two ${two}; model ${Math.round(raw[k].rate * 100)}% at ×${m}`);
+    console.log(`${id} stars three ${three}, two ${two}; model ${Math.round(raw[k].rate * 100)}% at ×${m}, meter ${Math.round(raw[k].meter * 100)}%`);
   }
 }
