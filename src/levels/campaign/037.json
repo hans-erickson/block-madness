@@ -1,0 +1,24 @@
+{
+  "id": "second-wind",
+  "name": "Second Wind",
+  "seed": 3037,
+  "volley": 7,
+  "stars": {
+    "three": 2,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "madness": "mutual",
+  "hint": "Mutual madness gives you a second volley to fire while the first is still flying.",
+  "idea": "Fire the Mutual reserve while the first volley is still bouncing in the room near the top.",
+  "intro": true,
+  "rows": [
+    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    ". . . . . . . . . . . . . . .",
+    "# # ^ # # # # # # # # # ^ # #",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 . . 2 2 2 2 2 . . 4 4 4",
+    "4 4 4 . . 2 2 2 2 2 . . 4 4 4"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "split-ends",
+  "name": "Split Ends",
+  "seed": 3032,
+  "volley": 7,
+  "stars": {
+    "three": 3,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "madness": "mitosis",
+  "hint": "Quick breaks fill the meter. Mitosis madness splits every ball in two.",
+  "idea": "A quick combo in the front rows fills the Mitosis meter, and split balls reach the side rooms.",
+  "rows": [
+    "4 4 4 # 4 4 4 4 4 4 4 # 4 4 4",
+    "4 4 4 # 4 4 4 4 4 4 4 # 4 4 4",
+    "4 4 4 # . . . . . . . # 4 4 4",
+    ". . . # . . . . . . . # . . .",
+    ". . . . 1 1 1 p1 1 1 1 . . . .",
+    ". . . . 1 1 1 1 1 1 1 . . . .",
+    ". . . . . . . . . . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2"
+  ]
+}

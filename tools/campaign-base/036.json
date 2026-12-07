@@ -1,0 +1,23 @@
+{
+  "id": "hot-rocks",
+  "name": "Hot Rocks",
+  "seed": 3036,
+  "volley": 7,
+  "stars": {
+    "three": 3,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "madness": "magma",
+  "hint": "Magma madness: every block a ball hits catches fire.",
+  "idea": "Magma sets every block it hits on fire, so wide fields of low blocks melt away.",
+  "intro": true,
+  "rows": [
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "3 3 3 # 3 3 3 3 3 3 3 # 3 3 3",
+    ". . . # . . m2 . m2 . . # . . .",
+    ". . . . . . . . . . . . . . .",
+    "2 2 . . . . . . . . . . . 2 2"
+  ]
+}

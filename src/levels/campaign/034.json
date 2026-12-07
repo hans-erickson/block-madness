@@ -1,0 +1,24 @@
+{
+  "id": "heavyweights",
+  "name": "Heavyweights",
+  "seed": 3034,
+  "volley": 7,
+  "stars": {
+    "three": 3,
+    "two": 12
+  },
+  "lowestRow": 10,
+  "madness": "mega",
+  "hint": "A ball that hits a mega block becomes a Mega ball: twice the size and twice the damage.",
+  "idea": "A ball that touches a mega block hits for 2, and Mega madness makes the whole volley that heavy.",
+  "intro": true,
+  "rows": [
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 4 4 4 # 4 4 4 4 4 # 4 4 4 4",
+    ". . . . # 1 1 1 1 1 # . . . .",
+    ". . . . . 1 1 1 1 1 . . . . .",
+    ". . m2 . . . . . . . . . m2 . .",
+    "1 1 1 . . . . . . . . . 1 1 1",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

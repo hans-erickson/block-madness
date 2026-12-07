@@ -1,0 +1,24 @@
+{
+  "id": "looking-glass",
+  "name": "Looking Glass",
+  "seed": 3033,
+  "volley": 7,
+  "stars": {
+    "three": 2,
+    "two": 8
+  },
+  "lowestRow": 10,
+  "madness": "mirror",
+  "hint": "Mirror madness fires a second volley mirrored left to right.",
+  "idea": "Mirror madness: one aim hits two matching rooms, left and right.",
+  "intro": true,
+  "rows": [
+    "5 5 5 5 5 # . . . # 5 5 5 5 5",
+    "5 5 5 5 5 # . . . # 5 5 5 5 5",
+    "# . . # # # . . . # # # . . #",
+    ". . . . . . . O . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "1 1 1 1 1 . . . . . 1 1 1 1 1",
+    "1 1 1 1 1 . . . . . 1 1 1 1 1"
+  ]
+}
