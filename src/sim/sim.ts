@@ -3,7 +3,7 @@
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, type PushReq } from './rules';
-import { RELEASE_STEPS, dropTornado, stepTornado, summonTornado } from './tornado';
+import { dropTornado, stepTornado, summonTornado, trapSteps } from './tornado';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, TUNNEL_R, VISIBLE_ROWS, W,
@@ -477,7 +477,7 @@ export function step(w: World): GameEvent[] {
     b.idle = (b.idle ?? 0) + 1;
     // A ball trapped where it can do nothing (an emptied room, a loop) calls the tornado, or drops home
     // if there is nowhere to take it (REQ-079).
-    if (b.idle >= RELEASE_STEPS && (b.idleHits ?? 0) >= TRAP_HITS && !summonTornado(w, b, ev)) {
+    if (b.idle >= trapSteps(w) && (b.idleHits ?? 0) >= TRAP_HITS && !summonTornado(w, b, ev)) {
       startFall(b); ev.push({ type: 'freed', x: b.x, y: b.y }); continue;
     }
     // A boosted or accelerated ball moves in sub-steps so none exceeds the ball radius (DEC-019).

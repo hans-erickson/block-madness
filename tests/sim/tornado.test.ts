@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hashWorld } from '../../src/sim/hash';
 import { recall, step } from '../../src/sim/sim';
-import { GATHER_STEPS, RELEASE_STEPS } from '../../src/sim/tornado';
+import { AGAIN_STEPS, GATE_FLIPS, GATHER_STEPS, RELEASE_STEPS, trapRoom } from '../../src/sim/tornado';
 import { BALL_SPEED, CELL, TRAP_HITS, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { X, lvl } from './helpers';
@@ -78,6 +78,70 @@ describe('the tornado (REQ-079)', () => {
     expect(r.at).toBeGreaterThan(0);
     expect(r.ev.some((e) => e.type === 'tornado')).toBe(false);
     expect(b.state).toBe('falling');
+  });
+
+  // Second Wind's shape: an emptied top room above a steel row with two up gates (cols 2 and 12).
+  const ROOM = ['.', '.', '# # ^ # # # # # # # # # ^ # #', '.', '3 3 3 . . . . . . . . . . 3 3'];
+  const GATE_ROW = 12;
+  /** Balls in the top room, bouncing straight up and down at column `col`. */
+  function inRoom(w: World, idle: number[], col = 10): Ball[] {
+    w.phase = 'flying';
+    w.balls = idle.map((n, i): Ball => ({
+      ...makeBall(w, 0), state: 'flying', x: X(col) + i * 5, y: cellY(16) + i * 13, vx: 0,
+      vy: i % 2 ? BALL_SPEED : -BALL_SPEED, idle: n, idleHits: TRAP_HITS,
+    }));
+    return w.balls;
+  }
+  const gateDir = (w: World, c: number) => { const g = w.grid[GATE_ROW][c]; return g && g.t === 'gate' ? g.dir : null; };
+
+  it('finds the closed room, its entry gates, and whether anything is left in it', () => {
+    const w = board(ROOM, { lowestRow: 10 });
+    const [b] = inRoom(w, [0]);
+    const room = trapRoom(w, b)!;
+    expect(room.hasWork).toBe(false);
+    expect(room.gates).toEqual(expect.arrayContaining([{ r: GATE_ROW, c: 2 }, { r: GATE_ROW, c: 12 }]));
+    const open = board();
+    expect(trapRoom(open, trap(open, [0])[0])).toBeNull(); // the cage reaches the field below
+  });
+
+  it('turns the nearest gate into an emptied room around, then takes every ball in the room', () => {
+    const w = board(ROOM, { lowestRow: 10 });
+    const [a, fresh] = inRoom(w, [RELEASE_STEPS - 10, 0]);
+    const r = runUntil(w, 'tornadoGrab');
+    expect(r.at).toBeGreaterThan(0);
+    expect(r.ev.filter((e) => e.type === 'tornadoGate')).toHaveLength(GATE_FLIPS);
+    expect(gateDir(w, 12)).toBe('down'); // nearest to the balls at column 10: reversed
+    expect(gateDir(w, 2)).toBe('up'); // one gate per tornado
+    expect(w.tornado!.held.map((h) => h.ball)).toEqual(expect.arrayContaining([a, fresh]));
+    expect(runUntil(w, 'tornadoRelease').at).toBeGreaterThan(0);
+  });
+
+  it('turns the other gate on its next visit, so the room seals off from below', () => {
+    const w = board(ROOM, { lowestRow: 10 });
+    inRoom(w, [RELEASE_STEPS - 10]);
+    expect(runUntil(w, 'tornadoGone').at).toBeGreaterThan(0);
+    inRoom(w, [AGAIN_STEPS - 10]);
+    expect(runUntil(w, 'tornadoGrab').at).toBeGreaterThan(0);
+    expect([gateDir(w, 2), gateDir(w, 12)]).toEqual(['down', 'down']);
+  });
+
+  it('never flips a gate into a room that still has a block to break', () => {
+    const w = board(['3 . . . . . . . . . . . . . .', ...ROOM], { lowestRow: 10 });
+    inRoom(w, [RELEASE_STEPS - 10]);
+    const r = runUntil(w, 'tornadoGrab');
+    expect(r.at).toBeGreaterThan(0);
+    expect(r.ev.some((e) => e.type === 'tornadoGate')).toBe(false);
+    expect([gateDir(w, 2), gateDir(w, 12)]).toEqual(['up', 'up']);
+  });
+
+  it('comes after 4 s once the attempt has had a tornado', () => {
+    const w = board();
+    trap(w, [RELEASE_STEPS - 5]);
+    expect(runUntil(w, 'tornadoGone').at).toBeGreaterThan(0);
+    trap(w, [0]);
+    const again = runUntil(w, 'tornado');
+    expect(again.at).toBeGreaterThanOrEqual(AGAIN_STEPS);
+    expect(again.at).toBeLessThan(AGAIN_STEPS + 240);
   });
 
   it('drops what it holds on Recall and dissipates', () => {

@@ -383,11 +383,16 @@ export interface World {
   heating?: boolean;
   /** The tornado rescuing trapped balls (REQ-079, DES-041), while one is on the board. */
   tornado?: Tornado;
+  /** Tornadoes summoned in this attempt; later ones come sooner (REQ-079). Unset until the first. */
+  tornadoes?: number;
 }
 
 /** The tornado (DES-041). Held balls are out of `World.balls` until it flings them. */
 export interface Tornado {
-  phase: 'in' | 'carry' | 'release' | 'out';
+  /** `gust`: visiting a gate into the trap room before `in` (DES-041). */
+  phase: 'gust' | 'in' | 'carry' | 'release' | 'out';
+  /** The gate it flips on the way (grid row, column, flips so far). */
+  gate?: { r: number; c: number; flips: number };
   x: number;
   y: number;
   plane: 0 | 1;
@@ -439,6 +444,7 @@ export type GameEvent = (
   /** The tornado (REQ-079, DES-041): arrives, takes the balls, flings them out, dissipates. */
   | { type: 'tornado'; x: number; y: number }
   | { type: 'tornadoGrab'; x: number; y: number; n: number }
+  | { type: 'tornadoGate'; x: number; y: number }
   | { type: 'tornadoRelease'; x: number; y: number; n: number }
   | { type: 'tornadoGone' }
   | { type: 'spinnerReveal'; r: number; c: number }

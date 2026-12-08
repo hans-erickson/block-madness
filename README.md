@@ -64,7 +64,8 @@ each stamped with its simulation step, so replaying it rebuilds the state exactl
 Press **N** (or **Note** on the pause or results screen) to write a note about the level. The game
 pauses and takes a snapshot of that moment; **Done** (Ctrl+Enter) saves the note with it, **Cancel**
 (Esc) discards it. The dev server writes `snapshots/<time>-<level>.json` with the note inside, plus
-`snapshots/<time>-<level>.txt`: the level, shot, and phase, then the note.
+`snapshots/<time>-<level>.txt`: the level, shot, and phase, then the note. Notes that have been dealt
+with move to `snapshots/done/`; `?snapshot=` and `npm run snapshot` look there too.
 
 ```bash
 # open it in the game, paused, even when the level had ended (dev server)

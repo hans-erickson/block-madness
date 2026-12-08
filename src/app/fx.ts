@@ -56,6 +56,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   freed: { name: 'Trapped ball drops home (no spot for the tornado)', visual: (r, e) => r.freed(e.x, e.y) },
   tornado: { name: 'Tornado arrives for trapped balls', visual: (r, e) => r.tornadoIn(e.x, e.y) },
   tornadoGrab: { name: 'Tornado takes the balls' },
+  tornadoGate: { name: 'Tornado flips a gate into an emptied room' },
   tornadoRelease: { name: 'Tornado flings the balls out', visual: (r, e) => r.tornadoRelease(e.x, e.y) },
   tornadoGone: null,
   tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },

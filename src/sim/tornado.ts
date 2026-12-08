@@ -5,7 +5,7 @@ import { PI, dir, rotate } from './math';
 import { fixVelocity } from './physics';
 import {
   CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable,
-  type Ball, type GameEvent, type Tornado, type World,
+  type Ball, type GameEvent, type GateDir, type Tornado, type World,
 } from './types';
 import { onPlane, wallOccupies } from './world';
 
@@ -13,6 +13,14 @@ import { onPlane, wallOccupies } from './world';
 export const RELEASE_STEPS = 8 * 240;
 /** Other balls idle at least this long ride along. */
 export const GATHER_STEPS = 5 * 240;
+/** After the attempt's first tornado, later ones come sooner, and take riders sooner (REQ-079). */
+export const AGAIN_STEPS = 4 * 240;
+export const AGAIN_GATHER = Math.round(2.5 * 240);
+export const trapSteps = (w: World): number => ((w.tornadoes ?? 0) > 0 ? AGAIN_STEPS : RELEASE_STEPS);
+const gatherSteps = (w: World): number => ((w.tornadoes ?? 0) > 0 ? AGAIN_GATHER : GATHER_STEPS);
+/** A gate visit: the gate flaps this often, this many times (odd, so it ends reversed). */
+export const FLIP_STEPS = Math.round(0.18 * 240);
+export const GATE_FLIPS = 5;
 export const TORNADO_MAX = 12;
 /** Travel speed (units/s), radius the held balls orbit at, and how fast they are pulled in. */
 export const TORNADO_SPEED = 520;
@@ -35,6 +43,64 @@ function drop(b: Ball): void {
   b.state = 'falling';
   b.vx = 0;
   b.vy = Math.max(0, b.vy);
+}
+
+/** Grid row and column of a point (rows count up from the bottom, as in `sees`). */
+const rowAt = (y: number) => Math.floor((cellY(0) + CELL - y) / CELL);
+const colAt = (x: number) => Math.floor(x / CELL);
+const key = (r: number, c: number) => r * COLS + c;
+/** Grid steps for a gate's direction: rows grow upward. */
+const STEP: Record<GateDir, [number, number]> = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
+const REV: Record<GateDir, GateDir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+/** A closed room a trapped ball is in (DES-041). */
+export interface TrapRoom {
+  cells: Set<number>;
+  /** A breakable block, gem, or spider on its edge or inside: something left to do there. */
+  hasWork: boolean;
+  /** Gates on its edge that let balls in but not out. */
+  gates: { r: number; c: number }[];
+}
+
+/**
+ * The room a ball is trapped in: a flood fill from its cell through empty cells (and pickups and
+ * lasers). Null when the room is open: the fill leaves the bottom of the grid or meets a portal, tunnel,
+ * well, door, or moving wall. Gates are part of its edge, whichever way they point.
+ */
+export function trapRoom(w: World, b: Ball): TrapRoom | null {
+  return onPlane(w, b.plane ?? 0, () => {
+    const at = (r: number, c: number) => w.grid[r]?.[c] ?? null;
+    const r0 = rowAt(b.y), c0 = colAt(b.x);
+    const cells = new Set<number>();
+    const edgeGates: { r: number; c: number; dir: GateDir }[] = [];
+    let hasWork = false;
+    const stack: [number, number][] = [[r0, c0]];
+    while (stack.length) {
+      const [r, c] = stack.pop()!;
+      if (c < 0 || c >= COLS || r >= VISIBLE_ROWS) continue; // side walls and ceiling
+      if (r < 0) return null; // reaches the field below the grid
+      if (cells.has(key(r, c))) continue;
+      const cell = at(r, c);
+      if (wallOccupies(w, r, c)) return null;
+      if (!cell || cell.t === 'pickup' || cell.t === 'laser') {
+        cells.add(key(r, c));
+        stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
+        continue;
+      }
+      if (r === r0 && c === c0) return null; // the ball overlaps an object: no clear room
+      if (cell.t === 'portal' || cell.t === 'tunnel' || cell.t === 'well' || cell.t === 'door') return null;
+      if (cell.t === 'gate') { if (!edgeGates.some((g) => g.r === r && g.c === c)) edgeGates.push({ r, c, dir: cell.dir }); continue; }
+      if ((cell.t === 'block' && cell.kind === 'gem') || isBreakable(cell)) hasWork = true;
+    }
+    const gates: { r: number; c: number }[] = [];
+    for (const g of edgeGates) {
+      // Gates leading out (one already reversed, say) don't open the room: balls rarely find them.
+      const [dr, dc] = STEP[g.dir];
+      if (cells.has(key(g.r + dr, g.c + dc))) gates.push({ r: g.r, c: g.c });
+    }
+    for (const s of w.spiders) if (cells.has(key(rowAt(s.y), colAt(s.x)))) hasWork = true;
+    return { cells, hasWork, gates };
+  });
 }
 
 const centroid = (bs: Ball[]) => ({ x: bs.reduce((s, b) => s + b.x, 0) / bs.length, y: bs.reduce((s, b) => s + b.y, 0) / bs.length });
@@ -85,20 +151,32 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   const t = w.tornado;
   if (t) {
     // One at a time: a tornado still arriving takes this ball too; a busy one leaves it for later.
-    if (t.phase === 'in' && t.plane === plane && !t.targets.includes(b.id) && t.targets.length + t.held.length < TORNADO_MAX) t.targets.push(b.id);
+    if ((t.phase === 'in' || t.phase === 'gust') && t.plane === plane && !t.targets.includes(b.id) && t.targets.length + t.held.length < TORNADO_MAX) t.targets.push(b.id);
     return true;
   }
-  const riders = w.balls
-    .filter((o) => o !== b && o.state === 'flying' && (o.plane ?? 0) === plane && (o.idle ?? 0) >= GATHER_STEPS)
-    .sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0) || p.id - q.id)
-    .slice(0, TORNADO_MAX - 1);
-  const group = [b, ...riders];
+  // Every ball in the same closed room comes along, then balls idle a while elsewhere on the plane.
+  const room = trapRoom(w, b);
+  const others = w.balls.filter((o) => o !== b && o.state === 'flying' && (o.plane ?? 0) === plane);
+  const mates = room ? others.filter((o) => room.cells.has(key(rowAt(o.y), colAt(o.x)))) : [];
+  const riders = others
+    .filter((o) => !mates.includes(o) && (o.idle ?? 0) >= gatherSteps(w))
+    .sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0) || p.id - q.id);
+  const group = [b, ...mates, ...riders].slice(0, TORNADO_MAX);
   const at = centroid(group);
   const dest = findRelease(w, plane, at);
   if (!dest) return false;
-  const x = at.x < W / 2 ? -1.5 * CELL : W + 1.5 * CELL;
-  w.tornado = { phase: 'in', x, y: at.y, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [] };
-  ev.push({ type: 'tornado', x, y: at.y });
+  // An emptied room behind a one-way gate: the tornado turns the nearest such gate around first.
+  let gate: Tornado['gate'];
+  if (room && !room.hasWork) {
+    const d = (g: { r: number; c: number }) => (cellX(g.c) + CELL / 2 - at.x) ** 2 + (cellY(g.r) + CELL / 2 - at.y) ** 2;
+    const g = room.gates.reduce<{ r: number; c: number } | null>((best, q) => (!best || d(q) < d(best) - 1e-9 ? q : best), null);
+    if (g) gate = { r: g.r, c: g.c, flips: 0 };
+  }
+  const fromX = gate ? cellX(gate.c) + CELL / 2 : at.x, fromY = gate ? cellY(gate.r) + CELL / 2 : at.y;
+  const x = fromX < W / 2 ? -1.5 * CELL : W + 1.5 * CELL;
+  w.tornado = { phase: gate ? 'gust' : 'in', x, y: fromY, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(gate ? { gate } : {}) };
+  w.tornadoes = (w.tornadoes ?? 0) + 1;
+  ev.push({ type: 'tornado', x, y: fromY });
   return true;
 }
 
@@ -126,7 +204,19 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
   if (!t) return;
   t.t += 1;
   t.spin += SPIN;
-  if (t.phase === 'in') {
+  if (t.phase === 'gust') {
+    // The gate flaps as if blown by the wind, and ends reversed (REQ-079).
+    const g = t.gate!;
+    const gx = cellX(g.c) + CELL / 2, gy = cellY(g.r) + CELL / 2;
+    if (t.x !== gx || t.y !== gy) { moveToward(t, gx, gy); if (t.x === gx && t.y === gy) t.t = 0; }
+    else if (t.t >= FLIP_STEPS) {
+      onPlane(w, t.plane, () => { const cell = w.grid[g.r]?.[g.c]; if (cell && cell.t === 'gate') cell.dir = REV[cell.dir]; });
+      g.flips += 1;
+      t.t = 0;
+      ev.push({ type: 'tornadoGate', x: gx, y: gy });
+      if (g.flips >= GATE_FLIPS) t.phase = 'in';
+    }
+  } else if (t.phase === 'in') {
     const live = w.balls.filter((b) => t.targets.includes(b.id) && b.state === 'flying');
     if (!live.length) { t.targets = []; t.phase = t.held.length ? 'carry' : 'out'; t.t = 0; }
     else {

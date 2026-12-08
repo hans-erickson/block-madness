@@ -30,7 +30,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const seconds = si >= 0 ? Number(args[si + 1]) : 60;
   const name = args.find((a, i) => !a.startsWith('--') && !(si >= 0 && i === si + 1));
   if (!name) { console.error('usage: npm run snapshot -- <file|name> [--seconds 60]'); process.exit(2); }
-  const path = existsSync(name) ? name : join(import.meta.dirname, '../snapshots', name.endsWith('.json') ? name : `${name}.json`);
+  // A bare name is looked up in snapshots/, then snapshots/done/ (notes already dealt with).
+  const file = name.endsWith('.json') ? name : `${name}.json`;
+  const path = existsSync(name) ? name
+    : [join(import.meta.dirname, '../snapshots', file), join(import.meta.dirname, '../snapshots/done', file)].find(existsSync) ?? join(import.meta.dirname, '../snapshots', file);
   const snap: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (!isSnapshot(snap)) { console.error(`${path}: not a snapshot`); process.exit(2); }
   console.log(`${snap.set} level ${snap.levelNo} (${snap.levelId ?? 'custom'}) "${snap.level.name}", taken ${snap.created}`);

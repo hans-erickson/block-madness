@@ -315,6 +315,16 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'tornado', event: 'tornado', name: 'A tornado comes for trapped balls', stage: () => tornadoStage() },
   { id: 'tornadoGrab', event: 'tornadoGrab', name: 'The tornado takes the balls', stage: () => tornadoStage() },
   { id: 'tornadoRelease', event: 'tornadoRelease', name: 'The tornado flings them out and dissipates', stage: () => tornadoStage() },
+  // REQ-079: two balls trapped in an emptied top room behind up gates; the tornado flaps the nearer
+  // gate until it points down, then takes both balls out.
+  { id: 'tornadoGate', event: 'tornadoGate', name: 'The tornado turns a gate into an emptied room around', stage: () => {
+    const w = flying(stage(['.', '.', '# # ^ # # # # # # # # # ^ # #', '.', '3 3 3 . . . . . . . . . 3 3 3'], { volley: 2, lowestRow: 10 }));
+    w.balls.push(
+      { ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2, y: cellY(16), vx: 0, vy: -1500, idle: RELEASE_STEPS - 30, idleHits: TRAP_HITS },
+      { ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2 + 5, y: cellY(15), vx: 0, vy: 1500, idle: 0, idleHits: TRAP_HITS },
+    );
+    return { world: w, events: [], simulate: 7 };
+  } },
   { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
     // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 l3 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2'], { volley: 3, midnight: true });

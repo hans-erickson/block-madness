@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { noteText, type NoteSource } from './src/app/note-text';
@@ -23,8 +23,12 @@ function snapshots(): Plugin {
         if (req.method === 'GET') {
           if (!name) return send(200, { snapshots: readdirSafe(dir) });
           if (!/^[\w.-]+$/.test(name)) return send(400, { error: 'bad name' });
-          try { res.setHeader('content-type', 'application/json'); res.end(readFileSync(join(dir, name.endsWith('.json') ? name : `${name}.json`))); }
-          catch { send(404, { error: 'no such snapshot' }); }
+          // Looked up in snapshots/, then snapshots/done/ (notes already dealt with).
+          const file = name.endsWith('.json') ? name : `${name}.json`;
+          const found = [join(dir, file), join(dir, 'done', file)].find(existsSync);
+          if (!found) return send(404, { error: 'no such snapshot' });
+          res.setHeader('content-type', 'application/json');
+          res.end(readFileSync(found));
           return;
         }
         if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
