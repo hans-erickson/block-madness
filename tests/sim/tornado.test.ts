@@ -134,6 +134,17 @@ describe('the tornado (REQ-079)', () => {
     expect([gateDir(w, 2), gateDir(w, 12)]).toEqual(['up', 'up']);
   });
 
+  it('counts wall and ceiling bounces: a ball flying wall to wall in the room gets its tornado after 8 s', () => {
+    const w = board(ROOM, { lowestRow: 10 });
+    const [b] = inRoom(w, [0]);
+    b.idleHits = 0;
+    b.vx = -BALL_SPEED * 0.995; b.vy = BALL_SPEED * 0.0998; // almost level, like the play-test snapshot
+    const r = runUntil(w, 'tornado');
+    // About two bounces a second, so the 30 bounces take a little longer than the 8 s.
+    expect(r.at).toBeGreaterThanOrEqual(RELEASE_STEPS);
+    expect(r.at).toBeLessThan(12 * 240);
+  });
+
   it('comes after 4 s once the attempt has had a tornado', () => {
     const w = board();
     trap(w, [RELEASE_STEPS - 5]);

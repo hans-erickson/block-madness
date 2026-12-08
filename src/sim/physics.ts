@@ -213,6 +213,9 @@ export function stepBall(w: World, ball: Ball, h: Handler, dist = 1): boolean {
   if (ball.x < R) { ball.x = R; if (ball.vx < 0) { ball.vx = -ball.vx; bounced = true; } }
   else if (ball.x > W - R) { ball.x = W - R; if (ball.vx > 0) { ball.vx = -ball.vx; bounced = true; } }
   if (ball.y < R) { ball.y = R; if (ball.vy < 0) { ball.vy = -ball.vy; bounced = true; } }
+  // Wall and ceiling bounces count toward being trapped too (REQ-079): a ball flying wall to wall in an
+  // emptied room may hardly ever touch an object.
+  if (bounced && ball.idle !== undefined) ball.idleHits = (ball.idleHits ?? 0) + 1;
 
   const prev = ball.contacts;
   const touched: number[] = [];

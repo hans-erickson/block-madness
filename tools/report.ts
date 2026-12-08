@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type Solution } from '../src/sim/replay';
-import { DT, isBreakable, type Level, type World } from '../src/sim/types';
+import { CHARGE_FROM_PASS, DT, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 import { Rng } from '../src/sim/rng';
 
@@ -24,7 +24,10 @@ export interface LevelReport {
   watchMax: number;
   /** Mutual levels only: share of sampled shots still flying after LIMITS.window seconds. */
   window: number | null;
-  /** Share of sampled shots in which a portal pair overloaded (a portal loop); meant to be rare. */
+  /**
+   * Share of sampled shots with a portal loop: a portal pair overloaded, or a tornado came for a ball
+   * that was charging a pair (it ends loops before they overload, REQ-079); meant to be rare.
+   */
   overload: number;
   /** Gem levels only: share of random-play games (GEM_GAMES, aims uniform 15°–165°) that take the gem. */
   gemRandom: number | null;
@@ -110,8 +113,14 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
     for (const deg of ANGLES) {
       const w = cloneWorld(w0);
       const t0 = w.time, p0 = portals(w0);
-      playShot(w, { dir: dir(deg) }, 1, undefined, true);
-      if (portals(w) < p0) over++;
+      let looped = false;
+      const watch = (ev: GameEvent[]) => {
+        if (looped || !w.tornado || !ev.some((e) => e.type === 'tornado')) return;
+        const ids = new Set(w.tornado.targets);
+        looped = w.balls.some((b) => ids.has(b.id) && b.passes >= CHARGE_FROM_PASS);
+      };
+      playShot(w, { dir: dir(deg) }, 1, undefined, true, undefined, watch);
+      if (looped || portals(w) < p0) over++;
       dmg.push(w.phase === 'cleared' ? before : Math.max(0, before - left(w)));
       const t = (w.time - t0) * DT;
       watchSum += t; watchMax = Math.max(watchMax, t); n++;

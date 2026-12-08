@@ -1,7 +1,7 @@
 // Solution replays (DES-017).
 import { hashWorld } from './hash';
 import { canFireMutual, fire, fireMutual, recall, step } from './sim';
-import type { Level, World } from './types';
+import type { GameEvent, Level, World } from './types';
 import { createWorld } from './world';
 
 export interface ShotInput {
@@ -27,7 +27,7 @@ export interface ReplayResult {
  * returned (and the volley has left), along `autoDir` (default the shot's direction); the moment is
  * recorded in `s.mutual` so the solution replays exactly.
  */
-export function playShot(w: World, s: ShotInput, batch = 1, maxSteps = 240 * 120, auto = false, autoDir?: [number, number]): void {
+export function playShot(w: World, s: ShotInput, batch = 1, maxSteps = 240 * 120, auto = false, autoDir?: [number, number], onEvents?: (ev: GameEvent[]) => void): void {
   fire(w, { x: s.dir[0], y: s.dir[1] });
   let n = 0;
   while (w.phase === 'flying' && n < maxSteps) {
@@ -39,7 +39,8 @@ export function playShot(w: World, s: ShotInput, batch = 1, maxSteps = 240 * 120
         s.mutual = { atStep: at, dir: d };
         fireMutual(w, { x: d[0], y: d[1] });
       }
-      step(w);
+      const ev = step(w);
+      if (onEvents && ev.length) onEvents(ev);
       if (w.canRecall) recall(w);
     }
   }
