@@ -115,9 +115,10 @@ export class Overlay {
   root = el('div', { class: 'overlay' });
   show(...content: Node[]): void {
     this.root.replaceChildren(el('div', { class: 'card' }, ...content));
+    this.root.classList.remove('note');
     this.root.hidden = false;
   }
-  hide(): void { this.root.hidden = true; this.root.replaceChildren(); }
+  hide(): void { this.root.hidden = true; this.root.replaceChildren(); this.root.classList.remove('note'); }
   get visible(): boolean { return !this.root.hidden; }
 }
 
@@ -128,8 +129,18 @@ export interface Nav {
   resume(): void;
   retry(): void;
   toggleMute(): void;
-  /** Save a snapshot of the game state (REQ-078). */
+  /** Save a snapshot of the game state (REQ-078); only with the development tools on (REQ-081). */
   snapshot?(): void;
+  /** Write a play-test note saved with a snapshot (REQ-080); only with the development tools on. */
+  note?(): void;
+}
+
+/** The development tool buttons a screen shows: none unless `nav` has the actions (REQ-081). */
+function devButtons(nav: Nav): HTMLElement[] {
+  return [
+    ...(nav.snapshot ? [button('Save snapshot', nav.snapshot, '', 'snapshot')] : []),
+    ...(nav.note ? [button('Note', nav.note, '', 'note')] : []),
+  ];
 }
 
 export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string): void {
@@ -205,10 +216,34 @@ export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
       button('Resume', nav.resume, 'primary', 'resume'),
       button('Retry', nav.retry, '', 'retry'),
       button('Levels', nav.levels, '', 'levels')),
-    el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound'),
-      ...(nav.snapshot ? [button('Save snapshot', nav.snapshot, '', 'snapshot')] : [])),
-    el('p', { class: 'hint' }, 'Snapshot: press S any time to save the exact game state.'),
+    el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound'), ...devButtons(nav)),
+    ...(nav.snapshot ? [el('p', { class: 'hint' }, 'Press S any time to save the exact game state, or N to write a note with it.')] : []),
   );
+}
+
+/**
+ * The play-test note box (REQ-080, DES-042). Keys typed in it never reach the game; Ctrl/Cmd+Enter is
+ * Done and Escape is Cancel. The overlay is lighter so the board stays visible.
+ */
+export function noteScreen(o: Overlay, about: string, done: (text: string) => void, cancel: () => void): void {
+  const ta = el('textarea', { class: 'note-text', rows: '6', 'data-testid': 'note-text', placeholder: 'What should change here?' });
+  ta.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(ta.value); }
+  });
+  ta.addEventListener('keyup', (e) => e.stopPropagation());
+  o.show(
+    el('h2', {}, 'Note'),
+    el('p', { class: 'hint' }, about),
+    ta,
+    el('div', { class: 'row' },
+      button('Done', () => done(ta.value), 'primary', 'note-done'),
+      button('Cancel', cancel, '', 'note-cancel')),
+    el('p', { class: 'hint' }, 'Saved with a snapshot of this moment. Ctrl+Enter: Done · Esc: Cancel'),
+  );
+  o.root.classList.add('note');
+  requestAnimationFrame(() => ta.focus());
 }
 
 /** The roguelike isn't built yet (REQ-075): unlocking it shows this. */
@@ -228,6 +263,7 @@ export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelN
         ...(r.hasNext ? [button('Next', () => nav.play(r.levelNo + 1), 'primary', 'next')] : []),
         button('Replay', nav.retry, '', 'replay'),
         button('Levels', nav.levels, '', 'levels')),
+      ...(nav.snapshot ? [el('div', { class: 'row' }, ...devButtons(nav))] : []),
     );
   } else {
     o.show(
@@ -236,6 +272,7 @@ export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelN
       el('div', { class: 'row' },
         button('Retry', nav.retry, 'primary', 'retry'),
         button('Levels', nav.levels, '', 'levels')),
+      ...(nav.snapshot ? [el('div', { class: 'row' }, ...devButtons(nav))] : []),
     );
   }
 }

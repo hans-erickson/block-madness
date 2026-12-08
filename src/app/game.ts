@@ -15,7 +15,8 @@ import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
 import { combinedMadnessText, madnessText } from './madness';
-import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+import { DEV_TOOLS } from './devtools';
 
 /** A level set other than the campaign, e.g. the concept preview levels (REQ-064, DEC-031). */
 export interface LevelSet {
@@ -59,6 +60,8 @@ export class Game {
   private midnightOverride: boolean | null = null;
   /** Every input since the level started, stamped with its world step (REQ-078). */
   private inputs: SnapshotInput[] = [];
+  /** The note box is open (REQ-080): game keys wait. */
+  private noteOpen = false;
 
   constructor(root: HTMLElement, set?: LevelSet) {
     this.set = set;
@@ -75,7 +78,8 @@ export class Game {
       title: () => this.showTitle(),
       resume: () => this.resume(),
       retry: () => this.levelNo && this.startLevel(this.levelNo),
-      snapshot: () => void this.saveSnapshot(),
+      // Development tools (REQ-081): without them the screens show no snapshot or note buttons.
+      ...(DEV_TOOLS ? { snapshot: () => void this.saveSnapshot(), note: () => this.openNote() } : {}),
       // Sound on/off sits on the title and pause screens (DES-014); redraw whichever is showing.
       toggleMute: () => { this.toggleMute(); if (this.world && this.stepper.paused) pauseScreen(this.overlay, this.nav, this.store.muted); else this.showTitle(); },
     };
@@ -97,9 +101,14 @@ export class Game {
     new ResizeObserver(onResize).observe(stage);
     onResize();
     root.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
-    // S saves a snapshot of the game state (REQ-078), mid-shot or not.
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyS' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && this.world) { e.preventDefault(); void this.saveSnapshot(); }
+    // S saves a snapshot of the game state (REQ-078) and N opens a note (REQ-080), in any phase;
+    // never while typing in a text field, and only with the development tools on (REQ-081).
+    if (DEV_TOOLS) window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this.world || this.noteOpen) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
+      if (e.code === 'KeyS') { e.preventDefault(); void this.saveSnapshot(); }
+      else if (e.code === 'KeyN') { e.preventDefault(); this.openNote(); }
     });
 
     attachAimInput(this.canvas, {
@@ -122,7 +131,7 @@ export class Game {
     // Dev levels can take a madness override, e.g. ?level=showcase&madness=mirrorSide (REQ-063).
     const madParam = params.get('madness');
     const madOverride = madParam ? madnessFromParam(madParam) : null;
-    const snapParam = params.get('snapshot');
+    const snapParam = DEV_TOOLS ? params.get('snapshot') : null;
     if (snapParam) void this.loadSnapshot(snapParam);
     else if (lvlParam && EXTRA_LEVELS[lvlParam]) {
       const L = EXTRA_LEVELS[lvlParam];
@@ -183,27 +192,61 @@ export class Game {
     this.handle(ev);
   }
 
-  /** Save the exact game state (REQ-078): to snapshots/ through the dev server, else as a download. */
-  async saveSnapshot(): Promise<string | null> {
+  /** The exact game state now (REQ-078). */
+  private capture(): Snapshot | null {
     const w = this.world;
     if (!w) return null;
     const L = this.levelNo > 0 ? this.levels[this.levelNo - 1] : null;
-    const snap = captureSnapshot(w, this.inputs, { set: this.set?.title ?? 'Campaign', levelNo: this.levelNo, levelId: L?.id ?? null });
+    return captureSnapshot(w, this.inputs, { set: this.set?.title ?? 'Campaign', levelNo: this.levelNo, levelId: L?.id ?? null });
+  }
+
+  /** Save the exact game state (REQ-078): to snapshots/ through the dev server, else as a download. */
+  async saveSnapshot(): Promise<string | null> {
+    const snap = this.capture();
+    if (!snap) return null;
+    const r = await this.sendSnapshot(snap);
+    this.showToast(r.saved ? `Snapshot saved: snapshots/${r.name}` : `Snapshot downloaded: ${r.name}`, true);
+    return r.name;
+  }
+
+  /** Post a snapshot to the dev server (which also writes a note's .txt), or download it. */
+  private async sendSnapshot(snap: Snapshot): Promise<{ name: string; saved: boolean }> {
     const body = JSON.stringify(snap, null, 1);
-    let name: string | null = null;
     try {
       const r = await fetch('__snapshot', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
-      if (r.ok) name = ((await r.json()) as { name: string }).name;
+      if (r.ok) return { name: ((await r.json()) as { name: string }).name, saved: true };
     } catch { /* no dev server: download instead */ }
-    if (name) this.showToast(`Snapshot saved: snapshots/${name}`, true);
-    else {
-      name = `snapshot-${snap.created.replace(/[:.]/g, '-')}.json`;
-      const a = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: name });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-      this.showToast(`Snapshot downloaded: ${name}`, true);
-    }
-    return name;
+    const name = `snapshot-${snap.created.replace(/[:.]/g, '-')}.json`;
+    const a = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    return { name, saved: false };
+  }
+
+  /**
+   * The play-test note box (REQ-080, DES-042): the snapshot is taken now, the game pauses, and Done
+   * saves the note with it. Afterwards the pause screen shows, or the results if the level had ended.
+   */
+  openNote(): void {
+    const w = this.world;
+    const snap = this.capture();
+    if (!w || !snap || this.noteOpen) return;
+    this.noteOpen = true;
+    this.aim = null;
+    this.stepper.paused = true;
+    const back = () => {
+      this.noteOpen = false;
+      if (w.phase === 'cleared' || w.phase === 'failed') this.resume();
+      else pauseScreen(this.overlay, this.nav, this.store.muted);
+    };
+    const about = `${this.levelNo > 0 ? `${this.levelNo}. ` : ''}${w.level.name} · shot ${w.shot} · ${w.phase}`;
+    noteScreen(this.overlay, about, (text) => {
+      if (!text.trim()) { back(); return; }
+      back();
+      void this.sendSnapshot({ ...snap, note: text }).then((r) => this.showToast(r.saved
+        ? `Note saved: snapshots/${r.name.replace(/\.json$/, '.txt')} (with its snapshot)`
+        : `Note downloaded inside ${r.name}`, true));
+    }, back);
   }
 
   /** `?snapshot=<name>` (dev server): rebuild a saved state and open it paused (REQ-078). */
@@ -233,8 +276,9 @@ export class Game {
     }
   }
 
+  /** Opens in any phase (REQ-078): on a finished level the results screen waits until Resume. */
   private pause(): void {
-    if (!this.world || this.world.phase === 'cleared' || this.world.phase === 'failed') return;
+    if (!this.world) return;
     this.stepper.paused = true;
     pauseScreen(this.overlay, this.nav, this.store.muted);
   }

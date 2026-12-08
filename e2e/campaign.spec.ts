@@ -1,6 +1,6 @@
 // The chapters campaign (REQ-072, REQ-075): `./run.sh campaign` shows chapters, gem markers, and the roguelike lock.
 import { expect, test } from '@playwright/test';
-import { unlinkSync } from 'node:fs';
+import { readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 test('lists the built chapters with gem markers and a locked roguelike', async ({ page }) => {
@@ -54,5 +54,83 @@ test('the dev server saves a snapshot to snapshots/ and ?snapshot= opens it paus
     await expect(page.getByTestId('resume')).toBeVisible();
   } finally {
     unlinkSync(join('snapshots', name));
+  }
+});
+
+// Play-test notes (REQ-080) and snapshots after the level ends (REQ-078), through the dev server.
+const snapFiles = () => { try { return new Set(readdirSync('snapshots')); } catch { return new Set<string>(); } };
+const newFiles = (before: Set<string>) => [...snapFiles()].filter((f) => !before.has(f));
+
+test('N mid-shot opens a note box; typed s and n stay in the text; Done saves the note and its snapshot (REQ-080)', async ({ page }) => {
+  await page.goto('/?level=1');
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const before = snapFiles();
+  await page.keyboard.press('n');
+  const text = page.getByTestId('note-text');
+  await expect(text).toBeFocused();
+  await page.keyboard.type('balls stuck near the steel cup');
+  await expect(text).toHaveValue('balls stuck near the steel cup');
+  expect(newFiles(before)).toEqual([]); // typing "s" saved no snapshot
+  await page.getByTestId('note-done').click();
+  await expect(page.getByTestId('toast')).toHaveText(/Note saved: snapshots\/.+\.txt/);
+  await expect(page.getByTestId('resume')).toBeVisible(); // still paused
+  const files = newFiles(before);
+  try {
+    expect(files.sort()).toHaveLength(2);
+    const txt = files.find((f) => f.endsWith('.txt'))!, json = files.find((f) => f.endsWith('.json'))!;
+    expect(readFileSync(join('snapshots', txt), 'utf8')).toMatch(/^Level 1 .+\nShot 1, flying, step \d+\nSnapshot .+\.json.*\n\nballs stuck near the steel cup\n$/);
+    expect(JSON.parse(readFileSync(join('snapshots', json), 'utf8')).note).toBe('balls stuck near the steel cup');
+  } finally {
+    for (const f of files) unlinkSync(join('snapshots', f));
+  }
+});
+
+test('Escape in the note box discards the note (REQ-080)', async ({ page }) => {
+  await page.goto('/?level=1');
+  await page.waitForTimeout(300);
+  const before = snapFiles();
+  await page.keyboard.press('n');
+  await page.getByTestId('note-text').fill('never mind');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('note-text')).toHaveCount(0);
+  await expect(page.getByTestId('resume')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(newFiles(before)).toEqual([]);
+});
+
+test('after a clear: results have Save snapshot and Note, the pause screen opens, and the snapshot opens paused (REQ-078, REQ-080)', async ({ page }) => {
+  await page.goto('/?level=e2e');
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5 + 150, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 15_000 });
+  const before = snapFiles();
+  await page.getByTestId('note').click();
+  await page.getByTestId('note-text').fill('layout: the block is too easy');
+  await page.getByTestId('note-done').click();
+  await expect(page.getByText('Level cleared!')).toBeVisible(); // back to the results
+  await expect(page.getByTestId('toast')).toHaveText(/Note saved/);
+  await page.getByTestId('snapshot').click();
+  await expect(page.getByTestId('toast')).toHaveText(/Snapshot saved: snapshots\/.+\.json/);
+  const name = (await page.getByTestId('toast').textContent())!.replace('Snapshot saved: snapshots/', '');
+  const files = newFiles(before);
+  try {
+    expect(files).toHaveLength(3);
+    expect(readFileSync(join('snapshots', files.find((f) => f.endsWith('.txt'))!), 'utf8')).toContain('cleared');
+    await page.goto(`/?snapshot=${name}`);
+    await expect(page.getByTestId('resume')).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expect(page.getByText('Level cleared!')).toHaveCount(0); // stays paused on the final board
+    await page.getByTestId('resume').click();
+    await expect(page.getByText('Level cleared!')).toBeVisible();
+  } finally {
+    for (const f of files) unlinkSync(join('snapshots', f));
   }
 });

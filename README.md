@@ -42,23 +42,32 @@ The new chapters campaign (10 chapters of 10, built chapter by chapter; chapters
 ./run.sh preview       # the concept preview levels instead
 ./run.sh fx            # the effects viewer instead (←/→ step, Space replays, L lists every effect, P ball paths)
 ./run.sh shell         # interactive shell in the container
+./run.sh --no-dev-tools campaign   # any mode without snapshots and notes (they are on by default)
 ```
 
 ### Dev boards
 
 Open these on the dev server: `?level=showcase` and `?level=showcase2` (every mechanic),
-`?level=tornado` (shoot up the gates into the empty room: balls trapped there for 12 s call the
+`?level=tornado` (shoot up the gates into the empty room: balls trapped there for 8 s call the
 tornado). Add `&midnight=1` to any of them for Midnight.
 
-### Snapshots
+### Snapshots and play-test notes
 
-Press **S** at any time while playing (or **Save snapshot** on the pause screen) to save the exact game
-state. With the dev server it lands in `snapshots/<time>-<level>.json` (gitignored); a built game
+These are development tools: on by default, off with `./run.sh --no-dev-tools …` (or
+`VITE_DEV_TOOLS=0` for a build).
+
+Press **S** at any time while playing, also after the level is cleared or failed (or **Save snapshot**
+on the pause or results screen), to save the exact game state. With the dev server it lands in `snapshots/<time>-<level>.json` (gitignored); a built game
 downloads the file instead. A snapshot holds the level as played and every input since it started,
 each stamped with its simulation step, so replaying it rebuilds the state exactly.
 
+Press **N** (or **Note** on the pause or results screen) to write a note about the level. The game
+pauses and takes a snapshot of that moment; **Done** (Ctrl+Enter) saves the note with it, **Cancel**
+(Esc) discards it. The dev server writes `snapshots/<time>-<level>.json` with the note inside, plus
+`snapshots/<time>-<level>.txt`: the level, shot, and phase, then the note.
+
 ```bash
-# open it in the game, paused (dev server)
+# open it in the game, paused, even when the level had ended (dev server)
 #   http://localhost:5173/?snapshot=<name>.json
 ./build.sh npm run snapshot -- <name> [--seconds 60]   # replay it, then run on: does the shot ever end?
 ```

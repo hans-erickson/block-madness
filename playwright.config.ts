@@ -12,12 +12,15 @@ export default defineConfig({
     { command: 'VITE_PREVIEW=1 npx vite --port 4175 --strictPort --bypass-lock', url: 'http://127.0.0.1:4175', reuseExistingServer: true },
     // The chapters campaign (REQ-072): `./run.sh campaign` sets VITE_CAMPAIGN=1.
     { command: 'VITE_CAMPAIGN=1 npx vite --port 4176 --strictPort --bypass-lock', url: 'http://127.0.0.1:4176', reuseExistingServer: true },
+    // Development tools off (REQ-081): `./run.sh --no-dev-tools` sets VITE_DEV_TOOLS=0.
+    { command: 'VITE_DEV_TOOLS=0 npx vite --port 4177 --strictPort --bypass-lock', url: 'http://127.0.0.1:4177', reuseExistingServer: true },
   ],
   projects: [
-    { name: 'desktop', testIgnore: /(fx|preview|campaign)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 } } },
-    { name: 'mobile', testIgnore: /(fx|preview|campaign)\.spec/, use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: /(fx|preview|campaign|nodev)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 } } },
+    { name: 'mobile', testIgnore: /(fx|preview|campaign|nodev)\.spec/, use: { ...devices['Pixel 7'] } },
     { name: 'fx', testMatch: /fx\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4174' } },
     { name: 'preview', testMatch: /preview\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4175' } },
     { name: 'campaign', testMatch: /campaign\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4176' } },
+    { name: 'nodev', testMatch: /nodev\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4177' } },
   ],
 });

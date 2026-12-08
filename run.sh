@@ -9,11 +9,20 @@
 #                         50-level campaign (src/levels/campaign/; separate save, all built levels unlocked)
 #   ./run.sh shell        interactive shell in the container
 #   ./run.sh <cmd...>     run an arbitrary command in the container (port still published)
-# Env: PORT (default 5173), BLOCK_MADNESS_IMAGE.
+# A leading --dev-tools or --no-dev-tools turns the development tools (snapshots with S, play-test
+# notes with N; REQ-078, REQ-080, REQ-081) on or off in any dev-server mode, e.g.
+# `./run.sh --no-dev-tools campaign`. They are on by default for now (DEV_TOOLS=1); to make them
+# opt-in, set the default below to 0 and flip DEV_TOOLS in src/app/devtools.ts.
+# Env: PORT (default 5173), BLOCK_MADNESS_IMAGE, DEV_TOOLS (1 or 0).
 set -euo pipefail
 
 IMAGE="${BLOCK_MADNESS_IMAGE:-localhost/block-madness-build:latest}"
 PORT="${PORT:-5173}"
+DEV_TOOLS="${DEV_TOOLS:-1}"
+case "${1:-}" in
+  --dev-tools) DEV_TOOLS=1; shift ;;
+  --no-dev-tools) DEV_TOOLS=0; shift ;;
+esac
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! podman image exists "$IMAGE"; then
@@ -26,7 +35,7 @@ TTY=()
 
 run() {
   podman run --rm "${TTY[@]}" --userns=keep-id -v "$ROOT:/work:Z" -w /work \
-    -p "$PORT:$PORT" -e PORT="$PORT" -e npm_config_cache=/work/.npm-cache \
+    -p "$PORT:$PORT" -e PORT="$PORT" -e npm_config_cache=/work/.npm-cache -e VITE_DEV_TOOLS="$DEV_TOOLS" \
     "$IMAGE" "$@"
 }
 

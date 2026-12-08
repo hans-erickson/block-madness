@@ -157,6 +157,13 @@ button[hidden] { display: none; }
 /* Snapshot hint on the pause screen (REQ-078). */
 .overlay p.hint { font-size: 0.8rem; opacity: 0.6; margin: 0.25rem 0 0; }
 .toast.top { z-index: 15; }
+/* Play-test note box (REQ-080): a lighter overlay at the bottom, so the board stays visible. */
+.overlay.note { background: rgba(6, 8, 18, 0.35); align-items: flex-end; }
+.overlay.note .card { background: rgba(23, 27, 49, 0.94); }
+.note-text {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 7em; font: inherit; font-size: 15px;
+  color: var(--ink); background: var(--panel-2); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 8px;
+}
 
 /* Effects viewer list (random access): a panel over the viewer with a filter box and a grid of cards. */
 .fx-list { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: rgba(8, 10, 22, 0.96); }

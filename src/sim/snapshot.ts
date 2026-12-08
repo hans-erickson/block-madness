@@ -31,6 +31,8 @@ export interface Snapshot {
   hash: string;
   /** The world as JSON (level left out), for inspection only. */
   state: unknown;
+  /** A play-test note saved with the snapshot (REQ-080); restoring ignores it. */
+  note?: string;
 }
 
 export function isSnapshot(x: unknown): x is Snapshot {

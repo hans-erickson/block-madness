@@ -1,10 +1,12 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { noteText, type NoteSource } from './src/app/note-text';
 
 /**
  * Snapshots (REQ-078, DES-040), dev server only: POST /__snapshot saves the JSON body to
- * snapshots/<time>-<level>.json; GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`).
+ * snapshots/<time>-<level>.json, plus <same name>.txt when it carries a play-test note (REQ-080, DES-042);
+ * GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`).
  */
 function snapshots(): Plugin {
   const dir = join(import.meta.dirname, 'snapshots');
@@ -29,7 +31,7 @@ function snapshots(): Plugin {
         let body = '';
         req.on('data', (c: Buffer) => { body += c; });
         req.on('end', () => {
-          let snap: { format?: string; created?: string; levelId?: unknown; levelNo?: number };
+          let snap: Partial<NoteSource> & { format?: string };
           try { snap = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
           if (snap.format !== 'block-madness-snapshot') return send(400, { error: 'not a snapshot' });
           const when = (snap.created ?? new Date().toISOString()).replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
@@ -38,6 +40,7 @@ function snapshots(): Plugin {
           let file = `${when}-${level}.json`;
           for (let k = 2; readdirSafe(dir).includes(file); k++) file = `${when}-${level}-${k}.json`;
           writeFileSync(join(dir, file), body.endsWith('\n') ? body : `${body}\n`);
+          if (typeof snap.note === 'string' && snap.note.trim()) writeFileSync(join(dir, file.replace(/\.json$/, '.txt')), noteText(snap as NoteSource, file));
           send(200, { name: file });
         });
       });
