@@ -4,19 +4,19 @@
   "seed": 3019,
   "volley": 6,
   "stars": {
-    "three": 3,
-    "two": 11
+    "three": 4,
+    "two": 7
   },
   "lowestRow": 10,
   "hint": "Another gem. Turn the steel to open the way.",
-  "idea": "Gem: the gem sits in a one-cell shaft above the vault's only gap, behind rotating steel; each hit takes a ball sent in on purpose.",
+  "idea": "Gem: the gem sits around a corner of angled steel at the top of a shaft that rotating steel guards; each hit takes a ball sent in on purpose.",
   "rows": [
-    "3 3 3 3 3 # # # # # 3 3 3 3 3",
-    "3 3 3 3 3 # # *12 # # 3 3 3 3 3",
-    "2 2 2 2 2 # # . # # 2 2 2 2 2",
+    "3 3 3 3 # # # # # # 3 3 3 3 3",
+    "3 3 3 3 # *18 . ◥ # # 3 3 3 3 3",
+    "2 2 2 2 # # # . # # 2 2 2 2 2",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . R . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "1 1 . . 1 1 . . . 1 1 . . 1 1"
+    "2 2 . . 2 2 . . . 2 2 . . 2 2"
   ]
 }

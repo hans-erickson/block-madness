@@ -7,7 +7,7 @@
     "three": 5,
     "two": 10
   },
-  "lowestRow": 10,
+  "lowestRow": 12,
   "hint": "A ball entering a portal leaves its twin.",
   "idea": "Each sealed room holds one end of a portal; the other ends wait side by side under the open shaft.",
   "intro": true,

@@ -5,19 +5,19 @@
   "volley": 6,
   "stars": {
     "three": 2,
-    "two": 9
+    "two": 5
   },
   "lowestRow": 10,
   "bombBlast": 4,
-  "idea": "Everything from chapters 1 and 2: gates into bomb corners, a laser row, bumpers, a portal, and turnstiles.",
+  "idea": "Everything from chapters 1 and 2: gates into bomb corners, a laser row, bumpers, a portal, angled steel, and turnstiles.",
   "rows": [
-    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
-    "4 b3 4 4 # 4 4 L- 4 4 # 4 4 b3 4",
-    "4 4 4 4 # . . Pa . . # 4 4 4 4",
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 b3 5 5 # 5 5 L- 5 5 # 5 5 b3 5",
+    "5 5 5 5 # . . Pa . . # 5 5 5 5",
     "# # ^ # # . O . O . # # ^ # #",
     ". . A . . . . . . . . . A . .",
-    ". Pa . . . . . . . . . . . . .",
-    "2 2 . . . . . . . . . . . 2 2",
-    ". . . . . . . r4 . . . R . . ."
+    ". Pa . . . ◥ . . . ◤ . . . . .",
+    "3 3 . . . . . . . . . . . 3 3",
+    ". . . . . . . r5 . . . R . . ."
   ]
 }

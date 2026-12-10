@@ -5,18 +5,18 @@
   "volley": 5,
   "stars": {
     "three": 2,
-    "two": 6
+    "two": 5
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "hint": "Rotating blocks turn 45° with each hit.",
   "idea": "Rotating blocks in front of the rows turn 45° with each hit, so the same shot goes somewhere new next time.",
   "intro": true,
   "rows": [
-    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
     ". . . . . . . . . . . . . . .",
-    ". . r2 . . . . r2 . . . . r2 . .",
+    ". . r4 . . . . r4 . . . . r4 . .",
     ". . . . . . . . . . . . . . .",
-    "1 1 . . . 1 1 . 1 1 . . . 1 1",
+    "2 2 . . . 2 2 . 2 2 . . . 2 2",
     "# # . . . # # . # # . . . # #"
   ]
 }

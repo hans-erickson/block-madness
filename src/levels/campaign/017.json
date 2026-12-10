@@ -5,15 +5,15 @@
   "volley": 5,
   "stars": {
     "three": 2,
-    "two": 7
+    "two": 4
   },
   "lowestRow": 10,
   "hint": "Accelerators speed balls up, and a fast ball hits harder.",
   "idea": "Accelerators below the side gates fling balls up into the top rows, where fast balls hit harder.",
   "intro": true,
   "rows": [
-    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
-    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
     ". . A . . . . . . . . . A . .",
     "# # ^ # # # . . . # # # ^ # #",
     ". . . . . . . A . . . . . . .",

@@ -4,21 +4,21 @@
   "seed": 3012,
   "volley": 5,
   "stars": {
-    "three": 2,
-    "two": 7
+    "three": 3,
+    "two": 6
   },
-  "lowestRow": 10,
+  "lowestRow": 12,
   "hint": "A ball entering a portal leaves its twin.",
   "idea": "Each sealed room holds one end of a portal; the other ends wait side by side under the open shaft.",
   "intro": true,
   "rows": [
-    "1 1 1 1 1 # 3 3 3 # 1 1 1 1 1",
-    "1 . Pa . 1 # . . . # 1 . Pb . 1",
-    "1 . . . 1 # . . . # 1 . . . 1",
-    "1 1 1 1 1 # . . . # 1 1 1 1 1",
+    "2 2 2 2 2 # 3 3 3 # 2 2 2 2 2",
+    "2 . Pa . 2 # . . . # 2 . Pb . 2",
+    "2 . . . 2 # . . . # 2 . . . 2",
+    "2 2 2 2 2 # . . . # 2 2 2 2 2",
     "# # # # # # . . . # # # # # #",
     ". . . . . . . . . . . . . . .",
     ". . . . . . Pb . Pa . . . . . .",
-    "1 1 . . . . . . . . . . . 1 1"
+    "2 2 . . . . . . . . . . . 2 2"
   ]
 }

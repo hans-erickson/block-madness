@@ -2,12 +2,12 @@
   "id": "bumper-crop",
   "name": "Bumper Crop",
   "seed": 3011,
-  "volley": 5,
+  "volley": 6,
   "stars": {
     "three": 5,
     "two": 10
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "hint": "Bumpers bounce balls in new directions.",
   "idea": "Bumpers in the middle lane scatter balls sideways into rooms that are sealed from below.",
   "intro": true,

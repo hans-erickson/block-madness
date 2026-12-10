@@ -4,15 +4,15 @@
   "seed": 3016,
   "volley": 5,
   "stars": {
-    "three": 3,
-    "two": 9
+    "three": 2,
+    "two": 6
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "hint": "Balls alone can't break rotating steel, but every hit turns it 45°.",
   "idea": "Rotating steel sits under each room mouth: every hit turns it, opening or closing the route.",
   "intro": true,
   "rows": [
-    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
     "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
     "# . . . # # . . . # # . . . #",
     ". . . . . . . . . . . . . . .",
