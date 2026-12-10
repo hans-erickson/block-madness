@@ -22,7 +22,8 @@ const BACK_RES = 0.5;
 const BACK_ALPHA = 0.5;
 const BACK_BLUR = 5;
 
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string }
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; size?: number; spin?: number }
+interface Crack { x: number; y: number; life: number; seed: number }
 interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
 interface Blast { x: number; y: number; t: number }
 interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean }
@@ -126,6 +127,7 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private scale = 1;
   private particles: Particle[] = [];
+  private cracks: Crack[] = [];
   private flashes: Flash[] = [];
   private fallers: Faller[] = [];
   private blasts: Blast[] = [];
@@ -444,9 +446,40 @@ export class Renderer {
     this.burst(x, y, '#e6dcff', 6, Math.round(x * 3 + y), 220);
   }
 
-  /** A ball grows into a Mega ball at a mega block (REQ-058). */
-  growRing(x: number, y: number): void {
-    this.ring(x, y, MADNESS_COLOR.mega, BALL_R, BALL_R * 4, 0.35, px(8));
+  /** A ball grows into a Mega ball at a mega block, or a Mega ball into a Giga ball (REQ-058). */
+  growRing(x: number, y: number, giga = false): void {
+    this.ring(x, y, MADNESS_COLOR.mega, BALL_R, BALL_R * (giga ? 7 : 4), giga ? 0.5 : 0.35, px(giga ? 12 : 8));
+    if (giga) {
+      this.ring(x, y, 'rgba(255,255,255,0.9)', BALL_R * 2, BALL_R * 5, 0.3, px(6));
+      this.burst(x, y, '#ffd08a', 12, Math.round(x + y), 320);
+      this.shake = Math.max(this.shake, 0.08);
+    }
+  }
+
+  /** A frozen block breaks and shatters (REQ-030): a cold flash and a spray of ice shards. */
+  shatter(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(220,245,255,0.95)', CELL * 0.2, CELL * 1.1, 0.22, px(6));
+    const colors = ['#ffffff', '#dff6ff', '#9be3ff', '#bfeeff'];
+    for (let i = 0; i < 16 && this.particles.length < 300; i++) {
+      const a = (i / 16) * Math.PI * 2 + ((r * 7 + c) % 5) * 0.3;
+      const sp = px(320 + ((i * 131 + r * 17 + c) % 380));
+      this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - px(120), life: 0.45 + (i % 3) * 0.08, color: colors[i % 4], size: 4 + (i % 3) * 2, spin: (i % 2 ? 1 : -1) * (6 + (i % 4)) });
+    }
+  }
+
+  /** A heavy ball smashes through a block (REQ-030): cracks, and chunks of rubble falling away. */
+  crumble(r: number, c: number, broke: boolean): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const seed = r * 31 + c * 7;
+    if (!broke) this.cracks.push({ x, y, life: 0.6, seed });
+    const colors = ['#8a7b6a', '#6b5f53', '#a89886', '#4f463e'];
+    const n = broke ? 12 : 7;
+    for (let i = 0; i < n && this.particles.length < 300; i++) {
+      const ox = (((seed + i * 37) % 9) - 4) * px(4);
+      this.particles.push({ x: x + ox, y: y + px(6), vx: ox * 4, vy: -px(60 + ((seed * (i + 1)) % 160)), life: 0.55 + (i % 3) * 0.1, color: colors[i % 4], size: 8 + ((seed + i) % 3) * 3, spin: (i % 2 ? 1 : -1) * 3 });
+    }
+    this.shake = Math.max(this.shake, broke ? 0.1 : 0.05);
   }
 
   /** An overloaded portal implodes and is gone (REQ-052). */
@@ -557,6 +590,7 @@ export class Renderer {
     if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
     if (w.tornado) this.drawTornado(w.tornado, !w.back || w.tornado.plane === front);
+    this.drawCracks(dt);
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
@@ -1628,6 +1662,14 @@ export class Renderer {
       g.moveTo(b.x + b.r * 0.5, b.y); g.arc(b.x, b.y, b.r * 0.5, 0, Math.PI * 2);
     }
     g.fill();
+    // Giga balls (REQ-058): a bright, pulsing rim.
+    g.lineWidth = BALL_R * 0.5;
+    for (const b of w.balls) {
+      if (b.state !== 'flying' || !b.giga) continue;
+      const p = 0.5 + 0.5 * Math.sin(this.time * 10 + b.id);
+      g.strokeStyle = `rgba(255,${220 + Math.round(35 * p)},${150 + Math.round(80 * p)},${0.6 + 0.4 * p})`;
+      g.beginPath(); g.arc(b.x, b.y, b.r + BALL_R * (0.2 + 0.25 * p), 0, Math.PI * 2); g.stroke();
+    }
     // Charged balls glow white, pointing up (REQ-050).
     g.strokeStyle = 'rgba(255,255,255,0.9)';
     g.lineWidth = BALL_R * 0.4;
@@ -1661,6 +1703,33 @@ export class Renderer {
     g.globalAlpha = 1;
   }
 
+  private drawCracks(dt: number): void {
+    const g = this.ctx;
+    g.lineCap = 'round';
+    for (const k of this.cracks) {
+      k.life -= dt;
+      g.globalAlpha = Math.max(0, Math.min(1, k.life * 2.5));
+      g.strokeStyle = 'rgba(30,22,16,0.9)';
+      g.lineWidth = px(4);
+      g.beginPath();
+      for (let j = 0; j < 4; j++) {
+        // Jagged cracks from the center out toward the corners.
+        const a = (j / 4) * Math.PI * 2 + (k.seed % 5) * 0.25 + 0.4;
+        let cx = k.x, cy = k.y;
+        g.moveTo(cx, cy);
+        for (let s = 1; s <= 3; s++) {
+          const wob = (((k.seed * (j + 2) * (s + 1)) % 7) - 3) * 0.12;
+          cx = k.x + Math.cos(a + wob) * CELL * 0.15 * s;
+          cy = k.y + Math.sin(a + wob) * CELL * 0.15 * s;
+          g.lineTo(cx, cy);
+        }
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    this.cracks = this.cracks.filter((k) => k.life > 0);
+  }
+
   private drawParticles(dt: number): void {
     const g = this.ctx;
     for (const p of this.particles) {
@@ -1670,7 +1739,13 @@ export class Renderer {
       p.vy += px(900) * dt;
       g.globalAlpha = Math.max(0, p.life * 2);
       g.fillStyle = p.color;
-      g.fillRect(p.x - px(5), p.y - px(5), px(10), px(10));
+      const h = px(p.size ?? 10) / 2;
+      if (p.spin) {
+        // Shards and rubble tumble as they fly.
+        g.save(); g.translate(p.x, p.y); g.rotate(p.spin * p.life);
+        g.fillRect(-h, -h * 0.6, h * 2, h * 1.2);
+        g.restore();
+      } else g.fillRect(p.x - h, p.y - h, h * 2, h * 2);
     }
     g.globalAlpha = 1;
     this.particles = this.particles.filter((p) => p.life > 0);

@@ -81,7 +81,7 @@ export function spendMeter(m: Meter): void {
 }
 
 
-type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn';
+type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn' | 'shatter';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
 
 export class Rules {
@@ -115,7 +115,8 @@ export class Rules {
     }
     if (b.kind === 'steel' || b.steel) return;
     if (b.kind === 'gem' && d.source !== 'ball') return; // only a ball's own hit reaches a gem (REQ-074)
-    const amount = b.frozen > 0 ? d.amount * 2 : d.amount; // ice: frozen blocks take double (REQ-030)
+    // Ice: frozen blocks take double (REQ-030); a shatter's 2 is already the frozen amount.
+    const amount = b.frozen > 0 && d.source !== 'shatter' ? d.amount * 2 : d.amount;
     b.hp -= amount;
     this.ev.push({ type: 'hit', id: b.id });
     if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount }); // REQ-042
@@ -160,6 +161,14 @@ export class Rules {
       for (const [cr, cc] of this.chainGroup(r, c)) this.damage(cr, cc, w.level.chainDamage, 'chain');
     }
     const orth: [number, number][] = [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]];
+    if (b.frozen > 0) {
+      // A frozen block shatters: each frozen neighbor takes 2, so frozen clusters shatter in a chain (REQ-030).
+      this.ev.push({ type: 'shatter', r, c });
+      for (const [nr, nc] of orth) {
+        const nb = blockAt(w, nr, nc);
+        if (nb && nb.frozen > 0 && nb.webId === null && nb.kind !== 'gem') this.damage(nr, nc, 2, 'shatter');
+      }
+    }
     for (const [nr, nc] of orth) {
       const nb = blockAt(w, nr, nc);
       if (!nb || nb.frozen > 0 || nb.webId !== null) continue;
@@ -332,7 +341,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         progress(ball);
         // Mega madness doubles the damage; an accelerated ball's momentum adds 1 (REQ-056).
-        const amount = (ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0);
+        // A Giga ball doubles that again (REQ-058).
+        const amount = (ball.giga ? 4 : ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0);
         if (b.kind === 'rotor') {
           // Each hit turns a rotating block 45° (REQ-059).
           b.turn = (b.turn ?? 0) + 1;
@@ -343,6 +353,11 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ball.mad.push('mega');
           ball.r = 2 * BALL_R;
           ev.push({ type: 'grow', id: ball.id, x: ball.x, y: ball.y });
+        } else if (b.kind === 'mega' && !ball.giga) {
+          // A Mega ball that hits a mega block becomes Giga (REQ-058).
+          ball.giga = true;
+          ball.r = 3 * BALL_R;
+          ev.push({ type: 'grow', id: ball.id, x: ball.x, y: ball.y, giga: true });
         }
         const element = ball.mutation; // the element the ball carried into this hit
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
@@ -362,7 +377,10 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         if (b.kind === 'push') ball.charged = true; // REQ-050
         if (madMeteor) return 'pass';
         if (heavyPierce) {
+          // The heavy ball smashes through; the block crumbles (REQ-030).
           ball.pierce -= 1;
+          const left = blockAt(w, k.r, k.c);
+          ev.push({ type: 'crumble', r: k.r, c: k.c, broke: !left || left.id !== b.id });
           return 'pass';
         }
         return 'reflect';

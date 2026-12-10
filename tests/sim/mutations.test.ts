@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stepBall } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
-import { BALL_SPEED, BURN_STEPS, CELL, cellX, cellY } from '../../src/sim/types';
+import { BALL_SPEED, BURN_STEPS, CELL, cellX, cellY, type GameEvent } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { hit, hpAt, lvl } from './helpers';
 
@@ -48,9 +48,51 @@ describe('element balls (REQ-030)', () => {
     expect([4, 5, 6, 7].map((r) => hpAt(w, r, 3))).toEqual([8, 8, 8, 8]);
     expect(b.pierce).toBe(0);
   });
+  it('each block a heavy ball smashes through crumbles', () => {
+    const w = createWorld(lvl(['. . . 9 . . .', '. . . 1 . . .', '. . . 9 . . .'], { lowestRow: 4 }));
+    const ev: GameEvent[] = [];
+    const h = gameHandler(w, new Rules(w, ev), ev, []);
+    const b = makeBall(w, 0);
+    Object.assign(b, { x, y: cellY(4) + CELL + 30, vx: 0, vy: -BALL_SPEED, state: 'flying', mutation: 'heavy', pierce: 3 });
+    for (let i = 0; i < 200 && b.vy < 0; i++) stepBall(w, b, h);
+    const crumbles = ev.filter((e) => e.type === 'crumble');
+    expect(crumbles).toEqual([
+      { type: 'crumble', r: 4, c: 3, broke: false },
+      { type: 'crumble', r: 5, c: 3, broke: true },
+      { type: 'crumble', r: 6, c: 3, broke: false },
+    ]);
+  });
   it('hitting a heavy block arms 3 smashes', () => {
     const w = createWorld(lvl(['. . . w9 . . .'], { lowestRow: 4 }));
     const b = shootUp(w, x, cellY(4) + CELL + 30);
     expect(b).toMatchObject({ mutation: 'heavy', pierce: 3 });
   });
 });
+
+describe('shattering ice (REQ-030)', () => {
+  const freeze = (w: ReturnType<typeof createWorld>, cells: [number, number][]) => {
+    for (const [r, c] of cells) (w.grid[r][c] as { frozen: number }).frozen = 1;
+  };
+  it('a breaking frozen block deals 2 to each frozen neighbor, and shatters', () => {
+    const w = createWorld(lvl(['. . . 1 3 . .'], { lowestRow: 4 }));
+    freeze(w, [[4, 3], [4, 4]]);
+    const ev = hit(w, 4, 3);
+    expect(w.grid[4][3]).toBeNull();
+    expect(hpAt(w, 4, 4)).toBe(1);
+    expect(ev.some((e) => e.type === 'shatter')).toBe(true);
+  });
+  it('an unfrozen neighbor is not hurt', () => {
+    const w = createWorld(lvl(['. . . 1 3 . .'], { lowestRow: 4 }));
+    freeze(w, [[4, 3]]);
+    hit(w, 4, 3);
+    expect(hpAt(w, 4, 4)).toBe(3);
+  });
+  it('a row of frozen 2-HP blocks shatters in a chain', () => {
+    const w = createWorld(lvl(['. 2 2 2 2 2 .'], { lowestRow: 4 }));
+    freeze(w, [1, 2, 3, 4, 5].map((c) => [4, c] as [number, number]));
+    const ev = hit(w, 4, 1);
+    expect([1, 2, 3, 4, 5].map((c) => w.grid[4][c])).toEqual([null, null, null, null, null]);
+    expect(ev.filter((e) => e.type === 'shatter')).toHaveLength(5);
+  });
+});
+

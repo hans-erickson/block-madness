@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'crumble' | 'giga';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', gem: 'gem', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', gem: 'gem', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -39,6 +39,12 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   accel: [{ f: 440, f2: 1760, type: 'sawtooth', dur: 0.16, gain: 0.07 }, { f: 880, f2: 2640, type: 'sine', dur: 0.12, gain: 0.06 }],
   // A swelling "whomp" as a ball grows (REQ-058).
   grow: [{ f: 140, f2: 420, type: 'triangle', dur: 0.22, gain: 0.16 }, { f: 280, f2: 840, type: 'sine', dur: 0.18, gain: 0.06 }],
+  // A bigger, lower swell for a Giga ball (REQ-058).
+  giga: [{ f: 90, f2: 360, type: 'triangle', dur: 0.4, gain: 0.2 }, { f: 180, f2: 720, type: 'sawtooth', dur: 0.3, gain: 0.05 }, { f: 0, type: 'noise', dur: 0.12, gain: 0.06 }],
+  // Glassy: bright, fast-falling tinkles over a short crack (REQ-030).
+  shatter: [{ f: 0, type: 'noise', dur: 0.06, gain: 0.12 }, { f: 2600, f2: 1700, type: 'sine', dur: 0.16, gain: 0.07 }, { f: 3900, f2: 2900, type: 'triangle', dur: 0.12, gain: 0.04 }],
+  // A deep thud with a gravelly tail (REQ-030).
+  crumble: [{ f: 110, f2: 45, type: 'sine', dur: 0.22, gain: 0.26 }, { f: 0, type: 'noise', dur: 0.2, gain: 0.12 }],
   // A ratchet click and a short swish as a block turns (REQ-059).
   rotor: [{ f: 0, type: 'noise', dur: 0.05, gain: 0.1 }, { f: 700, f2: 1000, type: 'square', dur: 0.05, gain: 0.04 }],
   // A dull thunk off the closed side of a gate (REQ-060).

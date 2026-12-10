@@ -44,7 +44,9 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   overload: { name: 'Overload', visual: (r, e) => { r.portalVanish(e.r2, e.c2, e.pair); r.portalVanish(e.r, e.c, e.pair); r.overloadBurst(e.r, e.c, e.pair); } },
   spinner: { name: 'Spinner' },
   accel: { name: 'Accelerator bumper', visual: (r, e) => { const p = mid(e.r, e.c); r.accelKick(p.x, p.y, e.speed); } },
-  grow: { name: 'Mega block grows a ball', visual: (r, e) => r.growRing(e.x, e.y) },
+  grow: { name: 'Mega block grows a ball (Mega, or Giga if it already was)', visual: (r, e) => r.growRing(e.x, e.y, e.giga) },
+  shatter: { name: 'A frozen block shatters', visual: (r, e) => r.shatter(e.r, e.c) },
+  crumble: { name: 'A heavy ball smashes through a block', visual: (r, e) => r.crumble(e.r, e.c, e.broke) },
   rotor: { name: 'Rotating block turns' },
   gate: { name: 'Gate blocks a ball' },
   switch: { name: 'Switch flips', visual: (r, e) => r.switchPulse(e.ch) },
@@ -84,7 +86,7 @@ export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]
     // Split planes: a back-plane event shows only a break, where the back plane is drawn (REQ-067).
     if (e.plane) { if (e.type === 'break') renderer.backBurst(e.r, e.c); }
     else fx?.visual?.(renderer, e);
-    const s = EVENT_SFX[e.type];
+    const s = e.type === 'grow' && e.giga ? 'giga' : EVENT_SFX[e.type];
     // Portal charge rises a semitone per level; an accelerator kick rises with the ball's speed.
     if (s) audio.play(s, e.type === 'portalCharge' ? e.level : e.type === 'accel' ? Math.round((e.speed - 1) * 8) : 0);
   }

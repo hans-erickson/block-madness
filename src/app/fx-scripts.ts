@@ -6,7 +6,7 @@ import { Rules } from '../sim/rules';
 import { fire } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
-  CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
+  BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -237,6 +237,26 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['. . . . . . . m9'], { volley: 3, lowestRow: 10 });
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.8 };
+  } },
+  { id: 'giga', event: 'grow', name: 'A Mega ball hits a mega block and turns Giga', stage: () => {
+    // REQ-058: a Mega ball meets a mega block, grows to three times normal size, and hits for 4.
+    // The ball starts between them, moving down onto the mega block, and bounces up into the 30.
+    const w = flying(stage(['. . . . . . . 30', '.', '.', '. . . . . . . m9'], { volley: 1, lowestRow: 8 }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', mad: ['mega'], r: 2 * BALL_R, x: cellX(7) + CELL / 2, y: cellY(10), vx: 0, vy: 1500 });
+    return { world: w, events: [], simulate: 2.5 };
+  } },
+  { id: 'shatter', event: 'shatter', name: 'Frozen blocks shatter in a chain', stage: () => {
+    // REQ-030: a row of frozen 2-HP blocks; one breaks and the shatter runs along the row.
+    const w = stage(['. . . 2 2 2 2 2 2 2 2 2'], { volley: 1, lowestRow: 8 });
+    for (const row of w.grid) for (const c of row) if (c && c.t === 'block') c.frozen = 1;
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 2 };
+  } },
+  { id: 'crumble', event: 'crumble', name: 'A heavy ball smashes through blocks, which crumble', stage: () => {
+    // REQ-030: a heavy ball smashes up a column of blocks; each cracks and sheds rubble.
+    const w = flying(stage(['. . . . . . . 9', '. . . . . . . 9', '. . . . . . . 1', '. . . . . . . 9'], { volley: 1, lowestRow: 8 }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', mutation: 'heavy', pierce: 3, x: cellX(7) + CELL / 2, y: cellY(4), vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 2 };
   } },
   { id: 'rotor', event: 'rotor', name: 'Rotating block turns', stage: () => {
     const w = stage(['. . . . . . . r20'], { volley: 5, lowestRow: 10 });

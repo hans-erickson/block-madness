@@ -235,6 +235,8 @@ export interface Ball {
   mutation: 'fire' | 'ice' | 'heavy' | null;
   /** Blocks a heavy ball may still smash through this shot. */
   pierce: number;
+  /** A Mega ball that hit a mega block (REQ-058): 3·BALL_R, 4 damage per hit. */
+  giga?: boolean;
   /** Collision radius (BALL_R, or 2·BALL_R for Mega madness). */
   r: number;
   /** Madness effects this ball carries (DES-011, DEC-022); kept while captured. */
@@ -430,7 +432,9 @@ export type GameEvent = (
   | { type: 'overload'; pair: string; r: number; c: number; r2: number; c2: number; n: number }
   | { type: 'spinner'; id: number }
   | { type: 'accel'; id: number; speed: number; r: number; c: number }
-  | { type: 'grow'; id: number; x: number; y: number }
+  | { type: 'grow'; id: number; x: number; y: number; giga?: boolean }
+  | { type: 'shatter'; r: number; c: number }
+  | { type: 'crumble'; r: number; c: number; broke: boolean }
   | { type: 'rotor'; id: number; turn: number }
   | { type: 'gate'; id: number }
   | { type: 'switch'; id: number; ch: string; on: boolean }

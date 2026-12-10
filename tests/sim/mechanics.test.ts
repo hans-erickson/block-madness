@@ -120,13 +120,23 @@ describe('mega blocks (REQ-058)', () => {
     run(w, 200, () => hpAt(w, 10, 7) !== 20);
     expect(hpAt(w, 10, 7)).toBe(18);
   });
-  it('do not grow a ball that is already Mega', () => {
-    const w = createWorld(lvl(['. . . . . . . m9'], { lowestRow: 6 }));
+  it('turn a Mega ball Giga: three times the size, 4 damage per hit, once', () => {
+    const w = createWorld(lvl(['. . . . . . . 20', '.', '.', '.', '. . . . . . . m9'], { lowestRow: 6 }));
     const b = launch(w, X(7), centerY(3), 0, -BALL_SPEED);
     b.mad = ['mega']; b.r = 2 * BALL_R;
     const ev = run(w, 120, () => hpAt(w, 6, 7) !== 9);
-    expect(ev.some((e) => e.type === 'grow')).toBe(false);
-    expect(hpAt(w, 6, 7)).toBe(7);
+    expect(ev.filter((e) => e.type === 'grow')).toMatchObject([{ giga: true }]);
+    expect(hpAt(w, 6, 7)).toBe(7); // the hit that changes it is a Mega hit
+    expect(b.giga).toBe(true);
+    expect(b.r).toBe(3 * BALL_R);
+    Object.assign(b, { x: X(7), y: centerY(8), vx: 0, vy: -BALL_SPEED, contacts: [] });
+    run(w, 200, () => hpAt(w, 10, 7) !== 20);
+    expect(hpAt(w, 10, 7)).toBe(16);
+    // Another mega block changes nothing more.
+    Object.assign(b, { x: X(7), y: centerY(3), vx: 0, vy: -BALL_SPEED, contacts: [] });
+    const again = run(w, 120, () => hpAt(w, 6, 7) !== 7);
+    expect(again.some((e) => e.type === 'grow')).toBe(false);
+    expect(hpAt(w, 6, 7)).toBe(3);
   });
 });
 
