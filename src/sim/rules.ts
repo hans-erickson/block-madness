@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
-import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, PLANE_CH } from './types';
+import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
 import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
@@ -37,8 +37,7 @@ export function progress(b: Ball): void {
 
 /**
  * Heat a steel block (REQ-068, DES-031): `amount` of heat (1 melts), released over time by the sim no
- * faster than a melt in MELT_MIN_STEPS. Kept for a future block that lets balls heat steel; nothing in
- * play calls it yet.
+ * faster than a melt in MELT_MIN_STEPS. Meteor balls call it on every steel contact.
  */
 export function warmSteel(w: World, b: Block, amount = 1 / MELT_HITS): void {
   if (b.kind !== 'steel') return;
@@ -320,6 +319,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.kind === 'steel') {
           ev.push({ type: 'hit', id: b.id });
+          // A Meteor ball, comet or cooled, heats the steel it touches (REQ-068); that is progress, so
+          // the tornado leaves it to melt its way out (REQ-079).
+          if (ball.mad.includes('meteor')) { warmSteel(w, b, METEOR_HEAT); progress(ball); }
           return 'reflect';
         }
         if (b.steel) {

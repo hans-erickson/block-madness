@@ -477,7 +477,8 @@ export function step(w: World): GameEvent[] {
     b.idle = (b.idle ?? 0) + 1;
     // A ball trapped where it can do nothing (an emptied room, a loop) calls the tornado, or drops home
     // if there is nowhere to take it (REQ-079).
-    if (b.idle >= trapSteps(w) && (b.idleHits ?? 0) >= TRAP_HITS && !summonTornado(w, b, ev)) {
+    // Not once the last block is gone: the balls are halting anyway (REQ-010).
+    if (w.haltAt === null && b.idle >= trapSteps(w) && (b.idleHits ?? 0) >= TRAP_HITS && !summonTornado(w, b, ev)) {
       startFall(b); ev.push({ type: 'freed', x: b.x, y: b.y }); continue;
     }
     // A boosted or accelerated ball moves in sub-steps so none exceeds the ball radius (DEC-019).

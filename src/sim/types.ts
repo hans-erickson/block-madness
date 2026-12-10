@@ -28,7 +28,7 @@ export const PORTAL_R = 15;
 export const CHARGE_FROM_PASS = 3;
 export const OVERLOAD_PASSES = 12;
 export const CHARGE_BOOST = 0.04;
-export const OVERLOAD_MULT = 8;
+export const OVERLOAD_MULT = 4;
 /** Accelerator bumpers (REQ-056, DES-024): each hit adds ACCEL_STEP to a ball's speed, up to ACCEL_MAX. */
 export const ACCEL_R = 15;
 export const ACCEL_STEP = 0.25;
@@ -48,12 +48,14 @@ export const TUNNEL_R = 14;
 /** A ball counts as trapped once it has hit something solid TRAP_HITS times without progress (REQ-079). */
 export const TRAP_HITS = 30;
 /**
- * Steel heating (REQ-068, DES-031), kept for a future heating block: each `warmSteel` adds heat
+ * Steel heating (REQ-068, DES-031), by Meteor balls: each `warmSteel` adds heat
  * (MELT_HITS of the default amount melt a block), released no faster than a melt in MELT_MIN_STEPS; a
  * steel block warmed in the last WARM_STEPS heats at least fast enough to melt in MELT_MAX_STEPS, and
  * otherwise cools fully in COOL_STEPS. Melted steel becomes a SLAG_HP block.
  */
 export const MELT_HITS = 50;
+/** Heat a Meteor ball adds to steel with each contact (REQ-068, DES-031): 10 contacts fill the pool. */
+export const METEOR_HEAT = 0.1;
 export const MELT_MIN_STEPS = 10 * 240;
 export const MELT_MAX_STEPS = 15 * 240;
 export const WARM_STEPS = 2 * 240;

@@ -45,9 +45,9 @@ describe('portal charge and Overload (REQ-052)', () => {
     expect(charges.map((c) => c.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const ov = ev.find((e) => e.type === 'overload') as Extract<GameEvent, { type: 'overload' }>;
     expect(ov).toBeDefined();
-    expect(ov.n).toBe(16); // 8 × the starting volley of 2
+    expect(ov.n).toBe(8); // 4 × the starting volley of 2
     const bonus = w.balls.filter((b) => b.extra && b.state === 'flying');
-    expect(bonus.length).toBeGreaterThanOrEqual(15); // one may already have returned
+    expect(bonus.length).toBeGreaterThanOrEqual(7); // one may already have returned
     expect(ball.passes).toBe(0);
     expect(ball.boost).toBe(1);
   });

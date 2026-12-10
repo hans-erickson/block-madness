@@ -80,6 +80,16 @@ describe('the tornado (REQ-079)', () => {
     expect(b.state).toBe('falling');
   });
 
+  it('no trapped ball drops "stuck" once the last block is gone: they halt (snapshot 20261208-050632-switchback)', () => {
+    const w = board();
+    trap(w, [RELEASE_STEPS - 5, RELEASE_STEPS - 5]);
+    w.grid[10][0] = null; // the last breakable block is gone
+    w.haltAt = w.time;
+    const r = runUntil(w, 'freed', 3 * 240);
+    expect(r.at).toBe(-1);
+    expect(r.ev.some((e) => e.type === 'tornado')).toBe(false);
+  });
+
   // Second Wind's shape: an emptied top room above a steel row with two up gates (cols 2 and 12).
   const ROOM = ['.', '.', '# # ^ # # # # # # # # # ^ # #', '.', '3 3 3 . . . . . . . . . . 3 3'];
   const GATE_ROW = 12;

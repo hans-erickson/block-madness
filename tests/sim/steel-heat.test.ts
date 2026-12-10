@@ -1,5 +1,5 @@
-// Steel heating (REQ-068, DES-031): kept for a future heating block. Nothing in play heats steel; these
-// tests drive it through `warmSteel`, as such a block would.
+// Steel heating (REQ-068, DES-031): Meteor balls heat steel on contact; most tests drive it through
+// `warmSteel` directly.
 import { describe, expect, it } from 'vitest';
 import { warmSteel } from '../../src/sim/rules';
 import { step } from '../../src/sim/sim';
@@ -9,9 +9,9 @@ import { X, lvl } from './helpers';
 
 // Steel at (6, 7) and (10, 7) with three empty rows between; a 9 elsewhere keeps the level going.
 const cage = () => createWorld(lvl(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { lowestRow: 6 }));
-function bounce(w: World, n: number): Ball[] {
+function bounce(w: World, n: number, meteor = false): Ball[] {
   w.phase = 'flying';
-  const balls = Array.from({ length: n }, (_, i): Ball => ({ ...makeBall(w, 0), state: 'flying', x: X(7) + (i % 5) * 3 - 6, y: cellY(8) + CELL / 2 + i * 9, vx: 0, vy: i % 2 ? BALL_SPEED : -BALL_SPEED }));
+  const balls = Array.from({ length: n }, (_, i): Ball => ({ ...makeBall(w, 0), state: 'flying', x: X(7) + (i % 5) * 3 - 6, y: cellY(8) + CELL / 2 + i * 9, vx: 0, vy: i % 2 ? BALL_SPEED : -BALL_SPEED, ...(meteor ? { mad: ['meteor'] } : {}) }));
   w.balls = [...balls, { ...makeBall(w, 1e9) }]; // a queued ball keeps the shot running
   return balls;
 }
@@ -45,7 +45,15 @@ describe('steel heating (REQ-068)', () => {
     expect(w.grid[6][7]).toMatchObject({ kind: 'std', slag: true });
     expect((w.grid[6][7] as Block).hp).toBeLessThanOrEqual(SLAG_HP);
   });
-  it('balls bouncing on steel never heat it: a tornado comes for them instead (REQ-079)', () => {
+  it('Meteor balls bouncing on steel heat it until it melts, within the melt times (REQ-068)', () => {
+    const w = cage();
+    bounce(w, 3, true);
+    let t = -1;
+    for (let i = 1; i <= MELT_MAX_STEPS + 240 && t < 0; i++) if (step(w).some((e) => e.type === 'melt')) t = i;
+    expect(t).toBeGreaterThanOrEqual(MELT_MIN_STEPS - 2);
+    expect(t).toBeLessThanOrEqual(MELT_MAX_STEPS + 2);
+  });
+  it("balls that aren't Meteor balls bouncing on steel never heat it: a tornado comes for them instead (REQ-079)", () => {
     const w = cage();
     bounce(w, 3);
     const ev: GameEvent[] = [];

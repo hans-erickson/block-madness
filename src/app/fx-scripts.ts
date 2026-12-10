@@ -291,14 +291,14 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.01, y: -1 }), simulate: 3 };
   } },
-  { id: 'melt', event: 'melt', name: 'Steel heats up and melts (for a future heating block)', stage: () => {
-    // REQ-068: nothing in play heats steel yet; here two steel blocks are already warm and kept warming
-    // (as a future heating block would), with balls bouncing between them: they glow, shimmer, and melt.
+  { id: 'melt', event: 'melt', name: 'Meteor balls heat steel until it melts', stage: () => {
+    // REQ-068: Meteor balls bounce between two steel blocks, already warm so the clip stays short:
+    // the steel glows, shimmers, and melts.
     const w = flying(stage(['9 . . . . . . #', '.', '.', '.', '. . . . . . . #'], { volley: 3, lowestRow: 6 }));
-    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.6, heatPool: 1, warmAt: 1e9 });
+    for (const r of [6, 10]) Object.assign(w.grid[r][7]!, { heat: 0.6, heatPool: 0.4, warmAt: w.time });
     w.heating = true;
     for (const dx of [-10, 0, 10]) {
-      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500 });
+      w.balls.push({ ...makeBall(w, 0), state: 'flying', mad: ['meteor'], x: cellX(7) + CELL / 2 + dx, y: cellY(8) + CELL / 2 + dx * 3, vx: 0, vy: -1500 });
     }
     return { world: w, events: [], simulate: 6 };
   } },
