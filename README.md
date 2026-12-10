@@ -30,9 +30,14 @@ The new chapters campaign (10 chapters of 10, built chapter by chapter; chapters
 
 ```bash
 ./build.sh npm run report -- campaign            # level report: aim spread, watch time, design flags
-./build.sh npx tsx tools/tune-set.ts 001 002     # tune HP to the clear-rate trend, solve, set stars; prints the meter rate
+./build.sh npx tsx tools/tune-set.ts 001 002     # tune HP to the clear-rate trend within the HP floors, solve, set stars; prints the meter rate
 ./build.sh npm run solve -- 010 --dir campaign   # re-solve one level (and its gem, if it has one)
 ```
+
+Every level meets the HP floors in `src/levels/floors.ts` (mean HP, share of 1-HP blocks, and element and mega
+blocks of at least max(3, chapter) HP). A `floor-bound` level from `tune-set` needs more headroom (`lowestRow`,
+`volley`). Gems must pass `easy-gem` (random play takes them in at most 10% of games) and `gem-sight` (no straight
+line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid corner).
 
 ## Run
 
