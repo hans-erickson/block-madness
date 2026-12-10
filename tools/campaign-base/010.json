@@ -12,7 +12,7 @@
   "idea": "Gem: the vault opens only through one side gap, reached by a ball climbing the left lane and banking in.",
   "rows": [
     "4 4 . # # # # # # # . . . 4 4",
-    "4 4 . . . . *6 . . # . . . 4 4",
+    "4 4 . . . . *15 . . # . . . 4 4",
     "4 4 . # # # # # # # . . . 4 4",
     "3 3 . . . . . . . . . . . 3 3",
     ". . . 2 2 2 . . . 2 2 2 . . .",

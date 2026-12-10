@@ -4,18 +4,18 @@
   "seed": 3004,
   "volley": 4,
   "stars": {
-    "three": 3,
-    "two": 9
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 10,
   "hint": "Get a ball into the cup and let it work.",
   "idea": "A steel cup with a one-cell mouth: balls that get in bounce around inside for a long time.",
   "rows": [
-    "1 1 1 . . . . . . . . . 1 1 1",
-    "1 1 . # # # # # # # # # . 1 1",
-    ". . . # 2 2 2 2 2 2 2 # . . .",
+    "2 2 2 . . . . . . . . . 2 2 2",
+    "2 2 . # # # # # # # # # . 2 2",
+    ". . . # 3 3 3 3 3 3 3 # . . .",
     ". . . # . . . + . . . # . . .",
-    ". . . # 1 . . . . . 1 # . . .",
+    ". . . # 2 . . . . . 2 # . . .",
     ". . . # # # . . . # # # . . .",
     "1 1 . . . . . . . . . . . 1 1"
   ]

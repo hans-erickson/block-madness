@@ -5,16 +5,16 @@
   "volley": 4,
   "stars": {
     "three": 2,
-    "two": 8
+    "two": 5
   },
   "lowestRow": 10,
   "hint": "Each ball through a laser hits its whole row or column, even behind steel.",
   "idea": "Blocks sealed in steel boxes are reached by lasers in the open lanes that cross their rows.",
   "intro": true,
   "rows": [
-    "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
-    ". 1 1 1 # . . . . . # 1 1 1 .",
-    ". 1 1 1 # . L- . . . # 1 1 1 .",
+    "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    ". 2 2 2 # . . . . . # 2 2 2 .",
+    ". 2 2 2 # . L- . . . # 2 2 2 .",
     ". # # # # . . . . . # # # # .",
     ". . . . . . . L| . . . . . . .",
     "1 1 # . . . . . . . . . # 1 1",

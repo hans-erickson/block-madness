@@ -5,19 +5,18 @@
   "volley": 3,
   "stars": {
     "three": 3,
-    "two": 7
+    "two": 4
   },
+  "minThree": 3,
   "lowestRow": 10,
   "hint": "Press and hold to aim at a point, release to fire. Balls bounce off the walls.",
-  "idea": "Aim at a point: a straight shot up the open middle hits little, so angle off the walls into the banks.",
+  "idea": "Aim at a point: a straight shot up the middle hits little, so angle off the walls into the corners.",
   "intro": true,
   "waive": {
     "plain-grid": "The first level teaches aiming alone; steel arrives in level 2."
   },
   "rows": [
     "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
-    "1 1 1 1 1 . . . . . 1 1 1 1 1",
-    "1 1 1 1 . . . . . . . 1 1 1 1",
     "1 1 1 . . . . . . . . . 1 1 1",
     "1 1 . . . . . . . . . . . 1 1"
   ]

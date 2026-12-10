@@ -5,17 +5,17 @@
   "volley": 5,
   "stars": {
     "three": 2,
-    "two": 9
+    "two": 5
   },
   "lowestRow": 10,
   "hint": "A gem! It is optional, and only a ball can break it. Find the way into the vault.",
   "idea": "Gem: the vault opens only through one side gap, reached by a ball climbing the left lane and banking in.",
   "rows": [
     "3 3 . # # # # # # # . . . 3 3",
-    "3 3 . . . . *6 . . # . . . 3 3",
+    "3 3 . . . . *15 . . # . . . 3 3",
     "3 3 . # # # # # # # . . . 3 3",
     "2 2 . . . . . . . . . . . 2 2",
-    ". . . 1 1 1 . . . 1 1 1 . . .",
-    ". . . 1 1 1 . . . 1 1 1 . . ."
+    ". . . 2 2 2 . . . 2 2 2 . . .",
+    ". . . 2 2 2 . . . 2 2 2 . . ."
   ]
 }
