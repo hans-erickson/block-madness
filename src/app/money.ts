@@ -1,0 +1,10 @@
+// Mad money (REQ-082, DES-043): what each result pays. DOM-free.
+
+/** A gem or coin pays 10 × its starting HP. */
+export const gemMoney = (hp: number): number => 10 * hp;
+/** A clear pays by stars, more than linearly. */
+export const clearMoney = (stars: number): number => [0, 10, 25, 50][stars] ?? 0;
+/** Each block broken during a madness volley. */
+export const MAD_BREAK = 1;
+/** "$1,234". */
+export const moneyText = (n: number): string => `$${n.toLocaleString('en-US')}`;

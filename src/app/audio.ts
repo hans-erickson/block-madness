@@ -4,7 +4,7 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'crumble' | 'giga';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'crumble' | 'giga' | 'coin';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
@@ -62,6 +62,8 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   // A deep boom plus a rising burst.
   // A bright two-note chime as the gem breaks (REQ-074).
   gem: [{ f: 1568, f2: 2093, type: 'sine', dur: 0.4, gain: 0.13 }, { f: 3136, f2: 4186, type: 'triangle', dur: 0.3, gain: 0.03 }, { f: 0, type: 'noise', dur: 0.05, gain: 0.04 }],
+  // A cash-register ding: two quick bright notes (REQ-074, REQ-082).
+  coin: [{ f: 1975, type: 'square', dur: 0.08, gain: 0.06 }, { f: 2637, f2: 2637, type: 'sine', dur: 0.35, gain: 0.12 }, { f: 0, type: 'noise', dur: 0.03, gain: 0.04 }],
   // The tornado (REQ-079): a long rising rush of wind; a suck-in as it takes the balls; a gusty burst as it lets go.
   tornado: [{ f: 0, type: 'noise', dur: 1.1, gain: 0.13 }, { f: 70, f2: 210, type: 'sawtooth', dur: 1.1, gain: 0.035 }],
   tornadoGrab: [{ f: 220, f2: 620, type: 'sine', dur: 0.3, gain: 0.08 }, { f: 0, type: 'noise', dur: 0.2, gain: 0.06 }],

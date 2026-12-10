@@ -134,3 +134,39 @@ test('after a clear: results have Save snapshot and Note, the pause screen opens
     for (const f of files) unlinkSync(join('snapshots', f));
   }
 });
+
+/** Play the recorded shots through the game, at ×4 (REQ-082 tests). */
+async function playShots(page: import('@playwright/test').Page, shots: { dir: [number, number] }[]): Promise<void> {
+  for (const s of shots) {
+    await page.waitForFunction(() => (window as any).__game.world?.phase === 'aiming');
+    await page.evaluate((d) => { const g = (window as any).__game; g.release({ dir: { x: d[0], y: d[1] } }); g.setSpeed(4); }, s.dir);
+  }
+}
+
+test('a gem pays mad money; on a replay a coin stands in its place, and the HUD shows the best stars (REQ-074, REQ-082, REQ-083)', async ({ page }) => {
+  const sol = JSON.parse(readFileSync('src/levels/campaign/010.solution.json', 'utf8'));
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('block-madness.campaign.v1', JSON.stringify({ best: {}, gems: {}, muted: true })));
+  await page.goto('/?level=10');
+  await expect(page.getByTestId('best')).toBeHidden(); // never cleared
+  await playShots(page, sol.gemShots);
+  await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('gem-result')).toHaveText(/Gem collected/);
+  const earned = Number((await page.getByTestId('earned').textContent())!.replace(/[^0-9]/g, ''));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('block-madness.campaign.v1')!));
+  const s1 = await saved();
+  expect(earned).toBeGreaterThanOrEqual(60); // the gem (10 × its HP) and the clear
+  expect(s1.money).toBe(earned);
+  // Replay: the gem is now a coin; breaking it pays again but the gem count stays.
+  await page.getByTestId('replay').click();
+  expect(await page.evaluate(() => (window as any).__game.world.level.coin)).toBe(true);
+  await expect(page.getByTestId('best')).toBeVisible();
+  await expect(page.getByTestId('best').locator('i.on')).toHaveCount(s1.best['treasury']);
+  await playShots(page, sol.gemShots);
+  await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 60_000 });
+  const s2 = await saved();
+  expect(s2.money).toBe(earned * 2);
+  expect(Object.keys(s2.gems)).toEqual(['treasury']);
+  await page.getByTestId('levels').click();
+  await expect(page.getByTestId('money')).toHaveText('$' + String(earned * 2));
+});

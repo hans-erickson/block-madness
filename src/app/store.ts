@@ -5,6 +5,8 @@ export interface SaveData {
   best: Record<string, 1 | 2 | 3>;
   /** Levels whose gem was collected (REQ-075); kept forever once set. */
   gems: Record<string, true>;
+  /** Mad money earned in this level set (REQ-082). */
+  money: number;
   muted: boolean;
 }
 export type LevelId = string | number;
@@ -24,7 +26,7 @@ function defaultStorage(): KV | null {
 }
 
 export class Store {
-  private data: SaveData = { best: {}, gems: {}, muted: false };
+  private data: SaveData = { best: {}, gems: {}, money: 0, muted: false };
   /** `key` keeps a separate save, e.g. for the concept preview levels (DEC-031). */
   constructor(private kv: KV | null = defaultStorage(), private key = STORE_KEY) {
     try {
@@ -35,6 +37,7 @@ export class Store {
           this.data.best = typeof d.best === 'object' && d.best ? d.best : {};
           this.data.muted = !!d.muted;
           this.data.gems = typeof d.gems === 'object' && d.gems ? d.gems : {};
+          this.data.money = Number.isFinite(d.money) && d.money > 0 ? Math.floor(d.money) : 0;
         }
       }
     } catch {
@@ -63,6 +66,15 @@ export class Store {
   collectGem(id: LevelId): void {
     if (this.gem(id)) return;
     this.data.gems[String(id)] = true;
+    this.save();
+  }
+  money(): number {
+    return this.data.money;
+  }
+  /** Earned money is saved at once, so an attempt that later fails keeps it (REQ-082). */
+  addMoney(n: number): void {
+    if (!(n > 0)) return;
+    this.data.money += Math.floor(n);
     this.save();
   }
   gemCount(ids: LevelId[]): number {

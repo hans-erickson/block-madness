@@ -138,9 +138,11 @@ export class Rules {
       // The gem is collected the moment it breaks (REQ-074, DEC-039); it sets off nothing else.
       w.grid[r][c] = null;
       w.gemTaken = true;
-      this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c }, { type: 'gem', r, c });
+      this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c }, { type: 'gem', r, c, hp: b.maxHp, ...(w.level.coin ? { coin: true } : {}) });
       return;
     }
+    // Mad money counts blocks broken during a madness volley, or after a Mutual volley (REQ-082).
+    if (w.madness.length || w.mutual.firedThisShot) w.madBreaks = (w.madBreaks ?? 0) + 1;
     w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 } : null;
     this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });

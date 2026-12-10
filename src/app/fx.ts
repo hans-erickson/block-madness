@@ -4,6 +4,7 @@
 import { CELL, W, cellX, cellY, type GameEvent } from '../sim/types';
 import { EVENT_SFX, type AudioFx } from './audio';
 import { LOGICAL_H, type Renderer } from './render/renderer';
+import { gemMoney } from './money';
 
 export type EventType = GameEvent['type'];
 type Ev<T extends EventType> = Extract<GameEvent, { type: T }>;
@@ -53,7 +54,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },
-  gem: { name: 'Gem collected', visual: (r, e) => r.gem(e.r, e.c) },
+  gem: { name: 'Gem collected (or a coin, on a replay)', visual: (r, e) => r.gem(e.r, e.c, gemMoney(e.hp), e.coin) },
   gemLost: null,
   freed: { name: 'Trapped ball drops home (no spot for the tornado)', visual: (r, e) => r.freed(e.x, e.y) },
   tornado: { name: 'Tornado arrives for trapped balls', visual: (r, e) => r.tornadoIn(e.x, e.y) },
@@ -86,7 +87,7 @@ export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]
     // Split planes: a back-plane event shows only a break, where the back plane is drawn (REQ-067).
     if (e.plane) { if (e.type === 'break') renderer.backBurst(e.r, e.c); }
     else fx?.visual?.(renderer, e);
-    const s = e.type === 'grow' && e.giga ? 'giga' : EVENT_SFX[e.type];
+    const s = e.type === 'grow' && e.giga ? 'giga' : e.type === 'gem' && e.coin ? 'coin' : EVENT_SFX[e.type];
     // Portal charge rises a semitone per level; an accelerator kick rises with the ball's speed.
     if (s) audio.play(s, e.type === 'portalCharge' ? e.level : e.type === 'accel' ? Math.round((e.speed - 1) * 8) : 0);
   }

@@ -14,6 +14,7 @@ import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
+import { MAD_BREAK, clearMoney, gemMoney } from './money';
 import { combinedMadnessText, madnessText } from './madness';
 import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 import { DEV_TOOLS } from './devtools';
@@ -49,6 +50,11 @@ export class Game {
   private levelNo = 0;
   private aim: Aim | null = null;
   private resultTimer = 0;
+  /** Mad money earned in this attempt, and the madness breaks already paid for (REQ-082). */
+  private earned = 0;
+  private paidMadBreaks = 0;
+  /** The clear bonus was paid (the results screen can show again after a pause or a note). */
+  private paidClear = false;
   private lastT = 0;
   private fps: number | null;
   private frames: number[] = [];
@@ -144,7 +150,7 @@ export class Game {
 
   private showTitle(): void {
     this.world = null;
-    titleScreen(this.overlay, this.nav, this.store.muted, this.set?.title);
+    titleScreen(this.overlay, this.nav, this.store.muted, this.set?.title, this.store.money());
   }
   private showLevels(): void {
     this.stepper.paused = false;
@@ -153,12 +159,14 @@ export class Game {
         has: (n) => hasGem(this.levels[n - 1]), got: (n) => this.store.gem(this.levels[n - 1].id),
         collected: this.store.gemCount(this.levels.map((L) => L.id)), needed: GEMS_NEEDED,
         roguelike: () => comingSoon(this.overlay, this.nav),
-      } : undefined);
+      } : undefined, this.store.money());
   }
 
   startLevel(n: number, custom?: Level): void {
-    const base = custom ?? this.levels[n - 1];
-    if (!base) return;
+    const base0 = custom ?? this.levels[n - 1];
+    if (!base0) return;
+    // A gem collected before shows as a coin (REQ-074); a snapshot brings its own level.
+    const base = !custom && n > 0 && this.store.gem(base0.id) ? { ...base0, coin: true } : base0;
     const L = this.midnightOverride === null ? base : { ...base, midnight: this.midnightOverride };
     this.levelNo = n;
     this.level = L;
@@ -169,6 +177,10 @@ export class Game {
     this.stepper.paused = false;
     this.setSpeed(1);
     this.resultTimer = 0;
+    this.earned = 0;
+    this.paidMadBreaks = 0;
+    this.paidClear = false;
+    this.hud.stars.setBest(n > 0 ? this.store.best(L.id) ?? 0 : 0);
     this.overlay.hide();
     this.showToast(L.hint ?? '');
   }
@@ -267,6 +279,8 @@ export class Game {
     try {
       const { world, exact } = restoreSnapshot(snap);
       this.world = world;
+      this.paidMadBreaks = world.madBreaks ?? 0;
+      this.paidClear = world.phase === 'cleared';
       this.inputs = snap.inputs.map((i) => ({ ...i }));
       this.renderer.setLevel(world);
       this.pause();
@@ -302,7 +316,11 @@ export class Game {
     if (!ev.length) return;
     playEffects(this.renderer, this.audio, ev);
     for (const e of ev) {
-      if (e.type === 'gem' && this.levelNo > 0) this.store.collectGem(this.levels[this.levelNo - 1].id); // REQ-074
+      if (e.type === 'gem' && this.levelNo > 0) {
+        // A gem is collected at once (REQ-074); a gem or a coin pays mad money at once (REQ-082).
+        if (!e.coin) this.store.collectGem(this.levels[this.levelNo - 1].id);
+        this.earn(gemMoney(e.hp));
+      }
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;
         const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'myriad')));
@@ -332,6 +350,9 @@ export class Game {
       for (let i = 0; i < n && w.phase === 'flying'; i++) ev.push(...step(w));
       this.handle(ev);
       if (wasFlying && w.phase !== 'flying') {
+        // Blocks broken in madness volleys are paid at the end of each shot (REQ-082).
+        this.earn(((w.madBreaks ?? 0) - this.paidMadBreaks) * MAD_BREAK);
+        this.paidMadBreaks = w.madBreaks ?? 0;
         this.stepper.reset();
         this.setSpeed(1);
         this.aim = null;
@@ -361,12 +382,21 @@ export class Game {
     requestAnimationFrame((tt) => this.frame(tt));
   }
 
+  /** Mad money is saved as it is earned, so a failed attempt keeps it (REQ-082); only set levels pay. */
+  private earn(n: number): void {
+    if (n <= 0 || this.levelNo <= 0) return;
+    this.earned += n;
+    this.store.addMoney(n);
+  }
+
   private finish(w: World): void {
     const cleared = w.phase === 'cleared';
     const s = stars(w.shotsUsed, w.level.stars);
     if (cleared && this.levelNo > 0) this.store.record(this.levels[this.levelNo - 1].id, s);
+    if (cleared && !this.paidClear) { this.paidClear = true; this.earn(clearMoney(s)); }
     resultScreen(this.overlay, this.nav, {
       cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < this.levels.length,
+      earned: this.earned,
       ...(hasGem(w.level) ? { gem: w.gemTaken ? 'taken' as const : 'missed' as const } : {}),
     });
   }

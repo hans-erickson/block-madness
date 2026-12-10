@@ -1,5 +1,6 @@
 // DOM screens and HUD (REQ-035, DES-014).
 import type { Level } from '../../sim/types';
+import { moneyText } from '../money';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]
@@ -27,6 +28,7 @@ export class StarMeter {
   private fill = el('i');
   private marks: HTMLElement[] = [];
   private lit = -1; // unset until the first update
+  private bestRow = el('span', { class: 'best', 'data-testid': 'best', hidden: '' });
   constructor() {
     const marks = el('span', { class: 'starmarks' });
     for (let k = 1; k <= 3; k++) {
@@ -35,7 +37,13 @@ export class StarMeter {
       this.marks.push(m);
       marks.append(m);
     }
-    this.root.append(marks, el('b', {}, this.fill));
+    this.root.append(this.bestRow, marks, el('b', {}, this.fill));
+  }
+  /** The stars already earned on this level, above the meter (REQ-083); hidden until it is cleared once. */
+  setBest(n: number): void {
+    this.bestRow.hidden = n <= 0;
+    this.bestRow.replaceChildren('Best ', ...[1, 2, 3].map((k) => el('i', { class: k <= n ? 'on' : '' }, '★')));
+    this.bestRow.setAttribute('aria-label', `Best: ${n} star${n === 1 ? '' : 's'}`);
   }
   set(fill: number, lit: number): void {
     this.fill.style.width = `${(fill * 100).toFixed(1)}%`;
@@ -143,10 +151,11 @@ function devButtons(nav: Nav): HTMLElement[] {
   ];
 }
 
-export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string): void {
+export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string, money = 0): void {
   o.show(
     el('h1', {}, 'Block ', el('em', {}, 'Madness')),
     ...(tag ? [el('p', { class: 'tag', 'data-testid': 'set-tag' }, tag)] : []),
+    ...(money > 0 ? [el('p', { class: 'money', 'data-testid': 'money' }, `Mad money ${moneyText(money)}`)] : []),
     el('p', {}, 'Aim, let fly, and break every block before it crosses the red line.'),
     el('div', { class: 'row' },
       button('Play', nav.levels, 'primary', 'play'),
@@ -170,7 +179,7 @@ export interface GemView {
 
 export const GEMS_NEEDED = 10;
 
-export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[], gems?: GemView): void {
+export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[], gems?: GemView, money = 0): void {
   const scroll = el('div', { class: 'levels-scroll', 'data-testid': 'levels-scroll' });
   const sections: [string, number, number][] = [];
   if (chapters) chapters.forEach((ch, k) => { if (10 * k < levels.length) sections.push([`${k + 1} · ${ch.name}`, 10 * k + 1, Math.min(10 * k + 10, levels.length)]); });
@@ -201,7 +210,9 @@ export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n:
     scroll.append(el('h3', {}, 'Roguelike'), el('div', { class: 'row' }, r));
   }
   o.show(el('h2', {}, 'Levels'),
-    ...(gems ? [el('p', { class: 'gem-count', 'data-testid': 'gem-count' }, `◆ Gems ${gems.collected}/${gems.needed}`)] : []),
+    ...(gems || money > 0 ? [el('p', { class: 'gem-count' },
+      ...(gems ? [el('span', { 'data-testid': 'gem-count' }, `◆ Gems ${gems.collected}/${gems.needed}`)] : []),
+      ...(money > 0 ? [el('span', { class: 'money', 'data-testid': 'money' }, moneyText(money))] : []))] : []),
     scroll, el('div', { class: 'row' }, button('Back', nav.title)));
   if (last) {
     const target = last;
@@ -252,13 +263,15 @@ export function comingSoon(o: Overlay, nav: Nav): void {
     el('div', { class: 'row' }, button('Levels', nav.levels, 'primary', 'levels')));
 }
 
-export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'taken' | 'missed' }): void {
+export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'taken' | 'missed'; earned?: number }): void {
+  const earned = r.earned ? [el('p', { class: 'money', 'data-testid': 'earned' }, `+${moneyText(r.earned)} mad money`)] : [];
   if (r.cleared) {
     o.show(
       el('h2', {}, 'Level cleared!'),
       el('div', { class: 'stars', 'data-testid': 'stars' }, starStr(r.stars)),
       el('p', {}, `${r.shots} shot${r.shots === 1 ? '' : 's'}`),
       ...(r.gem ? [el('p', { class: r.gem === 'taken' ? 'gem-result got' : 'gem-result', 'data-testid': 'gem-result' }, r.gem === 'taken' ? '◆ Gem collected!' : '◇ Gem missed')] : []),
+      ...earned,
       el('div', { class: 'row' },
         ...(r.hasNext ? [button('Next', () => nav.play(r.levelNo + 1), 'primary', 'next')] : []),
         button('Replay', nav.retry, '', 'replay'),
@@ -269,6 +282,7 @@ export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelN
     o.show(
       el('h2', {}, 'Level failed'),
       el('p', {}, 'A block reached the bottom.'),
+      ...earned,
       el('div', { class: 'row' },
         button('Retry', nav.retry, 'primary', 'retry'),
         button('Levels', nav.levels, '', 'levels')),

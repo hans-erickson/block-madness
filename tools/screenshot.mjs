@@ -9,7 +9,8 @@ const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'
 await new Promise((r) => setTimeout(r, 1500));
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 420, height: 760 }, deviceScaleFactor: 1 });
+  // SHOT_W and SHOT_H set another viewport, e.g. a landscape window.
+  const page = await browser.newPage({ viewport: { width: Number(process.env.SHOT_W ?? 420), height: Number(process.env.SHOT_H ?? 760) }, deviceScaleFactor: 1 });
   page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text()));
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   await page.goto(`http://127.0.0.1:4173/${query}`);

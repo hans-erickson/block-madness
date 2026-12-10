@@ -340,6 +340,8 @@ export interface Level {
   intro?: boolean;
   /** Level-report flags accepted on purpose, each with its reason (DES-038). */
   waive?: Record<string, string>;
+  /** The gem was collected before: it is drawn as a coin (REQ-074, DES-043). Set by the game; the sim ignores it. */
+  coin?: boolean;
 }
 
 export interface World {
@@ -368,6 +370,8 @@ export interface World {
   shotsUsed: number;
   /** The level's gem was broken in this attempt (REQ-074). */
   gemTaken?: boolean;
+  /** Breakable blocks broken during madness volleys this attempt (REQ-082, DES-043). */
+  madBreaks?: number;
   canRecall: boolean;
   /** No breakable blocks remain (set mid-shot; REQ-010). */
   allClear: boolean;
@@ -445,7 +449,7 @@ export type GameEvent = (
   | { type: 'melt'; id: number; r: number; c: number }
   /** A flare block was hit (REQ-070); `broke` when the hit broke it. */
   | { type: 'flare'; r: number; c: number; broke: boolean }
-  | { type: 'gem'; r: number; c: number }
+  | { type: 'gem'; r: number; c: number; hp: number; coin?: boolean }
   | { type: 'gemLost'; r: number; c: number }
   /** A trapped ball dropped home: no spot for the tornado to take it (REQ-079). */
   | { type: 'freed'; x: number; y: number }

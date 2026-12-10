@@ -8,6 +8,10 @@ import { portalCharges } from '../../sim/rules';
 import { OUT_STEPS } from '../../sim/tornado';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
+import { moneyText } from '../money';
+
+/** The gold of coins and mad money (REQ-074, REQ-082). */
+export const COIN_GOLD = '#ffc83a';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -127,6 +131,8 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private scale = 1;
   private particles: Particle[] = [];
+  /** The level's gem was collected before, so it is drawn as a coin (REQ-074). */
+  private coin = false;
   private cracks: Crack[] = [];
   private flashes: Flash[] = [];
   private fallers: Faller[] = [];
@@ -206,6 +212,7 @@ export class Renderer {
     this.shake = 0;
     this.advanceT = 0;
     this.midnight.reset(!!w.level.midnight);
+    this.coin = !!w.level.coin;
   }
 
   // Effect primitives, called from the effect registry (DES-022, src/app/fx.ts).
@@ -235,16 +242,26 @@ export class Renderer {
     if (broke) this.burst(x, y, '#ffe9a0', 16, r * 31 + c, 380);
     this.midnight.light(x, y, broke ? LIGHT.flareBreak : LIGHT.flare, broke ? 2.6 : 2.0, 1, 0.45);
   }
-  /** The gem breaks (REQ-074): a bright ring, green shards, and "Gem!". */
-  gem(r: number, c: number): void {
+  /**
+   * The gem breaks (REQ-074): a bright ring, green shards, "Gem!", and the mad money it pays (REQ-082).
+   * A coin (a gem collected before) bursts gold and shows only the money.
+   */
+  gem(r: number, c: number, money = 0, coin = false): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const [main, light] = coin ? [COIN_GOLD, '#fff0a8'] : ['#3ad19a', '#7dffcb'];
     this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 0.9, 0.15, px(26));
-    this.ring(x, y, '#3ad19a', CELL * 0.3, CELL * 2.6, 0.6, px(10));
-    this.burst(x, y, '#7dffcb', 20, r * 29 + c, 400);
+    this.ring(x, y, main, CELL * 0.3, CELL * 2.6, 0.6, px(10));
+    this.burst(x, y, light, 20, r * 29 + c, 400);
     this.burst(x, y, '#ffffff', 8, r * 13 + c, 260);
     this.midnight.light(x, y, LIGHT.flare, 1.6, 1, 0.3);
     const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
-    this.floater('Gem!', Math.max(CELL * 3, Math.min(W - CELL * 3, x)), ty, '#7dffcb', CELL * 1.5, true, 1.8);
+    const tx = Math.max(CELL * 3, Math.min(W - CELL * 3, x));
+    const cash = money > 0 ? '+' + moneyText(money) : '';
+    if (coin) this.floater(cash, tx, ty, COIN_GOLD, CELL * 1.5, true, 1.8);
+    else {
+      this.floater('Gem!', tx, ty, light, CELL * 1.5, true, 1.8);
+      if (cash) this.floater(cash, tx, ty + CELL * 1.2, COIN_GOLD, CELL * 0.9, true, 1.8);
+    }
   }
   floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number): void {
     if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop });
@@ -1164,7 +1181,31 @@ export class Renderer {
   }
 
   /** A gem (REQ-074, DES-036): a faceted emerald on a dark setting, a glint that sweeps by now and then, and its HP. */
+  /** A coin stands in for a gem collected before (REQ-074): a gold disc with a dollar sign. */
+  private drawCoin(b: Block, x0: number, y0: number): void {
+    const g = this.ctx, q = (n: number) => px(n);
+    const cx = x0 + CELL / 2, cy = y0 + CELL / 2, r = CELL * 0.44;
+    // A slow spin: the disc narrows and widens.
+    const squash = 0.75 + 0.25 * Math.abs(Math.cos(this.time * 1.6 + hash01(b.id, 5) * 6));
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.65);
+    glow.addColorStop(0, 'rgba(255,205,60,0.35)'); glow.addColorStop(1, 'rgba(255,205,60,0)');
+    g.fillStyle = glow;
+    g.fillRect(x0, y0, CELL, CELL);
+    const face = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    face.addColorStop(0, '#fff3a6'); face.addColorStop(0.5, COIN_GOLD); face.addColorStop(1, '#b07a10');
+    g.fillStyle = face;
+    g.beginPath(); g.ellipse(cx, cy, r * squash, r, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(120,80,10,0.9)';
+    g.lineWidth = q(3);
+    g.beginPath(); g.ellipse(cx, cy, r * squash * 0.8, r * 0.8, 0, 0, Math.PI * 2); g.stroke();
+    if (!this.onBack) {
+      this.text('$', cx, cy - q(8), q(30) * squash, '#7a4f00');
+      this.text(String(b.hp), cx, cy + q(14), q(20), '#7a4f00');
+    }
+  }
+
   private drawGem(b: Block, x0: number, y0: number): void {
+    if (this.coin) { this.drawCoin(b, x0, y0); return; }
     const g = this.ctx, q = (n: number) => px(n);
     const cx = x0 + CELL / 2, cy = y0 + CELL / 2, r = CELL * 0.5;
     const pts: [number, number][] = [[0, -0.92], [0.86, -0.42], [0.86, 0.42], [0, 0.92], [-0.86, 0.42], [-0.86, -0.42]];
