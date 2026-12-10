@@ -7,6 +7,7 @@
     "three": 5,
     "two": 10
   },
+  "minThree": 3,
   "lowestRow": 10,
   "hint": "Press and hold to aim at a point, release to fire. Balls bounce off the walls.",
   "idea": "Aim at a point: a straight shot up the open middle hits little, so angle off the walls into the banks.",

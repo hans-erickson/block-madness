@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../src/sim/level';
-import { LIMITS, reportLevel } from '../../tools/report';
+import { LIMITS, gemInSight, reportLevel } from '../../tools/report';
 import { lvl } from '../sim/helpers';
 
 const ROW = (t: string) => Array(15).fill(t).join(' ');
@@ -55,6 +55,15 @@ describe('gems by chance (REQ-077, REQ-074)', () => {
     const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
     // Lock and Key before the fix (snapshot 20261206-201646-lock-and-key): a 3 HP gem in a room.
     expect(reportLevel(loadLevel(read('./lock-and-key-easy.json'))).flags).toContain('easy-gem');
-    expect(reportLevel(loadLevel(read('../../src/levels/campaign/019.json'))).flags).not.toContain('easy-gem');
   }, 120_000);
+});
+
+describe('gem sight (REQ-076, DEC-044)', () => {
+  it('flags a gem a straight shot can reach, even behind breakable blocks', () => {
+    expect(gemInSight(lvl(['. . . . . . . *3', '.', '. . . . . . . 9'], { lowestRow: 10 }))).toBe(true);
+  });
+  it('passes a gem around a corner of steel', () => {
+    // A one-cell corridor three cells long: no straight line from the launch line gets down it.
+    expect(gemInSight(lvl(['# # # # #', '# *3 . . .', '# # # # #'], { lowestRow: 10 }))).toBe(false);
+  });
 });

@@ -6,6 +6,11 @@ import { hasGem } from '../../src/app/game';
 import { CAMPAIGN_LEVELS, CAMPAIGN_SET, CAMPAIGN_SOLUTIONS, CHAPTERS } from '../../src/levels/campaign';
 import { replay } from '../../src/sim/replay';
 import { mechanicsOf } from '../../tools/report';
+import { chapterOf, floorProblems } from '../../src/levels/floors';
+import { lvl } from '../sim/helpers';
+
+/** Chapters reworked to the HP floors (T-129..T-131). */
+const REWORKED: number[] = [];
 
 const L = CAMPAIGN_LEVELS;
 const key = (i: number) => String(i + 1).padStart(3, '0');
@@ -30,7 +35,9 @@ describe('chapters campaign (REQ-072)', () => {
       const sol = CAMPAIGN_SOLUTIONS[key(i)];
       expect(sol, `${x.name} has a solution`).toBeDefined();
       expect(replay(x, sol).outcome, x.name).toBe('cleared');
-      expect(x.stars.three, `${x.name}: three stars = solver shots`).toBe(sol.shots.length);
+      // Level 1's 3-star limit is 3 shots, even if the solver needs fewer (REQ-072).
+      expect(x.stars.three, `${x.name}: three stars = solver shots`).toBe(i === 0 ? Math.max(3, sol.shots.length) : sol.shots.length);
+      expect(x.stars.two, `${x.name}: two stars allow more shots than three`).toBeGreaterThan(x.stars.three);
       if (hasGem(x)) {
         expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
         const g = replay(x, { shots: sol.gemShots! });
@@ -55,6 +62,23 @@ describe('chapters campaign (REQ-072)', () => {
       const uses = later.filter((ms) => ms.includes(m) && ms.length > 1).length;
       expect(uses, `${m} (first in ${L[p].name})`).toBeGreaterThanOrEqual(Math.min(2, later.length));
     }
+  });
+  it('every level meets the HP floors, with no waivers (REQ-076, DES-046)', () => {
+    // Chapters reworked to the floors so far (CHG-058); this grows to every chapter.
+    const reworked = new Set<number>(REWORKED);
+    L.forEach((x, i) => {
+      if (!reworked.has(chapterOf(i + 1))) return;
+      expect(floorProblems(x, i + 1), `${key(i)} ${x.name}`).toEqual([]);
+    });
+  });
+  it('the floors: level 2 needs a mean above 1, chapter 3 at most a quarter 1-HP blocks, chapter 4 specials 4+', () => {
+    const toks = (s: string) => lvl([s], { lowestRow: 8 });
+    expect(floorProblems(toks('1 1 1 1'), 1)).toEqual([]); // level 1 is exempt
+    expect(floorProblems(toks('1 1 1 1'), 2)).toHaveLength(1);
+    expect(floorProblems(toks('4 4 4 1 i3'), 25)).toEqual([]);
+    expect(floorProblems(toks('3 3 3 1 1'), 25).join()).toMatch(/1 HP/);
+    expect(floorProblems(toks('5 5 m3'), 35).join()).toMatch(/element or mega/);
+    expect(floorProblems(toks('5 5 b1 b1 b1'), 35)).toEqual([]); // bombs aren't counted
   });
   it('the 50-level campaign is unchanged (REQ-033)', async () => {
     const { LEVELS } = await import('../../src/levels');

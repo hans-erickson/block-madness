@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type Solution } from '../src/sim/replay';
-import { CHARGE_FROM_PASS, DT, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
-import { createWorld } from '../src/sim/world';
+import { overlaps } from '../src/sim/physics';
+import { BALL_R, CELL, CHARGE_FROM_PASS, DT, LAUNCH_Y, W, cellX, cellY, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
+import { createWorld, makeBall } from '../src/sim/world';
 import { Rng } from '../src/sim/rng';
 
 /** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
-export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05, gemRandom: 0.3 } as const;
-export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem';
+export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05, gemRandom: 0.1 } as const;
+export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem' | 'gem-sight';
 
 export interface LevelReport {
   name: string;
@@ -57,7 +58,7 @@ export function mechanicsOf(L: Level): string[] {
   const m = new Set<string>();
   for (const row of [...L.rows, ...(L.back ?? [])]) for (const t of row) {
     if (t.t === 'empty') continue;
-    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel ? 'rotorSteel' : t.kind); }
+    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); }
     else m.add(t.t === 'laser' ? 'laser' : t.t);
   }
   for (const w of L.walls) m.add(`wall:${w.axis}`);
@@ -70,7 +71,7 @@ export function mechanicsOf(L: Level): string[] {
 }
 
 /** Pieces that shape the balls' paths (REQ-076): a level with none of them is an open field. */
-const SHAPERS = ['steel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'door', 'tunnel', 'spinner', 'planes'];
+const SHAPERS = ['steel', 'angledSteel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'door', 'tunnel', 'spinner', 'planes'];
 const shapes = (m: string) => SHAPERS.includes(m) || m.startsWith('wall:');
 
 const hasMutual = (L: Level) => L.madness === 'myriad' || (Array.isArray(L.madness) ? L.madness : [L.madness]).includes('mutual');
@@ -102,6 +103,48 @@ export function gemRandomRate(L: Level, games = GEM_GAMES): number {
     if (w.gemTaken) got++;
   }
   return got / games;
+}
+
+/**
+ * Gem sight (REQ-076, DES-038, DEC-044): can a ball fired straight from the launch line reach the gem?
+ * Breakable blocks are taken away (they may be broken by the time it matters), and the board is checked
+ * at every advance until the gem would reach the fail line. A ray stops at anything solid or teleporting,
+ * a side wall, or the ceiling; pickups, lasers, and wells don't stop it.
+ */
+export function gemInSight(L: Level): boolean {
+  const w0 = createWorld(L);
+  const grid: World['grid'] = w0.grid.map((row) => row.map((c) => (isBreakable(c) ? null : c)));
+  const gemRow = grid.findIndex((row) => row.some((c) => c?.t === 'block' && c.kind === 'gem'));
+  if (gemRow < 0) return false;
+  const gemCol = grid[gemRow].findIndex((c) => c?.t === 'block' && c.kind === 'gem');
+  const y0 = LAUNCH_Y - BALL_R - 0.5;
+  // Rays aim at a 5 × 5 grid of points over the gem cell, grown by the ball's radius, from every 4 units
+  // of the launch line: a straight shot that reaches the gem passes close to one of them.
+  const offs = [-0.5, -0.25, 0, 0.25, 0.5].map((f) => f * (CELL + BALL_R));
+  for (let a = 0; gemRow - a >= 1; a++) {
+    const w = { ...w0, grid: grid.slice(a) };
+    const ball = { ...makeBall(w, 0), x: 0, y: 0 };
+    const gx = cellX(gemCol) + CELL / 2, gy = cellY(gemRow - a) + CELL / 2;
+    for (let x = BALL_R; x <= W - BALL_R; x += 4) {
+      for (const ox of offs) for (const oy of offs) {
+        const tx = gx + ox, ty = gy + oy;
+        const len = Math.hypot(tx - x, ty - y0);
+        const ang = (Math.atan2(y0 - ty, tx - x) * 180) / Math.PI;
+        if (ang < 5 || ang > 175) continue; // steeper than the launcher allows
+        const dx = ((tx - x) / len) * 3, dy = ((ty - y0) / len) * 3;
+        ball.x = x; ball.y = y0;
+        for (let s = 0; s * 3 < len + CELL; s++) {
+          ball.x += dx; ball.y += dy;
+          if (ball.x < BALL_R || ball.x > W - BALL_R || ball.y < BALL_R) break;
+          const hits = overlaps(w, ball).filter((f) => f.kind !== 'pickup' && f.kind !== 'laser');
+          if (!hits.length) continue;
+          if (hits.some((f) => f.k.cell?.t === 'block' && f.k.cell.kind === 'gem')) return true;
+          break;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 export function reportLevel(L: Level, sol?: Solution): LevelReport {
@@ -141,6 +184,7 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
   if (over / n > LIMITS.overload) flags.push('portal-loop');
   const gemRandom = hasGemBlock(L) ? gemRandomRate(L) : null;
   if (gemRandom !== null && gemRandom > LIMITS.gemRandom) flags.push('easy-gem');
+  if (gemRandom !== null && gemInSight(L)) flags.push('gem-sight');
   const waived = flags.filter((f) => L.waive?.[f]);
   return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, overload: over / n, gemRandom, mechanics, flags, waived };
 }
