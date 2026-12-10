@@ -2,17 +2,17 @@
   "id": "spin-cycle",
   "name": "Spin Cycle",
   "seed": 3031,
-  "volley": 7,
+  "volley": 9,
   "stars": {
     "three": 3,
     "two": 8
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "hint": "Some blocks hide spinners. A spinning spinner scatters balls.",
-  "idea": "Blocks hide spinners, and a spinning spinner scatters balls into the side pockets.",
+  "idea": "Blocks hide spinners, and a spinning spinner scatters balls into the side pockets and up into a tough top row.",
   "intro": true,
   "rows": [
-    "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
     "3 3 # 3 3 3 3 3 3 3 3 3 # 3 3",
     "3 3 # . . p3 . . . p3 . . # 3 3",
     "3 3 # . . . . . . . . . # 3 3",

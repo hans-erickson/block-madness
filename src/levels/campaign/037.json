@@ -5,7 +5,7 @@
   "volley": 7,
   "stars": {
     "three": 2,
-    "two": 8
+    "two": 5
   },
   "lowestRow": 10,
   "madness": "mutual",
@@ -13,8 +13,8 @@
   "idea": "Fire the Mutual reserve while the first volley is still bouncing in the room near the top.",
   "intro": true,
   "rows": [
-    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
-    "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7",
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
+    "8 8 8 8 8 8 8 8 8 8 8 8 8 8 8",
     ". . . . . . . . . . . . . . .",
     "# # ^ # # # # # # # # # ^ # #",
     ". . . . . . . . . . . . . . .",

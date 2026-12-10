@@ -2,10 +2,10 @@
   "id": "skyfall",
   "name": "Skyfall",
   "seed": 3038,
-  "volley": 7,
+  "volley": 9,
   "stars": {
     "three": 2,
-    "two": 7
+    "two": 4
   },
   "lowestRow": 14,
   "madness": "mirrorTop",
@@ -13,11 +13,11 @@
   "idea": "Top Mirror twins drop from the ceiling into a steel cup the launcher can't see into.",
   "intro": true,
   "rows": [
-    "4 4 # 5 5 5 5 5 5 5 5 5 # 4 4",
-    "4 4 # 5 5 5 5 5 5 5 5 5 # 4 4",
-    "4 4 # # # # # # # # # # # 4 4",
+    "5 5 # 7 7 7 7 7 7 7 7 7 # 5 5",
+    "5 5 # 7 7 7 7 7 7 7 7 7 # 5 5",
+    "5 5 # # # # # # # # # # # 5 5",
     ". . . . . . . . . . . . . . .",
-    "1 1 1 1 . . . . . . . 1 1 1 1",
-    "1 1 1 1 . . . . . . . 1 1 1 1"
+    "2 2 2 2 . . . . . . . 2 2 2 2",
+    "2 2 2 2 . . . . . . . 2 2 2 2"
   ]
 }

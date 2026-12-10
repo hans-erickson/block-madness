@@ -10,7 +10,7 @@ import { chapterOf, floorProblems } from '../../src/levels/floors';
 import { lvl } from '../sim/helpers';
 
 /** Chapters reworked to the HP floors (T-129..T-131). */
-const REWORKED: number[] = [];
+const REWORKED: number[] = [1, 2, 3, 4];
 
 const L = CAMPAIGN_LEVELS;
 const key = (i: number) => String(i + 1).padStart(3, '0');

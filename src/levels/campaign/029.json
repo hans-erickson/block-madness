@@ -5,7 +5,7 @@
   "volley": 7,
   "stars": {
     "three": 4,
-    "two": 13
+    "two": 8
   },
   "lowestRow": 10,
   "hint": "Careful: a broken chain is a broken neighbor too.",
@@ -16,8 +16,8 @@
     "c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2 c2",
     "h5 h5 h5 h5 . . . . . . . h5 h5 h5 h5",
     ". . . . . . . # . . . . . . .",
-    ". . i2 . . . . . . . . . i2 . .",
-    ". . . . . . . f2 . . . . . . .",
+    ". . i3 . . . . . . . . . i3 . .",
+    ". . . . . . . f3 . . . . . . .",
     "2 2 . . . . . . . . . . . 2 2"
   ]
 }

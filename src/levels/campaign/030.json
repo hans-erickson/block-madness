@@ -2,22 +2,22 @@
   "id": "greenhouse",
   "name": "Greenhouse",
   "seed": 3030,
-  "volley": 7,
+  "volley": 10,
   "stars": {
-    "three": 3,
-    "two": 12
+    "three": 4,
+    "two": 8
   },
-  "lowestRow": 10,
+  "lowestRow": 12,
   "hint": "A gem. Find the way into the greenhouse.",
-  "idea": "Gem: the gem sits at the top of a one-cell steel shaft behind a vine, and a heavy ball sent straight up the shaft smashes through to it.",
+  "idea": "Gem: the gem sits around a corner of angled steel at the top of a vine-choked shaft, and a heavy ball sent up the shaft turns and smashes through to it.",
   "rows": [
-    "3 s1 s1 3 # # # # # # # 3 s1 s1 3",
-    "3 s1 3 3 # # # *12 # # # 3 3 s1 3",
-    "3 3 3 3 # # # s1 # # # 3 3 3 3",
-    "2 2 2 2 # # # . # # # 2 2 2 2",
+    "5 s2 s2 5 # # # # # # # 5 s2 s2 5",
+    "5 s2 5 5 # *30 s2 ◥ # # # 5 5 s2 5",
+    "5 5 5 5 # # # s2 # # # 5 5 5 5",
+    "4 4 4 4 # # # . # # # 4 4 4 4",
     ". . . . . . . . . . . . . . .",
-    ". . w1 . . . . . . . . . w1 . .",
+    ". . w3 . . . . . . . . . w3 . .",
     ". . . . . . . . . . . . . . .",
-    "1 1 . . . . . . . . . . . 1 1"
+    "2 2 . . . . . . . . . . . 2 2"
   ]
 }

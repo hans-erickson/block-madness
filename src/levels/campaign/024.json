@@ -5,7 +5,7 @@
   "volley": 6,
   "stars": {
     "three": 3,
-    "two": 11
+    "two": 6
   },
   "lowestRow": 10,
   "hint": "Vines grow into an empty cell whenever a neighbor breaks.",

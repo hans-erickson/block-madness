@@ -7,7 +7,7 @@
     "three": 3,
     "two": 12
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "madness": "mega",
   "hint": "A ball that hits a mega block becomes a Mega ball: twice the size and twice the damage.",
   "idea": "A ball that touches a mega block hits for 2, and Mega madness makes the whole volley that heavy.",
@@ -16,7 +16,7 @@
     "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
     "5 5 5 5 # 5 5 5 5 5 # 5 5 5 5",
     ". . . . # 2 2 2 2 2 # . . . .",
-    ". . . . . 2 2 2 2 2 . . . . .",
+    ". . . . . 2 2 m3 2 2 . . . . .",
     ". . m3 . . . . . . . . . m3 . .",
     "1 1 1 . . . . . . . . . 1 1 1",
     ". . . . . . . . . . . . . . ."

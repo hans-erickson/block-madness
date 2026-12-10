@@ -2,12 +2,12 @@
   "id": "shooting-star",
   "name": "Shooting Star",
   "seed": 3035,
-  "volley": 7,
+  "volley": 9,
   "stars": {
     "three": 3,
     "two": 8
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "madness": "meteor",
   "hint": "Meteor madness: for its first second, each ball passes through blocks.",
   "idea": "The Meteor volley punches through the front rows into the vault behind them.",

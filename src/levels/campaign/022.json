@@ -2,21 +2,21 @@
   "id": "over-the-wall",
   "name": "Over the Wall",
   "seed": 3022,
-  "volley": 6,
+  "volley": 9,
   "stars": {
-    "three": 2,
-    "two": 9
+    "three": 3,
+    "two": 7
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "bombBlast": 4,
   "idea": "A chain runs out of a steel room, so hitting the outside end breaks the links inside and opens the room to its bombs.",
   "rows": [
-    "2 2 2 2 # # # # # # # 2 2 2 2",
-    "2 2 L| 2 # c1 c1 c1 c1 c1 # 2 2 2 2",
-    "2 2 2 2 # c1 b3 b3 b3 c1 # 2 2 2 2",
-    "# # . . # c1 # # # c1 # . . # #",
-    ". . . . . c1 . . . c1 . . . . .",
-    ". . . . . c1 . . . c1 . . . . .",
-    ". . 1 1 . . . + . . . 1 1 . ."
+    "5 5 5 5 # # # # # # # 5 5 5 5",
+    "5 5 L| 5 # c4 c4 c4 c4 c4 # 5 5 5 5",
+    "5 5 5 5 # c4 b3 b3 b3 c4 # 5 5 5 5",
+    "# # . . # c4 # # # c4 # . . # #",
+    ". . . . . c4 . . . c4 . . . . .",
+    ". . . . . c4 . . . c4 . . . . .",
+    ". . 3 3 . . . + . . . 3 3 . ."
   ]
 }

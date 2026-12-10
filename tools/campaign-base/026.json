@@ -7,17 +7,17 @@
     "three": 3,
     "two": 8
   },
-  "lowestRow": 10,
+  "lowestRow": 13,
   "hint": "An ice ball freezes what it hits: frozen blocks take double damage and stop hardening.",
-  "idea": "An ice ball freezes the armored cups so they take double damage and stop hardening around the blocks inside.",
+  "idea": "Ice balls freeze the armored cups so they take double damage, stop hardening, and shatter into each other.",
   "intro": true,
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     "4 h5 h5 h5 4 4 4 # 4 4 4 h5 h5 h5 4",
     ". h5 4 h5 . . . # . . . h5 4 h5 .",
-    ". . . . . . . . . . . . . . .",
+    ". . i3 . . . . . . . . . i3 . .",
+    ". . . . . . i3 i3 i3 . . . . . .",
     ". . . . . . . i3 . . . . . . .",
-    ". . . . . . . . . . . . . . .",
     "2 2 . . . A . . . A . . . 2 2"
   ]
 }

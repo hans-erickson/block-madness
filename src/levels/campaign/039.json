@@ -2,23 +2,23 @@
   "id": "eye-of-the-storm",
   "name": "Eye of the Storm",
   "seed": 3039,
-  "volley": 7,
+  "volley": 9,
   "stars": {
-    "three": 4,
-    "two": 13
+    "three": 5,
+    "two": 10
   },
-  "lowestRow": 10,
+  "lowestRow": 12,
   "madness": "mirror",
   "hint": "One more gem. Mind the spinners.",
-  "idea": "Gem: the gem sits up a steel shaft beyond a field of spinners, reached only by aiming between them.",
+  "idea": "Gem: the gem sits around a corner of angled steel up a steel shaft beyond a field of spinners, reached only by aiming between them.",
   "rows": [
-    "4 4 4 4 4 # # # # # 4 4 4 4 4",
-    "4 4 4 4 4 # # *12 # # 4 4 4 4 4",
-    "4 4 4 4 4 # # . # # 4 4 4 4 4",
-    "2 2 2 2 1 1 . . . 1 1 2 2 2 2",
+    "6 6 6 6 6 # # # # # 6 6 6 6 6",
+    "6 6 6 6 6 # *32 . ◥ # 6 6 6 6 6",
+    "6 6 6 6 6 # # # . # 6 6 6 6 6",
+    "3 3 3 3 2 2 . . . 2 2 3 3 3 3",
     ". . . . . . . . . . . . . . .",
-    ". . . p2 . . . . . . . p2 . . .",
+    ". . . p3 . . . . . . . p3 . . .",
     ". . . . . . . . . . . . . . .",
-    "1 1 1 1 . . . . . . . 1 1 1 1"
+    "2 2 2 2 . . . . . . . 2 2 2 2"
   ]
 }
