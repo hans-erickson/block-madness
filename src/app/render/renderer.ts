@@ -929,6 +929,34 @@ export class Renderer {
    * unevenly from a few drifting hot spots, its edge glows, and it joins the list for the halo and shimmer.
    */
   private drawSteel(b: Block, x: number, y: number, s: number): void {
+    if (b.slope !== undefined) { this.drawAngledSteel(b, x, y, s, b.slope); return; }
+    this.drawSteelSquare(b, x, y, s);
+  }
+
+  /** Angled steel (REQ-084): the steel look clipped to a right triangle, with a bevel along the diagonal. */
+  private drawAngledSteel(b: Block, x: number, y: number, s: number, slope: number): void {
+    const g = this.ctx;
+    const corners: [number, number][] = [[x, y + s], [x + s, y + s], [x, y], [x + s, y]];
+    const r = corners[slope], a = corners[slope ^ 1], c = corners[slope ^ 2];
+    g.save();
+    g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.closePath(); g.clip();
+    this.drawSteelSquare(b, x, y, s);
+    g.restore();
+    // The diagonal face: a bright edge on top of a dark one, so it reads as a polished slope.
+    const inset = px(2);
+    const ux = (r[0] - (a[0] + c[0]) / 2), uy = (r[1] - (a[1] + c[1]) / 2);
+    const ul = Math.hypot(ux, uy);
+    const ox = (ux / ul) * inset, oy = (uy / ul) * inset; // toward the solid corner
+    g.lineCap = 'round';
+    g.lineWidth = px(5);
+    g.strokeStyle = 'rgba(10,14,24,0.6)';
+    g.beginPath(); g.moveTo(a[0] + ox * 2, a[1] + oy * 2); g.lineTo(c[0] + ox * 2, c[1] + oy * 2); g.stroke();
+    g.lineWidth = px(3);
+    g.strokeStyle = (b.heat ?? 0) > 0 ? heatColor(Math.min(1, (b.heat ?? 0) ** 2 + 0.15), 0.8) : 'rgba(255,255,255,0.75)';
+    g.beginPath(); g.moveTo(a[0] + ox, a[1] + oy); g.lineTo(c[0] + ox, c[1] + oy); g.stroke();
+  }
+
+  private drawSteelSquare(b: Block, x: number, y: number, s: number): void {
     const g = this.ctx, q = px, t = this.time;
     const grad = g.createLinearGradient(x, y, x + s, y + s);
     grad.addColorStop(0, '#d5dce6'); grad.addColorStop(0.45, '#8c95a6'); grad.addColorStop(0.55, '#a3acbb'); grad.addColorStop(1, '#4b5262');
@@ -1036,6 +1064,7 @@ export class Renderer {
     if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
     if (b.kind === 'gem') { this.drawGem(b, x0, y0); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
+    if (b.slope !== undefined) { this.drawSteel(b, x, y, s); return; } // angled steel: only its half (REQ-084)
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
     g.roundRect(x, y, s, s, px(10));

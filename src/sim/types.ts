@@ -108,6 +108,8 @@ export interface Block {
   heat?: number;
   heatPool?: number;
   warmAt?: number;
+  /** Angled steel (REQ-084): the solid half's corner, 0 lower-left, 1 lower-right, 2 upper-left, 3 upper-right. */
+  slope?: 0 | 1 | 2 | 3;
   /** Slag: what a melted steel block becomes (REQ-068). */
   slag?: boolean;
 }
@@ -299,7 +301,7 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3 }
   | { t: 'pickup' }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }

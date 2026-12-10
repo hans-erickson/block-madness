@@ -258,6 +258,13 @@ export const VIEWER: ViewerEntry[] = [
     w.balls.push({ ...makeBall(w, 0), state: 'flying', mutation: 'heavy', pierce: 3, x: cellX(7) + CELL / 2, y: cellY(4), vx: 0, vy: -1500 });
     return { world: w, events: [], simulate: 2 };
   } },
+  { id: 'angled', name: 'Angled steel turns balls sideways', stage: () => {
+    // REQ-084: all four orientations; a volley fired straight up meets ◤ and leaves to the right, into
+    // a ◢ that sends it back down.
+    const w = stage(['. . . . . . . . . . . . 9 9 9', '. . . ◣ . ◢ . . . . . . 9 9 9', '. . . . . . . . . . . . ◢ . .', '.', '. . . ◤ . ◥ . ◤ . . . . . . .'], { volley: 5, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
   { id: 'rotor', event: 'rotor', name: 'Rotating block turns', stage: () => {
     const w = stage(['. . . . . . . r20'], { volley: 5, lowestRow: 10 });
     w.launcherX = cellX(7) + CELL / 2 + 4;

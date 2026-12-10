@@ -10,6 +10,8 @@ const KIND_BY_PREFIX: Record<string, BlockKind> = {
   b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare',
 };
 const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
+/** Angled steel tokens (REQ-084): the solid half, lower-left, lower-right, upper-left, upper-right. */
+export const ANGLED = ['◣', '◢', '◤', '◥'];
 
 /**
  * One cell token. Switch wiring (REQ-065): `S1` is a switch on channel 1; a `@1` suffix wires a gate
@@ -36,6 +38,8 @@ export function parseToken(tok: string): Token | null {
   if (tok === 'F') return { t: 'switch', ch: PLANE_CH };
   if (tok === '.') return { t: 'empty' };
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
+  const slope = ANGLED.indexOf(tok); // angled steel, drawn as it looks (REQ-084)
+  if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };
   if (tok === '+') return { t: 'pickup' };
   const gem = /^\*([1-9][0-9]?)$/.exec(tok); // a gem with N HP (REQ-074)

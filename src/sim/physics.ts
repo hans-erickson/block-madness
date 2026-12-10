@@ -60,6 +60,43 @@ function diamondContact(bx: number, by: number, R: number, cx: number, cy: numbe
   return { nx: (k.nx - k.ny) * s, ny: (k.nx + k.ny) * s, depth: k.depth };
 }
 
+/**
+ * Contact with angled steel (REQ-084): the right triangle of the inset cell whose right angle is at the
+ * corner `slope` (0 lower-left, 1 lower-right, 2 upper-left, 3 upper-right; y grows downward).
+ */
+export function triangleContact(bx: number, by: number, R: number, x0: number, y0: number, x1: number, y1: number, slope: number) {
+  const corners: [number, number][] = [[x0, y1], [x1, y1], [x0, y0], [x1, y0]]; // lower-left, lower-right, upper-left, upper-right
+  const right = corners[slope];
+  // The two corners beside the right angle, in the same row and the same column.
+  const a = corners[slope ^ 1], b = corners[slope ^ 2];
+  const pts = [right, a, b];
+  const cx = (right[0] + a[0] + b[0]) / 3, cy = (right[1] + a[1] + b[1]) / 3;
+  let inside = true, best: { nx: number; ny: number; depth: number } | null = null;
+  let closest: { d2: number; qx: number; qy: number } | null = null;
+  let leastPen: { nx: number; ny: number; pen: number } | null = null;
+  for (let i = 0; i < 3; i++) {
+    const [px0, py0] = pts[i], [px1, py1] = pts[(i + 1) % 3];
+    const ex = px1 - px0, ey = py1 - py0, len = Math.sqrt(ex * ex + ey * ey);
+    // Outward normal: perpendicular to the edge, away from the centroid.
+    let nx = ey / len, ny = -ex / len;
+    if ((cx - px0) * nx + (cy - py0) * ny > 0) { nx = -nx; ny = -ny; }
+    const dist = (bx - px0) * nx + (by - py0) * ny; // > 0 outside this edge
+    if (dist > 0) inside = false;
+    if (!leastPen || -dist < leastPen.pen) leastPen = { nx, ny, pen: -dist };
+    const t = Math.max(0, Math.min(1, ((bx - px0) * ex + (by - py0) * ey) / (len * len)));
+    const qx = px0 + ex * t, qy = py0 + ey * t;
+    const d2 = (bx - qx) ** 2 + (by - qy) ** 2;
+    if (!closest || d2 < closest.d2) closest = { d2, qx, qy };
+  }
+  if (inside) best = { nx: leastPen!.nx, ny: leastPen!.ny, depth: R + leastPen!.pen };
+  else {
+    if (closest!.d2 >= R * R) return null;
+    const d = Math.sqrt(closest!.d2);
+    best = { nx: (bx - closest!.qx) / d, ny: (by - closest!.qy) / d, depth: R - d };
+  }
+  return best;
+}
+
 function circleContact(bx: number, by: number, R: number, cx: number, cy: number, rad: number) {
   const dx = bx - cx, dy = by - cy;
   const d2 = dx * dx + dy * dy;
@@ -97,6 +134,8 @@ export function overlaps(w: World, ball: Ball): Found[] {
             hit = (cell.turn ?? 0) % 2
               ? diamondContact(ball.x, ball.y, ball.r, cx, cy, h)
               : rectContact(ball.x, ball.y, ball.r, cx - h, cy - h, cx + h, cy + h);
+          } else if (cell.slope !== undefined) {
+            hit = triangleContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET, cell.slope);
           } else hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
           break;
         case 'accel': kind = 'accel'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, ACCEL_R); break;

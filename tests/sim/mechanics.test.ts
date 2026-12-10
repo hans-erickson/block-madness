@@ -140,6 +140,51 @@ describe('mega blocks (REQ-058)', () => {
   });
 });
 
+describe('angled steel (REQ-084)', () => {
+  it('parses ◣ ◢ ◤ ◥ as steel with a slope', () => {
+    expect(['◣', '◢', '◤', '◥'].map((t) => parseToken(t))).toEqual([0, 1, 2, 3].map((slope) => ({ t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope })));
+  });
+  // A ball fired straight up the middle of column 7 into each orientation of the block at row 10.
+  const upInto = (tok: string) => {
+    const w = createWorld(lvl([`. . . . . . . ${tok}`, '.', '.', '9'], { lowestRow: 7 }));
+    const b = launch(w, X(7), centerY(7), 0, -BALL_SPEED);
+    run(w, 200, () => b.vy > -BALL_SPEED * 0.5);
+    return { w, b };
+  };
+  it('turns a ball moving straight up into its diagonal face sideways, toward where the face points', () => {
+    // The shallow-angle guard (fixVelocity) keeps a little vertical speed, so "sideways" is within a few degrees.
+    const left = upInto('◥').b; // solid upper-right: the face looks down and left
+    expect(left.vx).toBeLessThan(-0.99 * BALL_SPEED);
+    const right = upInto('◤').b; // solid upper-left: the face looks down and right
+    expect(right.vx).toBeGreaterThan(0.99 * BALL_SPEED);
+  });
+  it('sends a ball straight back off its flat underside', () => {
+    for (const tok of ['◣', '◢']) {
+      const { b } = upInto(tok);
+      expect(b.vx, tok).toBeCloseTo(0, 6);
+      expect(b.vy, tok).toBeCloseTo(BALL_SPEED, 0);
+    }
+  });
+  it('lets a ball through the empty half', () => {
+    // Solid lower-left (◣): its diagonal runs from the upper-left to the lower-right corner. A ball moving
+    // down and to the right, parallel to it and 16 units into the open half, crosses the cell untouched.
+    const w = createWorld(lvl(['. . . . . . . ◣', '.', '.', '9'], { lowestRow: 7 }));
+    const v = BALL_SPEED * Math.SQRT1_2;
+    const off = 16 * Math.SQRT1_2;
+    const b = launch(w, X(7) - CELL + off, centerY(10) - CELL - off, v, v);
+    run(w, 60, () => b.x > X(7) + CELL);
+    expect(b.x).toBeGreaterThan(X(7) + CELL);
+    expect(b.vx).toBe(v);
+    expect(b.vy).toBe(v);
+  });
+  it('never breaks and does not count toward clearing', () => {
+    const { w } = upInto('◣');
+    for (let i = 0; i < 100; i++) hit(w, 10, 7);
+    expect(w.grid[10][7]).toMatchObject({ kind: 'steel', slope: 0 });
+    expect(breakableCount(w)).toBe(1);
+  });
+});
+
 describe('rotating steel (REQ-069)', () => {
   it('parses R and R@N', () => {
     expect(parseToken('R')).toEqual({ t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true });

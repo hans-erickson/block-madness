@@ -27,6 +27,7 @@ function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null 
       if (tok.kind === 'rotor') b.turn = 0;
       if (tok.ch) b.ch = tok.ch;
       if (tok.steel) b.steel = true;
+      if (tok.slope !== undefined) b.slope = tok.slope;
       return b;
     }
     case 'pickup': return { t: 'pickup', id: newId(w) };
