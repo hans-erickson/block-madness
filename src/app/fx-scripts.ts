@@ -239,7 +239,7 @@ export const VIEWER: ViewerEntry[] = [
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.8 };
   } },
   { id: 'giga', event: 'grow', name: 'A Mega ball hits a mega block and turns Giga', stage: () => {
-    // REQ-058: a Mega ball meets a mega block, grows to three times normal size, and hits for 4.
+    // REQ-058: a Mega ball meets a mega block, turns Giga: same size, brighter, and hits for 4.
     // The ball starts between them, moving down onto the mega block, and bounces up into the 30.
     const w = flying(stage(['. . . . . . . 30', '.', '.', '. . . . . . . m9'], { volley: 1, lowestRow: 8 }));
     w.balls.push({ ...makeBall(w, 0), state: 'flying', mad: ['mega'], r: 2 * BALL_R, x: cellX(7) + CELL / 2, y: cellY(10), vx: 0, vy: 1500 });

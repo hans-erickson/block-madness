@@ -237,7 +237,7 @@ export interface Ball {
   mutation: 'fire' | 'ice' | 'heavy' | null;
   /** Blocks a heavy ball may still smash through this shot. */
   pierce: number;
-  /** A Mega ball that hit a mega block (REQ-058): 3·BALL_R, 4 damage per hit. */
+  /** A Mega ball that hit a mega block (REQ-058): Mega size, 4 damage per hit, drawn brighter. */
   giga?: boolean;
   /** Collision radius (BALL_R, or 2·BALL_R for Mega madness). */
   r: number;

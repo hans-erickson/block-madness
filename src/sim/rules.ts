@@ -357,8 +357,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'grow', id: ball.id, x: ball.x, y: ball.y });
         } else if (b.kind === 'mega' && !ball.giga) {
           // A Mega ball that hits a mega block becomes Giga (REQ-058).
-          ball.giga = true;
-          ball.r = 3 * BALL_R;
+          ball.giga = true; // same size as Mega; drawn brighter (CHG-060)
           ev.push({ type: 'grow', id: ball.id, x: ball.x, y: ball.y, giga: true });
         }
         const element = ball.mutation; // the element the ball carried into this hit

@@ -120,7 +120,7 @@ describe('mega blocks (REQ-058)', () => {
     run(w, 200, () => hpAt(w, 10, 7) !== 20);
     expect(hpAt(w, 10, 7)).toBe(18);
   });
-  it('turn a Mega ball Giga: three times the size, 4 damage per hit, once', () => {
+  it('turn a Mega ball Giga: Mega size, 4 damage per hit, once', () => {
     const w = createWorld(lvl(['. . . . . . . 20', '.', '.', '.', '. . . . . . . m9'], { lowestRow: 6 }));
     const b = launch(w, X(7), centerY(3), 0, -BALL_SPEED);
     b.mad = ['mega']; b.r = 2 * BALL_R;
@@ -128,7 +128,7 @@ describe('mega blocks (REQ-058)', () => {
     expect(ev.filter((e) => e.type === 'grow')).toMatchObject([{ giga: true }]);
     expect(hpAt(w, 6, 7)).toBe(7); // the hit that changes it is a Mega hit
     expect(b.giga).toBe(true);
-    expect(b.r).toBe(3 * BALL_R);
+    expect(b.r).toBe(2 * BALL_R); // no further growth (CHG-060)
     Object.assign(b, { x: X(7), y: centerY(8), vx: 0, vy: -BALL_SPEED, contacts: [] });
     run(w, 200, () => hpAt(w, 10, 7) !== 20);
     expect(hpAt(w, 10, 7)).toBe(16);

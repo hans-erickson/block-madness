@@ -12,6 +12,8 @@ import { moneyText } from '../money';
 
 /** The gold of coins and mad money (REQ-074, REQ-082). */
 export const COIN_GOLD = '#ffc83a';
+/** A Giga ball's bright inner color, between white and the Mega color (REQ-058). */
+const GIGA_CORE = '#ffe9c4';
 
 export const LOGICAL_W = W;
 export const LOGICAL_H = LAUNCH_Y;
@@ -1732,13 +1734,15 @@ export class Renderer {
       g.moveTo(b.x + b.r * 0.5, b.y); g.arc(b.x, b.y, b.r * 0.5, 0, Math.PI * 2);
     }
     g.fill();
-    // Giga balls (REQ-058): a bright, pulsing rim.
-    g.lineWidth = BALL_R * 0.5;
+    // Giga balls (REQ-058): the Mega color at the rim, brightening to a near-white center.
     for (const b of w.balls) {
       if (b.state !== 'flying' || !b.giga) continue;
-      const p = 0.5 + 0.5 * Math.sin(this.time * 10 + b.id);
-      g.strokeStyle = `rgba(255,${220 + Math.round(35 * p)},${150 + Math.round(80 * p)},${0.6 + 0.4 * p})`;
-      g.beginPath(); g.arc(b.x, b.y, b.r + BALL_R * (0.2 + 0.25 * p), 0, Math.PI * 2); g.stroke();
+      const grad = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.35, GIGA_CORE);
+      grad.addColorStop(1, MADNESS_COLOR.mega);
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
     }
     // Charged balls glow white, pointing up (REQ-050).
     g.strokeStyle = 'rgba(255,255,255,0.9)';
