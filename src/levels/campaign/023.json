@@ -5,7 +5,7 @@
   "volley": 6,
   "stars": {
     "three": 3,
-    "two": 7
+    "two": 6
   },
   "lowestRow": 10,
   "hint": "Armored blocks gain 1 HP whenever a neighbor breaks.",

@@ -2,7 +2,7 @@
 // For each level: scale its authored HP by a range of multipliers, measure the player model's clear rate
 // (DEC-010), keep the hardest multiplier still at or above the target among those that meet the HP floors
 // (DES-046), write the level, solve it, and set its stars (three = solver shots, at least the base's
-// `minThree`; two = halfway from three to the model's mean shots, rounded down, DEC-042). If even the
+// `minThree`; two = twice three, DEC-042). If even the
 // lowest multiplier that meets the floors is below the target, it says `floor-bound`: the level needs
 // more headroom (a redesign), not a waiver.
 // The authored HP is kept in tools/campaign-base/NNN.json the first time, so re-tuning never compounds.
@@ -20,8 +20,8 @@ export function tunedJson(base: any, m: number, n: number): any {
   return { ...t, rows: raiseSpecials(t.rows, n), ...(t.back ? { back: raiseSpecials(t.back, n) } : {}) };
 }
 
-/** The 2-star limit (DEC-042): halfway from the 3-star limit to the model's mean, rounded down. */
-export const twoStars = (three: number, mean: number): number => Math.max(three + 1, Math.floor((three + (mean || three + 3)) / 2));
+/** The 2-star limit (DEC-042): twice the 3-star limit. */
+export const twoStars = (three: number): number => 2 * three;
 
 /** The trend: about 90% at level 1 down to about 30% at level 100; +10 points for a level that introduces a mechanic. */
 export function target(n: number, intro = false): number {
@@ -66,7 +66,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     execFileSync('npx', ['tsx', join(import.meta.dirname, 'solve.ts'), id, '--dir', set], { stdio: 'inherit' });
     const sol = JSON.parse(readFileSync(join(dir, `${id}.solution.json`), 'utf8'));
     const three = Math.max(sol.shots.length, base.minThree ?? 0);
-    const two = twoStars(three, raw[k].shots);
+    const two = twoStars(three);
     writeFileSync(join(dir, f), JSON.stringify({ ...tuned, stars: { three, two } }, null, 2) + '\n');
     console.log(`${id} stars three ${three}, two ${two}; model ${Math.round(raw[k].rate * 100)}% (mean ${raw[k].shots.toFixed(1)} shots) at ×${m}${bound ? ' floor-bound' : ''}, meter ${Math.round(raw[k].meter * 100)}%`);
   }

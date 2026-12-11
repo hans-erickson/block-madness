@@ -37,7 +37,7 @@ describe('chapters campaign (REQ-072)', () => {
       expect(replay(x, sol).outcome, x.name).toBe('cleared');
       // Level 1's 3-star limit is 3 shots, even if the solver needs fewer (REQ-072).
       expect(x.stars.three, `${x.name}: three stars = solver shots`).toBe(i === 0 ? Math.max(3, sol.shots.length) : sol.shots.length);
-      expect(x.stars.two, `${x.name}: two stars allow more shots than three`).toBeGreaterThan(x.stars.three);
+      expect(x.stars.two, `${x.name}: two stars = twice three (DEC-042)`).toBe(2 * x.stars.three);
       if (hasGem(x)) {
         expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
         const g = replay(x, { shots: sol.gemShots! });
