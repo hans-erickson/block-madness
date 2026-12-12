@@ -30,7 +30,7 @@ function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null 
       if (tok.slope !== undefined) b.slope = tok.slope;
       return b;
     }
-    case 'pickup': return { t: 'pickup', id: newId(w) };
+    case 'pickup': return tok.money ? { t: 'pickup', id: newId(w), money: true } : { t: 'pickup', id: newId(w) };
     case 'laser': return { t: 'laser', id: newId(w), dir: tok.dir, touched: false };
     case 'bumper': return { t: 'bumper', id: newId(w) };
     case 'portal': return tok.ch ? { t: 'portal', id: newId(w), pair: tok.pair, ch: tok.ch, hub: true } : { t: 'portal', id: newId(w), pair: tok.pair };

@@ -163,6 +163,11 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.5 };
   } },
+  { id: 'bonusCoin', event: 'bonusCoin', name: 'Bonus coin', stage: () => {
+    const w = stage([...BASE.slice(0, 3), '. . . . . . . M . . . . . . .'], { volley: 1 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 1.5 };
+  } },
   { id: 'bomb', event: 'bomb', name: 'Bomb', stage: () => {
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 b1 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2']);
     return { world: w, events: damage(w, 8, 6, 1), simulate: 0 };

@@ -472,8 +472,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       if (kind === 'pickup' && isNew && cell.t === 'pickup') {
         progress(ball);
         w.grid[k.r][k.c] = null;
-        w.volley += 1;
-        ev.push({ type: 'pickup', r: k.r, c: k.c });
+        if (cell.money) ev.push({ type: 'bonusCoin', r: k.r, c: k.c }); // pays in the app (REQ-085)
+        else { w.volley += 1; ev.push({ type: 'pickup', r: k.r, c: k.c }); }
       } else if (kind === 'laser' && isNew && cell.t === 'laser') {
         progress(ball);
         cell.touched = true;

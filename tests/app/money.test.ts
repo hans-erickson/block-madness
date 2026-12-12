@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COIN_SPIRAL } from '../../src/app/coin';
-import { MAD_BREAK, clearMoney, gemMoney, moneyText } from '../../src/app/money';
+import { BONUS_COIN, MAD_BREAK, clearMoney, gemMoney, moneyText } from '../../src/app/money';
 import { Store, type KV } from '../../src/app/store';
 
 function memory(): KV {
@@ -14,6 +14,7 @@ function memory(): KV {
 describe('mad money (REQ-082)', () => {
   it('pays 10 × the gem HP, 10/25/50 by stars, and 1 a madness break', () => {
     expect(gemMoney(6)).toBe(60);
+    expect(BONUS_COIN).toBe(20);
     expect([1, 2, 3].map(clearMoney)).toEqual([10, 25, 50]);
     // The REQ's example: a 6-HP gem, a 3-star clear, and 12 blocks broken in madness volleys.
     expect(gemMoney(6) + clearMoney(3) + 12 * MAD_BREAK).toBe(122);

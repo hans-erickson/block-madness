@@ -14,7 +14,7 @@ import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
-import { MAD_BREAK, clearMoney, gemMoney } from './money';
+import { BONUS_COIN, MAD_BREAK, clearMoney, gemMoney } from './money';
 import { combinedMadnessText, madnessText } from './madness';
 import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 import { DEV_TOOLS } from './devtools';
@@ -321,6 +321,7 @@ export class Game {
         if (!e.coin) this.store.collectGem(this.levels[this.levelNo - 1].id);
         this.earn(gemMoney(e.hp));
       }
+      if (e.type === 'bonusCoin') this.earn(BONUS_COIN);
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;
         const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'myriad')));

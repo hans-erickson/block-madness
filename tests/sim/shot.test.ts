@@ -70,6 +70,16 @@ describe('pickups (REQ-007)', () => {
     fire(w, dirDeg(80));
     expect(w.balls.length).toBe(6);
   });
+  it('a bonus coin is collected once, without deflecting the ball or growing the volley (REQ-085)', () => {
+    const w = createWorld(lvl(['1 . . . . . .', '. . . M . . .'], { volley: 5, lowestRow: 4 }));
+    w.launcherX = X(3);
+    fire(w, { x: 0.0001, y: -1 });
+    const ev = runShot(w);
+    expect(ev.filter((e) => e.type === 'bonusCoin')).toHaveLength(1);
+    expect(ev.some((e) => e.type === 'pickup')).toBe(false);
+    expect(w.volley).toBe(5);
+    expect(w.grid.flat().some((c) => c?.t === 'pickup')).toBe(false);
+  });
   it('an uncollected pickup that reaches the bottom row is removed without failing', () => {
     const w = createWorld(lvl(['9 . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . +'], { lowestRow: 1 }));
     w.launcherX = X(3);

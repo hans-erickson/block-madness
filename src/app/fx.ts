@@ -4,7 +4,7 @@
 import { CELL, W, cellX, cellY, type GameEvent } from '../sim/types';
 import { EVENT_SFX, type AudioFx } from './audio';
 import { LOGICAL_H, type Renderer } from './render/renderer';
-import { gemMoney } from './money';
+import { BONUS_COIN, gemMoney } from './money';
 
 export type EventType = GameEvent['type'];
 type Ev<T extends EventType> = Extract<GameEvent, { type: T }>;
@@ -31,6 +31,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
     visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); },
   },
   pickup: { name: '+1 ball pickup' },
+  bonusCoin: { name: 'Bonus coin', visual: (r, e) => r.bonusCoin(e.r, e.c, BONUS_COIN) },
   bomb: { name: 'Bomb', visual: (r, e) => { const p = mid(e.r, e.c); r.explode(p.x, p.y); } },
   laser: { name: 'Line laser', visual: (r, e) => r.flashLine(e.dir, e.r, e.c) },
   web: { name: 'Spider spins a web' },

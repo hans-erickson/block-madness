@@ -113,7 +113,8 @@ export interface Block {
   /** Slag: what a melted steel block becomes (REQ-068). */
   slag?: boolean;
 }
-export interface Pickup { t: 'pickup'; id: number }
+/** A +1 ball, or (`money`) a bonus coin of mad money (REQ-085). */
+export interface Pickup { t: 'pickup'; id: number; money?: true }
 export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
 export interface Spinner { t: 'spinner'; id: number; spin: number; angle: number }
 export interface Bumper { t: 'bumper'; id: number }
@@ -302,7 +303,7 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 export type Token =
   | { t: 'empty' }
   | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3 }
-  | { t: 'pickup' }
+  | { t: 'pickup'; money?: true }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
   | { t: 'portal'; pair: string; ch?: string }
@@ -424,6 +425,7 @@ export type GameEvent = (
   | { type: 'ignite'; r: number; c: number }
   | { type: 'break'; id: number; kind: BlockKind; r: number; c: number }
   | { type: 'pickup'; r: number; c: number }
+  | { type: 'bonusCoin'; r: number; c: number }
   | { type: 'bomb'; r: number; c: number }
   | { type: 'laser'; r: number; c: number; dir: 'h' | 'v' }
   | { type: 'web'; webId: number }

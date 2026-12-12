@@ -42,6 +42,7 @@ export function parseToken(tok: string): Token | null {
   if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };
   if (tok === '+') return { t: 'pickup' };
+  if (tok === 'M') return { t: 'pickup', money: true }; // a bonus coin (REQ-085)
   const gem = /^\*([1-9][0-9]?)$/.exec(tok); // a gem with N HP (REQ-074)
   if (gem) return { t: 'block', kind: 'gem', hp: Number(gem[1]), hidesSpinner: false };
   if (tok === 'L-') return { t: 'laser', dir: 'h' };

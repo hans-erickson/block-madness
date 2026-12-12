@@ -19,6 +19,7 @@ describe('level tokens', () => {
     const kinds = { b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy' };
     for (const [p, k] of Object.entries(kinds)) expect(parseToken(`${p}3`)).toMatchObject({ kind: k, hp: 3 });
     expect(parseToken('+')).toEqual({ t: 'pickup' });
+    expect(parseToken('M')).toEqual({ t: 'pickup', money: true });
     expect(parseToken('L-')).toEqual({ t: 'laser', dir: 'h' });
     expect(parseToken('L|')).toEqual({ t: 'laser', dir: 'v' });
     expect(parseToken('O')).toEqual({ t: 'bumper' });

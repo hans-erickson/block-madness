@@ -4,6 +4,8 @@
 export const gemMoney = (hp: number): number => 10 * hp;
 /** A clear pays by stars, more than linearly. */
 export const clearMoney = (stars: number): number => [0, 10, 25, 50][stars] ?? 0;
+/** A bonus coin picked up on the board (REQ-085). */
+export const BONUS_COIN = 20;
 /** Each block broken during a madness volley. */
 export const MAD_BREAK = 1;
 /** "1,234"; the spiral coin is drawn beside it (coin.ts). */

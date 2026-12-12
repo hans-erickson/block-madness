@@ -264,6 +264,13 @@ export class Renderer {
       if (cash) this.floater(cash, tx, ty + CELL * 1.2, COIN_GOLD, CELL * 0.9, true, 1.8, true);
     }
   }
+  /** A bonus coin is picked up (REQ-085): a small gold burst and the money it pays. */
+  bonusCoin(r: number, c: number, money: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, COIN_GOLD, CELL * 0.2, CELL * 1.2, 0.4, px(6));
+    this.burst(x, y, '#fff0a8', 10, r * 29 + c, 260);
+    this.floater(moneyText(money), Math.max(CELL * 1.5, Math.min(W - CELL * 1.5, x)), y - CELL * 0.8, COIN_GOLD, CELL * 0.9, true, 1.4, true);
+  }
   /** `coin`: the text is an amount of mad money, shown as "+", the spiral coin, and the text. */
   floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number, coin = false): void {
     if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop, coin });
@@ -723,6 +730,11 @@ export class Renderer {
         switch (cell.t) {
           case 'block': this.drawBlock(cell, x0, y0, r); break;
           case 'pickup': {
+            if (cell.money) {
+              // A bonus coin (REQ-085) spins slowly, so it doesn't read as a block.
+              this.spiralCoin(cx, cy, PICKUP_R * 1.15, 0.55 + 0.45 * Math.abs(Math.cos(this.time * 1.6 + cell.id)));
+              break;
+            }
             const pr = PICKUP_R * (1 + 0.08 * Math.sin(this.time * 6));
             g.strokeStyle = '#7CFFB2';
             g.lineWidth = px(5);
