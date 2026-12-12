@@ -1,0 +1,46 @@
+{
+  "id": "treasure-rooms",
+  "name": "Treasure Rooms",
+  "seed": 3044,
+  "volley": 10,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "# # # # 5 5 6 6 6 5 5 # # # #",
+    "+ + b5 . 5 . 6 6 6 . 5 . b5 + +",
+    "+ 5 5 . 5 . . . . . 5 . 5 5 +",
+    "# # # # . . 5 5 5 . . # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 . . 4 4 4 4 4 . . 4 4 4"
+  ],
+  "idea": "Creeping walls seal the treasure rooms, and breaking the blocks ahead of a wall draws it out of the doorway.",
+  "hint": "A creeping wall moves into the space you clear ahead of it.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 17,
+      "col": 3,
+      "len": 2,
+      "dir": "right"
+    },
+    {
+      "axis": "creep",
+      "row": 17,
+      "col": 11,
+      "len": 2,
+      "dir": "left"
+    },
+    {
+      "axis": "creep",
+      "row": 17,
+      "col": 6,
+      "len": 3,
+      "dir": "down"
+    }
+  ],
+  "intro": true
+}

@@ -1,0 +1,32 @@
+{
+  "id": "portcullis",
+  "name": "Portcullis",
+  "seed": 3045,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "6 6 6 6 . . . . . . . 6 6 6 6",
+    "6 6 i5 6 . . 8 8 8 . . 6 i5 6 6",
+    "# . # # # # . . . # # # # . #",
+    ". . . . . . . # . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "5 5 . . . 5 5 . 5 5 . . . 5 5"
+  ],
+  "idea": "Three blocks hold the portcullis up, and breaking them too early shuts the main doorway and leaves only the side slots.",
+  "hint": "Break the blocks under the wall and it drops shut.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 18,
+      "col": 6,
+      "len": 3,
+      "dir": "down"
+    }
+  ],
+  "madness": "mutual"
+}

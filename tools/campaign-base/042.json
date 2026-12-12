@@ -1,0 +1,35 @@
+{
+  "id": "short-leash",
+  "name": "Short Leash",
+  "seed": 3042,
+  "volley": 9,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    ". . . . . . . . . . . . . . .",
+    "# # # # # . . . . . # # # # #",
+    ". . 5 5 5 . . . . . 5 5 5 . .",
+    ". . . . . . . . . . . . . . .",
+    "5 5 . . . . . b5 . . . . . 5 5"
+  ],
+  "idea": "The blocks beside the wall keep it parked under the doorway, and breaking them lets it slide away.",
+  "hint": "A sliding wall turns back at blocks. Break them to give it room.",
+  "walls": [
+    {
+      "axis": "h",
+      "row": 15,
+      "col": 5,
+      "len": 4,
+      "range": [
+        0,
+        11
+      ]
+    }
+  ],
+  "madness": "mega"
+}

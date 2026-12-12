@@ -1,0 +1,35 @@
+{
+  "id": "guard-duty",
+  "name": "Guard Duty",
+  "seed": 3041,
+  "volley": 8,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    ". . . . . . . . . . . . . . .",
+    "# # # . . . # # # . . . # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "5 5 5 . . . 5 5 5 . . . 5 5 5"
+  ],
+  "idea": "A sliding wall guards one of two doorways at a time, so aim for the one it has left open.",
+  "hint": "The wall slides while balls fly. Aim for the open doorway.",
+  "walls": [
+    {
+      "axis": "h",
+      "row": 15,
+      "col": 3,
+      "len": 3,
+      "range": [
+        3,
+        9
+      ]
+    }
+  ],
+  "intro": true
+}

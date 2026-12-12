@@ -1,0 +1,46 @@
+{
+  "id": "elevators",
+  "name": "Elevators",
+  "seed": 3043,
+  "volley": 13,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "5 5 5 # 5 5 5 5 5 5 5 # 5 5 5",
+    "5 5 5 . 5 5 5 5 5 5 5 . 5 5 5",
+    "5 5 5 . . . . . . . . . 5 5 5",
+    "5 5 5 . . . . . . . . . 5 5 5",
+    "# # # . . . . w5 . . . . # # #",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 . . . . . . . . . 4 4 4"
+  ],
+  "idea": "Walls ride up and down in front of two side rooms, so the way in keeps moving.",
+  "hint": "These walls ride up and down. Catch the side rooms while they are open.",
+  "walls": [
+    {
+      "axis": "v",
+      "row": 15,
+      "col": 3,
+      "len": 2,
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "axis": "v",
+      "row": 17,
+      "col": 11,
+      "len": 2,
+      "range": [
+        15,
+        17
+      ]
+    }
+  ],
+  "intro": true,
+  "madness": "mirror"
+}
