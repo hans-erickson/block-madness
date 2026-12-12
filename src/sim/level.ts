@@ -1,5 +1,5 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -20,6 +20,11 @@ export const ANGLED = ['◣', '◢', '◤', '◥'];
  * (REQ-067).
  */
 export function parseToken(tok: string): Token | null {
+  const key = /^(.+)!([1-9])$/.exec(tok); // a key block of channel N (REQ-088)
+  if (key) {
+    const t = parseToken(key[1]);
+    return t?.t === 'block' && t.kind !== 'steel' && !t.steel && t.kind !== 'gem' ? { ...t, key: key[2] } : null;
+  }
   const at = tok.indexOf('@');
   if (at >= 0) {
     const base = tok.slice(0, at), ch = tok.slice(at + 1);
@@ -32,8 +37,8 @@ export function parseToken(tok: string): Token | null {
     if (t.t === 'block' && t.kind === 'rotor') return { ...t, ch };
     return null;
   }
-  const sw = /^S([1-9])$/.exec(tok);
-  if (sw) return { t: 'switch', ch: sw[1] };
+  const sw = /^S([1-9])([tx]?)$/.exec(tok); // `t` flips back after a while, `x` burns out (REQ-089)
+  if (sw) return { t: 'switch', ch: sw[1], ...(sw[2] === 't' ? { timer: true as const } : sw[2] === 'x' ? { fuse: true as const } : {}) };
   if (tok === 'T') return { t: 'tunnel' };
   if (tok === 'F') return { t: 'switch', ch: PLANE_CH };
   if (tok === '.') return { t: 'empty' };
@@ -57,6 +62,8 @@ export function parseToken(tok: string): Token | null {
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false };
   m = /^p([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
+  m = /^k([1-9][0-9]{0,3})$/.exec(tok); // only fast balls hurt it (REQ-090)
+  if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false, tough: true };
   m = /^([buhscfiwmrl])([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
   return null;
@@ -155,7 +162,9 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   // Every switch channel needs a target, and every target a switch.
   const chOf = (t: Token) => ('ch' in t && t.ch && t.ch !== PLANE_CH ? t.ch : null);
   const switchChs = new Set(all.filter((t) => t.t === 'switch').map(chOf).filter((c): c is string => c !== null));
+  for (const t of all) if (t.t === 'block' && t.key) switchChs.add(t.key); // key blocks act like switches (REQ-088)
   const targetChs = new Set(all.filter((t) => t.t !== 'switch').map(chOf).filter((c): c is string => c !== null));
+  for (const wl of Array.isArray(json.walls) ? json.walls : []) if (wl && typeof wl.ch === 'string') targetChs.add(wl.ch); // REQ-087
   for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);
   for (const c of targetChs) if (!switchChs.has(c)) err('rows', `channel ${c} has targets but no switch S${c}`);
 
@@ -178,17 +187,26 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
 
   const walls: WallSpec[] = [];
   (json.walls ?? []).forEach((w: any, i: number) => {
+    const n = walls.length;
+    addWall(w, i);
+    if (walls.length === n || w.ch === undefined) return;
+    // A switched wall (REQ-087): the channel reverses it, or with `fast` trades its speed for that one.
+    if (typeof w.ch !== 'string' || !/^[1-9]$/.test(w.ch)) return err(`walls[${i}]`, 'ch must be a channel "1".."9"');
+    if (w.fast !== undefined && !(typeof w.fast === 'number' && w.fast >= 0)) return err(`walls[${i}]`, 'fast must be ≥ 0');
+    Object.assign(walls[n], { ch: w.ch, ...(w.fast !== undefined ? { alt: w.fast } : {}) });
+  });
+  function addWall(w: any, i: number): void {
     const p = `walls[${i}]`;
-    if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1)) return err(p, 'needs integer row ≥ 1, col and len ≥ 1');
-    if (w.axis !== undefined && w.axis !== 'h' && w.axis !== 'v' && w.axis !== 'creep') return err(p, 'axis must be "h", "v", or "creep"');
+    if (!w || !isInt(w.row, 1) || !isInt(w.col, 0) || !isInt(w.len, 1)) return void err(p, 'needs integer row ≥ 1, col and len ≥ 1');
+    if (w.axis !== undefined && w.axis !== 'h' && w.axis !== 'v' && w.axis !== 'creep') return void err(p, 'axis must be "h", "v", or "creep"');
     if (w.axis === 'v') return vWall(w, p);
     if (w.axis === 'creep' && (w.dir === 'left' || w.dir === 'right')) return creepSide(w, p);
     if (w.axis === 'creep') return creepWall(w, p);
     // `range: [min, max]` (left-edge columns); an older `route` list is read as its min..max.
     const src: unknown[] = Array.isArray(w.range) ? w.range : Array.isArray(w.route) ? w.route : [w.col, w.col];
-    if (!src.length || !src.every((c) => isInt(c, 0))) return err(p, 'range must be integer columns');
+    if (!src.length || !src.every((c) => isInt(c, 0))) return void err(p, 'range must be integer columns');
     const min = Math.min(...(src as number[])), max = Math.max(...(src as number[]));
-    if (w.col < min || w.col > max) return err(p, 'col must lie within range');
+    if (w.col < min || w.col > max) return void err(p, 'col must lie within range');
     const speed = w.speed === undefined ? CELL : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CELL);
     for (const c of [w.col]) { // only the start must be clear; in flight the wall turns at blocks (DES-018)
       if (!isInt(c, 0) || c + w.len > COLS) err(p, `position ${c} with len ${w.len} leaves the grid`);
@@ -198,7 +216,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       }
     }
     walls.push({ axis: 'h', row: w.row, col: w.col, len: w.len, min, max, speed });
-  });
+  }
   /** A sideways creeping wall (REQ-066): `len` cells tall from bottom row `row` in column `col`, creeping "left" or "right". */
   function creepSide(w: any, p: string): void {
     if (w.col >= COLS) return void err(p, 'col out of range');
@@ -235,6 +253,18 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     walls.push({ axis: 'v', row: w.row, col: w.col, len: w.len, min, max, speed });
   }
 
+  const birds: BirdSpec[] = [];
+  (json.birds ?? []).forEach((b: any, i: number) => {
+    const p = `birds[${i}]`;
+    if (!b || !isInt(b.row, 2) || b.row >= VISIBLE_ROWS || !isInt(b.col, 0) || b.col >= COLS) return err(p, 'needs a row 2..19 and a col');
+    if (b.speed !== undefined && !(typeof b.speed === 'number' && b.speed > 0)) return err(p, 'speed must be > 0');
+    if (back) return err(p, 'birds need a one-plane level');
+    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 3 * CELL });
+  });
+  // Fixed objects only, so a level can always be cleared (REQ-092).
+  const refill = json.refill === undefined ? undefined : parseRows([json.refill], 'refill')[0];
+  if (refill?.some((t) => !(t.t === 'empty' || t.t === 'bumper' || (t.t === 'gate' && !t.ch) || (t.t === 'block' && t.kind === 'steel')))) err('refill', 'may hold only steel, bumpers, and gates');
+
   const spiders: SpiderSpec[] = [];
   (json.spiders ?? []).forEach((s: any, i: number) => {
     const p = `spiders[${i}]`;
@@ -260,6 +290,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
+      ...(birds.length ? { birds } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.midnight === true ? { midnight: true } : {}),
       ...(back ? { back } : {}),
       ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),

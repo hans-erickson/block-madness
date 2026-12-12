@@ -19,7 +19,7 @@ export function newId(w: World): number {
   return w.nextId++;
 }
 
-function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null {
+export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null {
   switch (tok.t) {
     case 'empty': return null;
     case 'block': {
@@ -28,6 +28,8 @@ function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null 
       if (tok.ch) b.ch = tok.ch;
       if (tok.steel) b.steel = true;
       if (tok.slope !== undefined) b.slope = tok.slope;
+      if (tok.key) b.key = tok.key;
+      if (tok.tough) b.tough = true;
       return b;
     }
     case 'pickup': return tok.money ? { t: 'pickup', id: newId(w), money: true } : { t: 'pickup', id: newId(w) };
@@ -37,7 +39,7 @@ function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell | null 
     case 'accel': return { t: 'accel', id: newId(w) };
     case 'well': return tok.ch ? { t: 'well', id: newId(w), ch: tok.ch, off: !!tok.off } : { t: 'well', id: newId(w) };
     case 'gate': return tok.ch ? { t: 'gate', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'gate', id: newId(w), dir: tok.dir };
-    case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0 };
+    case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0, ...(tok.timer ? { timer: true as const } : {}), ...(tok.fuse ? { fuse: true as const } : {}) };
     case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open };
     case 'tunnel': return { t: 'tunnel', id: newId(w), lastShot: 0 };
   }
@@ -107,13 +109,15 @@ export function createWorld(level: Level): World {
     w.flipped = false;
     w.active = 0;
   }
-  if (level.rows.concat(level.back ?? []).some((row) => row.some((t) => t.t === 'switch'))) w.channels = {};
+  if (level.rows.concat(level.back ?? []).some((row) => row.some((t) => t.t === 'switch' || (t.t === 'block' && t.key)))) w.channels = {};
   for (const s of level.walls) {
     w.walls.push({
       id: newId(w), axis: s.axis, row: s.row, col: s.col, x: cellX(s.col), y: s.axis === 'creep' ? cellY(s.row) : vWallTop(s.row, s.len),
       len: s.len, min: s.min, max: s.max, speed: s.speed, dir: s.dir ?? 1,
+      ...(s.ch ? { ch: s.ch } : {}), ...(s.alt !== undefined ? { alt: s.alt } : {}),
     });
   }
+  if (level.birds) w.birds = level.birds.map((b) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, dir: b.dir, speed: b.speed, ball: null, t: 240 }));
   spawnSpiders(w, []);
   return w;
 }

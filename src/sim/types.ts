@@ -112,6 +112,12 @@ export interface Block {
   slope?: 0 | 1 | 2 | 3;
   /** Slag: what a melted steel block becomes (REQ-068). */
   slag?: boolean;
+  /** Key block (REQ-088): its channel toggles once, when the last block with this key breaks. */
+  key?: string;
+  /** Armored against slow balls (REQ-090): a ball's hit counts only while an accelerator has sped it up. */
+  tough?: boolean;
+  /** Rubble the tornado drops into an emptied room's gates (REQ-091); steel otherwise. */
+  rubble?: boolean;
 }
 /** A +1 ball, or (`money`) a bonus coin of mad money (REQ-085). */
 export interface Pickup { t: 'pickup'; id: number; money?: true }
@@ -134,7 +140,11 @@ export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
  * Switch (REQ-065): solid and unbreakable; the first ball to hit it in a shot toggles its channel. Channel
  * `F` is the plane switch (REQ-067): it sits at the same cell on both planes and changes which is in front.
  */
-export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number }
+export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
+  /** Timer switch (REQ-089): flips back by itself at step `backAt`. */
+  timer?: true; backAt?: number;
+  /** Fuse (REQ-089): burns out after one use. */
+  fuse?: true }
 /** Door (REQ-065): solid while closed, empty while open; its channel's switches open and close it. */
 export interface Door { t: 'door'; id: number; ch: string; open: boolean }
 /** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
@@ -172,6 +182,9 @@ export interface MovingWall {
   dir: 1 | -1;
   /** Creeping walls: distance crept so far; the wall that has crept less moves first (REQ-066). */
   crept?: number;
+  /** Switch channel that acts on this wall (REQ-087): it reverses, or with `alt` trades speeds with it. */
+  ch?: string;
+  alt?: number;
 }
 /** Creeping walls (REQ-062): default speed, half a cell per second. */
 export const CREEP_SPEED = 24;
@@ -297,12 +310,14 @@ export interface MutualState {
   firedThisShot: boolean;
 }
 
-export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1 }
+export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1; ch?: string; alt?: number }
+/** A bird (REQ-086): starts at (row, col) and flies left and right at that height. */
+export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3 }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true }
   | { t: 'pickup'; money?: true }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
@@ -310,7 +325,7 @@ export type Token =
   | { t: 'accel' }
   | { t: 'well'; ch?: string; off?: boolean }
   | { t: 'gate'; dir: GateDir; ch?: string }
-  | { t: 'switch'; ch: string }
+  | { t: 'switch'; ch: string; timer?: true; fuse?: true }
   | { t: 'door'; ch: string; open: boolean }
   | { t: 'tunnel' };
 
@@ -330,6 +345,11 @@ export interface Level {
   lowestRow: number;
   walls: WallSpec[];
   spiders: SpiderSpec[];
+  birds?: BirdSpec[];
+  /** Fixed objects that refill the top row on every advance (REQ-092). */
+  refill?: Token[];
+  /** The tornado seals emptied rooms with rubble instead of turning a gate (REQ-091). */
+  seal?: boolean;
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
   midnight?: boolean;
@@ -396,6 +416,22 @@ export interface World {
   tornado?: Tornado;
   /** Tornadoes summoned in this attempt; later ones come sooner (REQ-079). Unset until the first. */
   tornadoes?: number;
+  /** Birds (REQ-086); absent in levels without them. */
+  birds?: Bird[];
+  /** Some timer switch is waiting to flip back (REQ-089). */
+  timing?: boolean;
+}
+
+/** A bird (REQ-086, DES-047). The ball it carries is out of `World.balls` until it lets go. */
+export interface Bird {
+  id: number;
+  x: number;
+  y: number;
+  dir: 1 | -1;
+  speed: number;
+  ball: Ball | null;
+  /** Steps since it last caught or let go of a ball. */
+  t: number;
 }
 
 /** The tornado (DES-041). Held balls are out of `World.balls` until it flings them. */
@@ -416,6 +452,8 @@ export interface Tornado {
   targets: number[];
   /** Held balls with their orbit offset from the center (before the vertical squash). */
   held: { ball: Ball; ox: number; oy: number }[];
+  /** Gates it fills with rubble when it lets go (REQ-091). */
+  seal?: { r: number; c: number }[];
 }
 
 export type GameEvent = (
@@ -447,6 +485,14 @@ export type GameEvent = (
   | { type: 'gate'; id: number }
   | { type: 'switch'; id: number; ch: string; on: boolean }
   | { type: 'planeFlip'; flipped: boolean }
+  /** The last key block of a channel broke (REQ-088). */
+  | { type: 'keyDone'; ch: string; on: boolean }
+  | { type: 'fuse'; r: number; c: number }
+  /** A slow ball bounced off a block only fast balls hurt (REQ-090). */
+  | { type: 'clank'; r: number; c: number }
+  | { type: 'rubble'; r: number; c: number }
+  | { type: 'birdCatch'; x: number; y: number }
+  | { type: 'birdRelease'; x: number; y: number }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }
   | { type: 'melt'; id: number; r: number; c: number }
   /** A flare block was hit (REQ-070); `broke` when the hit broke it. */

@@ -47,7 +47,7 @@ export function floorProblems(L: Pick<Level, 'rows' | 'back'>, n: number): strin
 export function raiseSpecials(rows: string[], n: number): string[] {
   const min = specialMin(chapterOf(n));
   return rows.map((r) => r.split(/\s+/).map((tok) => {
-    const m = /^([fiwm])(\d+)$/.exec(tok);
-    return m && Number(m[2]) < min ? `${m[1]}${min}` : tok;
+    const m = /^([fiwm])(\d+)(![1-9])?$/.exec(tok);
+    return m && Number(m[2]) < min ? `${m[1]}${min}${m[3] ?? ''}` : tok;
   }).join(' '));
 }

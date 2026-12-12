@@ -3,7 +3,7 @@
 // this module, so it is not part of the production build (DEC-020).
 import { loadLevel } from '../sim/level';
 import { Rules } from '../sim/rules';
-import { fire } from '../sim/sim';
+import { fire, step } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
   BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
@@ -27,6 +27,8 @@ export interface Staged {
   simulate: number;
   /** Fire the Mutual reserve this many seconds into the simulation. */
   mutualAt?: number;
+  /** Fire again along this aim whenever the shot ends, until `simulate` runs out. */
+  again?: { x: number; y: number };
   /** Madness announcement: meters to flash and the message to show. */
   madness?: { kinds: MadnessKind[]; text: string };
 }
@@ -89,6 +91,24 @@ function damage(w: World, r: number, c: number, n: number): GameEvent[] {
   rules.damage(r, c, n, 'ball');
   rules.drain();
   return ev;
+}
+
+/** Straight up (never exactly vertical). */
+const UP = { x: 0.0001, y: -1 };
+/** Fire the volley one ball every 0.8 s, so the shot lasts and the walls keep moving. */
+function drip(w: World, dir: { x: number; y: number }): GameEvent[] {
+  const ev = fire(w, dir);
+  w.balls.forEach((b, i) => { b.fireAt = w.time + 1 + i * 192; });
+  return ev;
+}
+/** Let the walls move for a while before the shot. */
+function pause(w: World, seconds: number): void {
+  const b = { ...makeBall(w, 1e9), state: 'queued' as const };
+  w.phase = 'flying';
+  w.balls.push(b);
+  for (let i = 0; i < seconds * 240; i++) step(w);
+  w.balls = [];
+  w.phase = 'aiming';
 }
 
 const flying = (w: World) => { w.phase = 'flying'; return w; };
@@ -309,6 +329,141 @@ export const VIEWER: ViewerEntry[] = [
     for (const c of [0, 14]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
     const ev = [9, 10, 11].flatMap((r) => damage(w, r, 4, 1));
     return { world: w, events: ev, simulate: 3 };
+  } },
+  // Pieces already in the game that had no entry of their own.
+  { id: 'coin', event: 'gem', name: 'A coin in a collected gem\'s place', stage: () => {
+    const w = stage(['. . . 4 4 4 4 4 4', '. . . 4 . *2 . 4', '.', '. . . . . . . .'], { volley: 3 });
+    w.level = { ...w.level, coin: true };
+    w.launcherX = cellX(5) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 3 };
+  } },
+  { id: 'bumper', name: 'Round bumpers', stage: () => {
+    const w = stage(['9 . . . . . . . . . . . . . 9', '.', '. . . . . O . . . O', '.', '. . . . . . . O'], { volley: 5, lowestRow: 8 });
+    w.launcherX = cellX(7) + CELL / 2 + 8;
+    return { world: w, events: fire(w, UP), simulate: 5, again: UP };
+  } },
+  { id: 'chain', name: 'Breaking a chain block damages its whole chain', stage: () => {
+    const w = stage(['. . . c9 c9 c9 c9 c9', '. . . . . . . c1'], { volley: 1, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 2 };
+  } },
+  { id: 'harden', name: 'Armored blocks harden when a neighbor breaks', stage: () => {
+    const w = stage(['. . . . . . h3 1 h3', '. . . . . . h3 1 h3'], { volley: 2, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 2 };
+  } },
+  { id: 'spread', name: 'Vines spread into the gap when a neighbor breaks', stage: () => {
+    const w = stage(['. . . . . 5 s5 1 s5 5', '. . . . . . . 1'], { volley: 2, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 2 };
+  } },
+  ...([['f', 'burn', 'A fire block makes fire balls, which set blocks burning'], ['i', 'freeze', 'An ice block makes ice balls, which freeze blocks']] as const).map(([k, id, name]): ViewerEntry => ({
+    id, name, stage: () => {
+      // The volley hits the element block in front, drops to the steel below it, and comes back up at the 9s.
+      const w = flying(stage(['. . . . . 9 9 9 9 9', '.', '.', '.', `. . . . . . . ${k}9`], { volley: 1, lowestRow: 8 }));
+      for (const dx of [-12, 0, 12]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(10), vx: dx * 4, vy: 1500 });
+      return { world: w, events: [], simulate: 4 };
+    },
+  })),
+  { id: 'wallSlide', name: 'Sliding wall', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.'], { volley: 8, lowestRow: 8, walls: [{ axis: 'h', row: 9, col: 5, len: 4, range: [2, 9] }] });
+    return { world: w, events: drip(w, toward(w, 9, 7)), simulate: 9 };
+  } },
+  { id: 'wallRide', name: 'Vertical walls ride up and down', stage: () => {
+    const w = stage(['9 9 . . . . . . . . . . . 9 9', '9 9 . . . . . . . . . . . 9 9', '.', '.', '.'], {
+      volley: 8, lowestRow: 7, walls: [{ axis: 'v', row: 7, col: 3, len: 2, range: [7, 11] }, { axis: 'v', row: 10, col: 11, len: 2, range: [7, 11] }],
+    });
+    return { world: w, events: drip(w, toward(w, 10, 2)), simulate: 9 };
+  } },
+  { id: 'portalWrap', event: 'portalWrap', name: 'A portal that rides off the bottom comes back at the top', stage: () => {
+    const w = stage(['9 9 9 . . . . . . . . . 9 9 9', '.', '. . . . . . . Pa', '.', '.', '.', '.', '.', '. . . . Pa'], { volley: 1, lowestRow: 1 });
+    w.launcherX = cellX(10) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 5, again: UP };
+  } },
+  { id: 'oneWayPortal', name: 'One-way wormhole: a portal behind a one-way gate', stage: () => {
+    // The left portal sits in a steel pocket with an up gate: balls enter and leave on the right, but a
+    // ball that comes in on the right can't get back out through the gate.
+    const w = stage(['. . . . . . . . . . 9 9 9 9 9', '.', '. . # # # . . . . . . Pa', '. . # Pa #', '. . # ^ #'], { volley: 5, lowestRow: 7 });
+    w.launcherX = cellX(3) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 3 };
+  } },
+  { id: 'gateSlope', name: 'A down gate drops balls onto angled steel, which sends them sideways', stage: () => {
+    const w = flying(stage(['. . . . . . . . . . . . 9 9 9', '. . . . . # # # #', '. . . . . # . . #', '. . . . . # v # #', '. . . . . . ◣ . . . . . 9 9 9'], { volley: 1, lowestRow: 8 }));
+    for (let i = 0; i < 4; i++) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(6) + CELL * 0.4 + i * 4, y: cellY(10) + CELL * (0.3 + 0.15 * i), vx: 300, vy: 1469 });
+    return { world: w, events: [], simulate: 3 };
+  } },
+  { id: 'rotorSwitch', event: 'rotor', name: 'Switch turns rotating blocks', stage: () => {
+    const w = stage(['. . . r9@1 . . . . . . . R@1', '.', '.', '. . . . . . . S1'], { volley: 3, lowestRow: 8 });
+    w.launcherX = cellX(7) + CELL / 2 + 3;
+    return { world: w, events: fire(w, UP), simulate: 2.5 };
+  } },
+  // Ideas, built but not used in any level yet (REQ-086..REQ-092). "Idea" finds them in the list.
+  { id: 'birdCatch', event: 'birdCatch', name: 'Idea: a bird catches a ball and drops it at an angle', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
+    return { world: w, events: fire(w, toward(w, 9, 7)), simulate: 6 };
+  } },
+  { id: 'birdRelease', event: 'birdRelease', name: 'Idea: a flock crosses the board', stage: () => {
+    const birds = [[8, 2], [10, 5], [9, 8], [11, 12], [7, 11]].map(([row, col], i) => ({ row, col, dir: i % 2 ? 'left' : 'right', speed: 120 + 30 * i }));
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '. . 5 5 . . . . . . . 5 5'], { volley: 10, lowestRow: 12, birds });
+    return { world: w, events: fire(w, toward(w, 10, 5)), simulate: 8 };
+  } },
+  { id: 'wallReverse', name: 'Idea: a switch reverses walls, even one that is stuck', stage: () => {
+    // The left wall is stuck against the steel and the creeping wall against the 9s; the switch sends both back.
+    const w = stage(['. . . . . . . . . . . 9 9 9', '.', '.', '.', '. . . . . . #', '.', '. . . . . . . S1'], {
+      volley: 4, lowestRow: 6, walls: [{ axis: 'creep', row: 8, col: 3, len: 3, dir: 'up', speed: 120, ch: '1' }, { axis: 'creep', row: 11, col: 11, len: 3, dir: 'up', speed: 120, ch: '1' }],
+    });
+    w.grid[12][4] = { t: 'bumper', id: newId(w) };
+    w.launcherX = cellX(7) + CELL / 2 + 3;
+    pause(w, 1.2);
+    return { world: w, events: drip(w, UP), simulate: 7 };
+  } },
+  { id: 'wallSpeed', name: 'Idea: a switch speeds one wall up and stops another', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '. . . . . . . S1'], {
+      volley: 5, lowestRow: 7, walls: [{ axis: 'h', row: 11, col: 1, len: 3, range: [0, 12], fast: 400, ch: '1' }, { axis: 'h', row: 9, col: 10, len: 3, range: [0, 12], speed: 200, fast: 0, ch: '1' }],
+    });
+    w.launcherX = cellX(7) + CELL / 2 + 3;
+    pause(w, 1);
+    return { world: w, events: drip(w, UP), simulate: 8 };
+  } },
+  { id: 'fastWall', name: 'A wall five times as fast', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.'], { volley: 10, lowestRow: 8, walls: [{ axis: 'h', row: 9, col: 0, len: 3, range: [0, 12], speed: 5 * CELL }] });
+    return { world: w, events: drip(w, toward(w, 9, 7)), simulate: 9 };
+  } },
+  { id: 'keyDone', event: 'keyDone', name: 'Idea: breaking the last key block turns the gates and opens the door', stage: () => {
+    // The three outlined blocks are the key. When the last one breaks, half the gates turn and the door opens.
+    const w = stage(['. . . . . 1!1 1!1 1!1 . . . . 9 9', '. . . . . . . . . . . . D@1 # #', '.', '.', '# # ^ ^ ^@1 ^ ^@1 ^ ^@1 ^ ^@1 ^ ^ # #'], { volley: 7, lowestRow: 8 });
+    return { world: w, events: fire(w, toward(w, 12, 6)), simulate: 5 };
+  } },
+  { id: 'timerSwitch', event: 'switch', name: 'Idea: a timer switch flips back after 4 seconds', stage: () => {
+    const w = flying(stage(['. . . 9 9 9 . . . . . 9', '. . . D@1 D@1 D@1 . . . . . d@1', '.', '. . . . . . . S1t'], { volley: 1, lowestRow: 8 }));
+    for (const c of [7, 4, 11]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(c) + CELL / 2, y: cellY(4), vx: 0, vy: -1500 });
+    for (let i = 1; i < 14; i++) w.balls.push({ ...makeBall(w, i * 90), state: 'queued', x: cellX(i % 2 ? 4 : 11) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 6 };
+  } },
+  { id: 'fuse', event: 'fuse', name: 'Idea: a fuse is a switch that works once', stage: () => {
+    const w = stage(['. . . . . . 9 9 9', '. . . . . . D@1 D@1 D@1', '.', '.', '. . . . . . . S1x'], { volley: 5, lowestRow: 7 });
+    w.launcherX = cellX(7) + CELL / 2 + 3;
+    return { world: w, events: fire(w, UP), simulate: 3 };
+  } },
+  { id: 'clank', event: 'clank', name: 'Idea: plated blocks, which only a sped-up ball can hurt', stage: () => {
+    // On the left plain balls bounce off; on the right an accelerator bumper gives them the speed first.
+    const w = flying(stage(['. . . . k3 . . . . . k3', '.', '.', '.', '. . . . . . . . . . A'], { volley: 1, lowestRow: 7 }));
+    for (let i = 0; i < 2; i++) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(4) + CELL / 2 + i * 8, y: cellY(4 + i), vx: 0, vy: -1500 });
+    for (let i = 0; i < 2; i++) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2 + i * 6, y: cellY(9) + i * CELL / 2, vx: 0, vy: 1500 });
+    return { world: w, events: [], simulate: 2.5 };
+  } },
+  { id: 'rubble', event: 'rubble', name: 'Idea: the tornado seals an emptied room with rubble', stage: () => {
+    const w = flying(stage(['.', '.', '# # ^ # # # # # # # # # ^ # #', '.', '3 3 3 . . . . . . . . . 3 3 3'], { volley: 2, lowestRow: 10, seal: true }));
+    w.balls.push(
+      { ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2, y: cellY(16), vx: 0, vy: -1500, idle: RELEASE_STEPS - 30, idleHits: TRAP_HITS },
+      { ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2 + 5, y: cellY(15), vx: 0, vy: 1500, idle: 0, idleHits: TRAP_HITS },
+    );
+    return { world: w, events: [], simulate: 7 };
+  } },
+  { id: 'refill', event: 'advance', name: 'Idea: the steel pattern continues at the top as the rows advance', stage: () => {
+    const w = stage(['. . . # . . . . . . . # . . .', '. . . # . . 9 9 9 . . # . . .', '. . . # . . 9 9 9 . . # . . .', '. . . # . . . . . . . # . . .'], { volley: 1, lowestRow: 16, refill: '. . . # . . . . . . . # . . .' });
+    w.launcherX = cellX(1) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 6, again: UP };
   } },
   { id: 'planeFlip', event: 'planeFlip', name: 'Plane switch brings the other plane to the front', stage: () => {
     // A ball hits the plane switch: plane B, with its 6s, comes to the front; the balls stay on plane A.

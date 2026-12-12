@@ -2,7 +2,8 @@
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, letPassOut, overlaps, stepBall, wellsOf } from './physics';
-import { Rules, gameHandler, meterFull, progress, spendMeter, type PushReq } from './rules';
+import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
+import { dropBirds, stepBirds } from './birds';
 import { dropTornado, stepTornado, summonTornado, trapSteps } from './tornado';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
@@ -10,7 +11,7 @@ import {
   MIRROR_KINDS, cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect,
 } from './types';
-import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, wallOccupies } from './world';
+import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
 
 export { createWorld } from './world';
 
@@ -169,6 +170,7 @@ export function recall(w: World): void {
     else if (b.state === 'flying') startFall(b);
   }
   dropTornado(w); // held balls fall too (REQ-079)
+  dropBirds(w);
   w.balls = w.balls.filter(inPlay);
 }
 
@@ -519,8 +521,10 @@ export function step(w: World): GameEvent[] {
     if (b.meteor > 0) b.meteor -= 1; // Meteor lasts the ball's first 240 flying steps
   }
   if (spawned.length) w.balls.push(...spawned);
-  if (halt === 0) dropTornado(w);
+  if (halt === 0) { dropTornado(w); dropBirds(w); }
   stepTornado(w, ev);
+  if (w.birds && halt > 0) stepBirds(w, ev);
+  if (w.timing) timersBack(w, ev);
   if (halt === 0) for (const b of w.balls) if (b.state === 'flying') startFall(b);
   w.balls = w.balls.filter(inPlay);
   for (const p of pushes) onPlane(w, p.plane, () => push(w, p, ev));
@@ -557,7 +561,7 @@ export function step(w: World): GameEvent[] {
     for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
     ev.push({ type: 'allClear' });
   }
-  if (w.balls.length === 0 && !w.tornado) resolve(w, ev);
+  if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball)) resolve(w, ev);
   return ev;
 }
 
@@ -579,6 +583,7 @@ function findPortal(w: World, id: number): { x: number; y: number } | null {
 
 /** End-of-shot resolution (DES-005 "resolving"). */
 function resolve(w: World, ev: GameEvent[]): void {
+  if (w.timing) timersBack(w, ev, true);
   forEachCell(w, (cell, r, c) => {
     if (cell.t === 'laser' && cell.touched) w.grid[r][c] = null;
     if (cell.t === 'spinner') cell.spin = 0;
@@ -620,6 +625,8 @@ function resolve(w: World, ev: GameEvent[]): void {
   wrapPortals(w, ev);
   if (w.back) onPlane(w, 1, () => wrapPortals(w, ev));
   wrapTwins(w);
+  // The top row refills with the level's fixed objects (REQ-092).
+  w.level.refill?.forEach((t, c) => { if (!w.grid[TOP][c] && !wallOccupies(w, TOP, c)) w.grid[TOP][c] = tokenToCell(w, t); });
   for (const pl of planesOf(w)) onPlane(w, pl, () => {
     for (let c = 0; c < COLS; c++) {
       const cell = w.grid[0][c];

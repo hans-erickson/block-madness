@@ -7,7 +7,7 @@ import {
   CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable,
   type Ball, type GameEvent, type GateDir, type Tornado, type World,
 } from './types';
-import { onPlane, wallOccupies } from './world';
+import { newId, onPlane, wallOccupies } from './world';
 
 /** Balls idle this long (and bouncing, TRAP_HITS) summon a tornado (REQ-079). */
 export const RELEASE_STEPS = 8 * 240;
@@ -167,14 +167,16 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   if (!dest) return false;
   // An emptied room behind a one-way gate: the tornado turns the nearest such gate around first.
   let gate: Tornado['gate'];
-  if (room && !room.hasWork) {
+  // On a sealing level it fills the room's gates with rubble as it lets go instead (REQ-091).
+  const seal = w.level.seal && room && !room.hasWork && room.gates.length ? room.gates : undefined;
+  if (room && !room.hasWork && !seal) {
     const d = (g: { r: number; c: number }) => (cellX(g.c) + CELL / 2 - at.x) ** 2 + (cellY(g.r) + CELL / 2 - at.y) ** 2;
     const g = room.gates.reduce<{ r: number; c: number } | null>((best, q) => (!best || d(q) < d(best) - 1e-9 ? q : best), null);
     if (g) gate = { r: g.r, c: g.c, flips: 0 };
   }
   const fromX = gate ? cellX(gate.c) + CELL / 2 : at.x, fromY = gate ? cellY(gate.r) + CELL / 2 : at.y;
   const x = fromX < W / 2 ? -1.5 * CELL : W + 1.5 * CELL;
-  w.tornado = { phase: gate ? 'gust' : 'in', x, y: fromY, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(gate ? { gate } : {}) };
+  w.tornado = { phase: gate ? 'gust' : 'in', x, y: fromY, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(gate ? { gate } : {}), ...(seal ? { seal } : {}) };
   w.tornadoes = (w.tornadoes ?? 0) + 1;
   ev.push({ type: 'tornado', x, y: fromY });
   return true;
@@ -248,6 +250,13 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
         w.balls.push(b);
       }
       ev.push({ type: 'tornadoRelease', x: t.x, y: t.y, n: t.held.length });
+      onPlane(w, t.plane, () => {
+        for (const g of t.seal ?? []) {
+          if (w.grid[g.r]?.[g.c]?.t !== 'gate') continue;
+          w.grid[g.r][g.c] = { t: 'block', id: newId(w), kind: 'steel', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0, rubble: true };
+          ev.push({ type: 'rubble', r: g.r, c: g.c });
+        }
+      });
       t.held = [];
       t.phase = 'out';
       t.t = 0;

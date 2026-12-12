@@ -1,7 +1,7 @@
 // Effects viewer (REQ-053, DES-022, DEC-020): plays one effect at a time, with its sound, on a
 // small staged board. Opened only from the dev server started with `./run.sh fx` (VITE_FX=1);
 // the production build leaves this module out.
-import { canFireMutual, fireMutual, step } from '../sim/sim';
+import { canFireMutual, fire, fireMutual, step } from '../sim/sim';
 import { DT, type GameEvent, type World } from '../sim/types';
 import { AudioFx } from './audio';
 import { playEffects } from './fx';
@@ -255,6 +255,7 @@ export class FxViewer {
     const s = this.staged;
     if (s) {
       const w = s.world;
+      if (s.again && this.simLeft > 0 && w.phase === 'aiming') this.play(fire(w, s.again));
       if (this.simLeft > 0 && w.phase === 'flying') {
         this.acc += dt;
         const ev: GameEvent[] = [];

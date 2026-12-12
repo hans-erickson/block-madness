@@ -1,0 +1,161 @@
+// Pieces built ahead of their levels and shown in the effects viewer (REQ-086..REQ-092, DES-047, DES-048).
+import { describe, expect, it } from 'vitest';
+import { VIEWER } from '../../src/app/fx-scripts';
+import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
+import { BIRD_R } from '../../src/sim/birds';
+import { cloneWorld } from '../../src/sim/clone';
+import { hashWorld } from '../../src/sim/hash';
+import { parseLevel, parseToken } from '../../src/sim/level';
+import { TIMER_STEPS, toggleChannel } from '../../src/sim/rules';
+import { fire, recall, step } from '../../src/sim/sim';
+import { COLS, W, type GameEvent, type World } from '../../src/sim/types';
+import { createWorld } from '../../src/sim/world';
+import { scaleLevelJson } from '../../tools/human';
+import { UP, X, lvl } from './helpers';
+
+const run = (w: World, steps: number, each: (ev: GameEvent[]) => void = () => {}) => { for (let i = 0; i < steps && w.phase === 'flying'; i++) each(step(w)); };
+const full = (r: string) => { const t = r.split(' '); while (t.length < COLS) t.push('.'); return t.join(' '); };
+const json = (rows: string[], o: object = {}) => ({ id: 't', name: 't', seed: 1, volley: 1, stars: { three: 1, two: 2 }, lowestRow: 8, ...o, rows: rows.map(full) });
+
+describe('birds (REQ-086)', () => {
+  const bird = (o: object = {}) => createWorld(lvl(['9 . . . . . .', '. . . . . . .'], { volley: 1, lowestRow: 14, birds: [{ row: 8, col: 3, speed: 1 }], ...o }));
+  it('catches a ball, carries it, and lets it go below the horizontal', () => {
+    const w = bird();
+    w.launcherX = X(3);
+    fire(w, UP);
+    let caught = false, vy = 0;
+    run(w, 240 * 4, (ev) => {
+      if (ev.some((e) => e.type === 'birdCatch')) { caught = true; expect(w.balls).toHaveLength(0); }
+      if (ev.some((e) => e.type === 'birdRelease')) vy = w.balls[0].vy;
+    });
+    expect(caught).toBe(true);
+    expect(vy / 1500).toBeGreaterThan(0.4); // at least 25° down, never straight down
+    expect(vy / 1500).toBeLessThan(0.92);
+    expect(w.phase).toBe('aiming'); // the shot waited for the carried ball, then ended
+  });
+  it('turns around at the side walls and drops its ball on Recall', () => {
+    const w = bird({ birds: [{ row: 8, col: 3, speed: 600 }] });
+    w.launcherX = X(10);
+    fire(w, UP);
+    const xs: number[] = [];
+    run(w, 600, () => { xs.push(w.birds![0].x); w.balls.forEach((b) => { b.idle = 0; }); });
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(BIRD_R);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(W - BIRD_R);
+    const v = bird();
+    v.launcherX = X(3);
+    fire(v, UP);
+    while (!v.birds![0].ball) step(v);
+    v.canRecall = true;
+    recall(v);
+    expect(v.birds![0].ball).toBeNull();
+    expect(v.balls[0].state).toBe('falling');
+  });
+  it('plays the same from a copy of the world (REQ-036)', () => {
+    const w = bird();
+    w.launcherX = X(3);
+    fire(w, UP);
+    run(w, 150);
+    const c = cloneWorld(w);
+    run(w, 300); run(c, 300);
+    expect(hashWorld(c)).toBe(hashWorld(w));
+  });
+});
+
+describe('switched walls (REQ-087)', () => {
+  it('a channel reverses a wall, or trades its speed, and back again', () => {
+    const w = createWorld(lvl(['9 . . . . . .', '. . . . . . .', '. . . S1 . . .'], { lowestRow: 8, walls: [
+      { axis: 'creep', row: 14, col: 0, len: 2, dir: 'up', ch: '1' }, { axis: 'h', row: 13, col: 4, len: 2, range: [0, 5], speed: 48, fast: 0, ch: '1' }] }));
+    toggleChannel(w, '1', []);
+    expect([w.walls[0].dir, w.walls[1].speed]).toEqual([-1, 0]);
+    toggleChannel(w, '1', []);
+    expect([w.walls[0].dir, w.walls[1].speed]).toEqual([1, 48]);
+  });
+  it('a wall counts as a switch target, and bad wiring is reported', () => {
+    const wall = { axis: 'h', row: 9, col: 4, len: 2, range: [0, 5] };
+    expect(parseLevel(json(['9', '.', 'S1'], { walls: [{ ...wall, ch: '1' }] })).errors).toEqual([]);
+    expect(parseLevel(json(['9', '.', 'S1'], { walls: [wall] })).errors.length).toBeGreaterThan(0);
+    expect(parseLevel(json(['9', '.', '.'], { walls: [{ ...wall, ch: '1' }] })).errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('key blocks (REQ-088)', () => {
+  it('the channel toggles once, when the last key block breaks', () => {
+    const w = createWorld(lvl(['. . . 1!1 . . 9', '. . . 1!1 . . .', 'D@1 . . . . . .'], { volley: 2, lowestRow: 10 }));
+    w.launcherX = X(3);
+    fire(w, UP);
+    const at: number[] = [];
+    run(w, 900, (ev) => ev.forEach((e) => { if (e.type === 'keyDone') at.push(w.grid.flat().filter((c) => c?.t === 'block' && c.key).length); }));
+    expect(at).toEqual([0]);
+    expect(w.channels).toEqual({ 1: true });
+  });
+  it('keeps its key when HP is scaled; steel and gems can\'t be keys', () => {
+    expect(scaleLevelJson({ rows: ['4!1 c2!3 b5!2'] }, 2).rows).toEqual(['8!1 c4!3 b5!2']);
+    expect(parseToken('#!1')).toBeNull();
+    expect(parseToken('*5!1')).toBeNull();
+  });
+});
+
+describe('timer switches and fuses (REQ-089)', () => {
+  const shoot = (tok: string) => {
+    const w = createWorld(lvl(['9 . . . . . .', 'D@1 . . . . . .', `. . . ${tok} . . .`], { volley: 1, lowestRow: 8 }));
+    w.launcherX = X(3);
+    fire(w, UP);
+    while (!w.channels?.['1']) step(w);
+    return w;
+  };
+  it('a timer flips back after its time, or at the end of the shot', () => {
+    const w = shoot('S1t');
+    w.balls.forEach((b) => { b.vx = 1499; b.vy = 1; b.y = 700; });
+    const t0 = w.time;
+    while (w.channels!['1'] && w.time - t0 < TIMER_STEPS + 10) { step(w); w.balls.forEach((b) => { b.y = 700; b.idle = 0; }); }
+    expect(w.time - t0).toBe(TIMER_STEPS);
+    const s = shoot('S1t');
+    run(s, 2000);
+    expect(s.phase).toBe('aiming');
+    expect(s.channels!['1']).toBe(false);
+    expect(s.timing).toBeUndefined();
+  });
+  it('a fuse is gone after one use and its effect stays', () => {
+    const w = shoot('S1x');
+    run(w, 2000);
+    expect(w.grid.flat().some((c) => c?.t === 'switch')).toBe(false);
+    expect(w.channels!['1']).toBe(true);
+  });
+});
+
+describe('plated blocks (REQ-090), refill rows (REQ-092)', () => {
+  it('only a sped-up ball hurts a plated block (for 2: its momentum adds 1)', () => {
+    for (const [accel, hp] of [[1, 5], [1.5, 3]]) {
+      const w = createWorld(lvl(['. . . k5 . . .'], { volley: 1, lowestRow: 10 }));
+      w.launcherX = X(3);
+      fire(w, UP);
+      step(w);
+      w.balls[0].accel = accel;
+      run(w, 2000);
+      expect(w.grid.flat().find((c) => c?.t === 'block')).toMatchObject({ hp });
+    }
+  });
+  it('the top row refills with the level\'s fixed objects, and only those are allowed', () => {
+    const w = createWorld(lvl(['9 . . . . . .'], { volley: 1, lowestRow: 10, refill: full('. . . # . ^') }));
+    w.launcherX = X(10);
+    for (let i = 0; i < 2; i++) { fire(w, UP); run(w, 2000); }
+    for (const r of [19, 18]) { expect(w.grid[r][3]).toMatchObject({ t: 'block', kind: 'steel' }); expect(w.grid[r][5]).toMatchObject({ t: 'gate' }); }
+    expect(w.grid[17][3]).toBeNull();
+    expect(parseLevel(json(['9'], { refill: full('5') })).errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('in the effects viewer, and nowhere else yet', () => {
+  it.each(['coin', 'keyDone', 'timerSwitch', 'fuse', 'clank', 'rubble', 'birdCatch', 'birdRelease', 'portalWrap', 'rotorSwitch'])('%s shows its event', (id) => {
+    const v = VIEWER.find((x) => x.id === id)!;
+    const s = v.stage(), seen = new Set<string>(s.events.map((e) => e.type));
+    for (let i = 0; i < s.simulate * 240; i++) {
+      if (s.again && s.world.phase === 'aiming') fire(s.world, s.again);
+      for (const e of step(s.world)) seen.add(e.type);
+    }
+    expect(seen.has(v.event!)).toBe(true);
+  });
+  it('no campaign level uses them before its chapter', () => {
+    for (const L of CAMPAIGN_LEVELS) expect(L.birds ?? L.refill ?? L.seal ?? null, L.name).toBeNull();
+  });
+});

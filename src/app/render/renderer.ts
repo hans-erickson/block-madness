@@ -5,6 +5,7 @@ import {
   MIRROR_KINDS, type Block, type MadnessKind, type PlaneState, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
+import { TIMER_STEPS } from '../../sim/rules';
 import { OUT_STEPS } from '../../sim/tornado';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
@@ -263,6 +264,51 @@ export class Renderer {
       this.floater('Gem!', tx, ty, light, CELL * 1.5, true, 1.8);
       if (cash) this.floater(cash, tx, ty + CELL * 1.2, COIN_GOLD, CELL * 0.9, true, 1.8, true);
     }
+  }
+  /** A portal that rode off the bottom comes back in the top row (REQ-028). */
+  portalArrive(c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(VISIBLE_ROWS - 1) + CELL / 2;
+    this.ring(x, y, 'rgba(200,230,255,0.9)', CELL * 1.1, CELL * 0.3, 0.45, px(6));
+  }
+  /** Rubble drops into a gate (REQ-091): dust and stones. */
+  rubble(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.burst(x, y, '#8d8578', 16, r * 31 + c, 220);
+    this.burst(x, y, '#5d564c', 8, r * 17 + c, 140);
+    this.ring(x, y, 'rgba(170,160,145,0.6)', CELL * 0.3, CELL * 1.1, 0.4, px(14));
+  }
+  /** A bird (REQ-086), flapping, with the ball it carries in its feet. */
+  private drawBird(d: NonNullable<World['birds']>[number]): void {
+    const g = this.ctx, u = CELL / 48, t = this.time * (d.ball ? 16 : 11) + d.id * 1.7, flap = Math.sin(t);
+    g.save();
+    g.translate(d.x, d.y + Math.sin(t * 0.5) * u * 1.5);
+    if (d.ball) {
+      const b = d.ball, by = d.ball.y - d.y;
+      g.strokeStyle = '#e8a23a'; g.lineWidth = 2 * u;
+      g.beginPath(); g.moveTo(-4 * u, 8 * u); g.lineTo(-3 * u, by - b.r * 0.5); g.moveTo(4 * u, 8 * u); g.lineTo(3 * u, by - b.r * 0.5); g.stroke();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(0, by, b.r, 0, Math.PI * 2); g.fill();
+    }
+    g.scale(d.dir, 1);
+    const wing = (lift: number, color: string, x: number) => {
+      g.fillStyle = color;
+      g.beginPath(); g.moveTo(x - 7 * u, -1 * u); g.quadraticCurveTo(x - 8 * u, -lift * 16 * u, x - 15 * u, -lift * 24 * u);
+      g.quadraticCurveTo(x + 4 * u, -lift * 18 * u, x + 8 * u, -1 * u); g.closePath(); g.fill();
+    };
+    wing(flap * 0.9 + 0.15, '#2f6f9f', 3 * u); // the far wing
+    g.fillStyle = '#4fa3d9';
+    g.beginPath(); g.moveTo(-12 * u, -1 * u); g.lineTo(-23 * u, -5 * u); g.lineTo(-21 * u, 4 * u); g.closePath(); g.fill(); // tail
+    g.beginPath(); g.ellipse(0, 0, 14 * u, 8.5 * u, -0.08, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e9f5ff';
+    g.beginPath(); g.ellipse(2 * u, 3.5 * u, 9 * u, 4.5 * u, -0.08, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4fa3d9';
+    g.beginPath(); g.arc(12 * u, -5 * u, 6.5 * u, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffb13d';
+    g.beginPath(); g.moveTo(17.5 * u, -7 * u); g.lineTo(25 * u, -4 * u); g.lineTo(17.5 * u, -2 * u); g.closePath(); g.fill();
+    g.fillStyle = '#101522';
+    g.beginPath(); g.arc(14 * u, -6.5 * u, 1.6 * u, 0, Math.PI * 2); g.fill();
+    wing(flap, '#79c2ee', 0);
+    g.restore();
   }
   /** A bonus coin is picked up (REQ-085): a small gold burst and the money it pays. */
   bonusCoin(r: number, c: number, money: number): void {
@@ -615,6 +661,7 @@ export class Renderer {
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
+    for (const d of w.birds ?? []) this.drawBird(d);
     if (w.tornado) this.drawTornado(w.tornado, !w.back || w.tornado.plane === front);
     this.drawCracks(dt);
     this.drawParticles(dt);
@@ -708,9 +755,13 @@ export class Renderer {
       g.beginPath(); g.roundRect(cx - CELL / 2 + px(2), cy - CELL / 2 + px(2), CELL - px(4), CELL - px(4), px(10)); g.stroke();
       g.globalAlpha = 1;
     }
-    g.fillStyle = channelColor(ch);
-    g.beginPath(); g.arc(bx, by, px(10), 0, Math.PI * 2); g.fill();
-    this.text(label, bx, by + px(1), px(16), '#1a1530');
+    this.chip(bx, by, ch, label);
+  }
+  /** The badge itself: a dot in the channel's color with its number. */
+  private chip(x: number, y: number, ch: string, label = ch): void {
+    this.ctx.fillStyle = channelColor(ch);
+    this.ctx.beginPath(); this.ctx.arc(x, y, px(10), 0, Math.PI * 2); this.ctx.fill();
+    this.text(label, x, y + px(1), px(16), '#1a1530');
   }
 
   private drawCells(w: World, dt = 0): void {
@@ -853,6 +904,20 @@ export class Renderer {
             g.fillStyle = on ? col : '#9aa0b4';
             g.beginPath(); g.arc(cx + tilt * px(12), cy - px(10), px(6), 0, Math.PI * 2); g.fill();
             g.globalAlpha = 1;
+            if (cell.timer) {
+              // Timer switch (REQ-089): a ring that runs down until it flips back.
+              const left = cell.backAt === undefined ? 1 : Math.max(0, (cell.backAt - w.time) / TIMER_STEPS);
+              g.strokeStyle = '#ffffff'; g.lineWidth = px(5);
+              g.beginPath(); g.arc(cx, cy, CELL * 0.33, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); g.stroke();
+            }
+            if (cell.fuse) {
+              // Fuse (REQ-089): a burning cord.
+              const f = 0.6 + 0.4 * Math.sin(this.time * 14 + cell.id);
+              g.strokeStyle = '#c9a36a'; g.lineWidth = px(5);
+              g.beginPath(); g.moveTo(x, y + sz); g.quadraticCurveTo(x + sz * 0.1, y + sz * 0.5, x + sz * 0.22, y + sz * 0.25); g.stroke();
+              g.fillStyle = `rgba(255,190,80,${f})`;
+              g.beginPath(); g.arc(x + sz * 0.22, y + sz * 0.22, px(9), 0, Math.PI * 2); g.fill();
+            }
             this.badge(cx, cy, cell.ch, planeSw ? (w.flipped ? 'B' : 'A') : undefined);
             break;
           }
@@ -1116,6 +1181,37 @@ export class Renderer {
     g.strokeStyle = 'rgba(0,0,0,0.35)';
     g.lineWidth = px(4);
     const q = (n: number) => px(n);
+    if (b.rubble) {
+      // Rubble (REQ-091): a heap of broken stones.
+      g.fillStyle = '#3b372f';
+      g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
+      for (let i = 0; i < 9; i++) {
+        const rx = x + s * (0.2 + 0.3 * (i % 3)) + (hash01(b.id, i) - 0.5) * s * 0.12, ry = y + s * (0.2 + 0.3 * Math.floor(i / 3)) + (hash01(b.id, i + 20) - 0.5) * s * 0.12;
+        const rr = s * (0.15 + 0.06 * hash01(b.id, i + 40)), a0 = hash01(b.id, i + 60) * 6;
+        const v = Math.round(105 + 60 * hash01(b.id, i + 80));
+        g.fillStyle = `rgb(${v},${v - 8},${v - 20})`;
+        g.beginPath();
+        for (let k = 0; k < 6; k++) { const a = a0 + (k * Math.PI) / 3, d = rr * (0.8 + 0.35 * hash01(b.id, i * 6 + k + 100)); g.lineTo(rx + Math.cos(a) * d, ry + Math.sin(a) * d); }
+        g.closePath(); g.fill(); g.stroke();
+      }
+      return;
+    }
+    if (b.tough) {
+      // Plated (REQ-090): a steel rim, and chevrons for the speed it takes to hurt it.
+      g.strokeStyle = '#aab4c6'; g.lineWidth = q(9);
+      g.beginPath(); g.roundRect(x + q(5), y + q(5), s - q(10), s - q(10), q(8)); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = q(6);
+      g.beginPath();
+      for (const d of [-32, 22]) { g.moveTo(cx - q(12), cy + q(d + 9)); g.lineTo(cx, cy + q(d)); g.lineTo(cx + q(12), cy + q(d + 9)); }
+      g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = px(4);
+    }
+    if (b.key) {
+      // Key block (REQ-088): an outline in its channel's color; the badge comes after the HP.
+      g.strokeStyle = channelColor(b.key); g.lineWidth = q(7);
+      g.beginPath(); g.roundRect(x + q(4), y + q(4), s - q(8), s - q(8), q(8)); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = px(4);
+    }
     switch (b.kind) {
       case 'steel':
         this.drawSteel(b, x, y, s);
@@ -1192,6 +1288,7 @@ export class Renderer {
     }
     if (b.kind === 'web' || this.onBack) return; // drawWebs labels a web with its HP; the back plane hides HP (REQ-067)
     this.text(String(b.hp), cx, cy + q(2), b.hp >= 100 ? q(30) : q(40), PAL.text);
+    if (b.key) this.badge(cx, cy, b.key);
   }
 
   /** A gem (REQ-074, DES-036): a faceted emerald on a dark setting, a glint that sweeps by now and then, and its HP. */
@@ -1367,6 +1464,24 @@ export class Renderer {
   }
 
   private drawWalls(w: World): void {
+    this.drawWallBeams(w);
+    // A switched wall (REQ-087) wears its channel's badge in the middle.
+    for (const m of w.walls) {
+      if (!m.ch || (m.axis === 'h' && m.row >= VISIBLE_ROWS)) continue;
+      const half = (m.len * CELL) / 2;
+      const [x, y] = m.axis === 'h' ? [m.x + half, cellY(m.row) + CELL / 2] : m.axis === 'creep' ? [cellX(m.col) + half, m.y + CELL / 2]
+        : m.axis === 'v' ? [cellX(m.col) + CELL / 2, m.y + half] : [m.x + CELL / 2, m.y + half];
+      const across = m.axis === 'h' || m.axis === 'creep', hw = across ? half : CELL / 2, hh = across ? CELL / 2 : half, pulse = this.pulses.get(m.ch) ?? 0;
+      if (pulse > 0) {
+        this.ctx.save();
+        this.ctx.globalAlpha = pulse; this.ctx.strokeStyle = channelColor(m.ch); this.ctx.lineWidth = px(8);
+        this.ctx.beginPath(); this.ctx.roundRect(x - hw, y - hh, hw * 2, hh * 2, px(12)); this.ctx.stroke();
+        this.ctx.restore();
+      }
+      this.chip(x, y, m.ch);
+    }
+  }
+  private drawWallBeams(w: World): void {
     const g = this.ctx;
     for (const m of w.walls) {
       if (m.axis === 'h' && m.row >= VISIBLE_ROWS) continue;

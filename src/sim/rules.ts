@@ -26,8 +26,29 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     else if (cell.t === 'well') cell.off = !cell.off;
     else if (cell.t === 'block' && cell.kind === 'rotor') { cell.turn = (cell.turn ?? 0) + 1; ev.push({ type: 'rotor', id: cell.id, turn: cell.turn }); }
   }
+  // Walls (REQ-087): a switched wall reverses, or trades speeds (0 stops it).
+  for (const m of [...w.walls, ...(w.back?.walls ?? [])]) {
+    if (m.ch !== ch) continue;
+    if (m.alt === undefined) m.dir = m.dir === 1 ? -1 : 1;
+    else [m.speed, m.alt] = [m.alt, m.speed];
+  }
   for (const b of w.balls) if (b.state === 'flying') onPlane(w, b.plane, () => letPassOut(w, b));
   return on;
+}
+
+/** How long a timer switch holds before it flips back (REQ-089). */
+export const TIMER_STEPS = 4 * 240;
+/** Flip back the timer switches that are due, or `all` of them at the end of a shot (REQ-089). */
+export function timersBack(w: World, ev: GameEvent[], all = false): void {
+  let waiting = false;
+  for (const grid of [w.grid, w.back?.grid ?? []]) for (const row of grid) for (const cell of row) {
+    if (!cell || cell.t !== 'switch' || cell.backAt === undefined) continue;
+    if (!all && cell.backAt > w.time) { waiting = true; continue; }
+    delete cell.backAt;
+    cell.lastShot = 0; // ready to be hit again
+    ev.push({ type: 'switch', id: cell.id, ch: cell.ch, on: toggleChannel(w, cell.ch, ev) });
+  }
+  if (!waiting) delete w.timing;
 }
 
 /** The ball made progress: it is not trapped (REQ-079). */
@@ -145,6 +166,8 @@ export class Rules {
     if (w.madness.length || w.mutual.firedThisShot) w.madBreaks = (w.madBreaks ?? 0) + 1;
     w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 } : null;
     this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
+    if (b.key && ![w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((x) => x?.t === 'block' && x.key === b.key))))
+      this.ev.push({ type: 'keyDone', ch: b.key, on: toggleChannel(w, b.key, this.ev) }); // the last key block (REQ-088)
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });
 
     if (b.kind === 'bomb') {
@@ -341,6 +364,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'hit', id: b.id }, { type: 'rotor', id: b.id, turn: b.turn });
           return 'reflect';
         }
+        if (b.tough && ball.accel <= 1) { if (isNew) ev.push({ type: 'clank', r: k.r, c: k.c }); return 'reflect'; } // REQ-090
         progress(ball);
         // Mega madness doubles the damage; an accelerated ball's momentum adds 1 (REQ-056).
         // A Giga ball doubles that again (REQ-058).
@@ -418,6 +442,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           }
           const on = toggleChannel(w, sw.ch, ev);
           ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on });
+          if (sw.timer) { sw.backAt = w.time + TIMER_STEPS; w.timing = true; }
+          if (sw.fuse) { w.grid[k.r][k.c] = null; ev.push({ type: 'fuse', r: k.r, c: k.c }); }
         } else if (isNew) ev.push({ type: 'hit', id: sw.id });
         return 'reflect';
       }
