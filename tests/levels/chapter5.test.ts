@@ -97,6 +97,16 @@ describe('chapter 5 mechanisms (REQ-072, DES-039)', () => {
     expect(reach(w).has('18,7')).toBe(true);
   });
 
+  it('The Grinder: after two shots the low portals wrap to the top, above the ceiling', () => {
+    const w = world('the-grinder');
+    const rows = () => w.grid.flatMap((row, r) => row.filter((c) => c?.t === 'portal').map(() => r)).sort((a, b) => a - b);
+    expect(rows()).toEqual([2, 2, 14, 14]);
+    for (let s = 0; s < 2; s++) { fire(w, UP); w.balls.length = 0; step(w); }
+    expect(w.phase).toBe('aiming');
+    expect(rows()).toEqual([12, 12, 19, 19]);
+    expect(w.grid[17].filter((c) => c?.t === 'block')).toHaveLength(15); // the ceiling, two rows below them
+  });
+
   it('Clockwork: the doorstops hide the switch, and the switch opens the way to the gem', () => {
     const w = world('clockwork');
     expect(reach(w).has('16,1')).toBe(false); // beside the switch

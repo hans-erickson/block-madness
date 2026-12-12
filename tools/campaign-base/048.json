@@ -7,19 +7,29 @@
     "three": 3,
     "two": 6
   },
-  "lowestRow": 12,
+  "lowestRow": 2,
   "rows": [
     "10 10 10 10 10 10 10 10 10 10 10 10 10 10 10",
     ". . S1 . . # b5 . b5 # . . G . .",
     ". . . . . # D@1 D@1 D@1 # . . . . .",
     ". . . A . . . . . . . A . . .",
     "# # ^ ^ ^ ^ # v # ^ ^ ^ ^ # #",
-    "+ . 6 . . . . . . . . . 6 . +",
+    "M . 6 . Pa . . . . . Pb . 6 . M",
     "# # . . . . . . . . . . . # #",
-    ". . . . . . 6 6 6 . . . . . ."
+    ". . . . . . 6 6 6 . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . Pa . . . . . Pb . . . ."
   ],
   "idea": "Valves feed balls into an arena where they grind down a tough ceiling, and a switch in there opens the bomb locker.",
-  "hint": "Let them grind. The switch opens the bomb locker.",
+  "hint": "Let them grind. Two of the portals ride down, then come back at the top.",
   "walls": [
     {
       "axis": "creep",

@@ -9,13 +9,13 @@
   },
   "lowestRow": 13,
   "rows": [
-    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
-    "5 5 5 5 5 5 5 5 5 5 5 5 5 5 5",
+    "3 5 7 4 8 4 7 5 7 4 8 4 7 5 3",
+    "6 4 3 6 5 6 3 8 3 6 5 6 3 4 6",
     ". . . . . . . . . . . . . . .",
     "# # # . . . # # # . . . # # #",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "5 5 5 . . . 5 5 5 . . . 5 5 5"
+    "3 5 7 . . . 4 8 4 . . . 7 5 3"
   ],
   "idea": "A sliding wall guards one of two doorways at a time, so aim for the one it has left open.",
   "hint": "The wall slides while balls fly. Aim for the open doorway.",

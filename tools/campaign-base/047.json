@@ -9,13 +9,13 @@
   },
   "lowestRow": 13,
   "rows": [
-    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
-    "6 6 6 6 # . . . . . # 6 6 6 6",
-    "6 6 6 6 . . . . . . . 6 6 6 6",
+    "4 6 8 5 7 4 6 9 6 4 7 5 8 6 4",
+    "9 5 7 4 # . . . . . # 4 7 5 9",
+    "7 8 4 6 . . . . . . . 6 4 8 7",
     "# # # # . G . . . G . # # # #",
     ". . . . . . . . . . . . . . .",
     ". . h5 . . . . . . . . . h5 . .",
-    "5 5 5 . . . . . . . . . 5 5 5"
+    "7 5 3 . . . . . . . . . 3 5 7"
   ],
   "idea": "Gravity wells bend balls around the corners into two rooms that no straight shot can enter.",
   "hint": "A gravity well pulls balls toward it. Curve a shot around the corner.",
