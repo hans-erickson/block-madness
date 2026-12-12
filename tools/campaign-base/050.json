@@ -1,0 +1,52 @@
+{
+  "id": "grand-central",
+  "name": "Grand Central",
+  "seed": 3050,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "7 7 7 # c6 c6 c6 c6 c6 c6 c6 # 7 7 7",
+    "7 7 7 # c6 . . . . . c6 # 7 7 7",
+    "7 7 7 # . . 5 5 5 . . # 7 7 7",
+    "D@1 D@1 D@1 # . . . . . . . # d@1 d@1 d@1",
+    ". . . . . . . # . . . . . . .",
+    ". . m6 . . . . S1 . . . . m6 . .",
+    ". . . . . G . . . G . . . . .",
+    "p5 5 5 . . . . . . . . . 5 5 p5"
+  ],
+  "idea": "Doors, a portcullis, elevators, and gravity wells all run at once under Mega madness.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 18,
+      "col": 6,
+      "len": 3,
+      "dir": "down"
+    },
+    {
+      "axis": "v",
+      "row": 12,
+      "col": 3,
+      "len": 2,
+      "range": [
+        12,
+        14
+      ]
+    },
+    {
+      "axis": "v",
+      "row": 13,
+      "col": 11,
+      "len": 2,
+      "range": [
+        12,
+        14
+      ]
+    }
+  ],
+  "madness": "mega"
+}

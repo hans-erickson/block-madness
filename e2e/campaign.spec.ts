@@ -138,7 +138,7 @@ test('after a clear: results have Save snapshot and Note, the pause screen opens
 /** Play the recorded shots through the game, at ×4 (REQ-082 tests). */
 async function playShots(page: import('@playwright/test').Page, shots: { dir: [number, number] }[]): Promise<void> {
   for (const s of shots) {
-    await page.waitForFunction(() => (window as any).__game.world?.phase === 'aiming');
+    await page.waitForFunction(() => (window as any).__game?.world?.phase === 'aiming'); // the page may still be loading
     await page.evaluate((d) => { const g = (window as any).__game; g.release({ dir: { x: d[0], y: d[1] } }); g.setSpeed(4); }, s.dir);
   }
 }

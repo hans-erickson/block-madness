@@ -1,0 +1,47 @@
+{
+  "id": "switchyard",
+  "name": "Switchyard",
+  "seed": 3046,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "6 6 6 6 # 5 5 5 5 5 # 6 6 6 6",
+    "6 f5 6 6 # 5 5 5 5 5 # 6 6 f5 6",
+    "6 6 6 6 # . . . . . # 6 6 6 6",
+    "D@1 D@1 D@1 # # . . . . . # # d@1 d@1 d@1",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . S1 . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 . . . . . . . . . 4 4 4"
+  ],
+  "idea": "One switch opens the left vault and shuts the right one, so each shot decides which vault is open.",
+  "hint": "A switch opens some doors and shuts others, once per shot.",
+  "walls": [
+    {
+      "axis": "v",
+      "row": 13,
+      "col": 4,
+      "len": 2,
+      "range": [
+        13,
+        14
+      ]
+    },
+    {
+      "axis": "v",
+      "row": 14,
+      "col": 10,
+      "len": 2,
+      "range": [
+        13,
+        14
+      ]
+    }
+  ],
+  "intro": true,
+  "madness": "mirror"
+}

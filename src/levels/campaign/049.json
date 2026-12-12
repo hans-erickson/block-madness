@@ -1,0 +1,42 @@
+{
+  "id": "clockwork",
+  "name": "Clockwork",
+  "seed": 3049,
+  "volley": 12,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 12,
+  "rows": [
+    "7 7 7 7 7 # # # # # 7 7 7 7 7",
+    "7 7 7 7 7 # *30 . ◥ # 7 7 7 7 7",
+    "# # # # 7 # # # D@1 # 7 7 7 7 7",
+    "S1 . . . 6 . . . . . . . . . .",
+    ". . . . 6 . . . . . . . . . .",
+    "# # # # . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "6 6 6 . . 6 6 6 6 6 . . 6 6 6"
+  ],
+  "idea": "Gem: clear the doorstops so the creeping wall uncovers the switch, hit the switch to open the shaft, then send balls up it.",
+  "hint": "A gem. Work out what opens what.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 15,
+      "col": 3,
+      "len": 2,
+      "dir": "right"
+    },
+    {
+      "axis": "h",
+      "row": 13,
+      "col": 5,
+      "len": 3,
+      "range": [
+        4,
+        8
+      ]
+    }
+  ]
+}

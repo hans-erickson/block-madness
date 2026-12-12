@@ -1,0 +1,39 @@
+{
+  "id": "the-grinder",
+  "name": "The Grinder",
+  "seed": 3048,
+  "volley": 3,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "10 10 10 10 10 10 10 10 10 10 10 10 10 10 10",
+    ". . S1 . . # b5 . b5 # . . G . .",
+    ". . . . . # D@1 D@1 D@1 # . . . . .",
+    ". . . A . . . . . . . A . . .",
+    "# # ^ ^ ^ ^ # v # ^ ^ ^ ^ # #",
+    "+ . 6 . . . . . . . . . 6 . +",
+    "# # . . . . . . . . . . . # #",
+    ". . . . . . 6 6 6 . . . . . ."
+  ],
+  "idea": "Valves feed balls into an arena where they grind down a tough ceiling, and a switch in there opens the bomb locker.",
+  "hint": "Let them grind. The switch opens the bomb locker.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 14,
+      "col": 1,
+      "len": 1,
+      "dir": "right"
+    },
+    {
+      "axis": "creep",
+      "row": 14,
+      "col": 13,
+      "len": 1,
+      "dir": "left"
+    }
+  ]
+}

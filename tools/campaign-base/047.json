@@ -1,0 +1,24 @@
+{
+  "id": "slingshot",
+  "name": "Slingshot",
+  "seed": 3047,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "6 6 6 6 # . . . . . # 6 6 6 6",
+    "6 6 6 6 . . . . . . . 6 6 6 6",
+    "# # # # . G . . . G . # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . h5 . . . . . . . . . h5 . .",
+    "5 5 5 . . . . . . . . . 5 5 5"
+  ],
+  "idea": "Gravity wells bend balls around the corners into two rooms that no straight shot can enter.",
+  "hint": "A gravity well pulls balls toward it. Curve a shot around the corner.",
+  "intro": true,
+  "madness": "magma"
+}

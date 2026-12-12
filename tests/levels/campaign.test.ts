@@ -10,7 +10,7 @@ import { chapterOf, floorProblems } from '../../src/levels/floors';
 import { lvl } from '../sim/helpers';
 
 /** Chapters reworked to the HP floors (T-129..T-131). */
-const REWORKED: number[] = [1, 2, 3, 4];
+const REWORKED: number[] = [1, 2, 3, 4, 5];
 
 const L = CAMPAIGN_LEVELS;
 const key = (i: number) => String(i + 1).padStart(3, '0');
@@ -30,21 +30,21 @@ describe('chapters campaign (REQ-072)', () => {
       expect(x.idea!.split(/[.!?](\s|$)/).filter((s) => s.trim()).length, x.name).toBe(1);
     }
   });
-  it('every level has a solution that clears it, and gem levels one that takes the gem (REQ-074)', () => {
-    L.forEach((x, i) => {
-      const sol = CAMPAIGN_SOLUTIONS[key(i)];
-      expect(sol, `${x.name} has a solution`).toBeDefined();
-      expect(replay(x, sol).outcome, x.name).toBe('cleared');
-      // Level 1's 3-star limit is 3 shots, even if the solver needs fewer (REQ-072).
-      expect(x.stars.three, `${x.name}: three stars = solver shots`).toBe(i === 0 ? Math.max(3, sol.shots.length) : sol.shots.length);
-      expect(x.stars.two, `${x.name}: two stars = twice three (DEC-042)`).toBe(2 * x.stars.three);
-      if (hasGem(x)) {
-        expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
-        const g = replay(x, { shots: sol.gemShots! });
-        expect(g.outcome).toBe('cleared');
-        expect(g.world.gemTaken, `${x.name}: the gem is taken`).toBe(true);
-      }
-    });
+  // One test per level: replaying them all takes longer than one test may.
+  it.each(L.map((x, i) => [key(i), x.name, i] as const))('%s %s: a solution clears it, and on a gem level one takes the gem (REQ-074)', (_, __, i) => {
+    const x = L[i];
+    const sol = CAMPAIGN_SOLUTIONS[key(i)];
+    expect(sol, `${x.name} has a solution`).toBeDefined();
+    expect(replay(x, sol).outcome, x.name).toBe('cleared');
+    // Level 1's 3-star limit is 3 shots, even if the solver needs fewer (REQ-072).
+    expect(x.stars.three, `${x.name}: three stars = solver shots`).toBe(i === 0 ? Math.max(3, sol.shots.length) : sol.shots.length);
+    expect(x.stars.two, `${x.name}: two stars = twice three (DEC-042)`).toBe(2 * x.stars.three);
+    if (hasGem(x)) {
+      expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
+      const g = replay(x, { shots: sol.gemShots! });
+      expect(g.outcome).toBe('cleared');
+      expect(g.world.gemTaken, `${x.name}: the gem is taken`).toBe(true);
+    }
   });
   it('each complete chapter has exactly one gem level, at position 9 or 10 (REQ-075)', () => {
     for (let k = 0; 10 * k + 10 <= L.length; k++) {
