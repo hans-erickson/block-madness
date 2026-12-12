@@ -112,6 +112,7 @@ button[hidden] { display: none; }
 .gem-count { margin: 0 0 4px; color: #3ad19a; font-weight: 700; display: flex; gap: 14px; justify-content: center; }
 /* Mad money (REQ-082). */
 .money { color: #ffc83a; font-weight: 700; }
+.money .coin { width: 1.1em; height: 1.1em; margin: 0 0.2em; vertical-align: -0.2em; }
 .gem-result { color: #8fa3b8; }
 .gem-result.got { color: #3ad19a; font-weight: 700; }
 .stars { font-size: 40px; color: var(--accent); letter-spacing: 6px; }

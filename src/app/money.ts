@@ -6,5 +6,5 @@ export const gemMoney = (hp: number): number => 10 * hp;
 export const clearMoney = (stars: number): number => [0, 10, 25, 50][stars] ?? 0;
 /** Each block broken during a madness volley. */
 export const MAD_BREAK = 1;
-/** "$1,234". */
-export const moneyText = (n: number): string => `$${n.toLocaleString('en-US')}`;
+/** "1,234"; the spiral coin is drawn beside it (coin.ts). */
+export const moneyText = (n: number): string => n.toLocaleString('en-US');

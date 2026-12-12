@@ -1,5 +1,6 @@
 // DOM screens and HUD (REQ-035, DES-014).
 import type { Level } from '../../sim/types';
+import { COIN_GOLD, COIN_INK, COIN_RIM, COIN_SPIRAL } from '../coin';
 import { moneyText } from '../money';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -16,6 +17,19 @@ export function button(label: string, onClick: () => void, cls = '', testId = ''
   if (testId) b.dataset.testid = testId;
   b.addEventListener('click', (ev) => { ev.stopPropagation(); onClick(); });
   return b;
+}
+
+/**
+ * An amount of mad money: the spiral coin and the number (REQ-082, DES-043). `label` names the coin for
+ * screen readers; leave it out where the words "mad money" stand next to the amount.
+ */
+function moneyParts(n: number, label = ''): (Node | string)[] {
+  const t = document.createElement('template');
+  const pts = COIN_SPIRAL.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ');
+  t.innerHTML = `<svg class="coin" viewBox="-1 -1 2 2" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>`
+    + `<circle r="0.94" fill="${COIN_GOLD}" stroke="${COIN_RIM}" stroke-width="0.1"/>`
+    + `<polyline points="${pts}" fill="none" stroke="${COIN_INK}" stroke-width="0.17" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return [t.content.firstChild!, moneyText(n)];
 }
 
 const starStr = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
@@ -155,7 +169,7 @@ export function titleScreen(o: Overlay, nav: Nav, muted: boolean, tag?: string, 
   o.show(
     el('h1', {}, 'Block ', el('em', {}, 'Madness')),
     ...(tag ? [el('p', { class: 'tag', 'data-testid': 'set-tag' }, tag)] : []),
-    ...(money > 0 ? [el('p', { class: 'money', 'data-testid': 'money' }, `Mad money ${moneyText(money)}`)] : []),
+    ...(money > 0 ? [el('p', { class: 'money', 'data-testid': 'money' }, 'Mad money ', ...moneyParts(money))] : []),
     el('p', {}, 'Aim, let fly, and break every block before it crosses the red line.'),
     el('div', { class: 'row' },
       button('Play', nav.levels, 'primary', 'play'),
@@ -212,7 +226,7 @@ export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n:
   o.show(el('h2', {}, 'Levels'),
     ...(gems || money > 0 ? [el('p', { class: 'gem-count' },
       ...(gems ? [el('span', { 'data-testid': 'gem-count' }, `◆ Gems ${gems.collected}/${gems.needed}`)] : []),
-      ...(money > 0 ? [el('span', { class: 'money', 'data-testid': 'money' }, moneyText(money))] : []))] : []),
+      ...(money > 0 ? [el('span', { class: 'money', 'data-testid': 'money' }, ...moneyParts(money, 'Mad money'))] : []))] : []),
     scroll, el('div', { class: 'row' }, button('Back', nav.title)));
   if (last) {
     const target = last;
@@ -264,7 +278,7 @@ export function comingSoon(o: Overlay, nav: Nav): void {
 }
 
 export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'taken' | 'missed'; earned?: number }): void {
-  const earned = r.earned ? [el('p', { class: 'money', 'data-testid': 'earned' }, `+${moneyText(r.earned)} mad money`)] : [];
+  const earned = r.earned ? [el('p', { class: 'money', 'data-testid': 'earned' }, '+', ...moneyParts(r.earned), ' mad money')] : [];
   if (r.cleared) {
     o.show(
       el('h2', {}, 'Level cleared!'),

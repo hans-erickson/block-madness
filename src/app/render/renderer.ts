@@ -8,10 +8,9 @@ import { portalCharges } from '../../sim/rules';
 import { OUT_STEPS } from '../../sim/tornado';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
+import { COIN_DARK, COIN_GOLD, COIN_INK, COIN_LIGHT, COIN_RIM, COIN_SPIRAL } from '../coin';
 import { moneyText } from '../money';
 
-/** The gold of coins and mad money (REQ-074, REQ-082). */
-export const COIN_GOLD = '#ffc83a';
 /** A Giga ball's bright inner color, between white and the Mega color (REQ-058). */
 const GIGA_CORE = '#ffe9c4';
 
@@ -32,7 +31,7 @@ interface Particle { x: number; y: number; vx: number; vy: number; life: number;
 interface Crack { x: number; y: number; life: number; seed: number }
 interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
 interface Blast { x: number; y: number; t: number }
-interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean }
+interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean; coin: boolean }
 interface Faller { x: number; y: number; vy: number; life: number; type: SpiderType }
 interface Ring { x: number; y: number; t: number; life: number; color: string; r0: number; r1: number; width: number }
 interface Strand { x: number; y: number; vx: number; vy: number; a: number; va: number; len: number; life: number }
@@ -258,15 +257,16 @@ export class Renderer {
     this.midnight.light(x, y, LIGHT.flare, 1.6, 1, 0.3);
     const ty = Math.max(CELL * 1.5, Math.min(LOGICAL_H * 0.7, y - CELL * 1.2));
     const tx = Math.max(CELL * 3, Math.min(W - CELL * 3, x));
-    const cash = money > 0 ? '+' + moneyText(money) : '';
-    if (coin) this.floater(cash, tx, ty, COIN_GOLD, CELL * 1.5, true, 1.8);
+    const cash = money > 0 ? moneyText(money) : '';
+    if (coin) this.floater(cash, tx, ty, COIN_GOLD, CELL * 1.5, true, 1.8, true);
     else {
       this.floater('Gem!', tx, ty, light, CELL * 1.5, true, 1.8);
-      if (cash) this.floater(cash, tx, ty + CELL * 1.2, COIN_GOLD, CELL * 0.9, true, 1.8);
+      if (cash) this.floater(cash, tx, ty + CELL * 1.2, COIN_GOLD, CELL * 0.9, true, 1.8, true);
     }
   }
-  floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number): void {
-    if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop });
+  /** `coin`: the text is an amount of mad money, shown as "+", the spiral coin, and the text. */
+  floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number, coin = false): void {
+    if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop, coin });
   }
   fall(x: number, y: number, type: SpiderType): void { this.fallers.push({ x, y, vy: 0, life: 1.2, type }); }
   advance(): void { this.advanceT = 1; }
@@ -1183,7 +1183,7 @@ export class Renderer {
   }
 
   /** A gem (REQ-074, DES-036): a faceted emerald on a dark setting, a glint that sweeps by now and then, and its HP. */
-  /** A coin stands in for a gem collected before (REQ-074): a gold disc with a dollar sign. */
+  /** A coin stands in for a gem collected before (REQ-074): a gold disc with a spiral. */
   private drawCoin(b: Block, x0: number, y0: number): void {
     const g = this.ctx, q = (n: number) => px(n);
     const cx = x0 + CELL / 2, cy = y0 + CELL / 2, r = CELL * 0.44;
@@ -1193,17 +1193,34 @@ export class Renderer {
     glow.addColorStop(0, 'rgba(255,205,60,0.35)'); glow.addColorStop(1, 'rgba(255,205,60,0)');
     g.fillStyle = glow;
     g.fillRect(x0, y0, CELL, CELL);
+    this.spiralCoin(cx, cy, r, squash);
+    if (this.onBack) return;
+    // A light outline keeps the HP readable over the spiral.
+    g.font = `800 ${q(30)}px system-ui, -apple-system, Segoe UI, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = COIN_LIGHT; g.lineWidth = q(7); g.lineJoin = 'round';
+    g.strokeText(String(b.hp), cx, cy + q(20));
+    g.lineJoin = 'miter';
+    g.fillStyle = '#3a2400';
+    g.fillText(String(b.hp), cx, cy + q(20));
+  }
+  /** The mad-money symbol (DES-043): a gold disc with a rim and a spiral; `squash` narrows it as it spins. */
+  private spiralCoin(cx: number, cy: number, r: number, squash = 1): void {
+    const g = this.ctx;
     const face = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    face.addColorStop(0, '#fff3a6'); face.addColorStop(0.5, COIN_GOLD); face.addColorStop(1, '#b07a10');
+    face.addColorStop(0, COIN_LIGHT); face.addColorStop(0.5, COIN_GOLD); face.addColorStop(1, COIN_DARK);
     g.fillStyle = face;
     g.beginPath(); g.ellipse(cx, cy, r * squash, r, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(120,80,10,0.9)';
-    g.lineWidth = q(3);
-    g.beginPath(); g.ellipse(cx, cy, r * squash * 0.8, r * 0.8, 0, 0, Math.PI * 2); g.stroke();
-    if (!this.onBack) {
-      this.text('$', cx, cy - q(8), q(30) * squash, '#7a4f00');
-      this.text(String(b.hp), cx, cy + q(14), q(20), '#7a4f00');
-    }
+    g.strokeStyle = COIN_RIM;
+    g.lineWidth = r * 0.1;
+    g.beginPath(); g.ellipse(cx, cy, r * squash * 0.95, r * 0.95, 0, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = COIN_INK;
+    g.lineWidth = r * 0.15;
+    g.lineCap = g.lineJoin = 'round';
+    g.beginPath();
+    for (const [x, y] of COIN_SPIRAL) g.lineTo(cx + x * r * squash, cy + y * r);
+    g.stroke();
+    g.lineCap = 'butt'; g.lineJoin = 'miter';
   }
 
   private drawGem(b: Block, x0: number, y0: number): void {
@@ -1642,9 +1659,20 @@ export class Renderer {
       g.font = `800 ${size}px system-ui, -apple-system, Segoe UI, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.strokeText(f.text, f.x, y);
-      g.fillStyle = f.color;
-      g.fillText(f.text, f.x, y);
+      const write = (s: string, x: number) => {
+        g.strokeText(s, x, y);
+        g.fillStyle = f.color;
+        g.fillText(s, x, y);
+      };
+      if (f.coin) {
+        // "+", the coin, and the amount, centered together.
+        g.textAlign = 'left';
+        const r = size * 0.4, gap = size * 0.1, plus = g.measureText('+').width;
+        const x0 = f.x - (plus + r * 2 + gap * 2 + g.measureText(f.text).width) / 2;
+        write('+', x0);
+        write(f.text, x0 + plus + r * 2 + gap * 2);
+        this.spiralCoin(x0 + plus + gap + r, y, r);
+      } else write(f.text, f.x);
       g.restore();
     }
     g.globalAlpha = 1;

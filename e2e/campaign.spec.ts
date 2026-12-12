@@ -168,5 +168,6 @@ test('a gem pays mad money; on a replay a coin stands in its place, and the HUD 
   expect(s2.money).toBe(earned * 2);
   expect(Object.keys(s2.gems)).toEqual(['treasury']);
   await page.getByTestId('levels').click();
-  await expect(page.getByTestId('money')).toHaveText('$' + String(earned * 2));
+  await expect(page.getByTestId('money')).toHaveText((earned * 2).toLocaleString('en-US'));
+  await expect(page.getByTestId('money').getByRole('img', { name: 'Mad money' })).toBeVisible();
 });
