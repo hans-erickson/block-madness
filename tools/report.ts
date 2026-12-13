@@ -7,8 +7,8 @@ import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type Solution } from '../src/sim/replay';
 import { overlaps } from '../src/sim/physics';
-import { BALL_R, CELL, CHARGE_FROM_PASS, DT, LAUNCH_Y, W, cellX, cellY, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
-import { createWorld, makeBall } from '../src/sim/world';
+import { BALL_R, CELL, CHARGE_FROM_PASS, DT, LAUNCH_Y, PLANE_CH, W, cellX, cellY, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
+import { createWorld, makeBall, swapPlanes } from '../src/sim/world';
 import { Rng } from '../src/sim/rng';
 
 /** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
@@ -63,7 +63,9 @@ export function mechanicsOf(L: Level): string[] {
     else if (t.t === 'door' && t.and) m.add('twoKeyDoor');
     else if (t.t === 'well' && t.pole) m.add('magnet');
     else if (t.t === 'pickup' && t.pole) m.add('polarity');
-    else m.add(t.t === 'laser' ? 'laser' : t.t);
+    else if (t.t === 'switch') m.add(t.ch === PLANE_CH ? 'planeSwitch' : t.timer ? 'timer' : t.fuse ? 'fuse' : 'switch');
+    else m.add(t.t);
+    if (t.t === 'block' && t.tough) m.add('plated');
     if (t.t === 'block' && t.pole) m.add('polarity');
   }
   for (const w of L.walls) { m.add(`wall:${w.axis}`); if (w.ch) m.add('wallSwitch'); }
@@ -120,6 +122,11 @@ export function gemRandomRate(L: Level, games = GEM_GAMES): number {
  */
 export function gemInSight(L: Level): boolean {
   const w0 = createWorld(L);
+  // A gem on the back plane counts only if a plane switch lets shots start there (REQ-067).
+  if (w0.back?.grid.some((row) => row.some((c) => c?.t === 'block' && c.kind === 'gem'))) {
+    if (!L.rows.flat().some((t) => t.t === 'switch' && t.ch === PLANE_CH)) return false;
+    swapPlanes(w0);
+  }
   const grid: World['grid'] = w0.grid.map((row) => row.map((c) => (isBreakable(c) ? null : c)));
   const gemRow = grid.findIndex((row) => row.some((c) => c?.t === 'block' && c.kind === 'gem'));
   if (gemRow < 0) return false;
@@ -183,7 +190,7 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
   spread /= states.length; good /= states.length;
   const watchMean = watchSum / n;
   const mechanics = mechanicsOf(L);
-  const decision = hasMutual(L) || mechanics.includes('switch');
+  const decision = hasMutual(L) || ['switch', 'planeSwitch', 'timer', 'fuse'].some((m) => mechanics.includes(m));
   const flags: Flag[] = [];
   if (spread < LIMITS.spread || good > LIMITS.goodAims) flags.push('flat-aim');
   if (watchMean > LIMITS.watch && !decision) flags.push('long-watch');

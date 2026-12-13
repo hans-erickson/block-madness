@@ -1,0 +1,42 @@
+{
+  "id": "no-going-back",
+  "name": "No Going Back",
+  "seed": 3075,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "7 6 7 # 6 7 6 7 6 7 6 # 7 6 7",
+    "6 7 6 # 7 6 c7 6 c7 6 7 # 6 7 6",
+    ". . . # d@1 d@1 . . . d@1 d@1 # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . 6 . . . S1x . . . 6 . . .",
+    "7 . . 7 6 . . . . . 6 7 . . 7"
+  ],
+  "idea": "The fuse swings both trap doors open for good but shuts most of the middle doorway, so decide when to light it.",
+  "hint": "A fuse works only once. There is no undoing it.",
+  "intro": true,
+  "madness": "mitosis",
+  "paddles": [
+    {
+      "row": 16,
+      "col": 0,
+      "len": 3,
+      "from": "right",
+      "to": "down",
+      "ch": "1"
+    },
+    {
+      "row": 16,
+      "col": 14,
+      "len": 3,
+      "from": "left",
+      "to": "down",
+      "ch": "1"
+    }
+  ]
+}

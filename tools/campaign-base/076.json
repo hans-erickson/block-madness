@@ -1,0 +1,23 @@
+{
+  "id": "buddy-system",
+  "name": "Buddy System",
+  "seed": 3076,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "7 6 7 # 6 7 6 7 6 7 6 # 7 6 7",
+    "6 7 6 # c7 6 7 6 7 6 c7 # 6 7 6",
+    ". . . # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # . . .",
+    ". . . . . . . . . . . . . . .",
+    "S1t . . . . . . O . . . . . . S2t",
+    ". . . . . . . . . . . . . . .",
+    "7 6 . . 6 . . . . . 6 . . 6 7"
+  ],
+  "idea": "The vault opens only while both timers run, so one volley has to reach both sides of the board within four seconds.",
+  "hint": "Both lights must be on at once. Hit the second switch before the first runs out.",
+  "madness": "mirror"
+}

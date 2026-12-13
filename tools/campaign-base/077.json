@@ -1,0 +1,23 @@
+{
+  "id": "second-thoughts",
+  "name": "Second Thoughts",
+  "seed": 3077,
+  "volley": 14,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# 7 6 7 6 7 6 7 6 7 6 7 6 7 #",
+    "# 6 7 c6 7 6 7 6 7 6 7 c6 7 6 #",
+    "# # # D@1 D@1 D@1 D@1 D@1 D@1 D@1 D@1 D@1 # # #",
+    ". . . . . . . . . . . . . . .",
+    "S1 . . . . . . O . . . . . . S1",
+    ". . . . . . . . . . . . . . .",
+    "6 7 . . . 7 . . . 7 . . . 7 6"
+  ],
+  "idea": "Two switches work the same doors, so a volley that hits both of them undoes its own work.",
+  "hint": "Each switch undoes the other. Hit only one.",
+  "madness": "mirrorTop"
+}

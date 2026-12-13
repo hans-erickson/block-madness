@@ -732,9 +732,9 @@ export class Renderer {
     g.globalAlpha = 1;
     g.restore();
     if (w.back) {
-      const label = w.flipped ? 'Plane B' : 'Plane A';
+      const label = w.flipped ? 'Board B' : 'Board A';
       g.save(); g.globalAlpha = 0.6; g.textAlign = 'left'; g.fillStyle = '#e8f4ff'; g.font = `600 ${px(40)}px system-ui, sans-serif`;
-      g.fillText(label, px(14), px(44)); g.restore();
+      g.fillText(label, px(14), LAUNCH_Y - px(44)); g.restore(); // below the red line, where no block can be
     }
     this.drawSpiders(wv, off);
     // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the

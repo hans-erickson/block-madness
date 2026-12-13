@@ -62,6 +62,11 @@ describe('gem sight (REQ-076, DEC-044)', () => {
   it('flags a gem a straight shot can reach, even behind breakable blocks', () => {
     expect(gemInSight(lvl(['. . . . . . . *3', '.', '. . . . . . . 9'], { lowestRow: 10 }))).toBe(true);
   });
+  it('a gem on the back plane is in sight only if a plane switch lets shots start there', () => {
+    const at = (tok: string) => lvl(['. . . . . . .', '.', `${tok} 9`], { lowestRow: 10, back: ['. . . . . . . *3', '.', '.'].map((s) => { const t = s.split(' '); while (t.length < 15) t.push('.'); return t.join(' '); }) });
+    expect(gemInSight(at('T'))).toBe(false);
+    expect(gemInSight(at('F'))).toBe(true);
+  });
   it('passes a gem around a corner of steel', () => {
     // A one-cell corridor three cells long: no straight line from the launch line gets down it.
     expect(gemInSight(lvl(['# # # # #', '# *3 . . .', '# # # # #'], { lowestRow: 10 }))).toBe(false);

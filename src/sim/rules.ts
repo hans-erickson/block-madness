@@ -461,6 +461,11 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
             ev.push({ type: 'planeFlip', flipped: w.flipped });
             return 'reflect';
           }
+          if (sw.timer && sw.backAt !== undefined) { // still running: a new volley starts its four seconds again
+            sw.backAt = w.time + TIMER_STEPS;
+            ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on: !!w.channels?.[sw.ch] });
+            return 'reflect';
+          }
           const on = toggleChannel(w, sw.ch, ev);
           ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on });
           if (sw.timer) { sw.backAt = w.time + TIMER_STEPS; w.timing = true; }

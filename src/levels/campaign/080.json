@@ -1,0 +1,31 @@
+{
+  "id": "both-sides-now",
+  "name": "Both Sides Now",
+  "seed": 3080,
+  "volley": 24,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "# . c9 9 . . . 9 . . . 9 c9 . #",
+    "# . . . . . . . . . . . . . #",
+    "# # . k4 . . . . . . . k4 . # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . A . T . S1x . T . A . . .",
+    "F . . . . . . . . . . . . . F",
+    ". . . . . + . . . + . . . . ."
+  ],
+  "back": [
+    "# # # # . 9 c9 . c9 9 . # # # #",
+    ". . . # . . . . . . . # . . .",
+    ". . . # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . S2t . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "idea": "The vault is on the board behind and needs both the fuse on this board and the timer beside it, so burn the fuse first and then send balls through.",
+  "madness": "mega"
+}

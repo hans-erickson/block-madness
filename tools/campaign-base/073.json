@@ -1,0 +1,23 @@
+{
+  "id": "heavy-plating",
+  "name": "Heavy Plating",
+  "seed": 3073,
+  "volley": 17,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    ". 6 k7 6 k7 6 k7 . k7 6 k7 6 k7 6 .",
+    "6 k7 6 . . . . . . . . . 6 k7 6",
+    ". . . . . . . A . . . . . . .",
+    "# . . A . . . . . . . A . . #",
+    ". . . . . . . . . . . . . . .",
+    "6 7 6 . 6 c7 6 . 6 c7 6 . 6 7 6"
+  ],
+  "idea": "Plated blocks shrug off normal balls, so every shot has to pick up speed at an accelerator on its way up.",
+  "hint": "Only fast balls hurt plated blocks. Bounce off an accelerator first.",
+  "intro": true,
+  "madness": "mega"
+}

@@ -108,6 +108,11 @@ describe('chapter 5 mechanisms (REQ-072, DES-039)', () => {
     expect(reach(w).has('18,7')).toBe(true);
   });
 
+  it('The Grinder: both +1s lie in the open under the arena gates', () => {
+    const w = world('the-grinder'), at = w.grid.flatMap((row, r) => row.flatMap((c, i) => (c?.t === 'pickup' && !c.money ? [[r, i]] : [])));
+    expect(at).toEqual([[12, 3], [12, 11]]);
+    for (const [r, c] of at) for (let k = 3; k < r; k++) expect(w.grid[k][c], `row ${k}`).toBeNull(); // nothing below them
+  });
   it('The Grinder: after two shots the low portals wrap to the top, above the ceiling', () => {
     const w = world('the-grinder');
     const rows = () => w.grid.flatMap((row, r) => row.filter((c) => c?.t === 'portal').map(() => r)).sort((a, b) => a - b);

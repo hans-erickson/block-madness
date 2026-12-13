@@ -1,0 +1,31 @@
+{
+  "id": "the-other-side",
+  "name": "The Other Side",
+  "seed": 3071,
+  "volley": 21,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "8 7 8 . . . . 8 . . . . 8 7 8",
+    "7 c8 7 . . . 7 8 7 . . . 7 c8 7",
+    "# # . . . . . # . . . . . # #",
+    ". . . . T T . . . T T . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 8 . . . . + . + . . . . 8 ."
+  ],
+  "back": [
+    ". . . . 8 7 . . . 7 8 . . . .",
+    ". . . . 7 . . . . . 7 . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . # . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "idea": "Half the blocks are on a second board behind this one, and only balls that go through a tunnel can reach them.",
+  "hint": "A tunnel takes a ball to the board behind.",
+  "intro": true,
+  "madness": "mitosis"
+}

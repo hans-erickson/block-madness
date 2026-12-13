@@ -1,0 +1,31 @@
+{
+  "id": "flip-side",
+  "name": "Flip Side",
+  "seed": 3072,
+  "volley": 22,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    ". 8 7 8 . . . . . . . . . . .",
+    "7 c8 . c8 7 # . . . . . . . . .",
+    "# . . . . # . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . F . . . . . . .",
+    ". . . + . . . . . . . . . 8 ."
+  ],
+  "back": [
+    ". . . . . . . . . . . 8 7 8 .",
+    ". . . . . . . . . # 7 c8 . c8 7",
+    ". . . . . . . . . # . . . . #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 8 . . . . . . . . . + . . ."
+  ],
+  "idea": "Each board has its vault on a different side, and the plane switch decides which board the next shot goes to.",
+  "hint": "Two boards to clear. The white switch brings the other one to the front, and new shots go there.",
+  "intro": true,
+  "madness": "magma"
+}

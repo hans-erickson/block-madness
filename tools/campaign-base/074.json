@@ -1,0 +1,23 @@
+{
+  "id": "beat-the-clock",
+  "name": "Beat the Clock",
+  "seed": 3074,
+  "volley": 11,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "7 6 7 6 7 # . . . # 7 6 7 6 7",
+    "6 c7 6 7 6 # . . . # 6 7 6 c7 6",
+    "# D@1 D@1 D@1 D@1 # . . . # D@1 D@1 D@1 D@1 #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . S1t . . . . . . .",
+    "6 7 . . 6 . . . . . 6 . . 7 6"
+  ],
+  "idea": "The doors shut again four seconds after the switch is hit, so get balls in quickly, and whatever is inside stays to finish the job.",
+  "hint": "This switch opens the doors for four seconds.",
+  "intro": true,
+  "madness": "mutual"
+}

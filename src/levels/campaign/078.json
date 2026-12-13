@@ -1,0 +1,33 @@
+{
+  "id": "secret-passage",
+  "name": "Secret Passage",
+  "seed": 3078,
+  "volley": 16,
+  "stars": {
+    "three": 2,
+    "two": 4
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# 8 7 c8 7 8 7 8 7 8 7 c8 7 8 #",
+    "# . . . . . . . . . . . . . #",
+    "# # # # ^ ^ ^ # ^ ^ ^ # # # #",
+    "# # # # T T T # T T T # # # #",
+    "# # # # # # # # # # # # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . T . . . . . T . . . .",
+    "7 8 . . . . . 8 . . . . . 8 7"
+  ],
+  "back": [
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . 8 . . . # . . . 8 . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "idea": "The vault is sealed in front, but the tunnels in its floor start on the board behind, and its one-way gates keep every ball that gets in.",
+  "madness": "mutual"
+}

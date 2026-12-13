@@ -1,0 +1,32 @@
+{
+  "id": "parallel-universe",
+  "name": "Parallel Universe",
+  "seed": 3079,
+  "volley": 20,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# # # # # 7 7 7 7 7 7 # # # #",
+    "# *16 . T # . 7 c7 c7 7 . # S1x # #",
+    "# # # # # . . . . . . . k3 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . A . . . A",
+    ". . . . . F . . . . . . A . .",
+    ". . . . . . . + . . . . . . ."
+  ],
+  "back": [
+    "# # # # # . . . . . . . . . .",
+    "# # # . # . . . . 7 6 7 . . .",
+    "# # # . # . . . . . . . . . .",
+    "# # # D@1 # . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . 7 6 . . ."
+  ],
+  "idea": "Gem: a fuse behind plating opens a shaft on the other board, and the tunnel at the top of the shaft leads back into the sealed room with the gem.",
+  "hint": "A gem. The way in is on the other side.",
+  "madness": "mitosis"
+}

@@ -115,6 +115,17 @@ describe('timer switches and fuses (REQ-089)', () => {
     expect(s.channels!['1']).toBe(false);
     expect(s.timing).toBeUndefined();
   });
+  it('a new volley that hits a running timer starts its time again, and the door still shuts at the end', () => {
+    const w = shoot('S1t'), sw = () => w.grid.flat().find((c) => c?.t === 'switch') as { lastShot?: number; lastVolley?: number; backAt?: number };
+    for (let i = 0; i < 480; i++) { step(w); w.balls.forEach((b) => { b.x = X(6); b.y = 700; b.vx = 0; b.vy = 1; b.idle = 0; }); }
+    const before = sw().backAt!;
+    Object.assign(w.balls[0], { volley: 1, x: X(3), y: 560, vx: 0, vy: -1500 });
+    while (sw().backAt === before) { step(w); expect(w.channels!['1']).toBe(true); }
+    expect(sw().backAt! - w.time).toBe(TIMER_STEPS);
+    expect(w.channels!['1']).toBe(true);
+    run(w, 3000);
+    expect(w.channels!['1']).toBe(false);
+  });
   it('a fuse is gone after one use and its effect stays', () => {
     const w = shoot('S1x');
     run(w, 2000);
