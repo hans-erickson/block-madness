@@ -114,6 +114,28 @@ describe('viewer status labels (REQ-053)', () => {
     for (const [id, a] of Object.entries(AHEAD)) if (a !== 'idea') expect(a, id).toBeGreaterThan(built);
     for (const L of CAMPAIGN_LEVELS) expect(L.paddles, L.name).toBeUndefined();
   });
+  it('no entry is planned before the chapter that introduces a piece it uses', () => {
+    // Each unbuilt piece: the entry that introduces it, and how to spot it on a staged board.
+    const uses = (w: World): string[] => {
+      const out = new Set<string>();
+      if (w.paddles?.length) out.add('trapDoor');
+      if (w.birds?.length) out.add('birdCatch');
+      for (const m of w.walls) if (m.ch) out.add(m.alt === undefined ? 'wallReverse' : 'wallSpeed');
+      for (const c of w.grid.flat()) {
+        if (c?.t === 'switch' && c.fuse) out.add('fuse');
+        if (c?.t === 'switch' && c.timer) out.add('timerSwitch');
+        if (c?.t === 'emag') out.add('emag');
+        if (c && 'pole' in c && c.pole) out.add(c.t === 'door' ? 'filter' : 'polarize');
+        if (c?.t === 'block' && c.key) out.add('keyDone');
+        if (c?.t === 'block' && c.tough) out.add('clank');
+      }
+      return [...out];
+    };
+    const when = (id: string) => (AHEAD[id] === undefined ? 0 : AHEAD[id] === 'idea' ? 99 : (AHEAD[id] as number));
+    const seen = new Set<string>();
+    for (const v of VIEWER) for (const piece of uses(v.stage().world)) { seen.add(piece); expect(when(v.id), `${v.id} uses ${piece}`).toBeGreaterThanOrEqual(when(piece)); }
+    expect(seen.size).toBe(11); // every kind above was spotted somewhere
+  });
   it.each(['trapDoor', 'paddle', 'trapDoorFuse'])('%s swings', (id) => {
     const s = VIEWER.find((v) => v.id === id)!.stage();
     let swings = 0;
