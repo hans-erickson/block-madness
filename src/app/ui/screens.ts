@@ -277,14 +277,15 @@ export function comingSoon(o: Overlay, nav: Nav): void {
     el('div', { class: 'row' }, button('Levels', nav.levels, 'primary', 'levels')));
 }
 
-export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'taken' | 'missed'; earned?: number }): void {
+export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'gem' | 'coin' | 'missed' | undefined; earned?: number }): void {
   const earned = r.earned ? [el('p', { class: 'money', 'data-testid': 'earned' }, '+', ...moneyParts(r.earned), ' mad money')] : [];
   if (r.cleared) {
     o.show(
       el('h2', {}, 'Level cleared!'),
       el('div', { class: 'stars', 'data-testid': 'stars' }, starStr(r.stars)),
       el('p', {}, `${r.shots} shot${r.shots === 1 ? '' : 's'}`),
-      ...(r.gem ? [el('p', { class: r.gem === 'taken' ? 'gem-result got' : 'gem-result', 'data-testid': 'gem-result' }, r.gem === 'taken' ? '◆ Gem collected!' : '◇ Gem missed')] : []),
+      ...(r.gem ? [el('p', { class: r.gem === 'missed' ? 'gem-result' : `gem-result got${r.gem === 'coin' ? ' coin' : ''}`, 'data-testid': 'gem-result' },
+        { gem: '◆ Gem collected!', coin: 'Coin collected!', missed: '◇ Gem missed' }[r.gem])] : []),
       ...earned,
       el('div', { class: 'row' },
         ...(r.hasNext ? [button('Next', () => nav.play(r.levelNo + 1), 'primary', 'next')] : []),

@@ -164,10 +164,22 @@ test('a gem pays mad money; on a replay a coin stands in its place, and the HUD 
   await expect(page.getByTestId('best').locator('i.on')).toHaveCount(s1.best['treasury']);
   await playShots(page, sol.gemShots);
   await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('gem-result')).toHaveText('Coin collected!');
   const s2 = await saved();
   expect(s2.money).toBe(earned * 2);
   expect(Object.keys(s2.gems)).toEqual(['treasury']);
   await page.getByTestId('levels').click();
   await expect(page.getByTestId('money')).toHaveText((earned * 2).toLocaleString('en-US'));
   await expect(page.getByTestId('money').getByRole('img', { name: 'Mad money' })).toBeVisible();
+});
+
+test('a replay that leaves the coin says nothing about a gem (REQ-074)', async ({ page }) => {
+  const sol = JSON.parse(readFileSync('src/levels/campaign/010.solution.json', 'utf8'));
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('block-madness.campaign.v1', JSON.stringify({ best: {}, gems: { treasury: true }, muted: true })));
+  await page.goto('/?level=10');
+  await playShots(page, sol.shots);
+  await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 60_000 });
+  expect(await page.evaluate(() => (window as any).__game.world.gemTaken ?? false)).toBe(false);
+  await expect(page.getByTestId('gem-result')).toHaveCount(0);
 });

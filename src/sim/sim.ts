@@ -78,6 +78,7 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
     b.vy = dir.y * BALL_SPEED;
     b.extra = extra;
     b.mutual = extra;
+    if (extra) b.volley = w.mutual.fired;
     // The shot's madness is written onto each ball, which keeps it even while captured (DEC-022).
     b.mad = w.madness.slice();
     if (b.mad.includes('mega')) b.r = 2 * BALL_R;
@@ -98,6 +99,7 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
       t.extra = true;
       t.twin = true;
       t.mutual = b.mutual;
+      if (b.volley) t.volley = b.volley;
       w.balls.push(t);
     }
   }
@@ -124,6 +126,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   w.shotStart = w.time;
   w.firstReturnX = null;
   w.mutual.firedThisShot = false;
+  delete w.mutual.fired;
   w.canRecall = false;
   w.haltAt = null;
   w.shotsUsed += 1;
@@ -147,6 +150,7 @@ export function fireMutual(w: World, dir: { x: number; y: number }): GameEvent[]
   const n = availableBalls(w);
   w.mutual.held = false;
   w.mutual.firedThisShot = true;
+  w.mutual.fired = (w.mutual.fired ?? 0) + 1;
   queueBalls(w, n, mutualOrigin(w), d, w.time + 1, true);
   ev.push({ type: 'mutualFire', n }, { type: 'launch' });
   // A meter that filled while the reserve was held grants the next reserve now.

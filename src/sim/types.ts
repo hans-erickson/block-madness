@@ -146,10 +146,12 @@ export type GateDir = 'up' | 'down' | 'left' | 'right';
 /** One-way gate (REQ-060): balls cross it only in `dir`. */
 export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
 /**
- * Switch (REQ-065): solid and unbreakable; the first ball to hit it in a shot toggles its channel. Channel
+ * Switch (REQ-065): solid and unbreakable; the first ball of each volley to hit it toggles its channel. Channel
  * `F` is the plane switch (REQ-067): it sits at the same cell on both planes and changes which is in front.
  */
 export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
+  /** The Mutual volley of shot `lastShot` that last toggled it; absent for the shot's first volley. */
+  lastVolley?: number;
   /** Timer switch (REQ-089): flips back by itself at step `backAt`. */
   timer?: true; backAt?: number;
   /** Fuse (REQ-089): burns out after one use. */
@@ -295,6 +297,8 @@ export interface Ball {
   twin: boolean;
   /** Fired in a Mutual volley (drawn in its own color). */
   mutual: boolean;
+  /** Which Mutual volley of the shot it came from (1, 2, …); absent in the first volley. */
+  volley?: number;
   /** Speed multiplier from accelerator bumpers (1 = normal, REQ-056). */
   accel: number;
   /** Two planes (REQ-067): the plane the ball plays on (0 = the level's rows, 1 = its back rows). */
@@ -331,6 +335,8 @@ export interface MutualState {
   held: boolean;
   /** An mutual volley was fired during the current shot (half-rate filling, REQ-046). */
   firedThisShot: boolean;
+  /** How many Mutual volleys this shot has fired; absent for none. */
+  fired?: number;
 }
 
 export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1; ch?: string; alt?: number }

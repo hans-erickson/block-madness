@@ -5,7 +5,7 @@ import {
   MIRROR_KINDS, type Block, type Emag, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
-import { TIMER_STEPS } from '../../sim/rules';
+import { TIMER_STEPS, switchReady } from '../../sim/rules';
 import { OUT_STEPS } from '../../sim/tornado';
 import { HUB_R, PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
 import { frontPlane } from '../../sim/world';
@@ -982,11 +982,11 @@ export class Renderer {
             break;
           }
           case 'switch': {
-            // Switch (REQ-065): a plate with a lever, tilted left when off and right when on; dim once used this shot.
+            // Switch (REQ-065): a plate with a lever, tilted left when off and right when on; dim once used by the newest volley.
             // The plane switch (REQ-067) is white, on while plane B is in front, and its badge names that plane.
             const planeSw = cell.ch === PLANE_CH;
             const on = planeSw ? !!w.flipped : !!w.channels?.[cell.ch], col = channelColor(cell.ch);
-            const used = w.phase === 'flying' && cell.lastShot === w.shot;
+            const used = w.phase === 'flying' && !switchReady(w, cell, w.mutual.fired ?? 0);
             const x = x0 + CELL_INSET + px(4), y = y0 + CELL_INSET + px(4), sz = CELL - 2 * CELL_INSET - px(8);
             g.fillStyle = '#262a3a';
             g.beginPath(); g.roundRect(x, y, sz, sz, px(8)); g.fill();

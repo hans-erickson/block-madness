@@ -115,6 +115,7 @@ button[hidden] { display: none; }
 .money .coin { width: 1.1em; height: 1.1em; margin: 0 0.2em; vertical-align: -0.2em; }
 .gem-result { color: #8fa3b8; }
 .gem-result.got { color: #3ad19a; font-weight: 700; }
+.gem-result.coin { color: #ffc83a; }
 .stars { font-size: 40px; color: var(--accent); letter-spacing: 6px; }
 .toast {
   position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%);

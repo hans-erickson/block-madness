@@ -4,7 +4,7 @@ import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, ty
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MADNESS_CAP, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
-  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Web, type World, isBreakable,
+  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Switch, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
@@ -42,6 +42,16 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
 function polarize(b: Ball, pole: Pole, ev: GameEvent[]): void {
   if (!b.pole) { b.pole = pole; ev.push({ type: 'polarize', x: b.x, y: b.y, pole }); }
   else if (b.pole !== pole) { delete b.pole; ev.push({ type: 'spark', x: b.x, y: b.y }); }
+}
+
+/**
+ * Can a ball of Mutual volley `volley` (0: the shot's first volley) toggle this switch? Once per volley (DEC-032):
+ * a newer volley can, but a leftover ball of an earlier one can't undo what a newer one did.
+ */
+export const switchReady = (w: World, sw: Switch, volley: number): boolean => sw.lastShot !== w.shot || volley > (sw.lastVolley ?? 0);
+function spendSwitch(w: World, sw: Switch, volley: number): void {
+  sw.lastShot = w.shot;
+  if (volley) sw.lastVolley = volley; else delete sw.lastVolley;
 }
 
 /** How long a timer switch holds before it flips back (REQ-089). */
@@ -434,16 +444,17 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         return 'reflect';
       }
       if (kind === 'switch' && k.cell && k.cell.t === 'switch') {
-        // The first ball to hit a switch in a shot toggles its channel (REQ-065, DEC-032).
+        // The first ball of each volley to hit a switch toggles its channel (REQ-065, DEC-032).
         const sw = k.cell;
-        if (isNew && sw.lastShot !== w.shot) {
-          sw.lastShot = w.shot;
+        const volley = ball.volley ?? 0;
+        if (isNew && switchReady(w, sw, volley)) {
+          spendSwitch(w, sw, volley);
           progress(ball);
           if (sw.ch === PLANE_CH) {
             // The plane switch (REQ-067): the other plane comes to the front. Its twin on the other plane
-            // is spent for this shot too.
+            // is spent for this volley too.
             const twin = w.back?.grid[k.r]?.[k.c];
-            if (twin?.t === 'switch') twin.lastShot = w.shot;
+            if (twin?.t === 'switch') spendSwitch(w, twin, volley);
             w.flipped = !w.flipped;
             ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on: w.flipped });
             ev.push({ type: 'planeFlip', flipped: w.flipped });

@@ -398,9 +398,16 @@ export class Game {
     resultScreen(this.overlay, this.nav, {
       cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < this.levels.length,
       earned: this.earned,
-      ...(hasGem(w.level) ? { gem: w.gemTaken ? 'taken' as const : 'missed' as const } : {}),
+      gem: gemResult(w),
     });
   }
+}
+
+/** What the end screen says about the gem (REQ-074): a replay's coin is named only if it was broken. */
+export function gemResult(w: World): 'gem' | 'missed' | 'coin' | undefined {
+  if (!hasGem(w.level)) return undefined;
+  if (w.level.coin) return w.gemTaken ? 'coin' : undefined;
+  return w.gemTaken ? 'gem' : 'missed';
 }
 
 /** The level holds a gem (REQ-074) on either plane. */

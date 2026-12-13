@@ -1,10 +1,10 @@
 // Switches and doors (REQ-065), sideways creeping walls (REQ-066), and two planes (REQ-067).
 import { describe, expect, it } from 'vitest';
 import { parseLevel, parseToken } from '../../src/sim/level';
-import { step } from '../../src/sim/sim';
+import { fire, fireMutual, step } from '../../src/sim/sim';
 import { BALL_SPEED, CELL, VISIBLE_ROWS, cellX, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { breakableCount, createWorld, makeBall } from '../../src/sim/world';
-import { X, hpAt, lvl } from './helpers';
+import { UP, X, hpAt, lvl } from './helpers';
 
 function launch(w: World, x: number, y: number, vx: number, vy: number): Ball {
   w.phase = 'flying';
@@ -263,5 +263,27 @@ describe('showcase 2 (REQ-065..REQ-067)', () => {
     fire(w, { x: 0.05, y: -1 });
     runShot(w);
     expect(w.phase).toBe('aiming');
+  });
+});
+
+describe('switches and Mutual volleys (REQ-065, DEC-032)', () => {
+  const R = ['. . . . . . . 99 99 D@1', '.', '.', 'S1'].map(R15);
+  it('a switch works once per volley, and a leftover ball cannot undo a newer volley', () => {
+    const w = createWorld(lvl(R, { volley: 3 }));
+    const hits = (ev: GameEvent[]) => ev.filter((e) => e.type === 'switch').length;
+    w.launcherX = X(0);
+    fire(w, UP);
+    w.balls.push(makeBall(w, 1e9)); // a queued ball keeps the shot running
+    expect(hits(run(w, 240))).toBe(1);
+    for (const on of [false, true]) { // two Mutual volleys in the same shot
+      w.firstReturnX = X(0);
+      w.mutual.held = true;
+      expect(fireMutual(w, UP).length).toBeGreaterThan(0);
+      expect(hits(run(w, 240))).toBe(1);
+      expect(w.channels!['1']).toBe(on);
+      const old = { ...makeBall(w, 0), state: 'flying' as const, x: X(0), y: cellY(5), vx: 0, vy: -BALL_SPEED };
+      w.balls.push(old);
+      expect(hits(run(w, 120))).toBe(0);
+    }
   });
 });

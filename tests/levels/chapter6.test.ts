@@ -70,4 +70,15 @@ describe('chapter 6 mechanisms (REQ-072, DES-039)', () => {
     for (const shot of CAMPAIGN_SOLUTIONS[key].gemShots!) playShot(g, shot, 1, undefined, false, undefined, (ev) => ev.forEach((e) => { if (['keyDone', 'paddle', 'gem'].includes(e.type) && !seen.includes(e.type)) seen.push(e.type); }));
     expect(seen).toEqual(['keyDone', 'paddle', 'gem']);
   });
+  it('Arachnophobia: each key opens the vault on the other side, and only that one', () => {
+    const L = level('arachnophobia'), w = createWorld(L);
+    const cells = w.grid.flatMap((row) => row.map((x, c) => ({ x, c })));
+    const keys = cells.flatMap(({ x, c }) => (x?.t === 'block' && x.key ? [{ c, ch: x.key }] : []));
+    expect(keys.map((k) => k.c).sort((a, b) => a - b)).toEqual([0, 14]);
+    for (const k of keys) {
+      const doors = cells.flatMap(({ x, c }) => (x?.t === 'door' && x.ch === k.ch ? [c] : []));
+      expect(doors).toEqual(k.c === 0 ? [12, 13] : [1, 2]);
+    }
+    expect(keys[0].ch).not.toBe(keys[1].ch);
+  });
 });

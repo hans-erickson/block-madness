@@ -11,12 +11,12 @@
   "rows": [
     "# 8 7 # 8 7 . . . 7 8 # 7 8 #",
     "# 7 8 # 7 8 c7 c8 c7 8 7 # 8 7 #",
-    "# D@1 D@1 # . . . . . . . # D@1 D@1 #",
+    "# D@3 D@3 # . . . . . . . # D@1 D@1 #",
     ". . . . . . . . . . . . . . .",
     "6 7 . . . . . . . . . . . 7 6",
-    "7!1 6 c6 c7 . . . S2 . . . c7 c6 6 7!1"
+    "7!1 6 c6 c7 . . . S2 . . . c7 c6 6 7!3"
   ],
-  "idea": "Every kind of spider at once, above trap doors, a portcullis, and locked vaults.",
+  "idea": "Every kind of spider at once, above trap doors and a portcullis, and each key opens the vault on the other side.",
   "walls": [
     {
       "axis": "creep",
