@@ -5,7 +5,7 @@ import { canFireMutual, fire, fireMutual, step } from '../sim/sim';
 import { DT, type GameEvent, type World } from '../sim/types';
 import { AudioFx } from './audio';
 import { playEffects } from './fx';
-import { SPEED_MIN_LOG2, VIEWER, speedAt, speedLabel, type Staged } from './fx-scripts';
+import { SPEED_MIN_LOG2, VIEWER, labelOf, statusOf, speedAt, speedLabel, type Staged } from './fx-scripts';
 import { MADNESS_COLOR, Renderer } from './render/renderer';
 import { Hud, el } from './ui/screens';
 
@@ -133,8 +133,9 @@ export class FxViewer {
     const grid = el('div', { class: 'fx-grid' });
     VIEWER.forEach((entry, i) => {
       const img = el('img', { class: 'fx-thumb', alt: '' }) as HTMLImageElement;
-      const card = el('button', { class: 'fx-card', 'data-testid': `fx-item-${i + 1}`, title: entry.name },
-        img, el('span', { class: 'fx-card-text' }, el('b', {}, `${i + 1}`), ` ${entry.name}`)) as HTMLButtonElement;
+      const status = statusOf(entry.id);
+      const card = el('button', { class: 'fx-card', 'data-testid': `fx-item-${i + 1}`, title: labelOf(entry) },
+        img, el('span', { class: 'fx-card-text' }, el('b', {}, `${i + 1}`), ` ${entry.name}`, ...(status ? [el('i', { class: status === 'Idea' ? 'idea' : 'planned' }, status)] : []))) as HTMLButtonElement;
       card.addEventListener('click', (e) => { e.stopPropagation(); this.toggleList(false); this.index = i; this.go(0); });
       this.cards.push(card);
       this.thumbs.push(img);
@@ -142,7 +143,7 @@ export class FxViewer {
     });
     this.filter.addEventListener('input', () => {
       const q = this.filter.value.trim().toLowerCase();
-      VIEWER.forEach((entry, i) => { this.cards[i].hidden = !!q && !`${i + 1} ${entry.name}`.toLowerCase().includes(q); });
+      VIEWER.forEach((entry, i) => { this.cards[i].hidden = !!q && !`${i + 1} ${labelOf(entry)}`.toLowerCase().includes(q); });
     });
     const close = iconButton(ICON.close, 'Close (Esc)', 'fx-list-close', () => this.toggleList(false));
     this.listPanel.append(el('div', { class: 'fx-list-head' }, this.filter, close), grid);
@@ -222,7 +223,7 @@ export class FxViewer {
   go(d: number): void {
     this.index = (this.index + d + VIEWER.length) % VIEWER.length;
     const entry = VIEWER[this.index];
-    this.label.textContent = `${this.index + 1} / ${VIEWER.length} · ${entry.name}`;
+    this.label.textContent = `${this.index + 1} / ${VIEWER.length} · ${labelOf(entry)}`;
     const s = entry.stage();
     this.staged = s;
     this.simLeft = s.simulate;

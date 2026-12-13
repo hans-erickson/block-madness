@@ -2,11 +2,12 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type Block, type Emag, type MadnessKind, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, type Block, type Emag, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS } from '../../sim/rules';
 import { OUT_STEPS } from '../../sim/tornado';
+import { PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
 import { COIN_DARK, COIN_GOLD, COIN_INK, COIN_LIGHT, COIN_RIM, COIN_SPIRAL } from '../coin';
@@ -334,6 +335,34 @@ export class Renderer {
       g.stroke();
     }
     if (m.ch) this.badge(cx, cy, m.ch);
+  }
+  /** Where each paddle is drawn: it eases to a swing that the sim finished at once, at the end of a shot. */
+  private swings = new Map<number, number>();
+  /** A paddle or trap door (REQ-097): a hinge, a tapered bar, and a faint arc to where it swings. */
+  private drawPaddle(p: Paddle, dt: number): void {
+    const g = this.ctx, x = cellX(p.col) + CELL / 2, y = cellY(p.row) + CELL / 2, L = paddleLen(p), col = channelColor(p.ch);
+    const was = this.swings.get(p.id) ?? p.k, most = (dt / SWING_TIME) * 1.5;
+    const k = was + Math.max(-most, Math.min(most, p.k - was));
+    this.swings.set(p.id, k);
+    const a = paddleAngle(p, k), rest = paddleAngle(p, 0), end = paddleAngle(p, 1), pulse = this.pulses.get(p.ch) ?? 0;
+    g.save();
+    g.translate(x, y);
+    // The path of the tip, and a dashed outline at the other position.
+    g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = px(4); g.globalAlpha = 0.28; g.setLineDash([px(4), px(14)]);
+    g.beginPath(); g.arc(0, 0, L, Math.min(rest, end), Math.max(rest, end)); g.stroke();
+    g.rotate(k < 0.5 ? end : rest); g.globalAlpha = 0.16; g.setLineDash([]);
+    g.lineWidth = PADDLE_R * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(L, 0); g.stroke();
+    g.rotate(a - (k < 0.5 ? end : rest)); g.globalAlpha = 1;
+    // The bar, exactly as wide as it collides: dark rim, steel, and a stripe in its switch's color.
+    for (const [c, lw] of [['#1c2233', 2 * PADDLE_R], ['#b9c3d6', 2 * PADDLE_R - px(6)], ['#8a95ab', 2 * PADDLE_R - px(18)]] as const) {
+      g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(0, 0); g.lineTo(L, 0); g.stroke();
+    }
+    g.strokeStyle = col; g.lineWidth = px(8); g.beginPath(); g.moveTo(CELL * 0.55, 0); g.lineTo(L, 0); g.stroke();
+    if (pulse > 0) { g.globalAlpha = pulse; g.strokeStyle = '#ffffff'; g.lineWidth = px(8); g.beginPath(); g.moveTo(CELL * 0.55, 0); g.lineTo(L, 0); g.stroke(); g.globalAlpha = 1; }
+    g.restore();
+    g.fillStyle = '#1c2233'; g.beginPath(); g.arc(x, y, px(19), 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#b9c3d6'; g.lineWidth = px(4); g.stroke();
+    this.chip(x, y, p.ch);
   }
   /** A bird (REQ-086), flapping, with the ball it carries in its feet. */
   private drawBird(d: NonNullable<World['birds']>[number]): void {
@@ -698,6 +727,7 @@ export class Renderer {
     this.drawCells(wv, dt);
     this.drawHeat(dt);
     this.drawWalls(wv);
+    for (const p of w.paddles ?? []) this.drawPaddle(p, dt);
     this.drawWebs(wv);
     g.globalAlpha = 1;
     g.restore();

@@ -4,6 +4,7 @@ import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, homeIn, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
 import { dropBirds, stepBirds } from './birds';
+import { advancePaddles, paddleAt, paddleCells, settlePaddles, stepPaddles } from './paddles';
 import { dropTornado, stepTornado, summonTornado, trapSteps } from './tornado';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
@@ -343,7 +344,7 @@ function stepWall(w: World, m: MovingWall): void {
     if (nx >= hi) nx = hi;
     const c0 = Math.floor(nx / CELL), c1 = Math.ceil((nx + m.len * CELL) / CELL) - 1;
     let blocked = false;
-    for (let c = c0; c <= c1; c++) if (getCell(w, m.row, c)) blocked = true;
+    for (let c = c0; c <= c1; c++) if (getCell(w, m.row, c) || paddleAt(w, m.row, c)) blocked = true;
     if (blocked) { m.dir = m.dir === 1 ? -1 : 1; return; }
     m.x = nx;
     if (nx === lo || nx === hi) m.dir = nx === lo ? 1 : -1;
@@ -432,6 +433,7 @@ function stepCreep(w: World, m: MovingWall): void {
 /** Whether a wall other than m covers any of the box (x0, y0)–(x1, y1); touching edges don't count (REQ-066). */
 function otherWallIn(w: World, m: MovingWall, x0: number, y0: number, x1: number, y1: number): boolean {
   const e = 1e-6;
+  if (w.paddles?.some((p) => paddleCells(p).some(([r, c]) => cellX(c) < x1 - e && cellX(c) + CELL > x0 + e && cellY(r) < y1 - e && cellY(r) + CELL > y0 + e))) return true;
   return w.walls.some((o) => {
     if (o === m) return false;
     const r = wallRect(o);
@@ -490,6 +492,7 @@ export function step(w: World): GameEvent[] {
   const spawned: Ball[] = [];
   const rules = new Rules(w, ev, spawned);
   for (const pl of planesOf(w)) onPlane(w, pl, () => stepWalls(w));
+  stepPaddles(w);
   const pushes: PushReq[] = [];
   const h = gameHandler(w, rules, ev, spawned, pushes);
 
@@ -618,6 +621,7 @@ function findPortal(w: World, id: number): { x: number; y: number } | null {
 /** End-of-shot resolution (DES-005 "resolving"). */
 function resolve(w: World, ev: GameEvent[]): void {
   if (w.timing) timersBack(w, ev, true);
+  settlePaddles(w);
   forEachCell(w, (cell, r, c) => {
     if (cell.t === 'laser' && cell.touched) w.grid[r][c] = null;
     if (cell.t === 'spinner') cell.spin = 0;
@@ -655,6 +659,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     w.grid.push(emptyRow());
     advanceWalls(w);
   });
+  advancePaddles(w);
   ev.push({ type: 'advance' });
   wrapPortals(w, ev);
   if (w.back) onPlane(w, 1, () => wrapPortals(w, ev));

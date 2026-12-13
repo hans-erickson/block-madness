@@ -167,6 +167,14 @@ export const channelColor = (ch: string): string => CHANNEL_COLOR[ch] ?? '#fffff
 /** The plane switch's channel (REQ-067). */
 export const PLANE_CH = 'F';
 
+/** A paddle or trap door (REQ-097): hinged in the middle of cell (row, col), `len` cells long. */
+export interface PaddleSpec { row: number; col: number; len: number; ch: string;
+  /** Resting direction: 0 right, 1 down, 2 left, 3 up; `turn` +1 swings it clockwise, −1 counterclockwise. */
+  from: number; turn: 1 | -1 }
+export interface Paddle extends PaddleSpec { id: number; on: boolean;
+  /** How far it has swung, 0 to 1. */
+  k: number }
+
 export interface MovingWall {
   id: number;
   /**
@@ -362,6 +370,7 @@ export interface Level {
   walls: WallSpec[];
   spiders: SpiderSpec[];
   birds?: BirdSpec[];
+  paddles?: PaddleSpec[];
   /** Fixed objects that refill the top row on every advance (REQ-092). */
   refill?: Token[];
   /** The tornado seals emptied rooms with rubble instead of turning a gate (REQ-091). */
@@ -434,6 +443,7 @@ export interface World {
   tornadoes?: number;
   /** Birds (REQ-086); absent in levels without them. */
   birds?: Bird[];
+  paddles?: Paddle[];
   /** Some timer switch is waiting to flip back (REQ-089). */
   timing?: boolean;
 }
@@ -500,6 +510,8 @@ export type GameEvent = (
   | { type: 'rotor'; id: number; turn: number }
   | { type: 'gate'; id: number }
   | { type: 'switch'; id: number; ch: string; on: boolean }
+  /** A paddle starts to swing (REQ-097). */
+  | { type: 'paddle'; id: number; on: boolean }
   | { type: 'planeFlip'; flipped: boolean }
   /** The last key block of a channel broke (REQ-088). */
   | { type: 'keyDone'; ch: string; on: boolean }

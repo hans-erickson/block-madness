@@ -1,5 +1,6 @@
 // Ball physics and collision (DES-004, DEC-003).
 import { SIN_5DEG, normalize, reflect } from './math';
+import { paddleContact } from './paddles';
 import {
   ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R, TUNNEL_R,
   WELL_PULL, WELL_RANGE,
@@ -7,7 +8,7 @@ import {
   type Ball, type Cell, type MovingWall, type Pole, type Spider, type World, isBreakable, wallRect,
 } from './types';
 
-export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door';
+export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door' | 'paddle';
 export type TriggerKind = 'pickup' | 'laser' | 'portal' | 'tunnel';
 
 export interface Contact {
@@ -20,6 +21,9 @@ export interface Contact {
   cell: Cell | null;
   wall: MovingWall | null;
   spider: Spider | null;
+  /** Velocity of the surface where it touches: a swinging paddle (REQ-097). */
+  ux?: number;
+  uy?: number;
 }
 
 export type SolidResult = 'reflect' | 'pass' | 'absorb';
@@ -181,6 +185,10 @@ export function overlaps(w: World, ball: Ball): Found[] {
     const hit = rectContact(ball.x, ball.y, ball.r, q.x0 + CELL_INSET, q.y0 + CELL_INSET, q.x1 - CELL_INSET, q.y1 - CELL_INSET);
     if (hit) out.push({ kind: 'wall', k: { id: m.id, ...hit, r: m.row, c: Math.floor(q.x0 / CELL), cell: null, wall: m, spider: null } });
   }
+  for (const p of w.paddles ?? []) {
+    const hit = paddleContact(p, ball.x, ball.y, ball.r);
+    if (hit) out.push({ kind: 'paddle', k: { id: p.id, ...hit, r: p.row, c: p.col, cell: null, wall: null, spider: null } });
+  }
   for (const s of w.spiders) {
     if (s.state === 'webbing') continue;
     const hit = circleContact(ball.x, ball.y, ball.r, s.x, s.y, SPIDER_R);
@@ -190,7 +198,7 @@ export function overlaps(w: World, ball: Ball): Found[] {
 }
 
 const isSolid = (k: Found['kind']): k is SolidKind =>
-  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate' || k === 'switch' || k === 'door';
+  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate' || k === 'switch' || k === 'door' || k === 'paddle';
 
 export interface Pull { x: number; y: number; pole?: Pole }
 /** Centers of the gravity wells (REQ-057) and magnets (REQ-094) on the field. */
@@ -326,10 +334,11 @@ export function stepBall(w: World, ball: Ball, h: Handler, dist = 1): boolean {
     ball.x += k.nx * (k.depth + 0.01);
     ball.y += k.ny * (k.depth + 0.01);
     const v = { x: ball.vx, y: ball.vy };
-    if (v.x * k.nx + v.y * k.ny < 0) {
-      const rv = reflect(v, { x: k.nx, y: k.ny });
-      ball.vx = rv.x;
-      ball.vy = rv.y;
+    const ux = k.ux ?? 0, uy = k.uy ?? 0; // reflect relative to the surface, so a swinging paddle bats the ball
+    if ((v.x - ux) * k.nx + (v.y - uy) * k.ny < 0) {
+      const rv = reflect({ x: v.x - ux, y: v.y - uy }, { x: k.nx, y: k.ny });
+      ball.vx = rv.x + ux;
+      ball.vy = rv.y + uy;
       bounced = true;
       h.reflected?.(kind, k, ball, isNew);
     }

@@ -1,4 +1,5 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
+import { paddleAt } from './paddles';
 import { Rng } from './rng';
 import {
   BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp, PLANE_CH,
@@ -119,6 +120,7 @@ export function createWorld(level: Level): World {
       ...(s.ch ? { ch: s.ch } : {}), ...(s.alt !== undefined ? { alt: s.alt } : {}),
     });
   }
+  if (level.paddles) w.paddles = level.paddles.map((p) => ({ ...p, id: newId(w), on: false, k: 0 }));
   if (level.birds) w.birds = level.birds.map((b) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, dir: b.dir, speed: b.speed, ball: null, t: 240 }));
   spawnSpiders(w, []);
   return w;
@@ -198,6 +200,7 @@ export const onActive = (w: World, b: Ball): boolean => (b.plane ?? 0) === (w.ac
 export const frontPlane = (w: World): 0 | 1 => (w.back && w.flipped ? 1 : 0);
 
 export function wallOccupies(w: World, r: number, c: number): boolean {
+  if (paddleAt(w, r, c)) return true; // a paddle's sweep stays clear (REQ-097)
   const x0 = cellX(c), y0 = cellY(r), e = 1e-6;
   return w.walls.some((m) => {
     const q = wallRect(m);

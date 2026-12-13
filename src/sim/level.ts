@@ -1,5 +1,6 @@
 // Level format and loader (DES-007).
-import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type SpiderSpec, type Token, type WallSpec } from './types';
+import { paddleCells } from './paddles';
+import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -180,6 +181,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   for (const t of all) if (t.t === 'block' && t.key) switchChs.add(t.key); // key blocks act like switches (REQ-088)
   const targetChs = new Set(all.filter((t) => t.t !== 'switch').map(chOf).filter((c): c is string => c !== null));
   for (const wl of Array.isArray(json.walls) ? json.walls : []) if (wl && typeof wl.ch === 'string') targetChs.add(wl.ch); // REQ-087
+  for (const p of Array.isArray(json.paddles) ? json.paddles : []) if (p && typeof p.ch === 'string') targetChs.add(p.ch); // REQ-097
   for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);
   for (const c of targetChs) if (!switchChs.has(c)) err('rows', `channel ${c} has targets but no switch S${c}`);
 
@@ -276,6 +278,24 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (back) return err(p, 'birds need a one-plane level');
     birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 3 * CELL });
   });
+  // Paddles (REQ-097): everything they sweep must stay empty.
+  const paddles: PaddleSpec[] = [], swept = new Set<number>();
+  const DIRS = ['right', 'down', 'left', 'up'];
+  (json.paddles ?? []).forEach((b: any, i: number) => {
+    const p = `paddles[${i}]`, from = DIRS.indexOf(b?.from), to = DIRS.indexOf(b?.to);
+    if (!b || !isInt(b.row, 1) || !isInt(b.col, 0) || !isInt(b.len, 2)) return err(p, 'needs integer row ≥ 1, col, and len ≥ 2');
+    if (from < 0 || to < 0 || (from + to) % 2 === 0) return err(p, 'from and to must be directions a quarter turn apart');
+    if (typeof b.ch !== 'string' || !/^[1-9]$/.test(b.ch)) return err(p, 'ch must be a channel "1".."9"');
+    if (back) return err(p, 'paddles need a one-plane level');
+    const spec: PaddleSpec = { row: b.row, col: b.col, len: b.len, ch: b.ch, from, turn: (from + 1) % 4 === to ? 1 : -1 };
+    for (const [r, c] of paddleCells(spec)) {
+      if (r < 1 || r >= VISIBLE_ROWS || c < 0 || c >= COLS) return err(p, 'swings off the board');
+      const t = rowAt(r)?.[c];
+      if ((t && t.t !== 'empty') || swept.has(r * COLS + c)) return err(p, `would hit something at row ${r} col ${c}`);
+    }
+    for (const [r, c] of paddleCells(spec)) swept.add(r * COLS + c);
+    paddles.push(spec);
+  });
   // Fixed objects only, so a level can always be cleared (REQ-092).
   const refill = json.refill === undefined ? undefined : parseRows([json.refill], 'refill')[0];
   if (refill?.some((t) => !(t.t === 'empty' || t.t === 'bumper' || (t.t === 'gate' && !t.ch) || (t.t === 'block' && t.kind === 'steel')))) err('refill', 'may hold only steel, bumpers, and gates');
@@ -305,7 +325,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
-      ...(birds.length ? { birds } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
+      ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.midnight === true ? { midnight: true } : {}),
       ...(back ? { back } : {}),
       ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),

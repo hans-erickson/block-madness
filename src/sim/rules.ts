@@ -34,6 +34,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     else [m.speed, m.alt] = [m.alt, m.speed];
   }
   for (const b of w.balls) if (b.state === 'flying') onPlane(w, b.plane, () => letPassOut(w, b));
+  for (const p of w.paddles ?? []) if (p.ch === ch) { p.on = !p.on; ev.push({ type: 'paddle', id: p.id, on: p.on }); } // REQ-097
   return on;
 }
 
