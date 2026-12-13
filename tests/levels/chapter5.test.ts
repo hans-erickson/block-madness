@@ -70,6 +70,17 @@ describe('chapter 5 mechanisms (REQ-072, DES-039)', () => {
     expect(reach(w).has('18,11')).toBe(false); // the other room is still sealed
   });
 
+  it('Treasure Rooms: a wall that has crossed the board leaves the other doorway at least two columns clear', () => {
+    const w = world('treasure-rooms');
+    const open = (col: number) => [17, 18].every((r) => !w.grid[r][col] && !w.walls.some((m) => m.axis === 'creepX' && m.col === col));
+    clear(w, [[18, 10], [17, 10], [18, 8], [18, 6], [16, 6], [16, 7], [16, 8]]); // everything in the right wall's way
+    pass(w, 20);
+    clear(w, [[18, 4], [17, 4]]); // then the left room's blocks
+    pass(w, 20);
+    expect([3, 4].map(open)).toEqual([true, true]);
+    expect([10, 11].map(open)).toEqual([true, true]);
+  });
+
   it('Portcullis: breaking the three blocks shuts the main doorway and leaves the side slots', () => {
     const w = world('portcullis');
     const row = 16; // the steel row with the doorway
