@@ -59,6 +59,12 @@ function readdirSafe(d: string): string[] {
 export default defineConfig({
   base: './',
   plugins: [snapshots()],
-  server: { host: '0.0.0.0', strictPort: true },
+  server: {
+    host: '0.0.0.0',
+    strictPort: true,
+    // run.sh sets PORT. With a fixed port, the live-reload client doesn't fall back to ws://localhost, which from
+    // another machine means that machine, and makes Firefox ask for local network access.
+    ...(process.env.PORT ? { ws: { clientPort: Number(process.env.PORT) } } : {}),
+  },
   build: { outDir: 'dist', target: 'es2022' },
 });
