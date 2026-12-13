@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type Block, type MadnessKind, type PlaneState, type SpiderType, type World,
+  MIRROR_KINDS, type Block, type Emag, type MadnessKind, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS } from '../../sim/rules';
@@ -73,6 +73,7 @@ const PAL = {
 
 function blockColor(b: Block, maxHp: number): string {
   if (b.slag) return '#4a3530'; // melted steel (REQ-068)
+  if (b.pole) return b.pole === 1 ? '#8e2436' : '#1f4f9c';
   switch (b.kind) {
     case 'steel': return PAL.steel;
     case 'bomb': return '#ff7a2f';
@@ -111,8 +112,10 @@ const px = (n: number) => n * K;
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
   mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#a98bff', magma: '#ff4030', mutual: '#ffd23a',
-  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0',
+  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0', magnet: '#c8d2ff',
 };
+/** Polarity colors (REQ-093); the + or − sign is always drawn too, so color is never the only cue. */
+const POLE_COLOR = { 1: '#ff5468', [-1]: '#3f8cff' } as Record<Pole, string>;
 /** Mirror-image twins of a Mirror volley (DES-013). */
 const TWIN_COLOR = '#4f6bff';
 /** A Meteor ball after its first second, when it no longer passes through blocks: cooled rock (DES-013). */
@@ -276,6 +279,61 @@ export class Renderer {
     this.burst(x, y, '#8d8578', 16, r * 31 + c, 220);
     this.burst(x, y, '#5d564c', 8, r * 17 + c, 140);
     this.ring(x, y, 'rgba(170,160,145,0.6)', CELL * 0.3, CELL * 1.1, 0.4, px(14));
+  }
+  polarized(x: number, y: number, pole: Pole): void { this.ring(x, y, POLE_COLOR[pole], CELL * 0.1, CELL * 0.6, 0.3, px(8)); }
+  /** Opposite poles meet (REQ-093): a small white-blue crackle. */
+  spark(x: number, y: number): void {
+    this.burst(x, y, '#ffffff', 8, Math.round(x + y), 340);
+    this.burst(x, y, '#8fd0ff', 8, Math.round(x * 3 + y), 220);
+    this.ring(x, y, 'rgba(220,240,255,0.95)', 0, CELL * 0.4, 0.14, px(12));
+  }
+  /** A + or − sign (REQ-093), drawn with bars so it stays sharp at any size. */
+  private sign(x: number, y: number, pole: Pole, size: number, color: string): void {
+    const g = this.ctx, t = size * 0.3;
+    g.fillStyle = color;
+    g.fillRect(x - size / 2, y - t / 2, size, t);
+    if (pole === 1) g.fillRect(x - t / 2, y - size / 2, t, size);
+  }
+  /** A magnet (REQ-094): a colored disc with its sign and slow field rings. A swapping one is ringed in the other color too. */
+  private drawMagnet(m: Well, cx: number, cy: number): void {
+    const g = this.ctx, pole = m.pole!, col = POLE_COLOR[pole];
+    if (m.off) g.globalAlpha = 0.3;
+    for (let i = 0; i < (m.off ? 0 : 3); i++) {
+      const f = (this.time * 0.35 + i / 3) % 1;
+      g.strokeStyle = col; g.globalAlpha = 0.4 * Math.sin(f * Math.PI); g.lineWidth = px(4);
+      g.setLineDash([px(14), px(10)]);
+      g.beginPath(); g.arc(cx, cy, CELL * (0.5 + 0.2 * i), this.time * (i % 2 ? -0.5 : 0.5), this.time * (i % 2 ? -0.5 : 0.5) + Math.PI * 2); g.stroke();
+    }
+    g.setLineDash([]);
+    g.globalAlpha = m.off ? 0.3 : 1;
+    if (m.swap) { g.strokeStyle = POLE_COLOR[pole === 1 ? -1 : 1]; g.lineWidth = px(7); g.beginPath(); g.arc(cx, cy, CELL * 0.39, 0, Math.PI * 2); g.stroke(); }
+    const grad = g.createRadialGradient(cx - CELL * 0.1, cy - CELL * 0.12, CELL * 0.03, cx, cy, CELL * 0.33);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.25, col); grad.addColorStop(1, pole === 1 ? '#7a1626' : '#143c86');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(cx, cy, CELL * 0.33, 0, Math.PI * 2); g.fill();
+    this.sign(cx, cy, pole, CELL * 0.34, '#ffffff');
+    g.globalAlpha = 1;
+    if (m.ch) this.badge(cx, cy, m.ch);
+  }
+  /** An electromagnet (REQ-095): a steel horseshoe with copper coils, humming while it is on. */
+  private drawEmag(m: Emag, x0: number, y0: number): void {
+    const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2, on = !m.off;
+    g.fillStyle = '#262a3a';
+    g.beginPath(); g.roundRect(x0 + CELL_INSET, y0 + CELL_INSET, CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET, px(8)); g.fill();
+    g.lineCap = 'butt';
+    g.strokeStyle = '#aab4c6'; g.lineWidth = px(17);
+    g.beginPath(); g.moveTo(cx - px(22), cy + px(32)); g.lineTo(cx - px(22), cy - px(4)); g.arc(cx, cy - px(4), px(22), Math.PI, 0); g.lineTo(cx + px(22), cy + px(32)); g.stroke();
+    g.strokeStyle = on ? '#ff9d3c' : '#7a5230'; g.lineWidth = px(5);
+    g.beginPath();
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const y = cy - px(2) + i * px(8); g.moveTo(cx + s * px(22) - px(12), y); g.lineTo(cx + s * px(22) + px(12), y + px(3)); }
+    g.stroke();
+    if (on) {
+      g.strokeStyle = `rgba(150,220,255,${0.45 + 0.35 * Math.sin(this.time * 18 + m.id)})`; g.lineWidth = px(4);
+      g.beginPath();
+      for (let i = 0; i <= 6; i++) g.lineTo(cx - px(20) + i * px(6.7), cy + px(36) + (i % 2 ? 1 : -1) * px(4) * Math.sin(this.time * 31 + i * 2));
+      g.stroke();
+    }
+    if (m.ch) this.badge(cx, cy, m.ch);
   }
   /** A bird (REQ-086), flapping, with the ball it carries in its feet. */
   private drawBird(d: NonNullable<World['birds']>[number]): void {
@@ -693,7 +751,7 @@ export class Renderer {
     b.grid.forEach((row, r) => row.forEach((cell, c) => {
       if (!cell) return;
       const x = cell as unknown as Record<string, unknown>;
-      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${Math.round(((x.heat as number) ?? 0) * 8)}`);
+      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${Math.round(((x.heat as number) ?? 0) * 8)}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
@@ -786,6 +844,14 @@ export class Renderer {
               this.spiralCoin(cx, cy, PICKUP_R * 1.15, 0.55 + 0.45 * Math.abs(Math.cos(this.time * 1.6 + cell.id)));
               break;
             }
+            if (cell.pole) {
+              // A polarity gate (REQ-093): an open hoop balls fly through.
+              g.strokeStyle = POLE_COLOR[cell.pole]; g.lineWidth = px(7);
+              g.beginPath(); g.arc(cx, cy, CELL * 0.4, 0, Math.PI * 2); g.stroke();
+              g.globalAlpha = 0.18 + 0.08 * Math.sin(this.time * 4 + cell.id); g.fillStyle = POLE_COLOR[cell.pole]; g.fill(); g.globalAlpha = 1;
+              this.sign(cx, cy, cell.pole, CELL * 0.3, POLE_COLOR[cell.pole]);
+              break;
+            }
             const pr = PICKUP_R * (1 + 0.08 * Math.sin(this.time * 6));
             g.strokeStyle = '#7CFFB2';
             g.lineWidth = px(5);
@@ -839,7 +905,9 @@ export class Renderer {
             g.restore();
             break;
           }
+          case 'emag': this.drawEmag(cell, x0, y0); break;
           case 'well': {
+            if (cell.pole) { this.drawMagnet(cell, cx, cy); break; }
             // Gravity well (REQ-057): a dark core and rings drifting inward. Its range isn't drawn: the pull is
             // weak at the edge, so a circle there looked like where the bending starts. A switched-off well is dim and still.
             if (cell.off) g.globalAlpha = 0.3;
@@ -922,6 +990,20 @@ export class Renderer {
             break;
           }
           case 'door': {
+            if (cell.pole) {
+              // A filter (REQ-093): a see-through barrier in its pole's color, with the sign.
+              const x = x0 + CELL_INSET, y = y0 + CELL_INSET, sz = CELL - 2 * CELL_INSET, pc = POLE_COLOR[cell.pole];
+              g.fillStyle = pc; g.globalAlpha = 0.22;
+              g.fillRect(x, y, sz, sz);
+              g.globalAlpha = 0.5; g.strokeStyle = pc; g.lineWidth = px(5);
+              g.beginPath();
+              for (let i = 0; i < 4; i++) { const yy = y + sz * (((i + this.time * 0.5) % 4) / 4); g.moveTo(x, yy); g.lineTo(x + sz, yy); }
+              g.stroke();
+              g.globalAlpha = 1;
+              g.strokeRect(x + px(2), y + px(2), sz - px(4), sz - px(4));
+              this.sign(cx, cy, cell.pole, CELL * 0.36, '#ffffff');
+              break;
+            }
             // Door (REQ-065): a striped plate in its channel's color when closed, a dashed outline when open.
             const col = channelColor(cell.ch);
             const x = x0 + CELL_INSET, y = y0 + CELL_INSET, sz = CELL - 2 * CELL_INSET;
@@ -1195,6 +1277,14 @@ export class Renderer {
         g.closePath(); g.fill(); g.stroke();
       }
       return;
+    }
+    if (b.pole) {
+      // Polarity block (REQ-093): its color, a light rim, and its sign in two corners.
+      g.strokeStyle = POLE_COLOR[b.pole]; g.lineWidth = q(7);
+      g.beginPath(); g.roundRect(x + q(4), y + q(4), s - q(8), s - q(8), q(8)); g.stroke();
+      this.sign(x + q(20), y + q(20), b.pole, q(20), '#ffffff');
+      this.sign(x + s - q(20), y + s - q(20), b.pole, q(20), '#ffffff');
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = px(4);
     }
     if (b.tough) {
       // Plated (REQ-090): a steel rim, and chevrons for the speed it takes to hurt it.
@@ -1898,6 +1988,13 @@ export class Renderer {
       grad.addColorStop(1, MADNESS_COLOR.mega);
       g.fillStyle = grad;
       g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+    }
+    // Polarized balls (REQ-093): a ring in the pole's color and the sign inside, whatever the ball's own color.
+    for (const b of w.balls) {
+      if (b.state !== 'flying' || !b.pole) continue;
+      g.strokeStyle = POLE_COLOR[b.pole]; g.lineWidth = BALL_R * 0.55;
+      g.beginPath(); g.arc(b.x, b.y, b.r + BALL_R * 0.3, 0, Math.PI * 2); g.stroke();
+      this.sign(b.x, b.y, b.pole, b.r * 1.25, b.pole === 1 ? '#b3122a' : '#0f4bb0');
     }
     // Charged balls glow white, pointing up (REQ-050).
     g.strokeStyle = 'rgba(255,255,255,0.9)';

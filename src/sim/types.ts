@@ -116,11 +116,15 @@ export interface Block {
   key?: string;
   /** Armored against slow balls (REQ-090): a ball's hit counts only while an accelerator has sped it up. */
   tough?: boolean;
+  /** Polarity block (REQ-093). */
+  pole?: Pole;
   /** Rubble the tornado drops into an emptied room's gates (REQ-091); steel otherwise. */
   rubble?: boolean;
 }
 /** A +1 ball, or (`money`) a bonus coin of mad money (REQ-085). */
-export interface Pickup { t: 'pickup'; id: number; money?: true }
+export interface Pickup { t: 'pickup'; id: number; money?: true;
+  /** A polarity gate (REQ-093): stays, and gives each ball that flies through its pole. */
+  pole?: Pole }
 export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
 export interface Spinner { t: 'spinner'; id: number; spin: number; angle: number }
 export interface Bumper { t: 'bumper'; id: number }
@@ -132,7 +136,12 @@ export interface Portal { t: 'portal'; id: number; pair: string; ch?: string; hu
 /** Accelerator bumper (REQ-056). */
 export interface Accel { t: 'accel'; id: number }
 /** Gravity well (REQ-057): not solid; bends the paths of balls nearby. */
-export interface Well { t: 'well'; id: number; ch?: string; off?: boolean }
+/** A ball's, block's, or magnet's polarity (REQ-093): + or −. */
+export type Pole = 1 | -1;
+/** With `pole`, a magnet (REQ-094): it ignores neutral balls, pulls opposite ones, and pushes like ones; `swap`: its switch changes the pole. */
+export interface Well { t: 'well'; id: number; ch?: string; off?: boolean; pole?: Pole; swap?: true }
+/** Electromagnet (REQ-095): solid; while on, it pulls the moving walls in its row or column. Balls don't feel it. */
+export interface Emag { t: 'emag'; id: number; ch?: string; off?: boolean }
 export type GateDir = 'up' | 'down' | 'left' | 'right';
 /** One-way gate (REQ-060): balls cross it only in `dir`. */
 export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
@@ -146,10 +155,12 @@ export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
   /** Fuse (REQ-089): burns out after one use. */
   fuse?: true }
 /** Door (REQ-065): solid while closed, empty while open; its channel's switches open and close it. */
-export interface Door { t: 'door'; id: number; ch: string; open: boolean }
+export interface Door { t: 'door'; id: number; ch: string; open: boolean;
+  /** A filter (REQ-093): empty space for balls of this pole, solid for all others. */
+  pole?: Pole }
 /** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
 export interface Tunnel { t: 'tunnel'; id: number; lastShot: number }
-export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Gate | Switch | Door | Tunnel;
+export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Emag | Gate | Switch | Door | Tunnel;
 /** Channel color by switch channel (REQ-065). */
 export const CHANNEL_COLOR: Record<string, string> = { '1': '#ff6bd6', '2': '#6bc8ff', '3': '#ffb347', '4': '#9dff6b' };
 export const channelColor = (ch: string): string => CHANNEL_COLOR[ch] ?? '#ffffff';
@@ -189,18 +200,18 @@ export interface MovingWall {
 /** Creeping walls (REQ-062): default speed, half a cell per second. */
 export const CREEP_SPEED = 24;
 
-export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual' | 'mirrorTop' | 'mirrorSide';
+export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual' | 'mirrorTop' | 'mirrorSide' | 'magnet';
 /** Myriad madness order (REQ-047). */
 export const MADNESS_ORDER: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual'];
 /** Types that change a shot (and may pair up for multi-madness, REQ-048). */
 export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma'];
 /** Experimental types (REQ-063): usable by a level or the showcase override, but not in Myriad's cycle. */
-export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide'];
+export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide', 'magnet'];
 /** The Mirror family: each fires a twin volley, from the bottom, the top, or a side (REQ-024, REQ-063). */
 export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
 export const MADNESS_CAP: Record<MadnessKind, number> = {
-  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60,
+  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, magnet: 72,
 };
 /** A level's madness: one type, myriad, or two types (multi-madness). */
 export type MadnessSpec = MadnessKind | 'myriad' | [MadnessKind, MadnessKind];
@@ -253,6 +264,10 @@ export interface Ball {
   pierce: number;
   /** A Mega ball that hit a mega block (REQ-058): Mega size, 4 damage per hit, drawn brighter. */
   giga?: boolean;
+  /** Steps of homing left (Magnet madness, REQ-096). */
+  home?: number;
+  /** Polarity (REQ-093); absent while neutral. Lasts until the ball returns or meets the opposite pole. */
+  pole?: Pole;
   /** Collision radius (BALL_R, or 2·BALL_R for Mega madness). */
   r: number;
   /** Madness effects this ball carries (DES-011, DEC-022); kept while captured. */
@@ -317,16 +332,17 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true }
-  | { t: 'pickup'; money?: true }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole }
+  | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
   | { t: 'portal'; pair: string; ch?: string }
   | { t: 'accel' }
-  | { t: 'well'; ch?: string; off?: boolean }
+  | { t: 'well'; ch?: string; off?: boolean; pole?: Pole; swap?: true }
+  | { t: 'emag'; ch?: string; off?: boolean }
   | { t: 'gate'; dir: GateDir; ch?: string }
   | { t: 'switch'; ch: string; timer?: true; fuse?: true }
-  | { t: 'door'; ch: string; open: boolean }
+  | { t: 'door'; ch: string; open: boolean; pole?: Pole }
   | { t: 'tunnel' };
 
 /** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */
@@ -491,6 +507,9 @@ export type GameEvent = (
   /** A slow ball bounced off a block only fast balls hurt (REQ-090). */
   | { type: 'clank'; r: number; c: number }
   | { type: 'rubble'; r: number; c: number }
+  /** A neutral ball took a pole, or a ball met the opposite pole and turned neutral (REQ-093). */
+  | { type: 'polarize'; x: number; y: number; pole: Pole }
+  | { type: 'spark'; x: number; y: number }
   | { type: 'birdCatch'; x: number; y: number }
   | { type: 'birdRelease'; x: number; y: number }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }

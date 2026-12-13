@@ -1,7 +1,7 @@
 // Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
-import { bendByWells, fixVelocity, letPassOut, overlaps, stepBall, wellsOf } from './physics';
+import { bendByWells, fixVelocity, homeIn, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
 import { dropBirds, stepBirds } from './birds';
 import { dropTornado, stepTornado, summonTornado, trapSteps } from './tornado';
@@ -298,11 +298,45 @@ function stepWalls(w: World): void {
   // same cells the one still nearest its start (still sealing its chamber) gets them (REQ-066).
   const creeping = (m: MovingWall) => m.axis === 'creep' || m.axis === 'creepX';
   const order = [...w.walls.filter((m) => !creeping(m)), ...w.walls.filter(creeping).sort((a, b) => (a.crept ?? 0) - (b.crept ?? 0))];
+  const emags = emagsOf(w);
   for (const m of order) {
-    if (m.speed <= 0 || m.max <= m.min) continue;
-    if (m.axis === 'v') { stepVWall(w, m); continue; }
-    if (m.axis === 'creep') { stepCreep(w, m); continue; }
-    if (m.axis === 'creepX') { stepCreepX(w, m); continue; }
+    // An electromagnet overrides the wall's own motion while it is on (REQ-095).
+    const pull = emags.length ? emagPull(m, emags) : 0;
+    if (!pull) { stepWall(w, m); continue; }
+    const { dir, speed } = m;
+    m.dir = pull;
+    m.speed = Math.max(speed, EMAG_SPEED);
+    stepWall(w, m);
+    m.dir = dir;
+    m.speed = speed;
+  }
+}
+
+/** Speed of a wall pulled by an electromagnet (REQ-095): 5 cells/s. */
+const EMAG_SPEED = 5 * CELL;
+function emagsOf(w: World): { r: number; c: number }[] {
+  const out: { r: number; c: number }[] = [];
+  for (let r = 0; r < VISIBLE_ROWS; r++) for (let c = 0; c < COLS; c++) { const x = w.grid[r][c]; if (x?.t === 'emag' && !x.off) out.push({ r, c }); }
+  return out;
+}
+/** Which way the nearest electromagnet in line with the wall's travel pulls it; 0 if none is. */
+function emagPull(m: MovingWall, emags: { r: number; c: number }[]): 1 | -1 | 0 {
+  const q = wallRect(m), across = m.axis === 'h' || m.axis === 'creepX';
+  let best = Infinity, pull: 1 | -1 | 0 = 0;
+  for (const e of emags) {
+    const x = cellX(e.c) + CELL / 2, y = cellY(e.r) + CELL / 2;
+    if (across ? y < q.y0 || y > q.y1 : x < q.x0 || x > q.x1) continue;
+    const d = across ? x - (q.x0 + q.x1) / 2 : (q.y0 + q.y1) / 2 - y; // right or up is positive, like `dir`
+    if (Math.abs(d) < best) { best = Math.abs(d); pull = d > 0 ? 1 : -1; }
+  }
+  return pull;
+}
+
+function stepWall(w: World, m: MovingWall): void {
+    if (m.speed <= 0 || m.max <= m.min) return;
+    if (m.axis === 'v') return stepVWall(w, m);
+    if (m.axis === 'creep') return stepCreep(w, m);
+    if (m.axis === 'creepX') return stepCreepX(w, m);
     const lo = cellX(m.min), hi = cellX(m.max);
     let nx = m.x + m.dir * m.speed * DT;
     if (nx <= lo) nx = lo;
@@ -310,10 +344,9 @@ function stepWalls(w: World): void {
     const c0 = Math.floor(nx / CELL), c1 = Math.ceil((nx + m.len * CELL) / CELL) - 1;
     let blocked = false;
     for (let c = c0; c <= c1; c++) if (getCell(w, m.row, c)) blocked = true;
-    if (blocked) { m.dir = m.dir === 1 ? -1 : 1; continue; }
+    if (blocked) { m.dir = m.dir === 1 ? -1 : 1; return; }
     m.x = nx;
     if (nx === lo || nx === hi) m.dir = nx === lo ? 1 : -1;
-  }
 }
 
 /**
@@ -493,6 +526,7 @@ export function step(w: World): GameEvent[] {
       const alive = onPlane(w, pl, () => {
         const ws = pl ? backWells : wells;
         if (ws.length) bendByWells(b, ws, halt / subs);
+        if (b.mad.includes('magnet')) homeIn(w, b, halt / subs);
         if (!stepBall(w, b, h, (speed * halt) / subs)) return false;
         if (b.portalLock !== null) {
           const p = findPortal(w, b.portalLock);

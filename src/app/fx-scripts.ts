@@ -434,6 +434,39 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['. . . . . 1!1 1!1 1!1 . . . . 9 9', '. . . . . . . . . . . . D@1 # #', '.', '.', '# # ^ ^ ^@1 ^ ^@1 ^ ^@1 ^ ^@1 ^ ^ # #'], { volley: 7, lowestRow: 8 });
     return { world: w, events: fire(w, toward(w, 12, 6)), simulate: 5 };
   } },
+  // Magnets (REQ-093..REQ-095): polarity changes which way the same shot goes.
+  { id: 'polarize', event: 'polarize', name: 'Idea: polarity blocks give balls a + or − side, and magnets pull or push them', stage: () => {
+    // Both volleys meet a + magnet: the + balls (left) are pushed away, the − balls (right) are pulled in.
+    const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '. . . M+ . . . . . . . M+', '.', '.', '. . (+) . . . . . . . (-)'], { volley: 1, lowestRow: 8 }));
+    for (const c of [2, 10]) for (let i = 0; i < 4; i++) w.balls.push({ ...makeBall(w, 1 + i * 40), state: 'queued', x: cellX(c) + CELL / 2 + (i - 1.5) * 6, y: 1040, vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 3 };
+  } },
+  { id: 'spark', event: 'spark', name: 'Idea: a + ball sparks on a − block and turns neutral', stage: () => {
+    // Each ball goes between the two blocks: the first gives it a side, the other takes it away.
+    const w = flying(stage(['. . . . . . . +6 . . 9', '.', '.', '.', '. . . . . . . -6'], { volley: 1, lowestRow: 8 }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(10) + CELL / 2, vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 2.2 };
+  } },
+  { id: 'magnetSwitch', event: 'switch', name: 'Idea: switches turn one magnet off and swap another\'s side', stage: () => {
+    const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '. . . M+@1 . . . . . . . X+@1', '. . . . . . . S1', '.', '. . (-) . . . . . . . (-)'], { volley: 1, lowestRow: 8 }));
+    for (const c of [2, 10]) for (let i = 0; i < 5; i++) w.balls.push({ ...makeBall(w, 1 + i * 150), state: 'queued', x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    w.balls.push({ ...makeBall(w, 360), state: 'queued', x: cellX(7) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 5 };
+  } },
+  { id: 'filter', name: 'Idea: a filter lets only one polarity through', stage: () => {
+    const w = flying(stage(['. . . 9 9 9 . . . 9 9 9', '. . # [+] [+] [+] # . # [+] [+] [+] #', '.', '.', '. . . . (+) . . . . . (-)'], { volley: 1, lowestRow: 8 }));
+    for (const c of [4, 10]) for (let i = 0; i < 5; i++) w.balls.push({ ...makeBall(w, 1 + i * 60), state: 'queued', x: cellX(c) + CELL / 2 + (i - 2) * 4, y: 1040, vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 3 };
+  } },
+  { id: 'emag', event: 'switch', name: 'Idea: an electromagnet holds a wall up until a switch turns it off', stage: () => {
+    // The wall creeps down by itself; the electromagnet above holds it. One ball turns it off, so the wall closes the gap; the next turns it on again.
+    const w = stage(['9 9 9 9 9 . . E@1 . . 9 9 9 9 9', '.', '.', '.', '.', '# # # # # # . . . # # # # # #', '.', '. . . S1'], {
+      volley: 4, lowestRow: 7, walls: [{ axis: 'creep', row: 13, col: 5, len: 5, dir: 'down', speed: 150 }],
+    });
+    w.launcherX = cellX(3) + CELL / 2 + 3;
+    const ev = drip(w, UP);
+    return { world: w, events: ev, simulate: 7, again: UP };
+  } },
   { id: 'timerSwitch', event: 'switch', name: 'Idea: a timer switch flips back after 4 seconds', stage: () => {
     const w = flying(stage(['. . . 9 9 9 . . . . . 9', '. . . D@1 D@1 D@1 . . . . . d@1', '.', '. . . . . . . S1t'], { volley: 1, lowestRow: 8 }));
     for (const c of [7, 4, 11]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(c) + CELL / 2, y: cellY(4), vx: 0, vy: -1500 });

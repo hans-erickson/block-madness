@@ -71,7 +71,7 @@ export function mechanicsOf(L: Level): string[] {
 }
 
 /** Pieces that shape the balls' paths (REQ-076): a level with none of them is an open field. */
-const SHAPERS = ['steel', 'angledSteel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'door', 'tunnel', 'spinner', 'planes'];
+const SHAPERS = ['steel', 'angledSteel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'emag', 'door', 'tunnel', 'spinner', 'planes'];
 const shapes = (m: string) => SHAPERS.includes(m) || m.startsWith('wall:');
 
 const hasMutual = (L: Level) => L.madness === 'myriad' || (Array.isArray(L.madness) ? L.madness : [L.madness]).includes('mutual');

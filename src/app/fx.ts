@@ -56,6 +56,8 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   fuse: { name: 'Fuse burns out', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#ffb347', 14, e.r * 31 + e.c, 300); r.ring(p.x, p.y, 'rgba(255,200,120,0.9)', CELL * 0.2, CELL * 0.9, 0.3, CELL * 0.08); } },
   clank: { name: 'Plated block shrugs off a slow ball', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#dfe6f2', 4, e.r * 31 + e.c, 160); } },
   rubble: { name: 'Rubble seals a gate', visual: (r, e) => r.rubble(e.r, e.c) },
+  polarize: { name: 'Ball takes a polarity', visual: (r, e) => r.polarized(e.x, e.y, e.pole) },
+  spark: { name: 'Opposite polarities spark', visual: (r, e) => r.spark(e.x, e.y) },
   birdCatch: { name: 'Bird catches a ball', visual: (r, e) => r.ring(e.x, e.y, 'rgba(255,255,255,0.8)', CELL * 0.3, CELL * 0.8, 0.25, CELL * 0.06) },
   birdRelease: { name: 'Bird lets a ball go' },
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },

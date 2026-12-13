@@ -10,12 +10,13 @@ export const MADNESS_TEXT: Record<MadnessKind, string> = {
   mutual: 'Mutual madness! Aim and release while your balls are in flight to fire a second volley of all your balls.',
   mirrorTop: 'Top Mirror madness! Your next shot also fires a mirror-image volley down from the top.',
   mirrorSide: 'Side Mirror madness! Your next shot also fires a mirror-image volley in from the side.',
+  magnet: 'Magnet madness! Your next shot’s balls curve toward nearby blocks, and come back for more.',
 };
 
 /** Display names (REQ-041); the experimental Mirror types have two words. */
 export const MADNESS_NAME: Record<MadnessKind, string> = {
   mitosis: 'Mitosis', mirror: 'Mirror', mega: 'Mega', meteor: 'Meteor', magma: 'Magma', mutual: 'Mutual',
-  mirrorTop: 'Top Mirror', mirrorSide: 'Side Mirror',
+  mirrorTop: 'Top Mirror', mirrorSide: 'Side Mirror', magnet: 'Magnet',
 };
 
 /** Extra line for multi-madness and Myriad levels (REQ-047, REQ-048). */
@@ -35,6 +36,7 @@ const CLAUSE: Record<Exclude<MadnessKind, 'mutual'>, string> = {
   magma: 'every block hit catches fire',
   mirrorTop: 'a mirror-image volley also fires down from the top',
   mirrorSide: 'a mirror-image volley also fires in from the side',
+  magnet: 'balls curve toward nearby blocks and come back for more',
 };
 
 /** Both multi-madness meters full: one madness named after both types, in the level's order. */

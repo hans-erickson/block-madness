@@ -30,17 +30,19 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
       if (tok.slope !== undefined) b.slope = tok.slope;
       if (tok.key) b.key = tok.key;
       if (tok.tough) b.tough = true;
+      if (tok.pole) b.pole = tok.pole;
       return b;
     }
-    case 'pickup': return tok.money ? { t: 'pickup', id: newId(w), money: true } : { t: 'pickup', id: newId(w) };
+    case 'pickup': return tok.pole ? { t: 'pickup', id: newId(w), pole: tok.pole } : tok.money ? { t: 'pickup', id: newId(w), money: true } : { t: 'pickup', id: newId(w) };
     case 'laser': return { t: 'laser', id: newId(w), dir: tok.dir, touched: false };
     case 'bumper': return { t: 'bumper', id: newId(w) };
     case 'portal': return tok.ch ? { t: 'portal', id: newId(w), pair: tok.pair, ch: tok.ch, hub: true } : { t: 'portal', id: newId(w), pair: tok.pair };
     case 'accel': return { t: 'accel', id: newId(w) };
-    case 'well': return tok.ch ? { t: 'well', id: newId(w), ch: tok.ch, off: !!tok.off } : { t: 'well', id: newId(w) };
+    case 'emag': return { t: 'emag', id: newId(w), ...(tok.ch ? { ch: tok.ch, off: !!tok.off } : {}) };
+    case 'well': return tok.pole ? { t: 'well', id: newId(w), pole: tok.pole, ...(tok.ch ? { ch: tok.ch, off: !!tok.off } : {}), ...(tok.swap ? { swap: true as const } : {}) } : tok.ch ? { t: 'well', id: newId(w), ch: tok.ch, off: !!tok.off } : { t: 'well', id: newId(w) };
     case 'gate': return tok.ch ? { t: 'gate', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'gate', id: newId(w), dir: tok.dir };
     case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0, ...(tok.timer ? { timer: true as const } : {}), ...(tok.fuse ? { fuse: true as const } : {}) };
-    case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open };
+    case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open, ...(tok.pole ? { pole: tok.pole } : {}) };
     case 'tunnel': return { t: 'tunnel', id: newId(w), lastShot: 0 };
   }
 }

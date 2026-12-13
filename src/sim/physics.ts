@@ -4,7 +4,7 @@ import {
   ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R, TUNNEL_R,
   WELL_PULL, WELL_RANGE,
   VISIBLE_ROWS, W, cellX, cellY,
-  type Ball, type Cell, type MovingWall, type Spider, type World, wallRect,
+  type Ball, type Cell, type MovingWall, type Pole, type Spider, type World, isBreakable, wallRect,
 } from './types';
 
 export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door';
@@ -149,9 +149,10 @@ export function overlaps(w: World, ball: Ball): Found[] {
           break;
         }
         case 'well': continue; // not solid; see bendByWells
+        case 'emag': kind = 'door'; hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET); break; // plain solid
         case 'switch': kind = 'switch'; hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET + 4, y0 + CELL_INSET + 4, x0 + CELL - CELL_INSET - 4, y0 + CELL - CELL_INSET - 4); break;
         case 'door':
-          if (cell.open) continue; // an open door is empty space (REQ-065)
+          if (cell.open || (cell.pole && cell.pole === ball.pole)) continue; // an open door is empty space (REQ-065); so is a filter of the ball's pole (REQ-093)
           kind = 'door'; hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET); break;
         case 'tunnel': {
           kind = 'tunnel';
@@ -191,11 +192,15 @@ export function overlaps(w: World, ball: Ball): Found[] {
 const isSolid = (k: Found['kind']): k is SolidKind =>
   k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate' || k === 'switch' || k === 'door';
 
-/** Centers of the gravity wells on the field (REQ-057). */
-export function wellsOf(w: World): { x: number; y: number }[] {
-  const out: { x: number; y: number }[] = [];
+export interface Pull { x: number; y: number; pole?: Pole }
+/** Centers of the gravity wells (REQ-057) and magnets (REQ-094) on the field. */
+export function wellsOf(w: World): Pull[] {
+  const out: Pull[] = [];
   for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++)
-    for (let c = 0; c < COLS; c++) if (w.grid[r][c]?.t === 'well' && !(w.grid[r][c] as { off?: boolean }).off) out.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
+    for (let c = 0; c < COLS; c++) {
+      const cell = w.grid[r][c];
+      if (cell?.t === 'well' && !cell.off) out.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, ...(cell.pole ? { pole: cell.pole } : {}) });
+    }
   return out;
 }
 
@@ -203,19 +208,52 @@ export function wellsOf(w: World): { x: number; y: number }[] {
  * Gravity wells bend a ball's path toward them (REQ-057, DES-024): within WELL_RANGE the pull grows
  * linearly toward the center. Only the direction changes; the speed stays the same.
  */
-export function bendByWells(ball: Ball, wells: { x: number; y: number }[], dist = 1): void {
+export function bendByWells(ball: Ball, wells: Pull[], dist = 1): void {
   let bent = false;
   for (const p of wells) {
+    if (p.pole && !ball.pole) continue; // magnets ignore neutral balls (REQ-094)
     const dx = p.x - ball.x, dy = p.y - ball.y;
     const d2 = dx * dx + dy * dy;
     if (d2 >= WELL_RANGE * WELL_RANGE || d2 < 1) continue;
     const d = Math.sqrt(d2);
-    const a = WELL_PULL * (1 - d / WELL_RANGE) * DT * dist;
+    const a = (p.pole && p.pole === ball.pole ? -1 : 1) * WELL_PULL * (1 - d / WELL_RANGE) * DT * dist; // like poles push
     ball.vx += (dx / d) * a;
     ball.vy += (dy / d) * a;
     bent = true;
   }
   if (bent) fixVelocity(ball);
+}
+
+/** Magnet madness (REQ-096): how far a ball senses blocks, and the radius of the tightest curve it can fly. */
+const HOME_CELLS = 7; // more than the turning circle's width, or a ball loses its block halfway around
+const HOME_RADIUS = 3 * CELL;
+/**
+ * Curve the ball toward the nearest breakable block it can reach, even one behind it, so it comes back for
+ * more after a bounce. Blocks inside its turning circle are skipped: steering toward those made balls orbit.
+ * It lasts HOME_STEPS per ball, so shots still end.
+ */
+const HOME_STEPS = 1 * 240;
+export function homeIn(w: World, ball: Ball, dist = 1): void {
+  ball.home = (ball.home ?? HOME_STEPS) - dist;
+  if (ball.home <= 0) return;
+  const br = rowOfY(ball.y), bc = Math.floor(ball.x / CELL), R = HOME_CELLS * CELL;
+  const v = Math.hypot(ball.vx, ball.vy), ux = ball.vx / v, uy = ball.vy / v;
+  let best = R * R, side = 0, ahead = true;
+  for (let r = Math.max(0, br - HOME_CELLS); r <= Math.min(VISIBLE_ROWS - 1, br + HOME_CELLS); r++)
+    for (let c = Math.max(0, bc - HOME_CELLS); c <= Math.min(COLS - 1, bc + HOME_CELLS); c++) {
+      if (!isBreakable(w.grid[r]?.[c] ?? null)) continue;
+      const dx = cellX(c) + CELL / 2 - ball.x, dy = cellY(r) + CELL / 2 - ball.y, d2 = dx * dx + dy * dy;
+      const off = ux * dy - uy * dx; // how far the block lies to the side of the ball's path
+      if (d2 < best && d2 >= 2 * HOME_RADIUS * Math.abs(off)) { best = d2; side = off; ahead = dx * ux + dy * uy > 0; }
+    }
+  if (ahead && Math.abs(side) < CELL / 4) return; // on course
+  const a = (side < 0 ? -1 : 1) * ((BALL_SPEED * BALL_SPEED) / HOME_RADIUS) * DT * dist;
+  const before = ball.vy;
+  ball.vx -= uy * a;
+  ball.vy += ux * a;
+  // Turning toward level inside the 5° band of fixVelocity: skip across it, or the ball could never turn past level.
+  if (Math.abs(ball.vy) < SIN_5DEG * v && Math.abs(ball.vy) < Math.abs(before)) ball.vy = -Math.sign(before) * Math.abs(ball.vy);
+  fixVelocity(ball);
 }
 
 /** Solid things the ball overlaps right now: it passes out of them instead of bouncing (a door closing on it, a plane switch). */

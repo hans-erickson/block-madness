@@ -55,7 +55,7 @@ describe('effects viewer list (REQ-053)', () => {
   it('each madness-in-action entry shows the type acting on blocks (REQ-024, REQ-063)', async () => {
     const { step, canFireMutual, fireMutual } = await import('../../src/sim/sim');
     const ids = VIEWER.map((v) => v.id);
-    for (const k of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'mirrorTop', 'mirrorSide']) {
+    for (const k of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'mirrorTop', 'mirrorSide', 'magnet']) {
       expect(ids, k).toContain(`madnessAction-${k}`);
       const s = VIEWER.find((v) => v.id === `madnessAction-${k}`)!.stage();
       const w = s.world;

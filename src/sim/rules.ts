@@ -4,7 +4,7 @@ import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, ty
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MADNESS_CAP, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
-  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Web, type World, isBreakable,
+  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
@@ -23,7 +23,8 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     if (!cell || !('ch' in cell) || cell.ch !== ch) continue;
     if (cell.t === 'gate') cell.dir = REV[cell.dir];
     else if (cell.t === 'door') cell.open = !cell.open;
-    else if (cell.t === 'well') cell.off = !cell.off;
+    else if (cell.t === 'well' && cell.swap) cell.pole = cell.pole === 1 ? -1 : 1; // REQ-094
+    else if (cell.t === 'well' || cell.t === 'emag') cell.off = !cell.off;
     else if (cell.t === 'block' && cell.kind === 'rotor') { cell.turn = (cell.turn ?? 0) + 1; ev.push({ type: 'rotor', id: cell.id, turn: cell.turn }); }
   }
   // Walls (REQ-087): a switched wall reverses, or trades speeds (0 stops it).
@@ -34,6 +35,12 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
   }
   for (const b of w.balls) if (b.state === 'flying') onPlane(w, b.plane, () => letPassOut(w, b));
   return on;
+}
+
+/** A ball meets a pole (REQ-093): a neutral ball takes it; an opposite one sparks and turns neutral. */
+function polarize(b: Ball, pole: Pole, ev: GameEvent[]): void {
+  if (!b.pole) { b.pole = pole; ev.push({ type: 'polarize', x: b.x, y: b.y, pole }); }
+  else if (b.pole !== pole) { delete b.pole; ev.push({ type: 'spark', x: b.x, y: b.y }); }
 }
 
 /** How long a timer switch holds before it flips back (REQ-089). */
@@ -364,6 +371,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'hit', id: b.id }, { type: 'rotor', id: b.id, turn: b.turn });
           return 'reflect';
         }
+        if (b.pole && isNew) polarize(ball, b.pole, ev);
         if (b.tough && ball.accel <= 1) { if (isNew) ev.push({ type: 'clank', r: k.r, c: k.c }); return 'reflect'; } // REQ-090
         progress(ball);
         // Mega madness doubles the damage; an accelerated ball's momentum adds 1 (REQ-056).
@@ -495,7 +503,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
     trigger(kind, k, ball, isNew): void {
       const cell = k.cell;
       if (!cell) return;
-      if (kind === 'pickup' && isNew && cell.t === 'pickup') {
+      if (kind === 'pickup' && cell.t === 'pickup' && cell.pole) {
+        if (isNew) polarize(ball, cell.pole, ev);
+      } else if (kind === 'pickup' && isNew && cell.t === 'pickup') {
         progress(ball);
         w.grid[k.r][k.c] = null;
         if (cell.money) ev.push({ type: 'bonusCoin', r: k.r, c: k.c }); // pays in the app (REQ-085)

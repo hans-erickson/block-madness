@@ -58,7 +58,7 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
 export function scaleLevelJson(json: any, m: number): any {
   const scale = (tok: string) => {
     if (/^b\d+(![1-9])?$/.test(tok)) return tok; // bombs keep their HP (DEC-013)
-    const mm = /^([a-z]?)(\d+)(![1-9])?$/.exec(tok);
+    const mm = /^([a-z+-]?)(\d+)(![1-9])?$/.exec(tok);
     return mm ? `${mm[1]}${Math.max(1, Math.round(Number(mm[2]) * m))}${mm[3] ?? ''}` : tok;
   };
   const rows = (rs: string[]) => rs.map((r: string) => r.split(/\s+/).map(scale).join(' '));

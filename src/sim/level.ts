@@ -25,6 +25,21 @@ export function parseToken(tok: string): Token | null {
     const t = parseToken(key[1]);
     return t?.t === 'block' && t.kind !== 'steel' && !t.steel && t.kind !== 'gem' ? { ...t, key: key[2] } : null;
   }
+  // Magnets and polarity (REQ-093..REQ-095): `+5` block, `(+)` gate, `[+]` filter, `M+` magnet, `E` electromagnet.
+  const pol = /^(?:\(([+-])\)|\[([+-])\]|([+-])([1-9][0-9]{0,3})|M([+-]))$/.exec(tok);
+  if (pol) {
+    const pole = (pol[1] ?? pol[2] ?? pol[3] ?? pol[5]) === '+' ? 1 as const : -1 as const;
+    if (pol[1]) return { t: 'pickup', pole };
+    if (pol[2]) return { t: 'door', ch: '', open: false, pole };
+    if (pol[3]) return { t: 'block', kind: 'std', hp: Number(pol[4]), hidesSpinner: false, pole };
+    return { t: 'well', pole };
+  }
+  // Switched: `M+@1` on, `m+@1` off, `X+@1` swaps its pole; `E@1` on, `e@1` off.
+  const mag = /^([MmX])([+-])@([1-9])$/.exec(tok);
+  if (mag) return { t: 'well', pole: mag[2] === '+' ? 1 : -1, ch: mag[3], ...(mag[1] === 'm' ? { off: true } : mag[1] === 'X' ? { swap: true as const } : {}) };
+  const em = /^([Ee])@([1-9])$/.exec(tok);
+  if (em) return { t: 'emag', ch: em[2], ...(em[1] === 'e' ? { off: true } : {}) };
+  if (tok === 'E') return { t: 'emag' };
   const at = tok.indexOf('@');
   if (at >= 0) {
     const base = tok.slice(0, at), ch = tok.slice(at + 1);
