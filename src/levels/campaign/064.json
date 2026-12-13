@@ -1,0 +1,23 @@
+{
+  "id": "two-to-tango",
+  "name": "Two to Tango",
+  "seed": 3064,
+  "volley": 12,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 13,
+  "rows": [
+    "8 7 8 # 8 7 8 7 8 7 8 # 8 7 8",
+    "7 8 7 # 7 c8 c7 8 c7 c8 7 # 7 8 7",
+    "D@2 D@2 D@2 # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # D@1 D@1 D@1",
+    ". . . . . . . . . . . . . . .",
+    ". 7 6 . . # . . . # . . 6 7 .",
+    "7 7!1 7 . . . . . . . . . 7 7!2 7"
+  ],
+  "idea": "Each key opens the vault on the other side, and the big middle vault opens only once both keys are broken.",
+  "hint": "Doors with two lights need both keys.",
+  "intro": true,
+  "madness": "magma"
+}

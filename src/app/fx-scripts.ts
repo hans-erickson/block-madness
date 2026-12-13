@@ -407,6 +407,12 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '. . 5 5 . . . . . . . 5 5'], { volley: 10, lowestRow: 12, birds });
     return { world: w, events: fire(w, toward(w, 10, 5)), simulate: 8 };
   } },
+  { id: 'twoKeyDoor', event: 'keyDone', name: 'A door with two lights opens once both keys are broken', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '# # # # # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # # # # #', '.', '.', '. . . 1!1 . . . . . . . 1!2'], { volley: 1, lowestRow: 8 });
+    const f = flying(w);
+    for (const [c, at] of [[3, 1], [11, 240], [6, 480], [8, 520]]) f.balls.push({ ...makeBall(f, at), state: 'queued', x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    return { world: f, events: [], simulate: 4 };
+  } },
   { id: 'wallReverse', name: 'A switch reverses walls, even one that is stuck', stage: () => {
     // The left wall is stuck against the steel and the creeping wall against the 9s; the switch sends both back.
     const w = stage(['. . . . . . . . . . . 9 9 9', '.', '.', '.', '. . . . . . #', '.', '. . . . . . . S1'], {
@@ -650,7 +656,6 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  polarize: 7, spark: 7, magnetSwitch: 7, filter: 7, emag: 7,
   clank: 8, timerSwitch: 8, fuse: 8, trapDoorFuse: 8,
   birdCatch: 9, birdRelease: 9, 'madnessAction-magnet': 9, 'madnessReady-magnet': 9,
   wallSpeed: 'idea', rubble: 'idea', refill: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',

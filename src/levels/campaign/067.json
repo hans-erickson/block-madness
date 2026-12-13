@@ -1,0 +1,35 @@
+{
+  "id": "strong-arm",
+  "name": "Strong Arm",
+  "seed": 3067,
+  "volley": 18,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# # # # # # # e@1 # # # # # # #",
+    "# # # # . . . . . . . # # # #",
+    "# 7 c8 7 . . . . . . . 7 c8 7 #",
+    "# 8 7 c8 . . . . . . . c8 7 8 #",
+    "# # # # . . . . . . . # # # #",
+    ". . . . # . . . . . # . . . .",
+    ". . . . . . . . . . . . . . .",
+    "S1 6 c7 6 . . . 7 . . . 6 c7 6 ."
+  ],
+  "idea": "A switch turns on the electromagnet that lifts the steel gate, and the next hit drops it again.",
+  "hint": "The switch turns the magnet on, and it lifts the gate.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 15,
+      "col": 4,
+      "len": 7,
+      "dir": "down",
+      "speed": 120
+    }
+  ],
+  "intro": true,
+  "madness": "mutual"
+}

@@ -144,7 +144,7 @@ describe('Magnet madness (REQ-096)', () => {
   it('stays out of Myriad', () => expect(MADNESS_ORDER).not.toContain('magnet'));
 });
 
-describe('in the effects viewer, and nowhere else yet', () => {
+describe('in the effects viewer, and in the campaign from chapter 7 on', () => {
   it.each([['polarize', 'polarize'], ['spark', 'spark'], ['magnetSwitch', 'switch'], ['filter', 'hit'], ['emag', 'switch']])('%s shows %s', (id, type) => {
     const s = VIEWER.find((v) => v.id === id)!.stage(), seen = new Set<string>();
     for (let i = 0; i < s.simulate * 240; i++) {
@@ -153,10 +153,11 @@ describe('in the effects viewer, and nowhere else yet', () => {
     }
     expect(seen.has(type)).toBe(true);
   });
-  it('no campaign level uses them before chapter 7', () => {
-    for (const L of CAMPAIGN_LEVELS) {
+  it('no campaign level uses them before chapter 7, or Magnet madness before chapter 9', () => {
+    CAMPAIGN_LEVELS.forEach((L, i) => {
+      if (i < 80) expect([L.madness].flat()).not.toContain('magnet');
+      if (i >= 60) return;
       expect(L.rows.flat().some((t) => t.t === 'emag' || ('pole' in t && t.pole)), L.name).toBe(false);
-      expect([L.madness].flat()).not.toContain('magnet');
-    }
+    });
   });
 });

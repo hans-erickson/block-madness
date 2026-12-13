@@ -1,0 +1,23 @@
+{
+  "id": "crossed-wires",
+  "name": "Crossed Wires",
+  "seed": 3068,
+  "volley": 14,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 12,
+  "rows": [
+    "11 10 11 10 # # 11 11 11 # # 10 11 10 11",
+    "10 11!2 10 11 # # 11 11 11 # # 11 10 11!3 10",
+    "# . X-@1 . # # D@2&3 D@2&3 D@2&3 # # . X+@1 . #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". (+) . (+) . 10 . S1 . 10 . (+) . (+) .",
+    "10 . . . . . . . . . . . . . 10"
+  ],
+  "idea": "Every ball can only turn +, so the switch that swaps the magnets decides which doorways pull and which push.",
+  "hint": "The switch swaps every magnet's sign.",
+  "madness": "mega"
+}

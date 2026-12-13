@@ -1,0 +1,22 @@
+{
+  "id": "put-a-cork-in-it",
+  "name": "Put a Cork in It",
+  "seed": 3062,
+  "volley": 15,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "c7 8 c8 . c8 7 # . # 7 c8 . c8 8 c7",
+    "8 c7 . . . 8 # . # 8 . . . c7 8",
+    "# # # # # # # . # # # # # # #",
+    ". . . . . . . . . . . . . . .",
+    "7 8 u8 . u8 7 . . . 7 u8 . u8 8 7",
+    "7 . . . . . . c8 . . . . . . 7"
+  ],
+  "idea": "Steel corks plug two steel bottles, and only a ball that touched a push block can shove them up out of the necks.",
+  "hint": "Arrow blocks let a ball push steel up, too.",
+  "madness": "meteor"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "pushover",
+  "name": "Pushover",
+  "seed": 3061,
+  "volley": 11,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 12,
+  "rows": [
+    "9 8 9 . 8 9 8 . 8 9 8 . 9 8 9",
+    ". . . . . . . . . . . . . . .",
+    ". # . . . O . . . O . . . # .",
+    ". . . . . . . . . . . . . . .",
+    "8 9 8 . 9 8 9 . 9 8 9 . 8 9 8",
+    "8 7 8 . 7 c8 7 . 7 c8 7 . 8 7 8",
+    "u8 . u8 . u8 . . . . . u8 . u8 . u8"
+  ],
+  "idea": "A ball that touches a push block shoves the next stack it hits up a row, so you can hold low columns back from the red line.",
+  "hint": "Touch an arrow block, and the next block that ball hits moves up.",
+  "intro": true,
+  "madness": "mirror"
+}

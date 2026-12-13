@@ -158,6 +158,8 @@ export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
   fuse?: true }
 /** Door (REQ-065): solid while closed, empty while open; its channel's switches open and close it. */
 export interface Door { t: 'door'; id: number; ch: string; open: boolean;
+  /** Two-key door (REQ-098): the second channel; it is open only while both are on. */
+  and?: string;
   /** A filter (REQ-093): empty space for balls of this pole, solid for all others. */
   pole?: Pole }
 /** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
@@ -356,7 +358,7 @@ export type Token =
   | { t: 'emag'; ch?: string; off?: boolean }
   | { t: 'gate'; dir: GateDir; ch?: string }
   | { t: 'switch'; ch: string; timer?: true; fuse?: true }
-  | { t: 'door'; ch: string; open: boolean; pole?: Pole }
+  | { t: 'door'; ch: string; open: boolean; pole?: Pole; and?: string }
   | { t: 'tunnel' };
 
 /** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */

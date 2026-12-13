@@ -1054,14 +1054,27 @@ export class Renderer {
               g.globalAlpha = 0.55;
               g.lineWidth = px(6);
               g.beginPath();
-              for (let d = -sz; d < sz; d += px(16)) { g.moveTo(x + d, y + sz); g.lineTo(x + d + sz, y); }
+              for (let d = -sz; d < sz; d += px(cell.and ? 32 : 16)) { g.moveTo(x + d, y + sz); g.lineTo(x + d + sz, y); }
               g.stroke();
+              if (cell.and) { // the second key's color in every other stripe
+                g.strokeStyle = channelColor(cell.and);
+                g.beginPath();
+                for (let d = -sz + px(16); d < sz; d += px(32)) { g.moveTo(x + d, y + sz); g.lineTo(x + d + sz, y); }
+                g.stroke();
+              }
               g.restore();
-              g.strokeStyle = col;
+              g.strokeStyle = cell.and ? '#b9c3d6' : col;
               g.lineWidth = px(3);
               g.beginPath(); g.roundRect(x, y, sz, sz, px(6)); g.stroke();
             }
-            this.badge(cx, cy, cell.ch);
+            if (cell.and) {
+              // One light per key (REQ-098): a ring while it waits, filled once its channel is on.
+              [cell.ch, cell.and].forEach((ch, i) => {
+                const lx = cx + (i ? 1 : -1) * CELL * 0.2;
+                g.fillStyle = w.channels?.[ch] ? channelColor(ch) : '#14161f'; g.strokeStyle = channelColor(ch); g.lineWidth = px(4);
+                g.beginPath(); g.arc(lx, cy, CELL * 0.14, 0, Math.PI * 2); g.fill(); g.stroke();
+              });
+            } else this.badge(cx, cy, cell.ch);
             break;
           }
           case 'tunnel': {

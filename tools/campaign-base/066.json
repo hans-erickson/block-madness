@@ -1,0 +1,26 @@
+{
+  "id": "pressure-cooker",
+  "name": "Pressure Cooker",
+  "seed": 3066,
+  "volley": 8,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "9 8 c9 8 9 8 # Pa # 8 9 8 c9 8 9",
+    "8 9 8 c9 8 . . . . . 8 c9 8 9 8",
+    "9 8 9 8 c9 8 # Pa # 8 c9 8 9 8 9",
+    "# # v # # # # ^ # # # # v # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "9 8 9 8 c9 8 . . . 8 c9 8 9 8 9"
+  ],
+  "idea": "Balls shot into the steel pipe loop through its portals until the pair overloads, and then the pipe opens into the sealed vault.",
+  "madness": "mitosis",
+  "waive": {
+    "portal-loop": "The level is built around the Overload (REQ-052, CHG-081)."
+  }
+}

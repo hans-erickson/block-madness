@@ -1,0 +1,23 @@
+{
+  "id": "members-only",
+  "name": "Members Only",
+  "seed": 3065,
+  "volley": 14,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "7 6 7 6 # . . . . . # 6 7 6 7",
+    "6 7 6 7 # 6 c7 7 c7 6 # 7 6 7 6",
+    "[+] [+] [+] [+] # . . . . . # [-] [-] [-] [-]",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . ◢ . . . ◣ . . . . .",
+    "(-) . (-) . . . 6 6 6 . . . (+) . (+)"
+  ],
+  "idea": "Only + balls pass the left doorway and only − balls the right one, and each sign is handed out on the other side of the board.",
+  "hint": "A signed doorway lets in only balls with the same sign.",
+  "intro": true,
+  "madness": "mirrorTop"
+}

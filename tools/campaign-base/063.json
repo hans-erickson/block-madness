@@ -1,0 +1,23 @@
+{
+  "id": "opposites-attract",
+  "name": "Opposites Attract",
+  "seed": 3063,
+  "volley": 14,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "7 6 7 6 7 6 7 6 7 6 7 6 7 6 7",
+    "6 7 # . . . # 7 # . . . # 7 6",
+    "# # # . M+ . # . # . M- . # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "+6 +6 . . -6 -6 . . . +6 +6 . . -6 -6"
+  ],
+  "idea": "The + and − blocks give balls a side, and each magnet pulls the balls of the other side up into its pocket.",
+  "hint": "Magnets pull balls with the opposite sign and push away their own.",
+  "intro": true,
+  "madness": "mitosis"
+}

@@ -41,6 +41,9 @@ export function parseToken(tok: string): Token | null {
   const em = /^([Ee])@([1-9])$/.exec(tok);
   if (em) return { t: 'emag', ch: em[2], ...(em[1] === 'e' ? { off: true } : {}) };
   if (tok === 'E') return { t: 'emag' };
+  // A two-key door (REQ-098): open only while both channels are on.
+  const both = /^D@([1-9])&([1-9])$/.exec(tok);
+  if (both) return both[1] === both[2] ? null : { t: 'door', ch: both[1], and: both[2], open: false };
   const at = tok.indexOf('@');
   if (at >= 0) {
     const base = tok.slice(0, at), ch = tok.slice(at + 1);
@@ -180,6 +183,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const switchChs = new Set(all.filter((t) => t.t === 'switch').map(chOf).filter((c): c is string => c !== null));
   for (const t of all) if (t.t === 'block' && t.key) switchChs.add(t.key); // key blocks act like switches (REQ-088)
   const targetChs = new Set(all.filter((t) => t.t !== 'switch').map(chOf).filter((c): c is string => c !== null));
+  for (const t of all) if (t.t === 'door' && t.and) targetChs.add(t.and); // REQ-098
   for (const wl of Array.isArray(json.walls) ? json.walls : []) if (wl && typeof wl.ch === 'string') targetChs.add(wl.ch); // REQ-087
   for (const p of Array.isArray(json.paddles) ? json.paddles : []) if (p && typeof p.ch === 'string') targetChs.add(p.ch); // REQ-097
   for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);

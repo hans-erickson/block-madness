@@ -1,0 +1,33 @@
+{
+  "id": "polar-vault",
+  "name": "Polar Vault",
+  "seed": 3069,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# E@1 # # # # # # 11 12 11 12 11 12 11",
+    "◤ . . . [-] *16 # 11 12!1 11 12 11 12 11 12",
+    ". . . # # # # . . # . . . # .",
+    ". . . # . . . . . . . . . . .",
+    "(-) (-) (-) # . . +11 11 12 . . 12 11 +11 .",
+    ". . . # . . . . . . . . . . .",
+    ". . . . . 11 c11 11 . . 12!1 11 c11 11 ."
+  ],
+  "idea": "Gem: break both keys to switch off the magnet, the gate drops from the left chute, and balls that go up it turn − and pass the last doorway.",
+  "hint": "A gem. What is holding that gate up?",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 13,
+      "col": 0,
+      "len": 3,
+      "dir": "down",
+      "speed": 120
+    }
+  ],
+  "madness": "mitosis"
+}

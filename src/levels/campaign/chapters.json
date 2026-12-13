@@ -4,8 +4,8 @@
   { "name": "Block Behaviors", "theme": "Chains, armored blocks, vines, element blocks, and burning" },
   { "name": "Madness", "theme": "Spinners, the madness meter, and every madness type" },
   { "name": "Moving Parts", "theme": "Shifting, vertical, and creeping walls, switches, and gravity wells" },
-  { "name": "Spiders", "theme": "Standard, small, and large spiders and their webs" },
-  { "name": "Push and Heat", "theme": "Push blocks and portal Overload" },
+  { "name": "Spiders", "theme": "Standard, small, and large spiders, key blocks, and trap doors" },
+  { "name": "Push and Heat", "theme": "Push blocks, melting steel, magnets, and polarized balls" },
   { "name": "Planes and Tunnels", "theme": "The back plane, tunnels, and the plane switch" },
   { "name": "Midnight", "theme": "Midnight, flare blocks, Myriad madness, and multi-madness" },
   { "name": "Total Madness", "theme": "Everything together" }

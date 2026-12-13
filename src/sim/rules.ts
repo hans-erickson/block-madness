@@ -20,6 +20,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
   const on = (ch2[ch] = !ch2[ch]);
   const REV = { up: 'down', down: 'up', left: 'right', right: 'left' } as const;
   for (const grid of [w.grid, w.back?.grid ?? []]) for (const row of grid) for (const cell of row) {
+    if (cell?.t === 'door' && cell.and) { cell.open = !!ch2[cell.ch] && !!ch2[cell.and]; continue; } // REQ-098
     if (!cell || !('ch' in cell) || cell.ch !== ch) continue;
     if (cell.t === 'gate') cell.dir = REV[cell.dir];
     else if (cell.t === 'door') cell.open = !cell.open;

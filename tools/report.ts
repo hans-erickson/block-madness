@@ -59,7 +59,12 @@ export function mechanicsOf(L: Level): string[] {
   for (const row of [...L.rows, ...(L.back ?? [])]) for (const t of row) {
     if (t.t === 'empty') continue;
     if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); }
+    else if (t.t === 'door' && t.pole) m.add('filter');
+    else if (t.t === 'door' && t.and) m.add('twoKeyDoor');
+    else if (t.t === 'well' && t.pole) m.add('magnet');
+    else if (t.t === 'pickup' && t.pole) m.add('polarity');
     else m.add(t.t === 'laser' ? 'laser' : t.t);
+    if (t.t === 'block' && t.pole) m.add('polarity');
   }
   for (const w of L.walls) { m.add(`wall:${w.axis}`); if (w.ch) m.add('wallSwitch'); }
   if ([...L.rows, ...(L.back ?? [])].flat().some((t) => t.t === 'block' && t.key)) m.add('key');
@@ -73,7 +78,7 @@ export function mechanicsOf(L: Level): string[] {
 }
 
 /** Pieces that shape the balls' paths (REQ-076): a level with none of them is an open field. */
-const SHAPERS = ['steel', 'angledSteel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'emag', 'paddle', 'door', 'tunnel', 'spinner', 'planes'];
+const SHAPERS = ['steel', 'angledSteel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'emag', 'paddle', 'door', 'twoKeyDoor', 'filter', 'magnet', 'tunnel', 'spinner', 'planes'];
 const shapes = (m: string) => SHAPERS.includes(m) || m.startsWith('wall:');
 
 const hasMutual = (L: Level) => L.madness === 'myriad' || (Array.isArray(L.madness) ? L.madness : [L.madness]).includes('mutual');
