@@ -75,6 +75,20 @@ describe('paddles (REQ-097)', () => {
     expect(worst).toBeLessThan(2);
     expect(w.phase).toBe('aiming');
   });
+  it('a closed trap door between steel lets no ball squeeze by, at the hinge or the tip', () => {
+    // Straight up through every x under the door and its ends; a ball once slipped between the hinge and the steel.
+    for (let x = 5 * 48 - 20; x <= 9 * 48 + 20; x += 1) {
+      const w = createWorld(lvl(['. . . . . 99 99 99 99', '.', '.', '.', '# # # # # . . . . # # # # # #', '.', '.', 'S1'], {
+        volley: 1, lowestRow: 7, paddles: [{ row: 10, col: 5, len: 4, from: 'right', to: 'up', ch: '1' }],
+      }));
+      w.launcherX = X(12);
+      fire(w, UP);
+      step(w);
+      const b = w.balls[0];
+      Object.assign(b, { x, y: cellY(8), vx: 0, vy: -BALL_SPEED });
+      for (let i = 0; i < 60; i++) { step(w); expect(b.y, `x ${x}`).toBeGreaterThan(cellY(10)); }
+    }
+  });
   it('keeps its sweep clear, rides down with the rows, and leaves at the bottom', () => {
     const w = door({ lowestRow: 8, paddles: [{ row: 3, col: 2, len: 2, from: 'right', to: 'up', ch: '1' }] });
     expect(paddleAt(w, 3, 3)).toBe(true);
@@ -112,7 +126,6 @@ describe('viewer status labels (REQ-053)', () => {
   it('nothing is still planned for a chapter that is built', () => {
     const built = CAMPAIGN_LEVELS.length / 10;
     for (const [id, a] of Object.entries(AHEAD)) if (a !== 'idea') expect(a, id).toBeGreaterThan(built);
-    for (const L of CAMPAIGN_LEVELS) expect(L.paddles, L.name).toBeUndefined();
   });
   it('no entry is planned before the chapter that introduces a piece it uses', () => {
     // Each unbuilt piece: the entry that introduces it, and how to spot it on a staged board.

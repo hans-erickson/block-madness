@@ -1,0 +1,48 @@
+{
+  "id": "small-fry",
+  "name": "Small Fry",
+  "seed": 3053,
+  "volley": 11,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 13,
+  "rows": [
+    "6 5 . 7 5 6 . 7 . 6 5 7 . 5 6",
+    "5 7 . 5 6 5 . 5 . 5 6 5 . 7 5",
+    "# 5 . . # . 6 5 6 . # . . 5 #",
+    ". . . G . . . . . . . G . . .",
+    "5 6 5 . . 6 c5 b5 c5 6 . . 5 6 5"
+  ],
+  "idea": "Small spiders are quick and arrive in numbers, but each web holds only two balls.",
+  "hint": "Small spiders are fast, but their webs hold only two balls.",
+  "intro": true,
+  "madness": "magma",
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 4,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 1,
+      "col": 10,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 2,
+      "col": 0,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 3,
+      "col": 14,
+      "webHp": 8,
+      "type": "small"
+    }
+  ]
+}

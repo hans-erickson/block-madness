@@ -1,0 +1,36 @@
+{
+  "id": "master-key",
+  "name": "Master Key",
+  "seed": 3055,
+  "volley": 15,
+  "stars": {
+    "three": 6,
+    "two": 12
+  },
+  "lowestRow": 13,
+  "rows": [
+    "# # # . . . . . . . . . # # #",
+    "7 6 7 # 5!1 6 7 5 7 6 5!1 # 7 6 7",
+    "6 7 6 # 6 7 . . . 7 6 # 6 7 6",
+    "D@1 D@1 D@1 # . . . . . . . # D@1 D@1 D@1",
+    ". . . . . . . . . . . . . . .",
+    "4 5 5!1 . . . 5 6 5 . . . 5!1 5 4"
+  ],
+  "idea": "Every key block has to break before the side vaults open, and each one you break leaves a hole for the spider.",
+  "hint": "Break every marked block to open the doors.",
+  "intro": true,
+  "madness": "mitosis",
+  "spiders": [
+    {
+      "atShot": 2,
+      "col": 7,
+      "webHp": 8
+    },
+    {
+      "atShot": 4,
+      "col": 5,
+      "webHp": 8,
+      "type": "small"
+    }
+  ]
+}

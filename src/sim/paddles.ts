@@ -4,6 +4,8 @@ import { CELL, DT, cellX, cellY, type Paddle, type World } from './types';
 
 /** Half the bar's thickness (its ends are round). */
 export const PADDLE_R = 9;
+/** The hinge's round hub: wide enough that no ball fits between it and a block in the next cell. */
+export const HUB_R = 20;
 /** Time for the quarter turn: the tip of a 4-cell paddle moves about as fast as a ball. */
 export const SWING_TIME = 0.18;
 const QUARTER = 1.5707963267948966;
@@ -45,6 +47,11 @@ export function paddleContact(p: Paddle, bx: number, by: number, R: number): { n
   const rx = bx - hx, ry = by - hy, lim = PADDLE_R + R;
   if (rx * rx + ry * ry >= (L + lim) * (L + lim)) return null;
   const d = dir(paddleAngle(p));
+  const h2 = rx * rx + ry * ry, hub = HUB_R + R;
+  if (h2 > 0 && h2 < hub * hub && rx * d.x + ry * d.y < HUB_R) {
+    const h = Math.sqrt(h2);
+    return { nx: rx / h, ny: ry / h, depth: hub - h, ux: 0, uy: 0 };
+  }
   const s = Math.max(0, Math.min(L, rx * d.x + ry * d.y));
   const dx = rx - d.x * s, dy = ry - d.y * s, d2 = dx * dx + dy * dy;
   if (d2 >= lim * lim) return null;

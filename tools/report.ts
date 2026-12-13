@@ -61,9 +61,10 @@ export function mechanicsOf(L: Level): string[] {
     if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); }
     else m.add(t.t === 'laser' ? 'laser' : t.t);
   }
-  for (const w of L.walls) m.add(`wall:${w.axis}`);
+  for (const w of L.walls) { m.add(`wall:${w.axis}`); if (w.ch) m.add('wallSwitch'); }
+  if ([...L.rows, ...(L.back ?? [])].flat().some((t) => t.t === 'block' && t.key)) m.add('key');
   if (L.paddles) m.add('paddle');
-  if (L.spiders.length) m.add('spiders');
+  for (const s of L.spiders) m.add(`spider:${s.type}`);
   if (L.back) m.add('planes');
   if (L.midnight) m.add('midnight');
   const mad = Array.isArray(L.madness) ? L.madness : [L.madness];

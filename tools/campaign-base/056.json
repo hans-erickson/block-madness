@@ -1,0 +1,57 @@
+{
+  "id": "counterweight",
+  "name": "Counterweight",
+  "seed": 3056,
+  "volley": 15,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 11,
+  "rows": [
+    "6 7 5 6 7 # 5 6 5 # 7 6 5 7 6",
+    "5 6 7 6 5 # 6 5 6 # 5 6 7 6 5",
+    "# # . . . # . . . # . . . # #",
+    ". . . . . . . S1 . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "5 4 . . . . . . . . . . . 4 5",
+    ". . . # . . . . . . . # . . ."
+  ],
+  "idea": "One switch raises the gate on one side and drops the gate on the other, so only one vault is open at a time.",
+  "hint": "This switch turns both gates around: one opens as the other shuts.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 15,
+      "col": 2,
+      "len": 3,
+      "dir": "up",
+      "speed": 120,
+      "ch": "1"
+    },
+    {
+      "axis": "creep",
+      "row": 12,
+      "col": 10,
+      "len": 3,
+      "dir": "down",
+      "speed": 120,
+      "ch": "1"
+    }
+  ],
+  "intro": true,
+  "madness": "mirrorTop",
+  "spiders": [
+    {
+      "atShot": 2,
+      "col": 2,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 3,
+      "col": 12,
+      "webHp": 8
+    }
+  ]
+}

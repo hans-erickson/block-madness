@@ -1,0 +1,40 @@
+{
+  "id": "inside-job",
+  "name": "Inside Job",
+  "seed": 3058,
+  "volley": 16,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "6 c7 6 7 c6 7 c6 . c6 7 c6 7 6 c7 6",
+    "7 6 7 # 7 6 . . . 6 7 # 7 6 7",
+    "# D@1 D@1 # # # # . # # # # D@1 D@1 #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . ◢ . . . ◣ . . . . .",
+    "5 5!1 6 . . . . . . . . . 6 5!1 5"
+  ],
+  "idea": "A web over the only slot in the steel works for you: feed it balls, break it, and they burst loose inside the vault.",
+  "hint": "Let the web over the slot catch some balls, then break it.",
+  "madness": "mirror",
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 4,
+      "webHp": 8
+    },
+    {
+      "atShot": 4,
+      "col": 10,
+      "webHp": 8
+    },
+    {
+      "atShot": 7,
+      "col": 4,
+      "webHp": 8,
+      "type": "large"
+    }
+  ]
+}

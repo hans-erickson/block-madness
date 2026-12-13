@@ -1,0 +1,57 @@
+{
+  "id": "tangled-web",
+  "name": "Tangled Web",
+  "seed": 3059,
+  "volley": 14,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 12,
+  "rows": [
+    ". . . . . # # # # # . . . . .",
+    "8 7 8 7 8 # *40 . ◥ # 8 7 8 7 8",
+    "7 6!1 7 8 7 # # # D@1 # 7 8 7 6!1 7",
+    ". . . 7 8 # # # . # # # 8 7 .",
+    "# # # # 7 6 # . . . . # 6 7 6",
+    "# S2 . # . . . . . . . . . . .",
+    ". . . . . . . . . . . 6 7 b5 7"
+  ],
+  "idea": "Gem: break the keys to open the shaft and draw the gate off the switch, hit the switch to swing the trap door, then send balls up.",
+  "hint": "A gem. Start with the keys.",
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 12,
+      "col": 0,
+      "len": 4,
+      "dir": "up",
+      "speed": 120,
+      "ch": "1"
+    }
+  ],
+  "madness": "mitosis",
+  "paddles": [
+    {
+      "row": 14,
+      "col": 10,
+      "len": 4,
+      "from": "left",
+      "to": "down",
+      "ch": "2"
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 2,
+      "col": 2,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 4,
+      "col": 12,
+      "webHp": 8
+    }
+  ]
+}

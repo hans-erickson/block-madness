@@ -7,7 +7,7 @@ import {
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS } from '../../sim/rules';
 import { OUT_STEPS } from '../../sim/tornado';
-import { PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
+import { HUB_R, PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
 import { COIN_DARK, COIN_GOLD, COIN_INK, COIN_LIGHT, COIN_RIM, COIN_SPIRAL } from '../coin';
@@ -360,8 +360,8 @@ export class Renderer {
     g.strokeStyle = col; g.lineWidth = px(8); g.beginPath(); g.moveTo(CELL * 0.55, 0); g.lineTo(L, 0); g.stroke();
     if (pulse > 0) { g.globalAlpha = pulse; g.strokeStyle = '#ffffff'; g.lineWidth = px(8); g.beginPath(); g.moveTo(CELL * 0.55, 0); g.lineTo(L, 0); g.stroke(); g.globalAlpha = 1; }
     g.restore();
-    g.fillStyle = '#1c2233'; g.beginPath(); g.arc(x, y, px(19), 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#b9c3d6'; g.lineWidth = px(4); g.stroke();
+    g.fillStyle = '#1c2233'; g.beginPath(); g.arc(x, y, HUB_R, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#b9c3d6'; g.lineWidth = px(5); g.beginPath(); g.arc(x, y, HUB_R - px(3), 0, Math.PI * 2); g.stroke();
     this.chip(x, y, p.ch);
   }
   /** A bird (REQ-086), flapping, with the ball it carries in its feet. */

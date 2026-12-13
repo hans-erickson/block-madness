@@ -1,0 +1,33 @@
+{
+  "id": "loose-threads",
+  "name": "Loose Threads",
+  "seed": 3052,
+  "volley": 11,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 13,
+  "rows": [
+    "7 6 8 7 6 8 7 6 7 8 6 7 8 6 7",
+    "6 7 # . . 7 6 8 6 7 . . # 7 6",
+    "6 7 . . O . . . . . O . . 7 6",
+    ". . . . . . . . . . . . . . .",
+    "c6 c7 c6 7 . . . # . . . 7 c6 c7 c6"
+  ],
+  "idea": "The roof has no gaps, so the first hole you break in it decides where the spider spins its web.",
+  "hint": "No gaps? A spider keeps walking until a block breaks under it.",
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 7,
+      "webHp": 8
+    },
+    {
+      "atShot": 3,
+      "col": 3,
+      "webHp": 8
+    }
+  ],
+  "madness": "mirror"
+}

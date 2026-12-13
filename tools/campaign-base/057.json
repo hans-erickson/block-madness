@@ -1,0 +1,54 @@
+{
+  "id": "trapdoor-spider",
+  "name": "Trapdoor Spider",
+  "seed": 3057,
+  "volley": 17,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "6 7 5 . 6 5 7 6 7 5 6 . 5 7 6",
+    "5 6 7 . 5 7 5 6 5 7 5 . 7 6 5",
+    "# # # . . . # # # . . . # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . S1 . . . . . . .",
+    "5 6 . . . . . . . . . . . 6 5"
+  ],
+  "idea": "Two trap doors are the only way into the spiders' attic, and every hit on the switch opens or shuts them.",
+  "hint": "Hit the switch to swing the trap doors open. The next hit shuts them.",
+  "intro": true,
+  "madness": "mutual",
+  "paddles": [
+    {
+      "row": 15,
+      "col": 3,
+      "len": 3,
+      "from": "right",
+      "to": "down",
+      "ch": "1"
+    },
+    {
+      "row": 15,
+      "col": 11,
+      "len": 3,
+      "from": "left",
+      "to": "down",
+      "ch": "1"
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 7,
+      "webHp": 8
+    },
+    {
+      "atShot": 4,
+      "col": 1,
+      "webHp": 8,
+      "type": "small"
+    }
+  ]
+}

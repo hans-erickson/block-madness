@@ -1,0 +1,33 @@
+{
+  "id": "itsy-bitsy",
+  "name": "Itsy Bitsy",
+  "seed": 3051,
+  "volley": 11,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "6 5 7 5 6 . 5 7 5 . 6 5 7 5 6",
+    "5 7 5 6 5 . 7 5 7 . 5 6 5 7 5",
+    "# # . . # . . . . . # . . # #",
+    ". . . . . . . . . . . . . . .",
+    "5 4 6 . . . 5 7 5 . . . 6 4 5"
+  ],
+  "idea": "Spiders crawl along the tops of the blocks and web the first gap they reach, so stop them early or shoot around their webs.",
+  "hint": "A spider webs the first gap it reaches. Webs hold on to balls until you break them.",
+  "intro": true,
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 2,
+      "webHp": 6
+    },
+    {
+      "atShot": 2,
+      "col": 12,
+      "webHp": 6
+    }
+  ]
+}

@@ -650,7 +650,6 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  keyDone: 6, wallReverse: 6, trapDoor: 6, paddle: 6,
   polarize: 7, spark: 7, magnetSwitch: 7, filter: 7, emag: 7,
   clank: 8, timerSwitch: 8, fuse: 8, trapDoorFuse: 8,
   birdCatch: 9, birdRelease: 9, 'madnessAction-magnet': 9, 'madnessReady-magnet': 9,
