@@ -65,6 +65,9 @@ export default defineConfig({
     // run.sh sets PORT. With a fixed port, the live-reload client doesn't fall back to ws://localhost, which from
     // another machine means that machine, and makes Firefox ask for local network access.
     ...(process.env.PORT ? { ws: { clientPort: Number(process.env.PORT) } } : {}),
+    // `./run.sh --no-reload`: open pages stay as they are while files change, until refreshed by hand. The connection
+    // stays on, because without one the client tries ws://localhost again.
+    ...(process.env.NO_RELOAD === '1' ? { hmr: false } : {}),
   },
   build: { outDir: 'dist', target: 'es2022' },
 });

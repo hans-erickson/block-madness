@@ -47,6 +47,7 @@ line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid
 ./run.sh preview       # the concept preview levels instead
 ./run.sh fx            # the effects viewer instead (←/→ step, Space replays, L lists every effect (filter by "planned", "idea", or "chapter 7"), P ball paths)
 ./run.sh shell         # interactive shell in the container
+./run.sh --no-reload campaign      # any mode without live reload: play while files change, and refresh by hand
 ./run.sh --no-dev-tools campaign   # any mode without snapshots and notes (they are on by default)
 ```
 

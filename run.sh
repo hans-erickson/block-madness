@@ -13,16 +13,25 @@
 # notes with N; REQ-078, REQ-080, REQ-081) on or off in any dev-server mode, e.g.
 # `./run.sh --no-dev-tools campaign`. They are on by default for now (DEV_TOOLS=1); to make them
 # opt-in, set the default below to 0 and flip DEV_TOOLS in src/app/devtools.ts.
-# Env: PORT (default 5173), BLOCK_MADNESS_IMAGE, DEV_TOOLS (1 or 0).
+# A leading --no-reload keeps open pages as they are while files change (refresh by hand to see the
+# changes), so a level can be played while others are edited, e.g. `./run.sh --no-reload campaign`.
+# Both kinds of flag can be combined, in any order.
+# Env: PORT (default 5173), BLOCK_MADNESS_IMAGE, DEV_TOOLS (1 or 0), NO_RELOAD (1 or 0).
 set -euo pipefail
 
 IMAGE="${BLOCK_MADNESS_IMAGE:-localhost/block-madness-build:latest}"
 PORT="${PORT:-5173}"
 DEV_TOOLS="${DEV_TOOLS:-1}"
-case "${1:-}" in
-  --dev-tools) DEV_TOOLS=1; shift ;;
-  --no-dev-tools) DEV_TOOLS=0; shift ;;
-esac
+NO_RELOAD="${NO_RELOAD:-0}"
+while [[ "${1:-}" == --* ]]; do
+  case "$1" in
+    --dev-tools) DEV_TOOLS=1 ;;
+    --no-dev-tools) DEV_TOOLS=0 ;;
+    --no-reload) NO_RELOAD=1 ;;
+    *) echo "run.sh: unknown option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! podman image exists "$IMAGE"; then
@@ -35,7 +44,7 @@ TTY=()
 
 run() {
   podman run --rm "${TTY[@]}" --userns=keep-id -v "$ROOT:/work:Z" -w /work \
-    -p "$PORT:$PORT" -e PORT="$PORT" -e npm_config_cache=/work/.npm-cache -e VITE_DEV_TOOLS="$DEV_TOOLS" \
+    -p "$PORT:$PORT" -e PORT="$PORT" -e npm_config_cache=/work/.npm-cache -e VITE_DEV_TOOLS="$DEV_TOOLS" -e NO_RELOAD="$NO_RELOAD" \
     "$IMAGE" "$@"
 }
 
