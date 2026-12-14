@@ -1,0 +1,25 @@
+{
+  "id": "diamond-in-the-dark",
+  "name": "Diamond in the Dark",
+  "seed": 3089,
+  "volley": 6,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "# # # # # 8 7 8 7 8 7 8 7 8 7",
+    "# *13 . ◥ # 7 c2 c2 c2 c2 c2 c2 c2 c2 8",
+    "# # # . # . . . . . . . . . .",
+    "# # # D@1 # . . # # # # # . . #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . l8!1 . . . . . l8!1 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . 8 . l8!1 . 8 . . ."
+  ],
+  "idea": "Gem: the three flares are the keys to the shaft, and the corner at its top turns balls toward the gem.",
+  "hint": "A gem, glowing in the dark. The flares are the keys.",
+  "madness": "magma",
+  "midnight": true
+}

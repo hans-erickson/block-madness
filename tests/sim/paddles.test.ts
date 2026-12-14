@@ -118,7 +118,7 @@ describe('viewer status labels (REQ-053)', () => {
   it('every label belongs to an entry, and says planned or idea', () => {
     for (const id of Object.keys(AHEAD)) expect(VIEWER.some((v) => v.id === id), id).toBe(true);
     const name = (id: string) => labelOf(VIEWER.find((v) => v.id === id)!);
-    expect(name('birdCatch')).toMatch(/^Planned for chapter 9: /);
+    expect(name('birdCatch')).toMatch(/^A bird/); // built in chapter 9
     expect(name('clank')).toMatch(/^Plated/); // built in chapter 8
     expect(name('polarize')).toMatch(/^Polarity/); // built in chapter 7
     expect(name('rubble')).toMatch(/^Idea: /);

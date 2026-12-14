@@ -129,6 +129,7 @@ export class Hud {
   madnessBurst(color: string, index = 0): void {
     const b = el('div', { class: 'mad-burst', 'data-testid': 'mad-burst' }, 'MADNESS!');
     b.style.color = color;
+    if (this.meters.length > 1) b.style.fontSize = '22px'; // two bursts side by side
     const anchor = this.meters[index] ?? this.meterBox;
     const r = anchor.getBoundingClientRect(), p = this.root.getBoundingClientRect();
     b.style.left = `${r.left - p.left + r.width / 2}px`;

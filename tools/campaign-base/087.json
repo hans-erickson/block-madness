@@ -1,0 +1,34 @@
+{
+  "id": "night-owls",
+  "name": "Night Owls",
+  "seed": 3087,
+  "volley": 7,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    ". . # . . . . . . . . . # . .",
+    ". . # l9 9 8 9 l9 9 8 9 l9 # . .",
+    ". . # c2 c2 c2 c2 c2 c2 c2 c2 c2 # . .",
+    ". . # # # # # # # # # # # . .",
+    ". . . . . . . . . . . . . . .",
+    ". 8 9 8 . . . . . . . 8 9 8 ."
+  ],
+  "idea": "The nest can be seen only from above, and a ball in a claw is a lamp on the move, so let the birds show where to aim.",
+  "madness": "mitosis",
+  "midnight": true,
+  "birds": [
+    {
+      "row": 18,
+      "col": 2,
+      "dir": "right"
+    },
+    {
+      "row": 18,
+      "col": 12,
+      "dir": "left"
+    }
+  ]
+}

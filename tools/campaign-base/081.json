@@ -1,0 +1,24 @@
+{
+  "id": "lights-out",
+  "name": "Lights Out",
+  "seed": 3081,
+  "volley": 13,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "8 7 8 7 8 7 8 7 8 7 8 7 8 7 8",
+    "8 7 . . . 7 8 7 8 7 . . . 7 8",
+    "# # . . . # # # # # . . . # #",
+    ". . . . . . . . . . . . . . .",
+    ". c2 c2 c2 c2 . . . . . c2 c2 c2 c2 .",
+    ". c2 c2 c2 c2 . . . . . c2 c2 c2 c2 ."
+  ],
+  "idea": "The only light comes from the balls, so each shot is also a look around, and the two openings have to be remembered.",
+  "hint": "It is dark. Your balls light the way, and a block glows for a moment when it is hit.",
+  "intro": true,
+  "madness": "magma",
+  "midnight": true
+}

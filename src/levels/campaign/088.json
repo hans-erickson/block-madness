@@ -1,0 +1,49 @@
+{
+  "id": "night-shift",
+  "name": "Night Shift",
+  "seed": 3088,
+  "volley": 8,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 13,
+  "rows": [
+    "12 11 12 11 # c3 c3 c3 c3 c3 # 11 12 11 12",
+    "11 12 11 12 # c3 c3 l12 c3 c3 # 12 11 12 11",
+    ". . . . # D@1 D@1 D@1 D@1 D@1 # . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . S1 . . . . . . . l12 . . .",
+    "12 12 . . . . . . . . . . . 12 12"
+  ],
+  "idea": "In this darkness the walls keep moving, so what the last shot showed is already out of date, and only the glowing switch stays put.",
+  "hint": "Something is moving in the dark.",
+  "walls": [
+    {
+      "axis": "h",
+      "row": 16,
+      "col": 0,
+      "len": 4,
+      "range": [
+        0,
+        11
+      ]
+    },
+    {
+      "axis": "h",
+      "row": 15,
+      "col": 10,
+      "len": 4,
+      "range": [
+        1,
+        14
+      ]
+    }
+  ],
+  "madness": [
+    "magma",
+    "mirrorTop"
+  ],
+  "midnight": true
+}

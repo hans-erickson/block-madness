@@ -1,0 +1,27 @@
+{
+  "id": "double-trouble",
+  "name": "Double Trouble",
+  "seed": 3086,
+  "volley": 15,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 13,
+  "rows": [
+    "8 8 8 # 8 7 8 7 8 7 8 # 8 8 8",
+    "8 8 8 # . . . . . . . # 8 8 8",
+    "8 8 8 # . . O . O . . # 8 8 8",
+    ". . # # . . . . . . . # # . .",
+    ". . . . . . . . . . . . . . .",
+    "c2 c2 c2 c2 c2 . . . . . c2 c2 c2 c2 c2",
+    "c2 c2 c2 c2 c2 . . . . . c2 c2 c2 c2 c2"
+  ],
+  "idea": "Two meters fill at once, and a volley that has both is doubled and heavy, just right for the two thick side vaults.",
+  "hint": "Two meters, two kinds of madness. Fill both, and one volley gets both.",
+  "intro": true,
+  "madness": [
+    "mega",
+    "mirror"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "mood-swings",
+  "name": "Mood Swings",
+  "seed": 3083,
+  "volley": 13,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 13,
+  "rows": [
+    "11 11 11 # 11 10 11 10 11 10 11 # 11 11 11",
+    "11 11 11 # 10 11 10 11 10 11 10 # 11 11 11",
+    ". . . # . . . . . . . # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". c3 c3 c3 c3 . . . . . c3 c3 c3 c3 .",
+    ". c3 c3 c3 c3 . p11 . p11 . c3 c3 c3 c3 ."
+  ],
+  "idea": "Myriad brings a different madness every time, and each part of the board suits another one, so save the next volley for its best target.",
+  "hint": "Myriad: each madness volley is a different kind. The color of the meter shows what is next.",
+  "intro": true,
+  "madness": "myriad"
+}

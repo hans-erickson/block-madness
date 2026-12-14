@@ -166,7 +166,7 @@ describe('in the effects viewer, and nowhere else yet', () => {
     }
     expect(seen.has(v.event!)).toBe(true);
   });
-  it('no campaign level uses them before its chapter', () => {
-    for (const L of CAMPAIGN_LEVELS) expect(L.birds ?? L.refill ?? L.seal ?? null, L.name).toBeNull();
+  it('no campaign level uses birds before chapter 9, or refill rows and rubble, which are only ideas', () => {
+    CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 80 ? L.birds : null) ?? L.refill ?? L.seal ?? null, L.name).toBeNull());
   });
 });

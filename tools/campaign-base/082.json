@@ -1,0 +1,25 @@
+{
+  "id": "flare-gun",
+  "name": "Flare Gun",
+  "seed": 3082,
+  "volley": 14,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "8 7 8 7 # c2 c2 c2 c2 c2 # 7 8 7 8",
+    "7 8 7 8 # c2 c2 l8 c2 c2 # 8 7 8 7",
+    "# # . . # # . . . # # . . # #",
+    ". . . . . . . . . . . . . . .",
+    ". . l8 . . . . . . . . . l8 . .",
+    ". . . . . . . . . . . . . . .",
+    "8 8 . . . 8 . . . 8 . . . 8 8"
+  ],
+  "idea": "Each flare hangs right under a narrow doorway, so lighting it shows the way in, and breaking it opens the way.",
+  "hint": "Golden flares light up the dark when they are hit.",
+  "intro": true,
+  "madness": "mirror",
+  "midnight": true
+}

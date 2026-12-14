@@ -71,6 +71,7 @@ export function mechanicsOf(L: Level): string[] {
   for (const w of L.walls) { m.add(`wall:${w.axis}`); if (w.ch) m.add('wallSwitch'); }
   if ([...L.rows, ...(L.back ?? [])].flat().some((t) => t.t === 'block' && t.key)) m.add('key');
   if (L.paddles) m.add('paddle');
+  if (L.birds) m.add('bird');
   for (const s of L.spiders) m.add(`spider:${s.type}`);
   if (L.back) m.add('planes');
   if (L.midnight) m.add('midnight');

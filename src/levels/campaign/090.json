@@ -1,0 +1,37 @@
+{
+  "id": "midnight-madness",
+  "name": "Midnight Madness",
+  "seed": 3090,
+  "volley": 17,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    ". . . # c3 c3 c3 m14 c3 c3 c3 # . . .",
+    "# 12 . # 12 12 c3 12 c3 12 12 # . 12 #",
+    "# 12 12 # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # 12 12 #",
+    "# # # # . . . . . . . # # # #",
+    ". . l12 . . . . S1t . . . . l12 . .",
+    "12 12 . . . . . . . . . . . 12 12"
+  ],
+  "idea": "Birds feed the two side nests, and the timer opens the vault between them, all of it in the dark and with two kinds of madness.",
+  "madness": [
+    "mitosis",
+    "magma"
+  ],
+  "midnight": true,
+  "birds": [
+    {
+      "row": 18,
+      "col": 2,
+      "dir": "right"
+    },
+    {
+      "row": 19,
+      "col": 12,
+      "dir": "left"
+    }
+  ]
+}

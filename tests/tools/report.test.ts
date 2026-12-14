@@ -30,6 +30,10 @@ describe('level report (REQ-077)', () => {
     expect(r.flags).not.toContain('flat-aim');
     expect(r.mechanics).toContain('steel');
   });
+  it('counts birds and darkness as mechanics', () => {
+    const L = lvl(['. . 3 3 # 3 3 .', '. . O . . . . 2'], { lowestRow: 5, volley: 2, midnight: true, birds: [{ row: 12, col: 3 }] });
+    expect(reportLevel(L).mechanics).toEqual(expect.arrayContaining(['bird', 'midnight']));
+  });
   it('gives identical numbers on two runs', () => {
     const L = lvl(['. . 3 3 # 3 3 .', '. . O . . . . 2'], { lowestRow: 5, volley: 2 });
     expect(reportLevel(L)).toEqual(reportLevel(L));
