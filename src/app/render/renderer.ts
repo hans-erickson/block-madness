@@ -6,7 +6,7 @@ import {
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
-import { OUT_STEPS } from '../../sim/tornado';
+import { OUT_STEPS, tornadoScale } from '../../sim/tornado';
 import { HUB_R, PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
@@ -439,14 +439,16 @@ export class Renderer {
    * The tornado (REQ-079, DES-041): a dirty, smoky funnel of soft puffs in many grays (darker and browner
    * near the ground, paler at the top) swirling at different speeds, a few faint wind streaks, and
    * whirling debris; its held balls orbit at its waist, between the puffs behind and those in front.
-   * Fades in as it arrives and out as it dissipates; on the plane behind, only a ghost of it shows.
+   * Fades in as it arrives and out as it dissipates; on the plane behind it is paler and stays behind the
+   * pieces in front. Passing through a tunnel, it shrinks to nothing and grows again (REQ-099).
    */
   private puffs: HTMLCanvasElement[] | null = null;
   private drawTornado(t: NonNullable<World['tornado']>, inFront: boolean): void {
     const g = this.ctx;
     const fade = t.phase === 'out' ? Math.max(0, 1 - t.t / OUT_STEPS) : t.phase === 'in' ? Math.min(1, t.t / 60) : 1;
-    const a0 = fade * (inFront ? 1 : 0.35);
-    if (a0 <= 0) return;
+    const a0 = fade * (inFront ? 1 : 0.6);
+    const size = tornadoScale(t);
+    if (a0 <= 0 || size < 0.02) return;
     if (!this.puffs) {
       // Soft round sprites: grays from soot to pale smoke, and two dust browns.
       this.puffs = ['52,52,56', '74,73,76', '98,97,98', '122,120,118', '148,146,142', '176,174,170', '204,202,198', '112,94,74', '138,118,92'].map((rgb) => {
@@ -470,6 +472,7 @@ export class Renderer {
       return { cx: t.x + sway(f), cy: t.y + BOT - f * H, rx, ry: rx * 0.3 };
     };
     g.save();
+    if (size < 1) { g.translate(t.x, t.y); g.scale(size, size); g.translate(-t.x, -t.y); }
     // A dim, dirty core: darker at the bottom.
     const left: [number, number][] = [], right: [number, number][] = [];
     for (let k = 0; k <= 24; k++) { const r = ring(k / 24); left.push([r.cx - r.rx * 0.6, r.cy]); right.push([r.cx + r.rx * 0.6, r.cy]); }
@@ -502,8 +505,10 @@ export class Renderer {
     // Held balls orbit at the waist, between the smoke behind and in front.
     g.globalAlpha = a0;
     for (const h of t.held) {
+      // The balls' places already allow for the funnel's size.
+      const x = t.x + (h.ball.x - t.x) / size, y = t.y + (h.ball.y - t.y) / size;
       g.fillStyle = colorOf(h.ball);
-      g.beginPath(); g.arc(h.ball.x, h.ball.y, h.ball.r, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x, y, h.ball.r, 0, Math.PI * 2); g.fill();
     }
     for (let k = 0; k < N; k++) puff(k, true);
     // A few faint, uneven wind streaks sweeping around the front.
@@ -714,6 +719,8 @@ export class Renderer {
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
       g.restore();
       this.withBack(BACK_SCALE, 1, () => this.drawBackBalls(w.balls.filter((b) => (b.plane ?? 0) !== front)));
+      const t = w.tornado;
+      if (t && t.plane !== front) this.withBack(BACK_SCALE, 1, () => this.drawTornado(t, false));
     }
     g.save();
     g.translate(0, off);
@@ -750,7 +757,7 @@ export class Renderer {
     if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
     for (const d of w.birds ?? []) this.drawBird(d);
-    if (w.tornado) this.drawTornado(w.tornado, !w.back || w.tornado.plane === front);
+    if (w.tornado && (!w.back || w.tornado.plane === front)) this.drawTornado(w.tornado, true);
     this.drawCracks(dt);
     this.drawParticles(dt);
     this.drawFloaters(dt);

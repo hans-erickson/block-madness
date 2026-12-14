@@ -7,7 +7,7 @@ import { fire, step } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
   BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
-  type GameEvent, type MadnessKind, type SpiderType, type World,
+  type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
@@ -172,6 +172,19 @@ function tornadoStage() {
     );
     return { world: w, events: [], simulate: 6 };
   }
+
+/**
+ * Four balls trapped on the emptied board behind, with blocks left only on the board in front: the tornado
+ * takes them across in one of three ways (REQ-099). The stage is the same for all three, to compare them.
+ */
+function crossStage(cross: TornadoCross): Staged {
+  const back = ['. . . . # . .', '.', '.', '.', '. . . . # . .', '.', '.', '.', '.', '.'].map(padRow);
+  const w = flying(stage(['.', '.', '. . . . . . . . . . . T', '.', '.', '.', '.', '3 3 . . 3 3 . . . 3 3 . . 3 3', '2 2 2 . . . 2 2 2 . . . 2 2 2', '.'], { volley: 4, lowestRow: 5, back, cross }));
+  for (let i = 0; i < 4; i++) {
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', plane: 1, x: cellX(4) + CELL / 2 - 9 + i * 6, y: cellY(12) + CELL / 2 + (i - 1.5) * 20, vx: 0, vy: i % 2 ? 1500 : -1500, idle: i ? 6 * 240 : RELEASE_STEPS - 120, idleHits: TRAP_HITS });
+  }
+  return { world: w, events: [], simulate: 8 };
+}
 
 export const VIEWER: ViewerEntry[] = [
   { id: 'launch', event: 'launch', name: 'Launch', stage: () => { const w = base(); return { world: w, events: fire(w, toward(w, 6, 7)), simulate: 2 }; } },
@@ -566,6 +579,10 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'tornado', event: 'tornado', name: 'A tornado comes for trapped balls', stage: () => tornadoStage() },
   { id: 'tornadoGrab', event: 'tornadoGrab', name: 'The tornado takes the balls', stage: () => tornadoStage() },
   { id: 'tornadoRelease', event: 'tornadoRelease', name: 'The tornado flings them out and dissipates', stage: () => tornadoStage() },
+  // REQ-099: three ways for the tornado to take balls to the other board.
+  { id: 'tornadoSide', event: 'tornado', name: 'Tornado changes boards A: around the side', stage: () => crossStage('side') },
+  { id: 'tornadoTunnel', event: 'tornado', name: 'Tornado changes boards B: by tunnel', stage: () => crossStage('tunnel') },
+  { id: 'tornadoDrop', event: 'tornado', name: 'Tornado changes boards C: drops balls in', stage: () => crossStage('drop') },
   // REQ-079: two balls trapped in an emptied top room behind up gates; the tornado flaps the nearer
   // gate until it points down, then takes both balls out.
   { id: 'tornadoGate', event: 'tornadoGate', name: 'The tornado turns a gate into an emptied room around', stage: () => {
@@ -657,7 +674,7 @@ export const VIEWER: ViewerEntry[] = [
  */
 export const AHEAD: Record<string, number | 'idea'> = {
   birdCatch: 9, birdRelease: 9, 'madnessAction-magnet': 9, 'madnessReady-magnet': 9,
-  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoSide: 'idea', tornadoTunnel: 'idea', tornadoDrop: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

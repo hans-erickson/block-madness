@@ -383,6 +383,8 @@ export interface Level {
   refill?: Token[];
   /** The tornado seals emptied rooms with rubble instead of turning a gate (REQ-091). */
   seal?: boolean;
+  /** How the tornado takes balls to the other board when theirs has nothing left to break (REQ-099). */
+  cross?: TornadoCross;
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
   midnight?: boolean;
@@ -468,10 +470,18 @@ export interface Bird {
   t: number;
 }
 
+/** Ways for the tornado to change boards (REQ-099): around the side, through a tunnel, or dropping the balls into one. */
+export type TornadoCross = 'side' | 'tunnel' | 'drop';
+
 /** The tornado (DES-041). Held balls are out of `World.balls` until it flings them. */
 export interface Tornado {
-  /** `gust`: visiting a gate into the trap room before `in` (DES-041). */
-  phase: 'gust' | 'in' | 'carry' | 'release' | 'out';
+  /**
+   * `gust`: visiting a gate into the trap room before `in` (DES-041). `dive`: shrinking into a tunnel and
+   * growing out of its other end. `feed`: dropping its balls into a tunnel one at a time (REQ-099).
+   */
+  phase: 'gust' | 'in' | 'carry' | 'dive' | 'feed' | 'release' | 'out';
+  /** Where it changes boards on the way to `dest`, and the tunnel's cell; unset once it has (REQ-099). */
+  via?: { kind: TornadoCross; x: number; y: number; r: number; c: number };
   /** The gate it flips on the way (grid row, column, flips so far). */
   gate?: { r: number; c: number; flips: number };
   x: number;

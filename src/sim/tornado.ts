@@ -1,4 +1,4 @@
-// The tornado (REQ-079, DES-041): it rescues balls trapped where they can do nothing. It sweeps in from
+// The tornado (REQ-079, REQ-099, DES-041): it rescues balls trapped where they can do nothing. It sweeps in from
 // the nearer side, gathers the trapped ball and other long-idle balls, carries them to a spot that can
 // see a breakable block, and flings them out in pseudo-random directions before it dissipates.
 import { PI, dir, rotate } from './math';
@@ -37,6 +37,12 @@ export const HOLD_STEPS = Math.round(0.45 * 240);
 export const OUT_STEPS = Math.round(0.6 * 240);
 /** The release spot is at least this far from the trapped balls. */
 export const AWAY = 3 * CELL;
+/** Changing boards (REQ-099): how far past the side edge it goes, how long it takes through a tunnel, and per ball dropped. */
+export const SIDE_OUT = 3.5 * CELL;
+export const DIVE_STEPS = Math.round(0.9 * 240);
+export const FEED_STEPS = Math.round(0.22 * 240);
+/** The funnel's size, 1 except while it passes through a tunnel. */
+export const tornadoScale = (t: Tornado): number => (t.phase === 'dive' ? Math.abs(1 - (2 * t.t) / DIVE_STEPS) : 1);
 
 /** A ball stops colliding and drops straight down (as in Recall, DES-004). */
 function drop(b: Ball): void {
@@ -123,8 +129,9 @@ function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
  * The release spot (DES-041): the empty visible cell that sees the most breakable, non-gem blocks; cells
  * within AWAY of the trapped balls (`near`) are skipped, so the balls never go back where they were stuck;
  * ties go to the cell nearest `near`, then the lowest row and column. Null when no cell sees any.
+ * On the other board (REQ-099) nothing is near the trap, so `away` is 0.
  */
-export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number }): { x: number; y: number } | null {
+export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number }, away = AWAY): { x: number; y: number } | null {
   return onPlane(w, plane, () => {
     const rows = Math.min(VISIBLE_ROWS, w.grid.length);
     const targets: [number, number][] = [];
@@ -135,7 +142,7 @@ export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number
       if (w.grid[r][c] || wallOccupies(w, r, c)) continue;
       const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
       const d = Math.sqrt((x - near.x) ** 2 + (y - near.y) ** 2);
-      if (d < AWAY) continue;
+      if (d < away) continue;
       let score = 0;
       for (const [tr, tc] of targets) if (sees(w, x, y, tr, tc)) score++;
       if (!score) continue;
@@ -143,6 +150,26 @@ export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number
     }
     return best && { x: best.x, y: best.y };
   });
+}
+
+/**
+ * The way to the other board (REQ-099), on a level that has one: where the tornado changes boards and
+ * where it ends up. Null when the other board has nothing to break either, or there is no tunnel to use.
+ */
+function crossing(w: World, plane: 0 | 1, at: { x: number; y: number }): { via: NonNullable<Tornado['via']>; dest: { x: number; y: number } } | null {
+  const kind = w.level.cross;
+  if (!w.back || !kind) return null;
+  const spot = findRelease(w, plane ? 0 : 1, at, 0);
+  if (!spot) return null;
+  if (kind === 'side') return { via: { kind, x: at.x < W / 2 ? -SIDE_OUT : W + SIDE_OUT, y: at.y, r: -1, c: -1 }, dest: spot };
+  // The nearest tunnel (both boards have one at the same cell).
+  let via: NonNullable<Tornado['via']> | null = null, best = Infinity;
+  for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
+    if (w.grid[r][c]?.t !== 'tunnel') continue;
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2, d = (x - at.x) ** 2 + (y - at.y) ** 2;
+    if (d < best) { best = d; via = { kind, x, y, r, c }; }
+  }
+  return via && { via, dest: kind === 'drop' ? { x: via.x, y: via.y } : spot };
 }
 
 /** A trapped ball calls for the tornado. Returns false if there's nowhere to take it (it should drop). */
@@ -163,20 +190,23 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
     .sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0) || p.id - q.id);
   const group = [b, ...mates, ...riders].slice(0, TORNADO_MAX);
   const at = centroid(group);
-  const dest = findRelease(w, plane, at);
+  const here = findRelease(w, plane, at);
+  const cross = here ? null : crossing(w, plane, at);
+  const dest = here ?? cross?.dest;
   if (!dest) return false;
   // An emptied room behind a one-way gate: the tornado turns the nearest such gate around first.
   let gate: Tornado['gate'];
   // On a sealing level it fills the room's gates with rubble as it lets go instead (REQ-091).
-  const seal = w.level.seal && room && !room.hasWork && room.gates.length ? room.gates : undefined;
-  if (room && !room.hasWork && !seal) {
+  // Leaving for the other board, it lets the gates be.
+  const seal = !cross && w.level.seal && room && !room.hasWork && room.gates.length ? room.gates : undefined;
+  if (!cross && room && !room.hasWork && !seal) {
     const d = (g: { r: number; c: number }) => (cellX(g.c) + CELL / 2 - at.x) ** 2 + (cellY(g.r) + CELL / 2 - at.y) ** 2;
     const g = room.gates.reduce<{ r: number; c: number } | null>((best, q) => (!best || d(q) < d(best) - 1e-9 ? q : best), null);
     if (g) gate = { r: g.r, c: g.c, flips: 0 };
   }
   const fromX = gate ? cellX(gate.c) + CELL / 2 : at.x, fromY = gate ? cellY(gate.r) + CELL / 2 : at.y;
   const x = fromX < W / 2 ? -1.5 * CELL : W + 1.5 * CELL;
-  w.tornado = { phase: gate ? 'gust' : 'in', x, y: fromY, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(gate ? { gate } : {}), ...(seal ? { seal } : {}) };
+  w.tornado = { phase: gate ? 'gust' : 'in', x, y: fromY, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(gate ? { gate } : {}), ...(seal ? { seal } : {}), ...(cross ? { via: cross.via } : {}) };
   w.tornadoes = (w.tornadoes ?? 0) + 1;
   ev.push({ type: 'tornado', x, y: fromY });
   return true;
@@ -189,11 +219,31 @@ function moveToward(t: Tornado, x: number, y: number): boolean {
   return false;
 }
 
+/** The tornado and the balls it holds are on the other board now (REQ-099). */
+function changeBoard(t: Tornado): void {
+  t.plane = t.plane ? 0 : 1;
+  for (const h of t.held) h.ball.plane = t.plane;
+}
+
+/** A held ball leaves the tornado from (x, y) in its own pseudo-random direction (REQ-079, REQ-036). */
+function fling(w: World, b: Ball, x: number, y: number, off: number): void {
+  const d = dir(w.rng.next() * 2 * PI);
+  b.vx = d.x; b.vy = d.y;
+  fixVelocity(b);
+  const n = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+  b.x = x + (b.vx / n) * off;
+  b.y = y + (b.vy / n) * off;
+  b.state = 'flying';
+  b.idle = 0; b.idleHits = 0; b.portalLock = null; b.contacts = [];
+  w.balls.push(b);
+}
+
 /** Recall or the final halt: the tornado drops what it holds and dissipates. */
 export function dropTornado(w: World): void {
   const t = w.tornado;
   if (!t || t.phase === 'out') return;
-  for (const h of t.held) { drop(h.ball); w.balls.push(h.ball); }
+  // Past the side edge (REQ-099), they drop just inside it.
+  for (const h of t.held) { h.ball.x = Math.max(h.ball.r, Math.min(W - h.ball.r, h.ball.x)); drop(h.ball); w.balls.push(h.ball); }
   t.held = [];
   t.targets = [];
   t.phase = 'out';
@@ -233,22 +283,38 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
         t.t = 0;
       }
     }
+  } else if (t.phase === 'carry' && t.via) {
+    // To the other board (REQ-099): past the side edge and back in, or to a tunnel.
+    if (moveToward(t, t.via.x, t.via.y)) {
+      t.t = 0;
+      if (t.via.kind === 'side') { changeBoard(t); delete t.via; }
+      else t.phase = t.via.kind === 'tunnel' ? 'dive' : 'feed';
+    }
+  } else if (t.phase === 'dive') {
+    if (t.via && t.t * 2 >= DIVE_STEPS) {
+      changeBoard(t);
+      ev.push({ type: 'tunnel', to: t.plane, r: t.via.r, c: t.via.c });
+      delete t.via;
+    }
+    if (t.t >= DIVE_STEPS) { t.phase = 'carry'; t.t = 0; }
+  } else if (t.phase === 'feed') {
+    if (t.t >= FEED_STEPS) {
+      const v = t.via!, h = t.held.shift();
+      t.t = 0;
+      if (h) {
+        h.ball.plane = t.plane ? 0 : 1;
+        h.ball.tunnelLock = v.r * COLS + v.c; // it has just come through, so it doesn't go straight back
+        fling(w, h.ball, v.x, v.y, 0);
+        ev.push({ type: 'tunnel', to: h.ball.plane, r: v.r, c: v.c });
+      }
+      if (!t.held.length) t.phase = 'out';
+    }
   } else if (t.phase === 'carry') {
     if (moveToward(t, t.dest.x, t.dest.y) && t.held.every((h) => h.ox * h.ox + h.oy * h.oy <= (ORBIT_R + 1e-6) ** 2)) { t.phase = 'release'; t.t = 0; }
   } else if (t.phase === 'release') {
     if (t.t >= HOLD_STEPS) {
       // Chaos: each ball leaves in its own pseudo-random direction (REQ-079, REQ-036).
-      for (const h of t.held) {
-        const b = h.ball, d = dir(w.rng.next() * 2 * PI);
-        b.vx = d.x; b.vy = d.y;
-        fixVelocity(b);
-        const n = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-        b.x = t.x + (b.vx / n) * CELL * 0.3;
-        b.y = t.y + (b.vy / n) * CELL * 0.3;
-        b.state = 'flying';
-        b.idle = 0; b.idleHits = 0; b.portalLock = null; b.contacts = [];
-        w.balls.push(b);
-      }
+      for (const h of t.held) fling(w, h.ball, t.x, t.y, CELL * 0.3);
       ev.push({ type: 'tornadoRelease', x: t.x, y: t.y, n: t.held.length });
       onPlane(w, t.plane, () => {
         for (const g of t.seal ?? []) {
@@ -267,13 +333,16 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
     return;
   }
   // Held balls orbit, pulled in toward the funnel; squashed vertically so the swirl reads as 3-D.
-  for (const h of t.held) {
+  const size = tornadoScale(t);
+  for (const [i, h] of t.held.entries()) {
+    // The next ball to drop into the tunnel sinks toward its middle (REQ-099).
+    const k1 = t.phase === 'feed' && i === 0 ? 1 - t.t / FEED_STEPS : size;
     let o = rotate({ x: h.ox, y: h.oy }, ORBIT_T);
     const n = Math.sqrt(o.x * o.x + o.y * o.y);
     if (n < 1e-9) o = { x: ORBIT_R, y: 0 };
     else if (n > ORBIT_R) { const k = Math.max(ORBIT_R, n - PULL_SPEED * DT) / n; o = { x: o.x * k, y: o.y * k }; }
     h.ox = o.x; h.oy = o.y;
-    h.ball.x = t.x + h.ox;
-    h.ball.y = t.y + h.oy * SQUASH;
+    h.ball.x = t.x + h.ox * k1;
+    h.ball.y = t.y + h.oy * SQUASH * k1;
   }
 }

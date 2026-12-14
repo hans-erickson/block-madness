@@ -2,6 +2,7 @@
 // lights are cut out of it with a soft round sprite, then warm light is added on top. Drawing only:
 // the simulation never knows about it.
 import { BACK_SCALE, CELL, VISIBLE_ROWS, W, cellX, cellY, type World } from '../../sim/types';
+import { frontPlane } from '../../sim/world';
 
 type BallT = World['balls'][number];
 interface Light { x: number; y: number; r: number; t: number; life: number; a: number; warm: number }
@@ -113,8 +114,11 @@ export class Midnight {
     }
     // The tornado (REQ-079) carries a dim light, and its held balls light their own way.
     if (w.tornado) {
-      cut(w.tornado.x, w.tornado.y - CELL * 0.4, 2.2 * CELL, 0.45);
-      for (const h of w.tornado.held) cut(h.ball.x, h.ball.y, LIGHT.ball * CELL, 0.8);
+      // On the board behind (REQ-067) it is drawn smaller and its light is weaker, as for the balls there.
+      const behind = !!w.back && w.tornado.plane !== frontPlane(w), s = behind ? BACK_SCALE : 1, k = behind ? 0.6 : 1;
+      const lit = (x: number, y: number, r: number, a: number) => cut(W / 2 + (x - W / 2) * s, FIELD_H / 2 + (y - FIELD_H / 2) * s, r * s, a * k);
+      lit(w.tornado.x, w.tornado.y - CELL * 0.4, 2.2 * CELL, 0.45);
+      for (const h of w.tornado.held) lit(h.ball.x, h.ball.y, LIGHT.ball * CELL, 0.8);
     }
     for (const l of this.lights) {
       const k = 1 - l.t / l.life;
