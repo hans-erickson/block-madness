@@ -397,7 +397,7 @@ export class Game {
     if (cleared && !this.paidClear) { this.paidClear = true; this.earn(clearMoney(s)); }
     resultScreen(this.overlay, this.nav, {
       cleared, levelNo: this.levelNo, shots: w.shotsUsed, stars: s, hasNext: this.levelNo > 0 && this.levelNo < this.levels.length,
-      earned: this.earned,
+      earned: this.earned, best: this.levelNo > 0 ? this.store.best(this.levels[this.levelNo - 1].id) : undefined,
       gem: gemResult(w),
     });
   }

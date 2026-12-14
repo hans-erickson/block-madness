@@ -34,6 +34,14 @@ function moneyParts(n: number, label = ''): (Node | string)[] {
 
 const starStr = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
+/** Fill `row` with "Best" and the stars already earned on a level (REQ-083); hidden until it is cleared once. */
+function fillBest(row: HTMLElement, n: number): HTMLElement {
+  row.hidden = n <= 0;
+  row.replaceChildren('Best ', ...[1, 2, 3].map((k) => el('i', { class: k <= n ? 'on' : '' }, '★')));
+  row.setAttribute('aria-label', `Best: ${n} star${n === 1 ? '' : 's'}`);
+  return row;
+}
+
 export interface HudMeter { fill: number; ready: boolean; color: string }
 
 /** Star meter (REQ-051, DES-021): a draining bar with three star marks above it. */
@@ -55,9 +63,7 @@ export class StarMeter {
   }
   /** The stars already earned on this level, above the meter (REQ-083); hidden until it is cleared once. */
   setBest(n: number): void {
-    this.bestRow.hidden = n <= 0;
-    this.bestRow.replaceChildren('Best ', ...[1, 2, 3].map((k) => el('i', { class: k <= n ? 'on' : '' }, '★')));
-    this.bestRow.setAttribute('aria-label', `Best: ${n} star${n === 1 ? '' : 's'}`);
+    fillBest(this.bestRow, n);
   }
   set(fill: number, lit: number): void {
     this.fill.style.width = `${(fill * 100).toFixed(1)}%`;
@@ -277,12 +283,14 @@ export function comingSoon(o: Overlay, nav: Nav): void {
     el('div', { class: 'row' }, button('Levels', nav.levels, 'primary', 'levels')));
 }
 
-export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'gem' | 'coin' | 'missed' | undefined; earned?: number }): void {
+export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelNo: number; shots: number; stars: number; hasNext: boolean; gem?: 'gem' | 'coin' | 'missed' | undefined; earned?: number; best?: number }): void {
+  const best = fillBest(el('p', { class: 'best-result', 'data-testid': 'best-result' }), r.best ?? 0);
   const earned = r.earned ? [el('p', { class: 'money', 'data-testid': 'earned' }, '+', ...moneyParts(r.earned), ' mad money')] : [];
   if (r.cleared) {
     o.show(
       el('h2', {}, 'Level cleared!'),
       el('div', { class: 'stars', 'data-testid': 'stars' }, starStr(r.stars)),
+      best,
       el('p', {}, `${r.shots} shot${r.shots === 1 ? '' : 's'}`),
       ...(r.gem ? [el('p', { class: r.gem === 'missed' ? 'gem-result' : `gem-result got${r.gem === 'coin' ? ' coin' : ''}`, 'data-testid': 'gem-result' },
         { gem: '◆ Gem collected!', coin: 'Coin collected!', missed: '◇ Gem missed' }[r.gem])] : []),
@@ -297,6 +305,7 @@ export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelN
     o.show(
       el('h2', {}, 'Level failed'),
       el('p', {}, 'A block reached the bottom.'),
+      best,
       ...earned,
       el('div', { class: 'row' },
         button('Retry', nav.retry, 'primary', 'retry'),

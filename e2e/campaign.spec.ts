@@ -155,6 +155,7 @@ test('a gem pays mad money; on a replay a coin stands in its place, and the HUD 
   const earned = Number((await page.getByTestId('earned').textContent())!.replace(/[^0-9]/g, ''));
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('block-madness.campaign.v1')!));
   const s1 = await saved();
+  await expect(page.getByTestId('best-result').locator('i.on')).toHaveCount(s1.best['treasury']);
   expect(earned).toBeGreaterThanOrEqual(60); // the gem (10 × its HP) and the clear
   expect(s1.money).toBe(earned);
   // Replay: the gem is now a coin; breaking it pays again but the gem count stays.
@@ -171,6 +172,27 @@ test('a gem pays mad money; on a replay a coin stands in its place, and the HUD 
   await page.getByTestId('levels').click();
   await expect(page.getByTestId('money')).toHaveText((earned * 2).toLocaleString('en-US'));
   await expect(page.getByTestId('money').getByRole('img', { name: 'Mad money' })).toBeVisible();
+});
+
+test('the end screen shows the record, not just this attempt (REQ-083)', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('block-madness.campaign.v1', JSON.stringify({ best: { treasury: 2 }, gems: {}, muted: true })));
+  for (const [phase, title] of [['failed', 'Level failed'], ['cleared', 'Level cleared!']] as const) {
+    await page.goto('/?level=10');
+    await page.waitForFunction(() => (window as any).__game?.world?.phase === 'aiming');
+    // A slow attempt: one star at most.
+    await page.evaluate((p) => { const w = (window as any).__game.world; w.shotsUsed = 50; w.phase = p; }, phase);
+    await expect(page.getByText(title)).toBeVisible();
+    await expect(page.getByTestId('best-result')).toHaveAttribute('aria-label', 'Best: 2 stars');
+    await page.screenshot({ path: `.shots/best-${phase}.png` });
+  }
+  // Never cleared: a failed attempt has no record to show.
+  await page.evaluate(() => localStorage.setItem('block-madness.campaign.v1', JSON.stringify({ best: {}, gems: {}, muted: true })));
+  await page.goto('/?level=10');
+  await page.waitForFunction(() => (window as any).__game?.world?.phase === 'aiming');
+  await page.evaluate(() => { (window as any).__game.world.phase = 'failed'; });
+  await expect(page.getByText('Level failed')).toBeVisible();
+  await expect(page.getByTestId('best-result')).toBeHidden();
 });
 
 test('a replay that leaves the coin says nothing about a gem (REQ-074)', async ({ page }) => {

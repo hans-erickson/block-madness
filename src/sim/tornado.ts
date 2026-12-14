@@ -114,15 +114,24 @@ const centroid = (bs: Ball[]) => ({ x: bs.reduce((s, b) => s + b.x, 0) / bs.leng
 /** Can a ball fly in a straight line from (x0, y0) to the center of cell (r, c)? Any other object blocks. */
 function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
   const x1 = cellX(c) + CELL / 2, y1 = cellY(r) + CELL / 2;
+  const r0 = rowAt(y0), c0 = colAt(x0);
   const n = Math.ceil(Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) / (CELL / 4));
   for (let i = 1; i < n; i++) {
     const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
     const cc = Math.floor(x / CELL), rr = Math.floor((cellY(0) + CELL - y) / CELL);
     if (rr === r && cc === c) return true;
     if (rr < 0 || rr >= w.grid.length || cc < 0 || cc >= COLS) return false;
+    if (rr === r0 && cc === c0) continue; // its own cell (a tunnel's end) doesn't block it
     if (w.grid[rr][cc] || wallOccupies(w, rr, cc)) return false;
   }
   return true;
+}
+
+/** Every breakable, non-gem block in the visible rows of the active plane. */
+function breakables(w: World): [number, number][] {
+  const out: [number, number][] = [];
+  for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) if (isBreakable(w.grid[r][c])) out.push([r, c]);
+  return out;
 }
 
 /**
@@ -134,8 +143,7 @@ function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
 export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number }, away = AWAY): { x: number; y: number } | null {
   return onPlane(w, plane, () => {
     const rows = Math.min(VISIBLE_ROWS, w.grid.length);
-    const targets: [number, number][] = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) if (isBreakable(w.grid[r][c])) targets.push([r, c]);
+    const targets = breakables(w);
     if (!targets.length) return null;
     let best: { x: number; y: number; score: number; d: number } | null = null;
     for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) {
@@ -154,21 +162,28 @@ export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number
 
 /**
  * The way to the other board (REQ-099), on a level that has one: where the tornado changes boards and
- * where it ends up. Null when the other board has nothing to break either, or there is no tunnel to use.
+ * where it ends up. It drops the balls into the nearest tunnel with a block in sight of its other end (so
+ * never into a gem's sealed room), or goes around the side when there is none; the level can name the way
+ * instead. Null when no spot on the other board sees a block, or the named way needs a tunnel and there is none.
  */
 function crossing(w: World, plane: 0 | 1, at: { x: number; y: number }): { via: NonNullable<Tornado['via']>; dest: { x: number; y: number } } | null {
-  const kind = w.level.cross;
-  if (!w.back || !kind) return null;
-  const spot = findRelease(w, plane ? 0 : 1, at, 0);
+  if (!w.back) return null;
+  const other = plane ? 0 : 1;
+  const spot = findRelease(w, other, at, 0);
   if (!spot) return null;
-  if (kind === 'side') return { via: { kind, x: at.x < W / 2 ? -SIDE_OUT : W + SIDE_OUT, y: at.y, r: -1, c: -1 }, dest: spot };
+  const named = w.level.cross;
   // The nearest tunnel (both boards have one at the same cell).
   let via: NonNullable<Tornado['via']> | null = null, best = Infinity;
+  const kind = named ?? 'drop';
   for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
     if (w.grid[r][c]?.t !== 'tunnel') continue;
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2, d = (x - at.x) ** 2 + (y - at.y) ** 2;
-    if (d < best) { best = d; via = { kind, x, y, r, c }; }
+    if (d >= best) continue;
+    if (kind === 'drop' && !onPlane(w, other, () => breakables(w).some(([tr, tc]) => sees(w, x, y, tr, tc)))) continue;
+    best = d;
+    via = { kind, x, y, r, c };
   }
+  if (named === 'side' || (!named && !via)) return { via: { kind: 'side', x: at.x < W / 2 ? -SIDE_OUT : W + SIDE_OUT, y: at.y, r: -1, c: -1 }, dest: spot };
   return via && { via, dest: kind === 'drop' ? { x: via.x, y: via.y } : spot };
 }
 
@@ -284,10 +299,10 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
       }
     }
   } else if (t.phase === 'carry' && t.via) {
-    // To the other board (REQ-099): past the side edge and back in, or to a tunnel.
+    // To the other board (REQ-099): past one side edge and in from the opposite one, or to a tunnel.
     if (moveToward(t, t.via.x, t.via.y)) {
       t.t = 0;
-      if (t.via.kind === 'side') { changeBoard(t); delete t.via; }
+      if (t.via.kind === 'side') { changeBoard(t); t.x = W - t.x; delete t.via; }
       else t.phase = t.via.kind === 'tunnel' ? 'dive' : 'feed';
     }
   } else if (t.phase === 'dive') {

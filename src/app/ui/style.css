@@ -117,6 +117,10 @@ button[hidden] { display: none; }
 .gem-result.got { color: #3ad19a; font-weight: 700; }
 .gem-result.coin { color: #ffc83a; }
 .stars { font-size: 40px; color: var(--accent); letter-spacing: 6px; }
+/* The record, under this attempt's stars on the end screen (REQ-083). */
+.best-result { color: var(--muted); }
+.best-result i { font-style: normal; color: #4a4f70; }
+.best-result i.on { color: #c9a24a; }
 .toast {
   position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%);
   /* Translucent so the board shows through; a text shadow keeps it readable (REQ-041). */

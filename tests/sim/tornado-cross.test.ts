@@ -48,11 +48,13 @@ describe('the tornado changes boards (REQ-099)', () => {
     expect(rest.filter((e) => e.type === 'tornadoRelease')).toHaveLength(kind === 'drop' ? 0 : 1);
   });
 
-  it('around the side: leaves past the edge it is nearer and comes back in there', () => {
+  it('around the side: leaves past the edge it is nearer and comes in from the opposite one', () => {
     const w = board('side');
     run(w, has('tornadoGrab'));
-    run(w, () => w.tornado!.plane === 0);
-    expect(w.tornado!.x).toBeLessThan(-2 * CELL);
+    let last = 0;
+    run(w, () => { if (w.tornado!.plane === 0) return true; last = w.tornado!.x; return false; });
+    expect(last).toBeLessThan(-2 * CELL);
+    expect(w.tornado!.x).toBeGreaterThan(W + 2 * CELL);
   });
 
   it('through the tunnel: the funnel changes boards in the tunnel', () => {
@@ -71,12 +73,29 @@ describe('the tornado changes boards (REQ-099)', () => {
     expect(at[1]).toBeGreaterThan(at[0]);
   });
 
-  it('a level without the flag keeps the old rule, and so does one with no tunnel to use', () => {
-    for (const w of [board(undefined), board('tunnel', 1, NO_TUNNEL), board('drop', 1, NO_TUNNEL)]) {
+  it('by itself, a level drops the balls into its tunnel, or goes around the side when it has none', () => {
+    for (const [work, kind] of [[WORK, 'drop'], [NO_TUNNEL, 'side']] as const) {
+      const w = board(undefined, 1, work);
+      run(w, has('tornado'));
+      expect(w.tornado!.via!.kind).toBe(kind);
+    }
+  });
+
+  it('never drops them through a tunnel whose other end sees no block, such as into a gem room', () => {
+    const gemRoom = ['# # # #', '# *9 . T #', '# # # # #', '.', '.', '3 3 3 . . . . . . . . . 3 3 3'].map(full);
+    const w = createWorld(lvl(gemRoom, { lowestRow: 8, back: ['.', '.', '. . . . #', '.', '. . . . #', '.'].map(full) }));
+    w.phase = 'flying';
+    w.balls = [{ ...makeBall(w, 0), state: 'flying', plane: 1, x: X(4), y: cellY(10) + CELL / 2, vx: 0, vy: 1500, idle: RELEASE_STEPS - 5, idleHits: TRAP_HITS }];
+    run(w, has('tornado'));
+    expect(w.tornado!.via!.kind).toBe('side');
+  });
+
+  it('the balls drop home when the named way needs a tunnel and there is none, or no block can be seen', () => {
+    const sealed = ['# # # . . . . . . . . T', '# 9 #', '# # #', '.', '.', '.'].map(full);
+    for (const w of [board('tunnel', 1, NO_TUNNEL), board('drop', 1, NO_TUNNEL), board(undefined, 1, sealed)]) {
       const ev = run(w, has('freed'));
       expect(ev.some((e) => e.type === 'tornado')).toBe(false);
     }
-    run(board('side', 1, NO_TUNNEL), has('tornado')); // this one needs no tunnel
   });
 
   it('stays on its own board while that one has something to break', () => {

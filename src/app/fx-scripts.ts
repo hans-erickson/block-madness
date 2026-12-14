@@ -579,8 +579,8 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'tornado', event: 'tornado', name: 'A tornado comes for trapped balls', stage: () => tornadoStage() },
   { id: 'tornadoGrab', event: 'tornadoGrab', name: 'The tornado takes the balls', stage: () => tornadoStage() },
   { id: 'tornadoRelease', event: 'tornadoRelease', name: 'The tornado flings them out and dissipates', stage: () => tornadoStage() },
-  // REQ-099: three ways for the tornado to take balls to the other board.
-  { id: 'tornadoSide', event: 'tornado', name: 'Tornado changes boards A: around the side', stage: () => crossStage('side') },
+  // REQ-099: three ways for the tornado to take balls to the other board. Levels use C, or A without a tunnel.
+  { id: 'tornadoSide', event: 'tornado', name: 'Tornado changes boards A: out one side, in the other', stage: () => crossStage('side') },
   { id: 'tornadoTunnel', event: 'tornado', name: 'Tornado changes boards B: by tunnel', stage: () => crossStage('tunnel') },
   { id: 'tornadoDrop', event: 'tornado', name: 'Tornado changes boards C: drops balls in', stage: () => crossStage('drop') },
   // REQ-079: two balls trapped in an emptied top room behind up gates; the tornado flaps the nearer
@@ -674,7 +674,7 @@ export const VIEWER: ViewerEntry[] = [
  */
 export const AHEAD: Record<string, number | 'idea'> = {
   birdCatch: 9, birdRelease: 9, 'madnessAction-magnet': 9, 'madnessReady-magnet': 9,
-  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoSide: 'idea', tornadoTunnel: 'idea', tornadoDrop: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

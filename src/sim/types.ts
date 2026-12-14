@@ -383,7 +383,7 @@ export interface Level {
   refill?: Token[];
   /** The tornado seals emptied rooms with rubble instead of turning a gate (REQ-091). */
   seal?: boolean;
-  /** How the tornado takes balls to the other board when theirs has nothing left to break (REQ-099). */
+  /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */
   cross?: TornadoCross;
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
