@@ -410,8 +410,8 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2 + 3;
     return { world: w, events: fire(w, UP), simulate: 2.5 };
   } },
-  // Pieces no campaign level uses yet (REQ-086..REQ-097); AHEAD below says which are planned and which are only ideas.
-  { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and drops it at an angle', stage: () => {
+  // Pieces built ahead of their levels (REQ-086..REQ-097); AHEAD below names those that no level uses yet.
+  { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and throws it at a block', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
     return { world: w, events: fire(w, toward(w, 9, 7)), simulate: 6 };
   } },
@@ -419,6 +419,10 @@ export const VIEWER: ViewerEntry[] = [
     const birds = [[8, 2], [10, 5], [9, 8], [11, 12], [7, 11]].map(([row, col], i) => ({ row, col, dir: i % 2 ? 'left' : 'right', speed: 120 + 30 * i }));
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '. . 5 5 . . . . . . . 5 5'], { volley: 10, lowestRow: 12, birds });
     return { world: w, events: fire(w, toward(w, 10, 5)), simulate: 8 };
+  } },
+  { id: 'owls', event: 'birdRelease', name: 'Owls carry balls over the walls of a nest', stage: () => {
+    const w = stage(['. . . # . . . . . . . # . . .', '. . . # 5 5 5 5 5 5 5 # . . .', '. . . # # # # # # # # # . . .'], { volley: 6, lowestRow: 12, owls: true, birds: [{ row: 17, col: 2 }, { row: 17, col: 12, dir: 'left' }] });
+    return { world: w, events: fire(w, toward(w, 17, 1)), simulate: 8 };
   } },
   { id: 'twoKeyDoor', event: 'keyDone', name: 'A door with two lights opens once both keys are broken', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '# # # # # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # # # # #', '.', '.', '. . . 1!1 . . . . . . . 1!2'], { volley: 1, lowestRow: 8 });

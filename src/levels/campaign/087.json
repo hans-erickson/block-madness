@@ -10,11 +10,11 @@
   "lowestRow": 12,
   "rows": [
     ". . # . . . . . . . . . # . .",
-    ". . # l14 14 13 14 l14 14 13 14 l14 # . .",
+    ". . # l15 15 14 15 l15 15 14 15 l15 # . .",
     ". . # c3 c3 c3 c3 c3 c3 c3 c3 c3 # . .",
     ". . # # # # # # # # # # # . .",
     ". . . . . . . . . . . . . . .",
-    ". 13 14 13 . . . . . . . 13 14 13 ."
+    ". 14 15 14 . . . . . . . 14 15 14 ."
   ],
   "idea": "The nest can be seen only from above, and a ball in a claw is a lamp on the move, so let the birds show where to aim.",
   "madness": "mitosis",
@@ -30,5 +30,6 @@
       "col": 12,
       "dir": "left"
     }
-  ]
+  ],
+  "owls": true
 }

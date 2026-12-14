@@ -378,6 +378,8 @@ export interface Level {
   walls: WallSpec[];
   spiders: SpiderSpec[];
   birds?: BirdSpec[];
+  /** The birds are drawn as owls (REQ-086); they behave the same. */
+  owls?: boolean;
   paddles?: PaddleSpec[];
   /** Fixed objects that refill the top row on every advance (REQ-092). */
   refill?: Token[];

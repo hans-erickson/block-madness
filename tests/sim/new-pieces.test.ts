@@ -2,14 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { VIEWER } from '../../src/app/fx-scripts';
 import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
-import { BIRD_R } from '../../src/sim/birds';
+import { BIRD_R, birdTarget } from '../../src/sim/birds';
 import { cloneWorld } from '../../src/sim/clone';
 import { hashWorld } from '../../src/sim/hash';
 import { parseLevel, parseToken } from '../../src/sim/level';
 import { TIMER_STEPS, toggleChannel } from '../../src/sim/rules';
 import { fire, recall, step } from '../../src/sim/sim';
-import { COLS, W, type GameEvent, type World } from '../../src/sim/types';
-import { createWorld } from '../../src/sim/world';
+import { CELL, COLS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
+import { createWorld, makeBall } from '../../src/sim/world';
 import { scaleLevelJson } from '../../tools/human';
 import { UP, X, lvl } from './helpers';
 
@@ -19,7 +19,7 @@ const json = (rows: string[], o: object = {}) => ({ id: 't', name: 't', seed: 1,
 
 describe('birds (REQ-086)', () => {
   const bird = (o: object = {}) => createWorld(lvl(['9 . . . . . .', '. . . . . . .'], { volley: 1, lowestRow: 14, birds: [{ row: 8, col: 3, speed: 1 }], ...o }));
-  it('catches a ball, carries it, and lets it go below the horizontal', () => {
+  it('catches a ball, carries it, and throws it at the block it sees', () => {
     const w = bird();
     w.launcherX = X(3);
     fire(w, UP);
@@ -29,9 +29,31 @@ describe('birds (REQ-086)', () => {
       if (ev.some((e) => e.type === 'birdRelease')) vy = w.balls[0].vy;
     });
     expect(caught).toBe(true);
-    expect(vy / 1500).toBeGreaterThan(0.4); // at least 25° down, never straight down
-    expect(vy / 1500).toBeLessThan(0.92);
+    expect(vy / 1500).toBeLessThan(-0.17); // up at the only block, at least 10° from level
     expect(w.phase).toBe('aiming'); // the shot waited for the carried ball, then ended
+  });
+  /** A ball held at (col, row), and where a bird would throw it, as [row, col]. */
+  const aim = (rows: string[], col: number, row: number) => {
+    const w = createWorld(lvl(rows, { volley: 1, lowestRow: 8 })), at = birdTarget(w, { ...makeBall(w, 0), x: X(col), y: cellY(row) + CELL / 2 });
+    return at && [Math.round((cellY(0) + CELL / 2 - at.y) / CELL), Math.floor(at.x / CELL)];
+  };
+  it('throws at a block in sight, never at one behind steel', () => {
+    expect(aim(['. . . . . . . .', '. # . . . # . .', '. # 9 . . # 9 .', '. # # # # # . .'], 3, 10)).toEqual([9, 2]);
+  });
+  it('throws at the way out when no block is in sight, and waits when it sees neither', () => {
+    const roof = '# # # # # # . # # # # # # # #';
+    expect(aim(['. . . .', roof, '9 . . .'], 6, 10)).toEqual([7, 6]);
+    expect(aim(['. . . .', '# '.repeat(15).trim(), '9 . . .'], 6, 10)).toBeNull();
+  });
+  it('balls that birds keep in the air over a closed floor still call the tornado (REQ-079)', () => {
+    const w = createWorld(lvl(['. . . .', '. . . .', '. . . .', '. . . .', '# '.repeat(15).trim(), '. . . .', '. . 9 9 9 .'], { volley: 1, lowestRow: 13, birds: [{ row: 18, col: 2 }, { row: 19, col: 12, dir: 'left' }] }));
+    fire(w, UP); step(w);
+    w.balls = [3, 9].map((c) => ({ ...makeBall(w, 0), state: 'flying' as const, x: X(c), y: cellY(18) + CELL / 2, vx: 900, vy: 1200 }));
+    let called = -1, caught = 0;
+    run(w, 240 * 40, (ev) => { for (const e of ev) { if (e.type === 'tornado' && called < 0) called = w.time; if (e.type === 'birdCatch' && called < 0) caught++; } });
+    expect(caught).toBeGreaterThan(0);
+    expect(called).toBeGreaterThan(0);
+    expect(called / 240).toBeLessThan(16);
   });
   it('turns around at the side walls and drops its ball on Recall', () => {
     const w = bird({ birds: [{ row: 8, col: 3, speed: 600 }] });

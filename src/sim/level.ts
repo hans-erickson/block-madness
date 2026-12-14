@@ -332,6 +332,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),
       ...(json.midnight === true ? { midnight: true } : {}),
+      ...(json.owls === true ? { owls: true } : {}),
       ...(back ? { back } : {}),
       ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),
       ...(json.intro === true ? { intro: true } : {}),

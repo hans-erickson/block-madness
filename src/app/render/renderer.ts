@@ -365,8 +365,8 @@ export class Renderer {
     this.chip(x, y, p.ch);
   }
   /** A bird (REQ-086), flapping, with the ball it carries in its feet. */
-  private drawBird(d: NonNullable<World['birds']>[number]): void {
-    const g = this.ctx, u = CELL / 48, t = this.time * (d.ball ? 16 : 11) + d.id * 1.7, flap = Math.sin(t);
+  private drawBird(d: NonNullable<World['birds']>[number], owl = false): void {
+    const g = this.ctx, u = CELL / 48, t = this.time * (d.ball ? 16 : 11) * (owl ? 0.65 : 1) + d.id * 1.7, flap = Math.sin(t);
     g.save();
     g.translate(d.x, d.y + Math.sin(t * 0.5) * u * 1.5);
     if (d.ball) {
@@ -377,6 +377,7 @@ export class Renderer {
       g.beginPath(); g.arc(0, by, b.r, 0, Math.PI * 2); g.fill();
     }
     g.scale(d.dir, 1);
+    if (owl) { this.drawOwl(flap, u); g.restore(); return; }
     const wing = (lift: number, color: string, x: number) => {
       g.fillStyle = color;
       g.beginPath(); g.moveTo(x - 7 * u, -1 * u); g.quadraticCurveTo(x - 8 * u, -lift * 16 * u, x - 15 * u, -lift * 24 * u);
@@ -396,6 +397,31 @@ export class Renderer {
     g.beginPath(); g.arc(14 * u, -6.5 * u, 1.6 * u, 0, Math.PI * 2); g.fill();
     wing(flap, '#79c2ee', 0);
     g.restore();
+  }
+  /** An owl: broad barred wings, ear tufts, and a round face turned to the player with big yellow eyes. */
+  private drawOwl(flap: number, u: number): void {
+    const g = this.ctx;
+    const oval = (x: number, y: number, rx: number, ry: number, color: string) => { g.fillStyle = color; g.beginPath(); g.ellipse(x * u, y * u, rx * u, ry * u, 0, 0, Math.PI * 2); g.fill(); };
+    for (const s of [-1, 1]) {
+      const tip = -flap * 13 - 2;
+      g.fillStyle = '#8a6238';
+      g.beginPath(); g.moveTo(s * 5 * u, -4 * u);
+      g.quadraticCurveTo(s * 17 * u, (tip - 7) * u, s * 29 * u, tip * u);
+      g.quadraticCurveTo(s * 25 * u, (tip + 11) * u, s * 6 * u, 7 * u);
+      g.closePath(); g.fill();
+      g.strokeStyle = '#54381d'; g.lineWidth = 1.8 * u;
+      for (const k of [0.45, 0.65, 0.85]) { // bars across the feathers
+        g.beginPath(); g.moveTo(s * (5 + 24 * k) * u, (tip * k - 5 * (1 - k)) * u); g.lineTo(s * (4 + 22 * k) * u, (tip * k + 8 * (1 - k * 0.4)) * u); g.stroke();
+      }
+    }
+    oval(0, 3, 9.5, 11, '#9c7144');
+    oval(0, 6, 6.5, 7, '#e3c798');
+    g.fillStyle = '#7a5530'; // ear tufts
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 3 * u, -14 * u); g.lineTo(s * 10.5 * u, -20 * u); g.lineTo(s * 10 * u, -9 * u); g.closePath(); g.fill(); }
+    oval(0, -8, 11, 8.5, '#9c7144');
+    for (const s of [-1, 1]) { oval(s * 4.6 + 0.8, -8, 5.2, 5.4, '#ecd6ad'); oval(s * 4.6 + 0.8, -8.4, 3.9, 3.9, '#ffd23a'); oval(s * 4.6 + 1.6, -8.4, 1.9, 2.1, '#14100a'); }
+    g.fillStyle = '#e8923a';
+    g.beginPath(); g.moveTo(-1.2 * u, -6.5 * u); g.lineTo(2.8 * u, -6.5 * u); g.lineTo(0.8 * u, -2 * u); g.closePath(); g.fill();
   }
   /** A bonus coin is picked up (REQ-085): a small gold burst and the money it pays. */
   bonusCoin(r: number, c: number, money: number): void {
@@ -756,7 +782,7 @@ export class Renderer {
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
-    for (const d of w.birds ?? []) this.drawBird(d);
+    for (const d of w.birds ?? []) this.drawBird(d, w.level.owls === true);
     if (w.tornado && (!w.back || w.tornado.plane === front)) this.drawTornado(w.tornado, true);
     this.drawCracks(dt);
     this.drawParticles(dt);

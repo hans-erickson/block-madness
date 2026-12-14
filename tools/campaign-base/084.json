@@ -16,8 +16,8 @@
     "# # # # # . # # # . # # # # #",
     ". 8 8 . . . . . . . . . 8 8 ."
   ],
-  "idea": "The nests are open only at the top, so the surest way in is to feed the birds and let them drop the balls at an angle.",
-  "hint": "Birds catch balls and drop them at an angle. Send some up to them.",
+  "idea": "The nests are open only at the top, so the surest way in is to feed the birds and let them throw the balls at the blocks.",
+  "hint": "Birds catch balls and throw them at blocks they can see. Send some up to them.",
   "intro": true,
   "madness": "mitosis",
   "birds": [

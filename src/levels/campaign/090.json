@@ -10,11 +10,11 @@
   "lowestRow": 12,
   "rows": [
     ". . . # c3 c3 c3 m14 c3 c3 c3 # . . .",
-    "# 12 . # 12 12 c3 12 c3 12 12 # . 12 #",
-    "# 12 12 # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # 12 12 #",
+    "# 13 . # 13 13 c3 13 c3 13 13 # . 13 #",
+    "# 13 13 # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # 13 13 #",
     "# # # # . . . . . . . # # # #",
-    ". . l12 . . . . S1t . . . . l12 . .",
-    "12 12 . . . . . . . . . . . 12 12"
+    ". . l13 . . . . S1t . . . . l13 . .",
+    "13 13 . . . . . . . . . . . 13 13"
   ],
   "idea": "Birds feed the two side nests, and the timer opens the vault between them, all of it in the dark and with two kinds of madness.",
   "madness": [

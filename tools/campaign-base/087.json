@@ -30,5 +30,6 @@
       "col": 12,
       "dir": "left"
     }
-  ]
+  ],
+  "owls": true
 }

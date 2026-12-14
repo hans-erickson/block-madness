@@ -43,7 +43,7 @@ describe('chapter 9 mechanisms (REQ-072, DES-039)', () => {
     for (let i = 0; i < 5; i++) { kinds.push(w.meters[0].type); w.meters[0].ready = true; fire(w, UP); w.balls = []; w.phase = 'aiming'; }
     expect(kinds).toEqual(MADNESS_ORDER.slice(0, 5));
   });
-  it('Carrier Pigeons: a ball a bird lets go over a nest goes in at an angle and breaks into it', () => {
+  it('Carrier Pigeons: a bird over a nest throws its ball at the blocks inside', () => {
     const w = flying('carrier-pigeons'), b = put(w, 2, 12, 0, 1);
     w.balls = w.balls.filter((x) => x !== b);
     const bird = w.birds![0];
