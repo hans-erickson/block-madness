@@ -161,6 +161,7 @@ export class Rules {
     this.ev.push({ type: 'hit', id: b.id });
     if (d.source !== 'ball') this.ev.push({ type: 'dmg', r: d.r, c: d.c, amount }); // REQ-042
     if (b.kind === 'flare') this.ev.push({ type: 'flare', r: d.r, c: d.c, broke: b.hp <= 0 }); // REQ-070
+    if (b.kind === 'jar' && b.hp <= 0) this.ev.push({ type: 'jar', r: d.r, c: d.c }); // REQ-100
     if (b.hp <= 0) this.breakBlock(b, d.r, d.c, d.source);
   }
 

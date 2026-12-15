@@ -38,15 +38,24 @@ export class Midnight {
   private white: HTMLCanvasElement | null = null;
   private warm: HTMLCanvasElement | null = null;
 
+  /** Lights for this frame only (fireflies, spotlights), cleared after each draw. */
+  private steady: { x: number; y: number; r: number; a: number; warm: number }[] = [];
+
   reset(on: boolean): void {
     this.on = on;
     this.lights = [];
+    this.steady = [];
     this.glow.clear();
   }
 
   /** A light at (x, y) of `cells` radius that fades over `life` seconds; `warm` adds a warm tint on top. */
   light(x: number, y: number, cells: number, life: number, a = 1, warm = 0): void {
     if (this.on && this.lights.length < 120) this.lights.push({ x, y, r: cells * CELL, t: 0, life, a, warm });
+  }
+
+  /** A light for this frame only, `cells` in radius. */
+  glowAt(x: number, y: number, cells: number, a: number, warm = 0): void {
+    if (this.on && this.steady.length < 200) this.steady.push({ x, y, r: cells * CELL, a, warm });
   }
 
   /** A block was hit: it glows for a moment and fades. */
@@ -107,7 +116,7 @@ export class Midnight {
         if (gl > 0) { cut(cx, cy, LIGHT.glow * CELL, gl); warmGlows.push({ x: cx, y: cy, r: CELL * 0.6, a: 0.25 * gl }); }
         if (cell.heat) cut(cx, cy, (0.8 + 1.2 * cell.heat) * CELL, 0.3 + 0.7 * cell.heat);
         if (cell.burn > 0) cut(cx, cy, 1.3 * CELL, 0.7);
-        if (cell.kind === 'flare' || cell.kind === 'gem') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
+        if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
       } else if (cell.t === 'portal' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }
@@ -120,6 +129,8 @@ export class Midnight {
       lit(w.tornado.x, w.tornado.y - CELL * 0.4, 2.2 * CELL, 0.45);
       for (const h of w.tornado.held) lit(h.ball.x, h.ball.y, LIGHT.ball * CELL, 0.8);
     }
+    for (const l of this.steady) { cut(l.x, l.y, l.r, l.a); if (l.warm) warmGlows.push({ x: l.x, y: l.y, r: l.r * 0.5, a: l.warm }); }
+    this.steady = [];
     for (const l of this.lights) {
       const k = 1 - l.t / l.life;
       const a = l.a * Math.sqrt(k); // holds bright, then fades

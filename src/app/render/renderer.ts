@@ -85,6 +85,7 @@ function blockColor(b: Block, maxHp: number): string {
     case 'web': return '#3a3158';
     case 'mega': return '#d9822b';
     case 'flare': return '#c99a1e';
+    case 'jar': return '#2f5a4a';
     case 'gem': return '#123a33';
     case 'rotor': return `hsl(165, 60%, ${52 - Math.min(1, b.hp / Math.max(1, maxHp)) * 12}%)`;
     default: {
@@ -132,6 +133,11 @@ const hotMeteor = (b: BallT) => b.meteor > 0 && b.mad.includes('meteor');
 const ELEMENT_COLOR = { fire: '#ff6a2b', ice: '#8fe3ff', heavy: '#b9a48c' } as const;
 
 const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 85%, 62%)`;
+
+/** Fireflies per jar, and how long a spotlight sweeps (s). */
+const FIREFLIES = 9, SPOT_S = 5;
+/** A firefly's blink, 0..1: mostly bright, now and then dimming nearly out. */
+const fireflyGlow = (ph: number): number => { const v = Math.sin(ph * 2.3) * 0.5 + Math.sin(ph * 0.9 + 1.3) * 0.5; return 0.15 + 0.85 * Math.max(0, Math.min(1, 0.6 + v)); };
 
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
@@ -218,6 +224,8 @@ export class Renderer {
     this.shake = 0;
     this.advanceT = 0;
     this.midnight.reset(!!w.level.midnight);
+    this.fireflies = [];
+    this.spots.clear();
     this.coin = !!w.level.coin;
   }
 
@@ -369,6 +377,18 @@ export class Renderer {
    * A bird and the legs holding its ball (the ball itself is drawn with the others). Caught in the tornado's
    * funnel, it tumbles round and round, and rights itself once the funnel has passed (drawing only).
    */
+  /** Free fireflies (REQ-100), and how long each spotlight channel has been sweeping (REQ-101), in seconds. */
+  private fireflies: { x: number; y: number; vx: number; vy: number; ph: number }[] = [];
+  private spots = new Map<string, number>();
+  private beams: { x0: number; y0: number; dx: number; dy: number; len: number; k: number; color: string }[] = [];
+  /** A spotlight under a steel block: a housing, and a lens in its channel's color, bright while it sweeps. */
+  private drawLamp(ch: string, cx: number, y: number, s: number, q: (n: number) => number): void {
+    const g = this.ctx, on = this.spots.has(ch);
+    g.fillStyle = '#2a2f3e';
+    g.beginPath(); g.roundRect(cx - q(16), y + s - q(26), q(32), q(20), q(6)); g.fill();
+    g.fillStyle = on ? '#fff6d8' : channelColor(ch);
+    g.beginPath(); g.ellipse(cx, y + s - q(8), q(12), q(5), 0, 0, Math.PI * 2); g.fill();
+  }
   /** Each bird's tumble in the tornado: angle and turning speed (radians, radians a second). */
   private birdSpin = new Map<number, { a: number; v: number }>();
   private drawBird(d: NonNullable<World['birds']>[number], owl: boolean, tw: World['tornado'], dt: number): void {
@@ -435,6 +455,79 @@ export class Renderer {
     g.fillStyle = '#e8923a';
     g.beginPath(); g.moveTo(-1.2 * u, -6.5 * u); g.lineTo(2.8 * u, -6.5 * u); g.lineTo(0.8 * u, -2 * u); g.closePath(); g.fill();
   }
+  /** A firefly jar breaks (REQ-100): a glassy burst, and its fireflies fly off to wander the board for the rest of the level. */
+  jarBreak(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.burst(x, y, 'rgba(200,240,225,0.9)', 12, r * 37 + c, 240);
+    this.midnight.light(x, y, 2.5, 0.6, 0.9, 0.2);
+    for (let i = 0; i < FIREFLIES && this.fireflies.length < 60; i++) {
+      const a = (i / FIREFLIES) * Math.PI * 2 + Math.random();
+      this.fireflies.push({ x, y, vx: Math.cos(a) * CELL * 2.2, vy: Math.sin(a) * CELL * 2.2, ph: Math.random() * 7 });
+    }
+  }
+
+  /** Fireflies wander, blink, and light the dark around them (REQ-100); spotlights sweep while their time lasts (REQ-101). */
+  private stepLights(w: World, dt: number): void {
+    const top = cellY(VISIBLE_ROWS - 1) + CELL * 0.3, bottom = cellY(0) + CELL * 0.7;
+    for (const f of this.fireflies) {
+      f.vx += (Math.random() - 0.5) * CELL * 9 * dt;
+      f.vy += (Math.random() - 0.5) * CELL * 9 * dt;
+      const v = Math.hypot(f.vx, f.vy), lim = Math.max(CELL * 0.7, Math.min(CELL * 1.6, v));
+      if (v > 0) { f.vx *= lim / v; f.vy *= lim / v; }
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.x < CELL * 0.3 || f.x > W - CELL * 0.3) { f.vx = -f.vx; f.x = Math.max(CELL * 0.3, Math.min(W - CELL * 0.3, f.x)); }
+      if (f.y < top || f.y > bottom) { f.vy = -f.vy; f.y = Math.max(top, Math.min(bottom, f.y)); }
+      f.ph += dt;
+      this.midnight.glowAt(f.x, f.y, 1.4, 0.8 * fireflyGlow(f.ph), 0.2);
+    }
+    this.beams = [];
+    for (const [ch, t] of this.spots) {
+      const n = t + dt;
+      if (n >= SPOT_S) { this.spots.delete(ch); continue; }
+      this.spots.set(ch, n);
+      const k = Math.min(1, n / 0.3, (SPOT_S - n) / 0.8);
+      w.grid.forEach((row, r) => row.forEach((cell, c) => {
+        if (cell?.t !== 'block' || cell.lamp !== ch) return;
+        // Straight down, sweeping 55° each way, until the beam meets something.
+        const a = Math.PI / 2 + 0.96 * Math.sin((n / 2.6) * Math.PI * 2), dx = Math.cos(a), dy = Math.sin(a);
+        const x0 = cellX(c) + CELL / 2, y0 = cellY(r) + CELL * 0.85;
+        let len = CELL * 0.2;
+        for (; len < CELL * 13; len += CELL / 6) {
+          const x = x0 + dx * len, y = y0 + dy * len, rr = Math.floor((cellY(0) + CELL - y) / CELL), cc = Math.floor(x / CELL);
+          if (x < 0 || x >= W || rr < 0 || rr >= w.grid.length || (w.grid[rr][cc] && !(rr === r && cc === c))) break;
+        }
+        this.beams.push({ x0, y0, dx, dy, len, k, color: channelColor(ch) });
+        for (let d = CELL * 0.8; d < len; d += CELL * 0.9) this.midnight.glowAt(x0 + dx * d, y0 + dy * d, 0.5 + (d / CELL) * 0.24, 0.85 * k, 0.12 * k);
+        this.midnight.glowAt(x0 + dx * len, y0 + dy * len, 1.3, 0.95 * k, 0.3 * k);
+      }));
+    }
+  }
+
+  /** The beams and the fireflies themselves, over the darkness. */
+  private drawLights(): void {
+    const g = this.ctx;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (const b of this.beams) {
+      const spread = 0.26, ex = b.x0 + b.dx * b.len, ey = b.y0 + b.dy * b.len, nx = -b.dy, ny = b.dx, half = b.len * spread;
+      const grad = g.createLinearGradient(b.x0, b.y0, ex, ey);
+      grad.addColorStop(0, `rgba(255,250,225,${0.5 * b.k})`); grad.addColorStop(1, `rgba(255,240,200,${0.12 * b.k})`);
+      g.fillStyle = grad;
+      g.beginPath(); g.moveTo(b.x0 + nx * CELL * 0.12, b.y0 + ny * CELL * 0.12); g.lineTo(ex + nx * half, ey + ny * half);
+      g.lineTo(ex - nx * half, ey - ny * half); g.lineTo(b.x0 - nx * CELL * 0.12, b.y0 - ny * CELL * 0.12); g.closePath(); g.fill();
+      const spot = g.createRadialGradient(ex, ey, 0, ex, ey, half * 1.1);
+      spot.addColorStop(0, `rgba(255,248,220,${0.35 * b.k})`); spot.addColorStop(1, 'rgba(255,248,220,0)');
+      g.fillStyle = spot; g.beginPath(); g.arc(ex, ey, half * 1.1, 0, Math.PI * 2); g.fill();
+    }
+    for (const f of this.fireflies) {
+      const b = fireflyGlow(f.ph), r = px(16);
+      const halo = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+      halo.addColorStop(0, `rgba(225,255,120,${0.9 * b})`); halo.addColorStop(0.3, `rgba(190,255,90,${0.45 * b})`); halo.addColorStop(1, 'rgba(160,255,60,0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(f.x, f.y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+
   /** A bonus coin is picked up (REQ-085): a small gold burst and the money it pays. */
   bonusCoin(r: number, c: number, money: number): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
@@ -454,7 +547,7 @@ export class Renderer {
   }
   shakeFor(s: number): void { this.shake = Math.max(this.shake, s); }
   /** A switch flipped: its channel's targets glow (REQ-065). */
-  switchPulse(ch: string): void { this.pulses.set(ch, 1); }
+  switchPulse(ch: string): void { this.pulses.set(ch, 1); this.spots.set(ch, 0); }
   /** The planes trade places (REQ-067). */
   planeFlip(): void { this.flipT = 1; this.backKey = ''; }
   /** Steel melts (REQ-068): a hot flash, a ring, sparks flying up, molten drops falling, and "Overheat!". */
@@ -784,12 +877,14 @@ export class Renderer {
     this.drawSpiders(wv, off);
     // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the
     // effects, balls, text, launcher, and aim line so those stay visible.
+    this.stepLights(w, dt);
     // Balls in a bird's claws look and light as they do in flight (birds are on one-board levels only).
     const carried = (w.birds ?? []).flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
       this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt);
     }
+    this.drawLights();
     this.drawFlashes(dt);
     this.drawBlasts(dt);
     this.drawRings(dt);
@@ -1396,6 +1491,7 @@ export class Renderer {
     switch (b.kind) {
       case 'steel':
         this.drawSteel(b, x, y, s);
+        if (b.lamp) this.drawLamp(b.lamp, cx, y, s, q);
         return;
       case 'bomb':
         g.strokeStyle = '#3b1d00';
@@ -1425,6 +1521,18 @@ export class Renderer {
       case 'fire': case 'ice': case 'heavy':
         this.elementIcon(b.kind, cx, cy, q(34));
         break;
+      case 'jar': {
+        // A glass jar with a lid, and fireflies blinking inside (REQ-100).
+        g.strokeStyle = 'rgba(215,245,235,0.75)'; g.lineWidth = q(3);
+        g.beginPath(); g.roundRect(x + q(14), y + q(18), s - q(28), s - q(26), q(8)); g.stroke();
+        g.fillStyle = '#b08a4a'; g.beginPath(); g.roundRect(x + q(18), y + q(9), s - q(36), q(9), q(3)); g.fill();
+        for (let i = 0; i < 4; i++) {
+          const ph = this.time * (1.3 + i * 0.37) + b.id + i * 2.1, a = fireflyGlow(ph);
+          g.fillStyle = `rgba(215,255,110,${0.25 + 0.75 * a})`;
+          g.beginPath(); g.arc(cx + Math.sin(ph * 0.7) * q(14), cy + q(6) + Math.cos(ph * 0.9 + i) * q(14), q(3.2), 0, Math.PI * 2); g.fill();
+        }
+        break;
+      }
       case 'flare': {
         // A glowing golden core that slowly pulses (REQ-070).
         const pulse = 0.75 + 0.25 * Math.sin(this.time * 3 + b.id);

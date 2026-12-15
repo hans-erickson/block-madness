@@ -8,7 +8,7 @@ export interface LevelError {
 }
 
 const KIND_BY_PREFIX: Record<string, BlockKind> = {
-  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare',
+  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare', j: 'jar',
 };
 const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 /** Angled steel tokens (REQ-084): the solid half, lower-left, lower-right, upper-left, upper-right. */
@@ -44,6 +44,8 @@ export function parseToken(tok: string): Token | null {
   // A two-key door (REQ-098): open only while both channels are on.
   const both = /^D@([1-9])&([1-9])$/.exec(tok);
   if (both) return both[1] === both[2] ? null : { t: 'door', ch: both[1], and: both[2], open: false };
+  const lamp = /^L@([1-9])$/.exec(tok); // a spotlight on steel (REQ-101)
+  if (lamp) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: lamp[1] };
   const at = tok.indexOf('@');
   if (at >= 0) {
     const base = tok.slice(0, at), ch = tok.slice(at + 1);
@@ -83,7 +85,7 @@ export function parseToken(tok: string): Token | null {
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
   m = /^k([1-9][0-9]{0,3})$/.exec(tok); // only fast balls hurt it (REQ-090)
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false, tough: true };
-  m = /^([buhscfiwmrl])([1-9][0-9]{0,3})$/.exec(tok);
+  m = /^([buhscfiwmrlj])([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
   return null;
 }
@@ -184,6 +186,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   for (const t of all) if (t.t === 'block' && t.key) switchChs.add(t.key); // key blocks act like switches (REQ-088)
   const targetChs = new Set(all.filter((t) => t.t !== 'switch').map(chOf).filter((c): c is string => c !== null));
   for (const t of all) if (t.t === 'door' && t.and) targetChs.add(t.and); // REQ-098
+  for (const t of all) if (t.t === 'block' && t.lamp) targetChs.add(t.lamp); // REQ-101
   for (const wl of Array.isArray(json.walls) ? json.walls : []) if (wl && typeof wl.ch === 'string') targetChs.add(wl.ch); // REQ-087
   for (const p of Array.isArray(json.paddles) ? json.paddles : []) if (p && typeof p.ch === 'string') targetChs.add(p.ch); // REQ-097
   for (const c of switchChs) if (!targetChs.has(c)) err('rows', `switch S${c} has no targets`);
@@ -280,7 +283,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (!b || !isInt(b.row, 2) || b.row >= VISIBLE_ROWS || !isInt(b.col, 0) || b.col >= COLS) return err(p, 'needs a row 2..19 and a col');
     if (b.speed !== undefined && !(typeof b.speed === 'number' && b.speed > 0)) return err(p, 'speed must be > 0');
     if (back) return err(p, 'birds need a one-plane level');
-    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 3 * CELL });
+    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL });
   });
   // Paddles (REQ-097): everything they sweep must stay empty.
   const paddles: PaddleSpec[] = [], swept = new Set<number>();

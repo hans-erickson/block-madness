@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { VIEWER } from '../../src/app/fx-scripts';
 import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
-import { BIRD_R, birdTarget } from '../../src/sim/birds';
+import { BIRD_R, DIVE_DEPTH, birdTarget } from '../../src/sim/birds';
 import { cloneWorld } from '../../src/sim/clone';
 import { hashWorld } from '../../src/sim/hash';
 import { parseLevel, parseToken } from '../../src/sim/level';
 import { TIMER_STEPS, toggleChannel } from '../../src/sim/rules';
 import { fire, recall, step } from '../../src/sim/sim';
-import { CELL, COLS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_R, CELL, COLS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { scaleLevelJson } from '../../tools/human';
 import { UP, X, lvl } from './helpers';
@@ -71,6 +71,15 @@ describe('birds (REQ-086)', () => {
     recall(v);
     expect(v.birds![0].ball).toBeNull();
     expect(v.balls[0].state).toBe('falling');
+  });
+  it('dives now and then, but never closer to the blocks below than a ball in its claws needs', () => {
+    const w = createWorld(lvl(['. . . . . . .', '9 9 9 9 9 9 9'], { volley: 1, lowestRow: 17, birds: [{ row: 19, col: 3 }, { row: 19, col: 10 }] }));
+    fire(w, UP);
+    const y0 = w.birds![0].y, deepest = [0, 0];
+    run(w, 240 * 8, () => { w.balls.forEach((b) => { b.idle = 0; }); w.birds!.forEach((d, i) => { deepest[i] = Math.max(deepest[i], d.y - y0); }); });
+    // The blocks' top is 1.5 cells under the bird's center: room for a dive, but not a full one.
+    expect(deepest[0]).toBeGreaterThan(CELL * 0.5); // the second bird's first dive comes later
+    for (const d of deepest) { expect(d).toBeLessThan(Math.min(DIVE_DEPTH, 1.5 * CELL - BIRD_R - 2 * BALL_R) + 0.01); }
   });
   it('plays the same from a copy of the world (REQ-036)', () => {
     const w = bird();
@@ -190,5 +199,23 @@ describe('in the effects viewer, and nowhere else yet', () => {
   });
   it('no campaign level uses birds before chapter 9, or refill rows and rubble, which are only ideas', () => {
     CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 80 ? L.birds : null) ?? L.refill ?? L.seal ?? null, L.name).toBeNull());
+  });
+});
+
+describe('light sources (REQ-100, REQ-101)', () => {
+  it('a firefly jar is a block that says so when it breaks', () => {
+    expect(parseToken('j3')).toMatchObject({ t: 'block', kind: 'jar', hp: 3 });
+    const w = createWorld(lvl(['. . . j1 . . .'], { volley: 1, lowestRow: 10 }));
+    w.launcherX = X(3);
+    fire(w, UP);
+    const ev: GameEvent[] = [];
+    run(w, 240 * 3, (e) => ev.push(...e));
+    expect(ev.some((e) => e.type === 'jar')).toBe(true);
+  });
+  it('a spotlight is steel on a switch channel, and counts as a target of that switch', () => {
+    expect(parseToken('L@2')).toMatchObject({ t: 'block', kind: 'steel', lamp: '2' });
+    const ok = parseLevel(json(['# # # L@1 # # #', '.', '. . S1 . . . .', '9 9 9 9 9 9 9'], { lowestRow: 8 }));
+    expect(ok.errors).toEqual([]);
+    expect(ok.level!.rows[0][3]).toMatchObject({ lamp: '1' });
   });
 });

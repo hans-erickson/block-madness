@@ -85,7 +85,7 @@ export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare' | 'gem';
+  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare' | 'gem' | 'jar';
 
 export interface Block {
   t: 'block';
@@ -118,6 +118,8 @@ export interface Block {
   tough?: boolean;
   /** Polarity block (REQ-093). */
   pole?: Pole;
+  /** A spotlight on steel (REQ-101): it sweeps for a while each time this channel switches. */
+  lamp?: string;
   /** Rubble the tornado drops into an emptied room's gates (REQ-091); steel otherwise. */
   rubble?: boolean;
 }
@@ -348,7 +350,7 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
@@ -465,6 +467,10 @@ export interface Bird {
   id: number;
   x: number;
   y: number;
+  /** Its height between dives. */
+  y0: number;
+  /** Its place in the dive cycle, so birds don't dive together (steps). */
+  phase: number;
   dir: 1 | -1;
   speed: number;
   ball: Ball | null;
@@ -548,6 +554,8 @@ export type GameEvent = (
   | { type: 'melt'; id: number; r: number; c: number }
   /** A flare block was hit (REQ-070); `broke` when the hit broke it. */
   | { type: 'flare'; r: number; c: number; broke: boolean }
+  /** A firefly jar broke (REQ-100). */
+  | { type: 'jar'; r: number; c: number }
   | { type: 'gem'; r: number; c: number; hp: number; coin?: boolean }
   | { type: 'gemLost'; r: number; c: number }
   /** A trapped ball dropped home: no spot for the tornado to take it (REQ-079). */

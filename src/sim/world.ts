@@ -30,6 +30,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
       if (tok.steel) b.steel = true;
       if (tok.slope !== undefined) b.slope = tok.slope;
       if (tok.key) b.key = tok.key;
+      if (tok.lamp) b.lamp = tok.lamp;
       if (tok.tough) b.tough = true;
       if (tok.pole) b.pole = tok.pole;
       return b;
@@ -121,7 +122,7 @@ export function createWorld(level: Level): World {
     });
   }
   if (level.paddles) w.paddles = level.paddles.map((p) => ({ ...p, id: newId(w), on: false, k: 0 }));
-  if (level.birds) w.birds = level.birds.map((b) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, dir: b.dir, speed: b.speed, ball: null, t: 240 }));
+  if (level.birds) w.birds = level.birds.map((b, i) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, y0: cellY(b.row) + CELL / 2, phase: i * 330, dir: b.dir, speed: b.speed, ball: null, t: 240 }));
   spawnSpiders(w, []);
   return w;
 }

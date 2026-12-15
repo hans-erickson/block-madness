@@ -604,6 +604,15 @@ export const VIEWER: ViewerEntry[] = [
     w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(11) + CELL / 2, vx: 0, vy: -1500, idle: RELEASE_STEPS - 30, idleHits: TRAP_HITS });
     return { world: w, events: [], simulate: 6 };
   } },
+  // Light sources for the dark (REQ-100, REQ-101), not in any level yet.
+  { id: 'fireflies', event: 'jar', name: 'A firefly jar breaks, and its fireflies light the dark', stage: () => {
+    const w = stage(['8 8 8 8 8 8 8 8 8 8 8 8 8 8 8', '8 8 8 8 8 8 8 8 8 8 8 8 8 8 8', '.', '.', '. . . . . . . j1 . . . . . . .', '.', '. . 6 6 . . . . . . . 6 6 . .'], { volley: 3, lowestRow: 11, midnight: true });
+    return { world: w, events: fire(w, toward(w, 15, 7)), simulate: 9 };
+  } },
+  { id: 'spotlight', event: 'switch', name: 'A switch turns on a spotlight that sweeps the dark', stage: () => {
+    const w = stage(['# # # # # # # L@1 # # # # # # #', '.', '.', '.', '.', '8 8 . . . . . . . . . . . 8 8', '. . . 6 . . . . . . . 6 . . .', '.', '. 6 . . . . . . . . . . . 6 .', '.', '. . . . S1 . . . . . . . . . .'], { volley: 1, lowestRow: 9, midnight: true });
+    return { world: w, events: fire(w, toward(w, 12, 4)), simulate: 7 };
+  } },
   { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
     // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 l3 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2'], { volley: 3, midnight: true });
@@ -684,7 +693,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fireflies: 'idea', spotlight: 'idea', wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {
