@@ -597,6 +597,13 @@ export const VIEWER: ViewerEntry[] = [
     );
     return { world: w, events: [], simulate: 7 };
   } },
+  // REQ-086: birds in the funnel's way tumble round and round, then right themselves.
+  { id: 'tornadoBirds', event: 'tornado', name: 'The tornado tumbles the birds in its way', stage: () => {
+    const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '. . . . . . # # # . . . . . .', '. . . . . . # . # . . . . . .', '. . . . . . # # # . . . . . .'],
+      { volley: 1, lowestRow: 10, birds: [{ row: 11, col: 2, speed: 40 }, { row: 13, col: 4, dir: 'left', speed: 40 }] }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(11) + CELL / 2, vx: 0, vy: -1500, idle: RELEASE_STEPS - 30, idleHits: TRAP_HITS });
+    return { world: w, events: [], simulate: 6 };
+  } },
   { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
     // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 l3 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2'], { volley: 3, midnight: true });

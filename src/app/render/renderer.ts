@@ -365,17 +365,29 @@ export class Renderer {
     this.chip(x, y, p.ch);
   }
   /** A bird (REQ-086), flapping, with the ball it carries in its feet. */
-  private drawBird(d: NonNullable<World['birds']>[number], owl = false): void {
+  /**
+   * A bird and the legs holding its ball (the ball itself is drawn with the others). Caught in the tornado's
+   * funnel, it tumbles round and round, and rights itself once the funnel has passed (drawing only).
+   */
+  /** Each bird's tumble in the tornado: angle and turning speed (radians, radians a second). */
+  private birdSpin = new Map<number, { a: number; v: number }>();
+  private drawBird(d: NonNullable<World['birds']>[number], owl: boolean, tw: World['tornado'], dt: number): void {
     const g = this.ctx, u = CELL / 48, t = this.time * (d.ball ? 16 : 11) * (owl ? 0.65 : 1) + d.id * 1.7, flap = Math.sin(t);
+    const sp = this.birdSpin.get(d.id) ?? { a: 0, v: 0 };
+    const dy = tw ? tw.y - d.y : 0, inFunnel = !!tw && tw.phase !== 'dive' && dy > -CELL * 1.7 && dy < CELL * 4.4 && Math.abs(tw.x - d.x) < CELL * (0.6 + 0.4 * Math.max(0, dy / CELL));
+    if (inFunnel) sp.v = Math.min(22, sp.v + 60 * dt);
+    else sp.v = Math.max(0, sp.v - 9 * dt);
+    sp.a += sp.v * dt * (d.dir > 0 ? 1 : -1);
+    if (!sp.v) { sp.a = ((sp.a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; sp.a *= Math.exp(-8 * dt); } // settle upright
+    this.birdSpin.set(d.id, sp);
     g.save();
     g.translate(d.x, d.y + Math.sin(t * 0.5) * u * 1.5);
     if (d.ball) {
       const b = d.ball, by = d.ball.y - d.y;
       g.strokeStyle = '#e8a23a'; g.lineWidth = 2 * u;
       g.beginPath(); g.moveTo(-4 * u, 8 * u); g.lineTo(-3 * u, by - b.r * 0.5); g.moveTo(4 * u, 8 * u); g.lineTo(3 * u, by - b.r * 0.5); g.stroke();
-      g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(0, by, b.r, 0, Math.PI * 2); g.fill();
     }
+    if (sp.a) g.rotate(sp.a);
     g.scale(d.dir, 1);
     if (owl) { this.drawOwl(flap, u); g.restore(); return; }
     const wing = (lift: number, color: string, x: number) => {
@@ -772,17 +784,20 @@ export class Renderer {
     this.drawSpiders(wv, off);
     // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the
     // effects, balls, text, launcher, and aim line so those stay visible.
+    // Balls in a bird's claws look and light as they do in flight (birds are on one-board levels only).
+    const carried = (w.birds ?? []).flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
-      this.midnight.draw(g, wv, w.balls.filter(inFront), w.balls.filter((b) => !inFront(b)), off, dt);
+      this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt);
     }
     this.drawFlashes(dt);
     this.drawBlasts(dt);
     this.drawRings(dt);
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
-    this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : w);
-    for (const d of w.birds ?? []) this.drawBird(d, w.level.owls === true);
+    this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : carried.length ? { ...w, balls: [...w.balls, ...carried] } : w);
+    // Dark levels have owls (REQ-086).
+    for (const d of w.birds ?? []) this.drawBird(d, w.level.owls === true || w.level.midnight === true, w.tornado, dt);
     if (w.tornado && (!w.back || w.tornado.plane === front)) this.drawTornado(w.tornado, true);
     this.drawCracks(dt);
     this.drawParticles(dt);

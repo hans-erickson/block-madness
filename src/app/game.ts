@@ -15,7 +15,7 @@ import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
 import { BONUS_COIN, MAD_BREAK, clearMoney, gemMoney } from './money';
-import { combinedMadnessText, madnessText } from './madness';
+import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
 import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 import { DEV_TOOLS } from './devtools';
 
@@ -363,7 +363,7 @@ export class Game {
         if (this.resultTimer > 0.7) this.finish(w);
       }
       this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w),
-        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type] })), w.mutual.held);
+        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type], ...(m.source === 'myriad' ? { label: MADNESS_NAME[m.type] } : {}) })), w.mutual.held);
       const sn = starShot(w);
       this.hud.stars.set(starFill(sn, w.level.stars), stars(sn, w.level.stars));
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);

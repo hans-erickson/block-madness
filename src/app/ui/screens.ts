@@ -42,7 +42,8 @@ function fillBest(row: HTMLElement, n: number): HTMLElement {
   return row;
 }
 
-export interface HudMeter { fill: number; ready: boolean; color: string }
+/** `label`: the coming madness, written in the meter on Myriad levels (REQ-047). */
+export interface HudMeter { fill: number; ready: boolean; color: string; label?: string }
 
 /** Star meter (REQ-051, DES-021): a draining bar with three star marks above it. */
 export class StarMeter {
@@ -109,7 +110,7 @@ export class Hud {
     this.name.textContent = `${levelNo}. ${name}`;
     this.info.textContent = `Shot ${shot} · ● ${balls}`;
     while (this.meters.length < meters.length) {
-      const m = el('div', { class: 'meter', title: 'Madness meter', 'data-testid': 'meter' }, el('i'));
+      const m = el('div', { class: 'meter', title: 'Madness meter', 'data-testid': 'meter' }, el('i'), el('span', { class: 'meter-label' }));
       this.meters.push(m);
       this.meterBox.append(m);
     }
@@ -119,6 +120,8 @@ export class Hud {
       (d.firstChild as HTMLElement).style.width = `${Math.round(m.fill * 100)}%`;
       d.style.setProperty('--mad', m.color);
       d.classList.toggle('ready', m.ready);
+      d.classList.toggle('labeled', !!m.label);
+      (d.lastChild as HTMLElement).textContent = m.label ?? '';
     });
     if (mutual !== this.mutualBadge.isConnected) {
       if (mutual) this.meterBox.append(this.mutualBadge);

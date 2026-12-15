@@ -37,7 +37,7 @@ describe('chapter 9 mechanisms (REQ-072, DES-039)', () => {
       expect(w.meters.map((m) => m.ready), id).toEqual(w.meters.map(() => true));
     }
   });
-  it('Mood Swings: each madness volley is the next of the six kinds', () => {
+  it('Myriad Madness: each madness volley is the next of the six kinds', () => {
     const w = createWorld(level('mood-swings')), kinds: string[] = [];
     expect(w.meters).toHaveLength(1);
     for (let i = 0; i < 5; i++) { kinds.push(w.meters[0].type); w.meters[0].ready = true; fire(w, UP); w.balls = []; w.phase = 'aiming'; }

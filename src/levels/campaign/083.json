@@ -1,6 +1,6 @@
 {
   "id": "mood-swings",
-  "name": "Mood Swings",
+  "name": "Myriad Madness",
   "seed": 3083,
   "volley": 13,
   "stars": {
@@ -17,7 +17,7 @@
     ". c3 c3 c3 c3 . p11 . p11 . c3 c3 c3 c3 ."
   ],
   "idea": "Myriad brings a different madness every time, and each part of the board suits another one, so save the next volley for its best target.",
-  "hint": "Myriad: each madness volley is a different kind. The color of the meter shows what is next.",
+  "hint": "Myriad: each madness volley is a different kind. The meter shows which one is next.",
   "intro": true,
   "madness": "myriad"
 }
