@@ -4,17 +4,17 @@
   "seed": 3090,
   "volley": 17,
   "stars": {
-    "three": 3,
-    "two": 6
+    "three": 4,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
-    ". . . # c4 c4 c4 m16 c4 c4 c4 # . . .",
-    "# 14 . # 14 14 c4 14 c4 14 14 # . 14 #",
-    "# 14 14 # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # 14 14 #",
+    ". . . # c4 c4 c4 m19 c4 c4 c4 # . . .",
+    "# f17 . # 17 17 c4 17 c4 17 17 # . f17 #",
+    "# 17 17 # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # 17 17 #",
     "# # # # . . . . . . . # # # #",
-    ". . l14 . . . . S1t . . . . l14 . .",
-    "14 14 . . . . . . . . . . . 14 14"
+    ". . l17 . . . . S1t . . . . l17 . .",
+    "17 17 . . j6 . . . . . . . . 17 17"
   ],
   "idea": "Birds feed the two side nests, and the timer opens the vault between them, all of it in the dark and with two kinds of madness.",
   "madness": [

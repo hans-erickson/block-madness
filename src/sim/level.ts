@@ -130,6 +130,8 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const bombBlast = json.bombBlast === undefined ? 5 : isInt(json.bombBlast, 1) ? json.bombBlast : (err('bombBlast', 'must be an integer ≥ 1'), 5);
   const chainDamage = json.chainDamage === undefined ? 3 : isInt(json.chainDamage, 1) ? json.chainDamage : (err('chainDamage', 'must be an integer ≥ 1'), 3);
   const madness = parseMadness(json.madness, err);
+  // Moonlight lights blocks in the dark and does nothing else, so only a Midnight level may have it (REQ-102).
+  if ([madness].flat().includes('moonlight') && json.midnight !== true) err('madness', 'moonlight needs midnight: true');
   const stars = json.stars;
   if (!stars || !isInt(stars.three, 1) || !isInt(stars.two, 1)) err('stars', 'needs integer three and two ≥ 1');
   else if (stars.three > stars.two) err('stars', 'three must be ≤ two');

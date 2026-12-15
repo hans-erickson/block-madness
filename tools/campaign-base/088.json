@@ -11,13 +11,13 @@
   "rows": [
     "8 7 8 7 # c2 c2 c2 c2 c2 # 7 8 7 8",
     "7 8 7 8 # c2 c2 l8 c2 c2 # 8 7 8 7",
-    ". . . . # D@1 D@1 D@1 D@1 D@1 # . . . .",
+    ". . . . L@1 D@1 D@1 D@1 D@1 D@1 L@1 . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . S1 . . . . . . . l8 . . .",
-    "8 8 . . . . . . . . . . . 8 8"
+    "8 8 . . . . . j3 . . . . . 8 8"
   ],
-  "idea": "In this darkness the walls keep moving, so what the last shot showed is already out of date, and only the glowing switch stays put.",
+  "idea": "In this darkness the walls keep moving, so what the last shot showed is already out of date; the switch opens the doors and turns on two spotlights, and a firefly jar lights the rest of the level.",
   "hint": "Something is moving in the dark.",
   "walls": [
     {

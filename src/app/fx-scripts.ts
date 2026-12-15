@@ -144,7 +144,8 @@ function madnessInAction(k: MadnessKind): ViewerEntry {
   return {
     id: `madnessAction-${k}`, event: k === 'mutual' ? 'mutualFire' : 'madness', name: `${MADNESS_NAME[k]} madness in action`,
     stage: () => {
-      const w = stage(MAD_FIELD, { madness: k, volley: 8, lowestRow: 7 });
+      // Moonlight shows only in the dark (REQ-102).
+      const w = stage(MAD_FIELD, { madness: k, volley: 8, lowestRow: 7, ...(k === 'moonlight' ? { midnight: true } : {}) });
       w.launcherX = cellX(7) + CELL / 2;
       if (k === 'mutual') w.mutual.held = true;
       else w.meters[0].ready = true;
@@ -672,7 +673,7 @@ export const VIEWER: ViewerEntry[] = [
   } },
   ...MADNESS_KINDS.map((k): ViewerEntry => ({
     id: `madnessReady-${k}`, event: 'madnessReady', name: `Madness ready: ${MADNESS_NAME[k]}`, stage: () => {
-      const w = base({ madness: k });
+      const w = base({ madness: k, ...(k === 'moonlight' ? { midnight: true } : {}) });
       w.meters[0].ready = k !== 'mutual';
       return { world: w, events: [{ type: 'madnessReady', kind: k }], simulate: 0, madness: { kinds: [k], text: madnessText(k, k) } };
     },
@@ -693,7 +694,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  fireflies: 'idea', spotlight: 'idea', wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

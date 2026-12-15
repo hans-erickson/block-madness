@@ -219,3 +219,22 @@ describe('light sources (REQ-100, REQ-101)', () => {
     expect(ok.level!.rows[0][3]).toMatchObject({ lamp: '1' });
   });
 });
+
+describe('Moonlight madness (REQ-102)', () => {
+  it('needs a Midnight level, alone or paired', () => {
+    expect(parseLevel(json(['9'], { madness: 'moonlight' })).errors.map((e) => e.message).join()).toMatch(/midnight/);
+    expect(parseLevel(json(['9'], { madness: 'moonlight', midnight: true })).errors).toEqual([]);
+    expect(parseLevel(json(['9'], { madness: ['magma', 'moonlight'], midnight: true })).errors).toEqual([]);
+  });
+  it('marks the volley and changes nothing else in the game', () => {
+    const mk = () => createWorld(lvl(['5 5 5 5 5 5 5', '5 5 5 5 5 5 5'], { volley: 4, lowestRow: 8, midnight: true, madness: ['magma', 'moonlight'] }));
+    const a = mk(), b = mk();
+    a.meters[0].ready = true; a.meters[1].ready = true;
+    b.meters[0].ready = true;
+    fire(a, UP); fire(b, UP);
+    expect(a.madness).toEqual(['magma', 'moonlight']);
+    expect(a.balls[0].mad).toContain('moonlight');
+    run(a, 240 * 6, () => {}); run(b, 240 * 6, () => {});
+    expect(a.grid.map((r) => r.map((c) => (c?.t === 'block' ? c.hp : 0)))).toEqual(b.grid.map((r) => r.map((c) => (c?.t === 'block' ? c.hp : 0))));
+  });
+});

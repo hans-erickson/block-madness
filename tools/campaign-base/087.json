@@ -17,7 +17,10 @@
     ". 8 9 8 . . . . . . . 8 9 8 ."
   ],
   "idea": "The nest can be seen only from above, and a ball in a claw is a lamp on the move, so let the birds show where to aim.",
-  "madness": "mitosis",
+  "madness": [
+    "mitosis",
+    "moonlight"
+  ],
   "midnight": true,
   "birds": [
     {
@@ -30,5 +33,7 @@
       "col": 12,
       "dir": "left"
     }
-  ]
+  ],
+  "intro": true,
+  "hint": "Moonlight madness: every block the volley hits glows until the shot ends."
 }

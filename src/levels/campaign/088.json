@@ -4,20 +4,20 @@
   "seed": 3088,
   "volley": 8,
   "stars": {
-    "three": 4,
-    "two": 8
+    "three": 3,
+    "two": 6
   },
   "lowestRow": 13,
   "rows": [
-    "12 11 12 11 # c3 c3 c3 c3 c3 # 11 12 11 12",
-    "11 12 11 12 # c3 c3 l12 c3 c3 # 12 11 12 11",
-    ". . . . # D@1 D@1 D@1 D@1 D@1 # . . . .",
+    "13 11 13 11 # c3 c3 c3 c3 c3 # 11 13 11 13",
+    "11 13 11 13 # c3 c3 l13 c3 c3 # 13 11 13 11",
+    ". . . . L@1 D@1 D@1 D@1 D@1 D@1 L@1 . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". . . S1 . . . . . . . l12 . . .",
-    "12 12 . . . . . . . . . . . 12 12"
+    ". . . S1 . . . . . . . l13 . . .",
+    "13 13 . . . . . j5 . . . . . 13 13"
   ],
-  "idea": "In this darkness the walls keep moving, so what the last shot showed is already out of date, and only the glowing switch stays put.",
+  "idea": "In this darkness the walls keep moving, so what the last shot showed is already out of date; the switch opens the doors and turns on two spotlights, and a firefly jar lights the rest of the level.",
   "hint": "Something is moving in the dark.",
   "walls": [
     {

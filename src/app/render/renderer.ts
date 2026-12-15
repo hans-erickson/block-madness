@@ -114,7 +114,7 @@ const px = (n: number) => n * K;
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
   mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#a98bff', magma: '#ff4030', mutual: '#ffd23a',
-  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0', magnet: '#c8d2ff',
+  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0', magnet: '#c8d2ff', moonlight: '#e4ecff',
 };
 /** Polarity colors (REQ-093); the + or − sign is always drawn too, so color is never the only cue. */
 const POLE_COLOR = { 1: '#ff5468', [-1]: '#3f8cff' } as Record<Pole, string>;

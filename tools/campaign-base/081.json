@@ -13,7 +13,7 @@
     "8 7 . . . 7 8 7 8 7 . . . 7 8",
     "# # . . . # # # # # . . . # #",
     ". . . . . . . . . . . . . . .",
-    ". c2 c2 c2 c2 . . . . . c2 c2 c2 c2 .",
+    ". f2 c2 c2 c2 . . . . . c2 c2 c2 f2 .",
     ". c2 c2 c2 c2 . . . . . c2 c2 c2 c2 ."
   ],
   "idea": "The only light comes from the balls, so each shot is also a look around, and the two openings have to be remembered.",

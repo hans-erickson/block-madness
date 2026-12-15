@@ -4,22 +4,25 @@
   "seed": 3089,
   "volley": 6,
   "stars": {
-    "three": 4,
-    "two": 8
+    "three": 3,
+    "two": 6
   },
   "lowestRow": 12,
   "rows": [
-    "# # # # # 14 12 14 12 14 12 14 12 14 12",
-    "# *13 . ◥ # 12 c3 c3 c3 c3 c3 c3 c3 c3 14",
+    "# # # # # 13 11 13 11 13 11 13 11 13 11",
+    "# *13 . ◥ # 11 c3 c3 c3 c3 c3 c3 c3 c3 13",
     "# # # . # . . . . . . . . . .",
     "# # # D@1 # . . # # # # # . . #",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . l14!1 . . . . . l14!1 . .",
+    ". . . . . . l13!1 . . . . . l13!1 . .",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . 14 . l14!1 . 14 . . ."
+    ". . . j5 . . . 13 . l13!1 . 13 . . ."
   ],
   "idea": "Gem: the three flares are the keys to the shaft, and the corner at its top turns balls toward the gem.",
   "hint": "A gem, glowing in the dark. The flares are the keys.",
-  "madness": "magma",
+  "madness": [
+    "magma",
+    "moonlight"
+  ],
   "midnight": true
 }
