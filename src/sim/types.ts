@@ -225,7 +225,7 @@ export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide', '
 export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
 export const MADNESS_CAP: Record<MadnessKind, number> = {
-  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, magnet: 72, moonlight: 48,
+  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, magnet: 36, moonlight: 48,
 };
 /** A level's madness: one type, myriad, or two types (multi-madness). */
 export type MadnessSpec = MadnessKind | 'myriad' | [MadnessKind, MadnessKind];
@@ -314,6 +314,12 @@ export interface Ball {
   /** Steel heating (REQ-068): steps and solid hits since the ball last made progress. */
   idle?: number;
   idleHits?: number;
+  /** Thrown by a bird (REQ-103): it lights a wide circle in the dark until it comes home (drawing only). */
+  thrown?: boolean;
+  /** Talon strike (REQ-103): the next block it damages takes double. */
+  talon?: boolean;
+  /** Steps left in which a thrown ball curves toward nearby blocks (REQ-103). */
+  homing?: number;
 }
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
@@ -550,6 +556,7 @@ export type GameEvent = (
   | { type: 'spark'; x: number; y: number }
   | { type: 'birdCatch'; x: number; y: number }
   | { type: 'birdRelease'; x: number; y: number }
+  | { type: 'talon'; r: number; c: number }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }
   | { type: 'melt'; id: number; r: number; c: number }
   /** A flare block was hit (REQ-070); `broke` when the hit broke it. */

@@ -2,7 +2,7 @@
   "id": "animal-magnetism",
   "name": "Animal Magnetism",
   "seed": 3085,
-  "volley": 18,
+  "volley": 12,
   "stars": {
     "three": 4,
     "two": 8
@@ -10,14 +10,14 @@
   "lowestRow": 13,
   "rows": [
     "# # # # # . c3 c3 c3 . # # # # #",
-    "# 12 11 12 . . c3 c3 c3 . . 12 11 12 #",
-    "# 11 12 11 . . c3 c3 c3 . . 11 12 11 #",
+    "# c3 c3 c3 22 . c3 c3 c3 . 22 c3 c3 c3 #",
+    "# c3 c3 c3 22 . c3 c3 c3 . 22 c3 c3 c3 #",
     "# # # # # . c3 c3 c3 . # # # # #",
     ". . . . . . . # . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "12 12 . . . 12 . . . 12 . . . 12 12"
+    "19 19 . . . 19 . . . 19 . . . 19 19"
   ],
-  "idea": "The side rooms open only toward the middle shaft, and a Magnet volley turns the corner into them by itself.",
+  "idea": "The side rooms open only toward the middle shaft, behind tough doorway blocks, and a Magnet volley turns the corner into them by itself; each room is one chain, so opening it later refills the meter.",
   "hint": "Magnet madness: for a moment, balls curve toward the nearest block.",
   "intro": true,
   "madness": "magnet"

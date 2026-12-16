@@ -244,6 +244,18 @@ const HOME_STEPS = 1 * 240;
 export function homeIn(w: World, ball: Ball, dist = 1): void {
   ball.home = (ball.home ?? HOME_STEPS) - dist;
   if (ball.home <= 0) return;
+  steerToBlocks(w, ball, dist);
+}
+
+/** A bird's throw curves toward nearby blocks for its first second, as Magnet madness does (REQ-103). */
+export const THROW_HOMING_STEPS = 1 * 240;
+export function homeThrown(w: World, ball: Ball, dist = 1): void {
+  ball.homing = (ball.homing ?? 0) - dist;
+  if (ball.homing <= 0) { delete ball.homing; return; }
+  steerToBlocks(w, ball, dist);
+}
+
+function steerToBlocks(w: World, ball: Ball, dist: number): void {
   const br = rowOfY(ball.y), bc = Math.floor(ball.x / CELL), R = HOME_CELLS * CELL;
   const v = Math.hypot(ball.vx, ball.vy), ux = ball.vx / v, uy = ball.vy / v;
   let best = R * R, side = 0, ahead = true;

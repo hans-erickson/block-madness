@@ -421,9 +421,15 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '. . 5 5 . . . . . . . 5 5'], { volley: 10, lowestRow: 12, birds });
     return { world: w, events: fire(w, toward(w, 10, 5)), simulate: 8 };
   } },
-  { id: 'owls', event: 'birdRelease', name: 'Owls carry balls over the walls of a nest', stage: () => {
-    const w = stage(['. . . # . . . . . . . # . . .', '. . . # 5 5 5 5 5 5 5 # . . .', '. . . # # # # # # # # # . . .'], { volley: 6, lowestRow: 12, owls: true, birds: [{ row: 17, col: 2 }, { row: 17, col: 12, dir: 'left' }] });
-    return { world: w, events: fire(w, toward(w, 17, 1)), simulate: 8 };
+  { id: 'owls', event: 'talon', name: 'Owls carry balls over the walls of a dark nest, and throw them with an owl\'s eye', stage: () => {
+    const w = stage(['. . . # . . . . . . . # . . .', '. . . # 5 5 5 5 5 5 5 # . . .', '. . . # # # # # # # # # . . .'], { volley: 6, lowestRow: 12, midnight: true, birds: [{ row: 17, col: 2 }, { row: 17, col: 12, dir: 'left' }] });
+    // The first owl already holds a ball, so the throw always shows: its owl's eye lights the nest (REQ-103).
+    const ev = fire(w, toward(w, 17, 1));
+    const held = makeBall(w, 0);
+    held.state = 'flying';
+    held.extra = true;
+    w.birds![0].ball = held;
+    return { world: w, events: ev, simulate: 8 };
   } },
   { id: 'twoKeyDoor', event: 'keyDone', name: 'A door with two lights opens once both keys are broken', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '# # # # # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # # # # #', '.', '.', '. . . 1!1 . . . . . . . 1!2'], { volley: 1, lowestRow: 8 });

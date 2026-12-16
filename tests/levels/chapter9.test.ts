@@ -55,6 +55,7 @@ describe('chapter 9 mechanisms (REQ-072, DES-039)', () => {
   it('Animal Magnetism: a Magnet ball in the shaft turns into a side room', () => {
     const w = flying('animal-magnetism');
     for (let r = 16; r < 20; r++) for (let c = 6; c < 9; c++) w.grid[r][c] = null; // the chain is gone
+    for (const r of [17, 18]) for (const c of [4, 10]) w.grid[r][c] = null; // and the doorway blocks
     const b = put(w, 5, 15, 0.1, -0.99, { mad: ['magnet'] });
     let deep = 99;
     for (let i = 0; i < 240 && b.state === 'flying'; i++) { step(w); if (row(b) > 17 && row(b) < 19) deep = Math.min(deep, b.x / CELL, 15 - b.x / CELL); }

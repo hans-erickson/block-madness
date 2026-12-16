@@ -389,7 +389,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         progress(ball);
         // Mega madness doubles the damage; an accelerated ball's momentum adds 1 (REQ-056).
         // A Giga ball doubles that again (REQ-058).
-        const amount = (ball.giga ? 4 : ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0);
+        // A bird's throw is a talon strike: its first damage is doubled (REQ-103).
+        const amount = ((ball.giga ? 4 : ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0)) * (ball.talon ? 2 : 1);
+        if (ball.talon) { ball.talon = false; ev.push({ type: 'talon', r: k.r, c: k.c }); }
         if (b.kind === 'rotor') {
           // Each hit turns a rotating block 45° (REQ-059).
           b.turn = (b.turn ?? 0) + 1;

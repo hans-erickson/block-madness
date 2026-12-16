@@ -4,17 +4,17 @@
   "seed": 3087,
   "volley": 7,
   "stars": {
-    "three": 4,
-    "two": 8
+    "three": 3,
+    "two": 6
   },
   "lowestRow": 12,
   "rows": [
     ". . # . . . . . . . . . # . .",
-    ". . # l14 14 12 14 l14 14 12 14 l14 # . .",
-    ". . # c3 c3 c3 c3 c3 c3 c3 c3 c3 # . .",
+    ". . # l16 16 14 16 l16 16 14 16 l16 # . .",
+    ". . # c4 c4 c4 c4 c4 c4 c4 c4 c4 # . .",
     ". . # # # # # # # # # # # . .",
     ". . . . . . . . . . . . . . .",
-    ". 12 14 12 . . . . . . . 12 14 12 ."
+    ". 14 16 14 . . . . . . . 14 16 14 ."
   ],
   "idea": "The nest can be seen only from above, and a ball in a claw is a lamp on the move, so let the birds show where to aim.",
   "madness": [

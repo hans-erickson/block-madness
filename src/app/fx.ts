@@ -65,6 +65,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },
   jar: { name: 'Firefly jar breaks', visual: (r, e) => r.jarBreak(e.r, e.c) },
+  talon: { name: 'A thrown ball strikes with its talons', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#ffd27a', 8, e.r * 29 + e.c, 260); } },
   gem: { name: 'Gem collected (or a coin, on a replay)', visual: (r, e) => r.gem(e.r, e.c, gemMoney(e.hp), e.coin) },
   gemLost: null,
   freed: { name: 'Trapped ball drops home (no spot for the tornado)', visual: (r, e) => r.freed(e.x, e.y) },

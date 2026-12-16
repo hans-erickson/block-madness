@@ -32,6 +32,23 @@ describe('birds (REQ-086)', () => {
     expect(vy / 1500).toBeLessThan(-0.17); // up at the only block, at least 10° from level
     expect(w.phase).toBe('aiming'); // the shot waited for the carried ball, then ended
   });
+  it('the throw is a talon strike: its first damage is doubled, once (REQ-103)', () => {
+    const w = bird();
+    w.launcherX = X(3);
+    fire(w, UP);
+    let thrown: { talon?: boolean; homing?: number; thrown?: boolean } | null = null;
+    const talons: GameEvent[] = [], block = w.grid.find((r) => r[0])![0] as { id: number };
+    let hits = 0;
+    run(w, 240 * 4, (ev) => {
+      if (ev.some((e) => e.type === 'birdRelease')) thrown = { ...w.balls[0] };
+      talons.push(...ev.filter((e) => e.type === 'talon'));
+      hits += ev.filter((e) => e.type === 'hit' && e.id === block.id).length;
+    });
+    expect(thrown).toMatchObject({ talon: true, thrown: true, homing: 240 });
+    expect(talons).toHaveLength(1);
+    expect(hits).toBeGreaterThan(0);
+    expect(w.grid.find((r) => r[0])![0]).toMatchObject({ hp: 9 - hits - 1 }); // one of the hits counted twice
+  });
   /** A ball held at (col, row), and where a bird would throw it, as [row, col]. */
   const aim = (rows: string[], col: number, row: number) => {
     const w = createWorld(lvl(rows, { volley: 1, lowestRow: 8 })), at = birdTarget(w, { ...makeBall(w, 0), x: X(col), y: cellY(row) + CELL / 2 });

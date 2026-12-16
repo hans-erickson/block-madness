@@ -1,7 +1,7 @@
 // Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
-import { bendByWells, fixVelocity, homeIn, letPassOut, overlaps, stepBall, wellsOf } from './physics';
+import { bendByWells, fixVelocity, homeIn, homeThrown, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
 import { dropBirds, stepBirds } from './birds';
 import { advancePaddles, paddleAt, paddleCells, settlePaddles, stepPaddles } from './paddles';
@@ -534,6 +534,7 @@ export function step(w: World): GameEvent[] {
         const ws = pl ? backWells : wells;
         if (ws.length) bendByWells(b, ws, halt / subs);
         if (b.mad.includes('magnet')) homeIn(w, b, halt / subs);
+        else if (b.homing) homeThrown(w, b, halt / subs);
         if (!stepBall(w, b, h, (speed * halt) / subs)) return false;
         if (b.portalLock !== null) {
           const p = findPortal(w, b.portalLock);

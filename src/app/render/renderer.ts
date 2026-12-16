@@ -2159,6 +2159,8 @@ export class Renderer {
     const rings = new Map<string, { b: BallT; rr: number }[]>();
     const ring = (c: string, b: BallT, rr: number) => { if (!rings.has(c)) rings.set(c, []); rings.get(c)!.push({ b, rr }); };
     for (const b of w.balls) {
+      // A bird's throw (REQ-103): an amber ring until its talon strike lands.
+      if (b.state === 'flying' && b.talon) ring('#ffb347', b, b.r + BALL_R * 0.9);
       if (b.state !== 'flying' || b.mutation) continue;
       if (b.mad.length >= 2) ring(madColor(b, b.mad[1]), b, b.r);
       if (b.mutual && b.mad.length) ring(MADNESS_COLOR.mutual, b, b.r + BALL_R * 0.45);

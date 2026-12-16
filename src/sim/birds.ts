@@ -1,7 +1,7 @@
 // Birds (REQ-086, DES-047): they fly back and forth above the board during a shot. A ball that touches one
 // is caught, carried a moment, and thrown at a block in sight, or else at the way out.
 import { PI, dir } from './math';
-import { fixVelocity, letPassOut, overlaps } from './physics';
+import { THROW_HOMING_STEPS, fixVelocity, letPassOut, overlaps } from './physics';
 import { BALL_R, CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type GameEvent, type World } from './types';
 import { trapSteps } from './tornado';
 import { wallOccupies } from './world';
@@ -118,6 +118,8 @@ export function stepBirds(w: World, ev: GameEvent[]): void {
       }
       fixVelocity(b);
       b.contacts = []; b.passing = []; b.portalLock = null;
+      // What a carried ball gains (REQ-103): a talon strike, a second of homing, and (drawn only) an owl's eye.
+      b.thrown = true; b.talon = true; b.homing = THROW_HOMING_STEPS;
       if (late) letPassOut(w, b);
       w.balls.push(b);
       d.ball = null;

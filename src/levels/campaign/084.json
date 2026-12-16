@@ -2,10 +2,10 @@
   "id": "carrier-pigeons",
   "name": "Carrier Pigeons",
   "seed": 3084,
-  "volley": 23,
+  "volley": 20,
   "stars": {
-    "three": 4,
-    "two": 8
+    "three": 3,
+    "two": 6
   },
   "lowestRow": 13,
   "rows": [

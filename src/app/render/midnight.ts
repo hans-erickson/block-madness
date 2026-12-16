@@ -13,7 +13,7 @@ const FIELD_H = VISIBLE_ROWS * CELL;
 /** How dark the unlit board is (opacity of the mask). */
 const DARK = 0.965;
 /** Light radii in cells (REQ-070). */
-export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
+export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
 
 function sprite(rgb: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -117,6 +117,8 @@ export class Midnight {
       if (b.state !== 'flying' && b.state !== 'falling') continue;
       if (isHot(b)) { cut(b.x, b.y, LIGHT.hot * CELL, 1); cut(b.x, b.y, LIGHT.hot * CELL * 0.6, 1); warmGlows.push({ x: b.x, y: b.y, r: CELL * 1.3, a: 0.35 }); }
       else cut(b.x, b.y, LIGHT.ball * CELL, 0.95);
+      // Owl's eye (REQ-103): a ball a bird has thrown lights a wide circle until it comes home.
+      if (b.thrown) { cut(b.x, b.y, LIGHT.owl * CELL, 0.9); warmGlows.push({ x: b.x, y: b.y, r: CELL * 0.9, a: 0.2 }); }
       if (b.mad.includes('moonlight')) { cut(b.x, b.y, LIGHT.moonBall * CELL, 0.9); coolGlows.push({ x: b.x, y: b.y, r: CELL, a: 0.3 }); }
     }
     for (const b of back) {
