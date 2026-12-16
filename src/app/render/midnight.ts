@@ -27,6 +27,9 @@ function sprite(rgb: string): HTMLCanvasElement {
   return c;
 }
 
+/** How many shots after its own a Moonlight volley's light lasts (REQ-102). */
+const MOON_SHOTS = 2;
+
 const isHot = (b: BallT) => b.mutation === 'fire' || b.mad.includes('magma') || (b.meteor > 0 && b.mad.includes('meteor'));
 
 export class Midnight {
@@ -38,8 +41,8 @@ export class Midnight {
   private white: HTMLCanvasElement | null = null;
   private warm: HTMLCanvasElement | null = null;
   private cool: HTMLCanvasElement | null = null;
-  /** Blocks hit during a Moonlight volley (REQ-102): id → 1 until the shot ends, then fading to 0. */
-  private moonlit = new Map<number, number>();
+  /** Blocks hit during a Moonlight volley (REQ-102): id → the last shot it stays lit through, and its light (1, fading to 0 after). */
+  private moonlit = new Map<number, { until: number; a: number }>();
   /** Blocks hit since the last draw, to be moonlit if the shot has Moonlight madness. */
   private fresh: number[] = [];
 
@@ -87,8 +90,13 @@ export class Midnight {
     }
     // Moonlight (REQ-102): what the volley hits stays lit until the shot ends, then fades.
     const moon = w.madness.includes('moonlight');
-    if (moon) for (const id of this.fresh) this.moonlit.set(id, 1);
-    else for (const [id, v] of this.moonlit) { const n = v - dt / 0.8; if (n <= 0) this.moonlit.delete(id); else this.moonlit.set(id, n); }
+    // A block lit by Moonlight stays lit through the next MOON_SHOTS shots, so later shots can be aimed by it.
+    if (moon) for (const id of this.fresh) this.moonlit.set(id, { until: w.shot + MOON_SHOTS, a: 1 });
+    for (const [id, m] of this.moonlit) {
+      if (w.shot <= m.until) continue;
+      m.a -= dt / 0.8;
+      if (m.a <= 0) this.moonlit.delete(id);
+    }
     this.fresh = [];
     for (const [id, v] of this.glow) { const n = v - dt / 0.6; if (n <= 0) this.glow.delete(id); else this.glow.set(id, n); }
     for (const l of this.lights) l.t += dt;
@@ -137,7 +145,7 @@ export class Midnight {
         // A burning block (Magma, fire balls) lights its neighbors with a warm glow; a fire block smolders.
         if (cell.burn > 0) { cut(cx, cy, LIGHT.burn * CELL, 0.85); warmGlows.push({ x: cx, y: cy, r: CELL * 0.9, a: 0.25 }); }
         if (cell.kind === 'fire') { cut(cx, cy, 0.9 * CELL, 0.5); warmGlows.push({ x: cx, y: cy, r: CELL * 0.5, a: 0.12 }); }
-        const ml = this.moonlit.get(cell.id) ?? 0;
+        const ml = this.moonlit.get(cell.id)?.a ?? 0;
         if (ml > 0) { cut(cx, cy, LIGHT.moon * CELL, ml); coolGlows.push({ x: cx, y: cy, r: CELL * 0.7, a: 0.22 * ml }); }
         if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
       } else if (cell.t === 'portal' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {

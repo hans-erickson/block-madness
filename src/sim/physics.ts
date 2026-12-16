@@ -1,6 +1,7 @@
 // Ball physics and collision (DES-004, DEC-003).
 import { SIN_5DEG, normalize, reflect } from './math';
 import { paddleContact } from './paddles';
+import { wallOccupies } from './world';
 import {
   ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R, TUNNEL_R,
   WELL_PULL, WELL_RANGE,
@@ -236,11 +237,12 @@ export function bendByWells(ball: Ball, wells: Pull[], dist = 1): void {
 const HOME_CELLS = 7; // more than the turning circle's width, or a ball loses its block halfway around
 const HOME_RADIUS = 3 * CELL;
 /**
- * Curve the ball toward the nearest breakable block it can reach, even one behind it, so it comes back for
+ * Curve the ball toward the nearest breakable block it can see, even one behind it, so it comes back for
  * more after a bounce. Blocks inside its turning circle are skipped: steering toward those made balls orbit.
+ * With no block in sight it heads for the way in: the open cell in sight that is the fewest steps from a block.
  * It lasts HOME_STEPS per ball, so shots still end.
  */
-const HOME_STEPS = 1 * 240;
+export const HOME_STEPS = 3 * 240;
 export function homeIn(w: World, ball: Ball, dist = 1): void {
   ball.home = (ball.home ?? HOME_STEPS) - dist;
   if (ball.home <= 0) return;
@@ -255,17 +257,66 @@ export function homeThrown(w: World, ball: Ball, dist = 1): void {
   steerToBlocks(w, ball, dist);
 }
 
+/** A cell a ball flies through: empty, a pickup, a laser, or an open door, and not under a wall or paddle. */
+function open(w: World, r: number, c: number): boolean {
+  if (r < 0 || r >= VISIBLE_ROWS || c < 0 || c >= COLS) return false;
+  const cell = w.grid[r]?.[c] ?? null;
+  if (cell && cell.t !== 'pickup' && cell.t !== 'laser' && !(cell.t === 'door' && cell.open)) return false;
+  return !wallOccupies(w, r, c);
+}
+
+/** Can the ball see the center of cell (r, c)? Every cell on the way there must be open. */
+function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
+  const dx = cellX(c) + CELL / 2 - x0, dy = cellY(r) + CELL / 2 - y0, n = Math.ceil(Math.hypot(dx, dy) / (CELL / 4));
+  for (let i = 1; i < n; i++) {
+    const rr = rowOfY(y0 + (dy * i) / n), cc = Math.floor((x0 + (dx * i) / n) / CELL);
+    if (rr === r && cc === c) return true;
+    if (!open(w, rr, cc)) return false;
+  }
+  return true;
+}
+
+/** Steps from each open cell to the nearest breakable block (-1: none reachable), worked out once per step. */
+const fields = new WeakMap<World, { time: number; d: Int16Array }>();
+function stepsToBlocks(w: World): Int16Array {
+  const f = fields.get(w);
+  if (f && f.time === w.time) return f.d;
+  const d = new Int16Array(VISIBLE_ROWS * COLS).fill(-1), q: number[] = [];
+  for (let r = 0; r < VISIBLE_ROWS; r++) for (let c = 0; c < COLS; c++) if (isBreakable(w.grid[r]?.[c] ?? null)) { d[r * COLS + c] = 0; q.push(r * COLS + c); }
+  for (let i = 0; i < q.length; i++) {
+    const k = q[i], r = Math.floor(k / COLS), c = k % COLS;
+    for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]] as const) {
+      const n = nr * COLS + nc;
+      if (nc < 0 || nc >= COLS || nr < 0 || nr >= VISIBLE_ROWS || d[n] >= 0 || !open(w, nr, nc)) continue;
+      d[n] = d[k] + 1;
+      q.push(n);
+    }
+  }
+  fields.set(w, { time: w.time, d });
+  return d;
+}
+
 function steerToBlocks(w: World, ball: Ball, dist: number): void {
   const br = rowOfY(ball.y), bc = Math.floor(ball.x / CELL), R = HOME_CELLS * CELL;
   const v = Math.hypot(ball.vx, ball.vy), ux = ball.vx / v, uy = ball.vy / v;
-  let best = R * R, side = 0, ahead = true;
+  // Cells in range and outside the turning circle: blocks first (nearest first), then the way in (fewest steps first).
+  const blocks: [number, number, number, number, number][] = [], ways: [number, number, number, number, number][] = [];
+  const field = stepsToBlocks(w);
   for (let r = Math.max(0, br - HOME_CELLS); r <= Math.min(VISIBLE_ROWS - 1, br + HOME_CELLS); r++)
     for (let c = Math.max(0, bc - HOME_CELLS); c <= Math.min(COLS - 1, bc + HOME_CELLS); c++) {
-      if (!isBreakable(w.grid[r]?.[c] ?? null)) continue;
       const dx = cellX(c) + CELL / 2 - ball.x, dy = cellY(r) + CELL / 2 - ball.y, d2 = dx * dx + dy * dy;
-      const off = ux * dy - uy * dx; // how far the block lies to the side of the ball's path
-      if (d2 < best && d2 >= 2 * HOME_RADIUS * Math.abs(off)) { best = d2; side = off; ahead = dx * ux + dy * uy > 0; }
+      const off = ux * dy - uy * dx; // how far the cell lies to the side of the ball's path
+      if (d2 >= R * R || d2 < 2 * HOME_RADIUS * Math.abs(off)) continue;
+      if (isBreakable(w.grid[r]?.[c] ?? null)) blocks.push([d2, r, c, dx, dy]);
+      else if (field[r * COLS + c] > 0) ways.push([field[r * COLS + c] * 1e7 + d2, r, c, dx, dy]);
     }
+  blocks.sort((a, b) => a[0] - b[0]);
+  ways.sort((a, b) => a[0] - b[0]);
+  let t: [number, number, number, number, number] | undefined;
+  for (const x of blocks) if (sees(w, ball.x, ball.y, x[1], x[2])) { t = x; break; }
+  if (!t) for (const x of ways) if (sees(w, ball.x, ball.y, x[1], x[2])) { t = x; break; }
+  if (!t) return;
+  const side = ux * t[4] - uy * t[3], ahead = t[3] * ux + t[4] * uy > 0;
   if (ahead && Math.abs(side) < CELL / 4) return; // on course
   const a = (side < 0 ? -1 : 1) * ((BALL_SPEED * BALL_SPEED) / HOME_RADIUS) * DT * dist;
   const before = ball.vy;

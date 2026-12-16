@@ -11,7 +11,7 @@ export const MADNESS_TEXT: Record<MadnessKind, string> = {
   mirrorTop: 'Top Mirror madness! Your next shot also fires a mirror-image volley down from the top.',
   mirrorSide: 'Side Mirror madness! Your next shot also fires a mirror-image volley in from the side.',
   magnet: 'Magnet madness! Your next shot’s balls curve toward nearby blocks, and come back for more.',
-  moonlight: 'Moonlight madness! Every block your next shot hits glows until the shot ends.',
+  moonlight: 'Moonlight madness! Every block your next shot hits stays lit for that shot and the two after it.',
 };
 
 /** Display names (REQ-041); the experimental Mirror types have two words. */
@@ -38,7 +38,7 @@ const CLAUSE: Record<Exclude<MadnessKind, 'mutual'>, string> = {
   mirrorTop: 'a mirror-image volley also fires down from the top',
   mirrorSide: 'a mirror-image volley also fires in from the side',
   magnet: 'balls curve toward nearby blocks and come back for more',
-  moonlight: 'every block hit glows until the shot ends',
+  moonlight: 'every block hit stays lit for this shot and the two after it',
 };
 
 /** Both multi-madness meters full: one madness named after both types, in the level's order. */

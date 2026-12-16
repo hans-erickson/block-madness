@@ -10,11 +10,11 @@
   "lowestRow": 12,
   "rows": [
     ". . # . . . . . . . . . # . .",
-    ". . # l16 16 14 16 l16 16 14 16 l16 # . .",
+    ". . # l17 17 15 17 l17 17 15 17 l17 # . .",
     ". . # c4 c4 c4 c4 c4 c4 c4 c4 c4 # . .",
     ". . # # # # # # # # # # # . .",
     ". . . . . . . . . . . . . . .",
-    ". 14 16 14 . . . . . . . 14 16 14 ."
+    ". 15 17 15 . . . . . . . 15 17 15 ."
   ],
   "idea": "The nest can be seen only from above, and a ball in a claw is a lamp on the move, so let the birds show where to aim.",
   "madness": [
@@ -35,5 +35,5 @@
     }
   ],
   "intro": true,
-  "hint": "Moonlight madness: every block the volley hits glows until the shot ends."
+  "hint": "Moonlight madness: every block the volley hits stays lit for that shot and the two after it."
 }

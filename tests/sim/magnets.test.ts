@@ -141,6 +141,22 @@ describe('Magnet madness (REQ-096)', () => {
     expect(turned).toBe(true);
     expect(w.phase).toBe('aiming');
   });
+  it('ignores blocks behind steel, and heads for the way in instead', () => {
+    // A vault over the launcher, with blocks inside and steel below them, open only through one hole in its floor.
+    const vault = ['# # # # # # .', '# 9 9 9 9 # .', '# # # # . # .'];
+    const hits = (on: boolean) => {
+      const w = createWorld(lvl(vault, { volley: 1, lowestRow: 8 }));
+      w.launcherX = X(2);
+      fire(w, UP);
+      step(w);
+      if (on) w.balls[0].mad = ['magnet'];
+      let n = 0;
+      const ids = new Set(w.grid.flat().filter((c) => c?.t === 'block' && c.kind !== 'steel').map((c) => (c as { id: number }).id));
+      for (let i = 0; i < 240 * 4 && w.phase === 'flying'; i++) n += step(w).filter((e) => e.type === 'hit' && ids.has(e.id)).length;
+      return n;
+    };
+    expect(hits(true)).toBeGreaterThan(hits(false));
+  });
   it('stays out of Myriad', () => expect(MADNESS_ORDER).not.toContain('magnet'));
 });
 

@@ -225,7 +225,7 @@ export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide', '
 export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
 export const MADNESS_CAP: Record<MadnessKind, number> = {
-  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, magnet: 36, moonlight: 48,
+  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, magnet: 24, moonlight: 48,
 };
 /** A level's madness: one type, myriad, or two types (multi-madness). */
 export type MadnessSpec = MadnessKind | 'myriad' | [MadnessKind, MadnessKind];

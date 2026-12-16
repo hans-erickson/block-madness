@@ -2,7 +2,7 @@
   "id": "animal-magnetism",
   "name": "Animal Magnetism",
   "seed": 3085,
-  "volley": 12,
+  "volley": 9,
   "stars": {
     "three": 3,
     "two": 6
@@ -18,7 +18,7 @@
     "12 12 . . . 12 . . . 12 . . . 12 12"
   ],
   "idea": "The side rooms open only toward the middle shaft, behind tough doorway blocks, and a Magnet volley turns the corner into them by itself; each room is one chain, so opening it later refills the meter.",
-  "hint": "Magnet madness: for a moment, balls curve toward the nearest block.",
+  "hint": "Magnet madness: for three seconds, balls curve toward the nearest block they can see, or else toward the way in.",
   "intro": true,
   "madness": "magnet"
 }
