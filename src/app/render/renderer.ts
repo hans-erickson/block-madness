@@ -771,6 +771,21 @@ export class Renderer {
     }
   }
 
+  /** Thermal shock (REQ-030): fire meets ice; the block cracks in a hot flash and lets off a puff of steam. */
+  thermalShock(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const seed = r * 29 + c * 11;
+    this.cracks.push({ x, y, life: 0.7, seed });
+    this.ring(x, y, 'rgba(255,190,120,0.9)', CELL * 0.15, CELL * 0.9, 0.18, px(7));
+    this.ring(x, y, 'rgba(235,245,255,0.8)', CELL * 0.3, CELL * 1.3, 0.35, px(4));
+    const colors = ['#f4f8ff', '#dfe8f2', '#c9d6e4', '#ffffff'];
+    for (let i = 0; i < 14 && this.particles.length < 300; i++) {
+      const ox = (((seed + i * 41) % 11) - 5) * px(5);
+      this.particles.push({ x: x + ox, y, vx: ox * 1.5, vy: -px(140 + ((seed * (i + 3)) % 180)), life: 0.6 + (i % 4) * 0.1, color: colors[i % 4], size: 10 + (i % 3) * 4, spin: (i % 2 ? 1 : -1) * 2 });
+    }
+    this.shake = Math.max(this.shake, 0.06);
+  }
+
   /** A heavy ball smashes through a block (REQ-030): cracks, and chunks of rubble falling away. */
   crumble(r: number, c: number, broke: boolean): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;

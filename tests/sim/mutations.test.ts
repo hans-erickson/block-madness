@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stepBall } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
-import { BALL_SPEED, BURN_STEPS, CELL, FROZEN_SHOTS, cellX, cellY, type GameEvent } from '../../src/sim/types';
+import { BALL_SPEED, BURN_STEPS, BURN_TICK, CELL, FROZEN_SHOTS, cellX, cellY, type GameEvent } from '../../src/sim/types';
 import { playShot } from '../../src/sim/replay';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { hit, hpAt, lvl } from './helpers';
@@ -39,6 +39,25 @@ describe('element balls (REQ-030)', () => {
     const frozenAfter: number[] = [];
     for (let k = 0; k < 3; k++) { playShot(w, { dir: [0, -1] }); frozenAfter.push(block().frozen); }
     expect(frozenAfter).toEqual([2, 1, 0]); // still frozen in shots 2 and 3, thawed in shot 4
+  });
+  it('thermal shock: fire on a frozen block lands the whole burn at once, doubled, and puts the fire out (REQ-030)', () => {
+    const w = createWorld(lvl(['. . . 9 . . .'], { lowestRow: 4 }));
+    (w.grid[4][3] as { frozen: number }).frozen = FROZEN_SHOTS;
+    shootUp(w, x, cellY(4) + CELL + 30, 'fire');
+    expect(w.grid[4][3]).toMatchObject({ hp: 9 - 2 - 6, burn: 0 });
+  });
+  it('thermal shock: an ice ball on a burning block lands the burn still to come, doubled', () => {
+    const w = createWorld(lvl(['. . . 9 . . .'], { lowestRow: 4 }));
+    (w.grid[4][3] as { burn: number }).burn = 2 * BURN_TICK; // 2 s of burning left
+    shootUp(w, x, cellY(4) + CELL + 30, 'ice');
+    expect(w.grid[4][3]).toMatchObject({ hp: 9 - 1 - 4, burn: 0, frozen: FROZEN_SHOTS });
+  });
+  it('thermal shock breaks a block into a shatter that reaches its frozen neighbors', () => {
+    const w = createWorld(lvl(['. . 3 3 . . .'], { lowestRow: 4 }));
+    for (const c of [2, 3]) (w.grid[4][c] as { frozen: number }).frozen = FROZEN_SHOTS;
+    shootUp(w, x, cellY(4) + CELL + 30, 'fire');
+    expect(w.grid[4][3]).toBeNull();
+    expect(hpAt(w, 4, 2)).toBe(1); // 3 − 2 from the shatter
   });
   it('a frozen hardening block does not harden', () => {
     const w = createWorld(lvl(['. . h5 1 . . .'], { lowestRow: 4 }));

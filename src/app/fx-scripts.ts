@@ -6,7 +6,7 @@ import { Rules } from '../sim/rules';
 import { fire, step } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
-  BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
+  BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, FROZEN_SHOTS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
 } from '../sim/types';
 import { createWorld, makeBall, newId } from '../sim/world';
@@ -379,6 +379,13 @@ export const VIEWER: ViewerEntry[] = [
       return { world: w, events: [], simulate: 4 };
     },
   })),
+  { id: 'thermalShock', event: 'thermalShock', name: 'Thermal shock: fire balls crack frozen blocks, which shatter', stage: () => {
+    // REQ-030: the 9s are frozen; the volley takes fire from the fire block and comes back up into them.
+    const w = flying(stage(['. . . . . 9 9 9 9 9', '.', '.', '.', '. . . . . . . f9'], { volley: 1, lowestRow: 8 }));
+    for (const row of w.grid) for (const cell of row) if (cell?.t === 'block' && cell.kind === 'std') cell.frozen = FROZEN_SHOTS;
+    for (const dx of [-12, 0, 12]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(10), vx: dx * 4, vy: 1500 });
+    return { world: w, events: [], simulate: 4 };
+  } },
   { id: 'wallSlide', name: 'Sliding wall', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.'], { volley: 8, lowestRow: 8, walls: [{ axis: 'h', row: 9, col: 5, len: 4, range: [2, 9] }] });
     return { world: w, events: drip(w, toward(w, 9, 7)), simulate: 9 };

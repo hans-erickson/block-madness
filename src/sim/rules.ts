@@ -8,7 +8,7 @@ import {
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
-import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, BURN_TICK, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
  * Toggle a switch channel (REQ-065, DES-028) on both planes: gates reverse, doors open or close, wells
@@ -121,7 +121,7 @@ export function spendMeter(m: Meter): void {
 }
 
 
-type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn' | 'shatter';
+type Source = 'ball' | 'bomb' | 'laser' | 'chain' | 'burn' | 'shatter' | 'shock';
 interface Dmg { r: number; c: number; id: number; amount: number; source: Source }
 
 export class Rules {
@@ -169,8 +169,21 @@ export class Rules {
   ignite(r: number, c: number): void {
     const b = blockAt(this.w, r, c);
     if (!b || b.kind === 'steel' || b.steel || b.kind === 'gem' || b.webId !== null) return;
+    if (b.frozen > 0) { this.shock(r, c, BURN_STEPS); return; } // fire meets ice (REQ-030)
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
+  }
+
+  /**
+   * Thermal shock (REQ-030): a block burning and frozen at once cracks; the fire goes out and the burn
+   * still to come lands at once, doubled because the block is frozen, and a break shatters as usual.
+   */
+  shock(r: number, c: number, burnSteps: number): void {
+    const b = blockAt(this.w, r, c);
+    if (!b) return;
+    b.burn = 0;
+    this.ev.push({ type: 'thermalShock', r, c });
+    this.damage(r, c, Math.ceil(burnSteps / BURN_TICK), 'shock');
   }
 
   breakBlock(b: Block, r: number, c: number, source: Source = 'ball'): void {
@@ -415,8 +428,11 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         rules.drain();
         const still = blockAt(w, k.r, k.c);
         if (still && still.id === b.id) {
-          if (element === 'ice') still.frozen = FROZEN_SHOTS;
-          if (element === 'fire' || ball.mad.includes('magma')) rules.ignite(k.r, k.c);
+          if (element === 'ice') {
+            still.frozen = FROZEN_SHOTS;
+            if (still.burn > 0) { rules.shock(k.r, k.c, still.burn); rules.drain(); } // ice meets fire (REQ-030)
+          }
+          if (element === 'fire' || ball.mad.includes('magma')) { rules.ignite(k.r, k.c); rules.drain(); }
         }
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';

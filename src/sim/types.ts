@@ -585,6 +585,8 @@ export type GameEvent = (
   | { type: 'return'; x: number }
   | { type: 'advance' }
   | { type: 'allClear' }
+  /** A block burning and frozen at once cracks (REQ-030). */
+  | { type: 'thermalShock'; r: number; c: number }
   /** One board of a two-board level is clear while the other still has blocks (REQ-067); `front` = it is in front now. */
   | { type: 'boardClear'; board: 'A' | 'B'; front: boolean }
   | { type: 'portalWrap'; id: number; c: number }

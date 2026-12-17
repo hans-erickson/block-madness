@@ -15,7 +15,7 @@ describe('concept preview levels (REQ-064)', () => {
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
       expect(replay(L, sol).outcome, `preview ${L.name}`).toBe('cleared');
     });
-  });
+  }, 20_000); // replays every level: about 1.5 s alone, but over 5 s while the full suite loads the machine
   it('uses the experimental mechanics, and stays out of the campaign', () => {
     const toks = PREVIEW_LEVELS.flatMap((L) => L.rows.flat());
     for (const t of ['accel', 'well', 'gate']) expect(toks.some((x) => x.t === t), t).toBe(true);
