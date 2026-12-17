@@ -23,9 +23,13 @@ export function tunedJson(base: any, m: number, n: number): any {
 /** The 2-star limit (DEC-042): twice the 3-star limit. */
 export const twoStars = (three: number): number => 2 * three;
 
-/** The trend: about 90% at level 1 down to about 30% at level 100; +10 points for a level that introduces a mechanic. */
+/**
+ * The trend: about 90% at level 1 down to about 30% at level 100, then easing to 25% at level 120 (DEC-045);
+ * +10 points for a level that introduces a mechanic.
+ */
 export function target(n: number, intro = false): number {
-  return Math.min(0.92, 0.9 - (0.6 * (n - 1)) / 99 + (intro ? 0.1 : 0));
+  const t = n <= 100 ? 0.9 - (0.6 * (n - 1)) / 99 : 0.3 - (0.05 * (n - 100)) / 20;
+  return Math.min(0.92, t + (intro ? 0.1 : 0));
 }
 
 const MULTS = Array.from({ length: 19 }, (_, i) => Math.round((0.3 + 0.1 * i) * 100) / 100); // 0.3 … 2.1

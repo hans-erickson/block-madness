@@ -6,12 +6,12 @@ import type { BlockKind, Level, Token } from '../sim/types';
 const SPECIAL: BlockKind[] = ['fire', 'ice', 'heavy', 'mega'];
 
 export const chapterOf = (n: number): number => Math.ceil(n / 10);
-/** Mean HP of the counted blocks for level n (1-based). */
-export const meanFloor = (n: number): number => 1 + (n - 1) / 12;
+/** Mean HP of the counted blocks for level n (1-based); it stops rising at 9, near level 97 (DEC-045). */
+export const meanFloor = (n: number): number => Math.min(9, 1 + (n - 1) / 12);
 /** Largest share of counted blocks with 1 HP. */
 export const oneShareMax = (n: number): number => (n < 4 ? 1 : chapterOf(n) < 3 ? 0.5 : 0.25);
 /** Least HP of an element or mega block in chapter ch. */
-export const specialMin = (ch: number): number => Math.max(3, ch);
+export const specialMin = (ch: number): number => Math.min(9, Math.max(3, ch));
 
 /**
  * The blocks the floors count: breakable blocks with HP, except bombs (they act by exploding and keep

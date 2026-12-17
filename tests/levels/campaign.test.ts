@@ -6,20 +6,20 @@ import { hasGem } from '../../src/app/game';
 import { CAMPAIGN_LEVELS, CAMPAIGN_SET, CAMPAIGN_SOLUTIONS, CHAPTERS } from '../../src/levels/campaign';
 import { replay } from '../../src/sim/replay';
 import { mechanicsOf } from '../../tools/report';
-import { chapterOf, floorProblems } from '../../src/levels/floors';
+import { chapterOf, floorProblems, meanFloor, specialMin } from '../../src/levels/floors';
 import { lvl } from '../sim/helpers';
 
 /** Chapters reworked to the HP floors (T-129..T-131). */
-const REWORKED: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const REWORKED: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 const L = CAMPAIGN_LEVELS;
 const key = (i: number) => String(i + 1).padStart(3, '0');
 
 describe('chapters campaign (REQ-072)', () => {
-  it('has numbered files in order, ten chapters, and stable unique slug ids (REQ-073)', () => {
+  it('has numbered files in order, twelve chapters, and stable unique slug ids (REQ-073)', () => {
     const files = readdirSync(join(__dirname, '../../src/levels/campaign')).filter((f) => /^\d{3}\.json$/.test(f)).sort();
     expect(files.map((f) => f.slice(0, 3))).toEqual(L.map((_, i) => key(i)));
-    expect(CHAPTERS).toHaveLength(10);
+    expect(CHAPTERS).toHaveLength(12);
     expect(new Set(L.map((x) => x.id)).size).toBe(L.length);
     for (const x of L) expect(String(x.id)).toMatch(/^[a-z][a-z0-9-]+$/);
     expect(CAMPAIGN_SET.storeKey).toBe('block-madness.campaign.v1');
@@ -62,6 +62,21 @@ describe('chapters campaign (REQ-072)', () => {
       const uses = later.filter((ms) => ms.includes(m) && ms.length > 1).length;
       expect(uses, `${m} (first in ${L[p].name})`).toBeGreaterThanOrEqual(Math.min(2, later.length));
     }
+  });
+  it('chapters 10-12 bring back every mechanic, and Myriad, Magnet, and Moonlight twice (REQ-072)', () => {
+    if (L.length < 120) return; // checked once the campaign is complete
+    const early = new Set(L.slice(0, 90).flatMap((x) => mechanicsOf(x)));
+    const late = L.slice(90, 120).map((x) => mechanicsOf(x));
+    for (const m of early) expect(late.some((ms) => ms.includes(m)), m).toBe(true);
+    for (const k of ['myriad', 'magnet', 'moonlight']) expect(late.filter((ms) => ms.includes(`madness:${k}`)).length, k).toBeGreaterThanOrEqual(2);
+  });
+  it('the floors stop rising at 9 (DEC-045)', () => {
+    expect(meanFloor(90)).toBeCloseTo(1 + 89 / 12);
+    expect(meanFloor(97)).toBe(9);
+    expect(meanFloor(120)).toBe(9);
+    expect(specialMin(10)).toBe(9);
+    expect(specialMin(12)).toBe(9);
+    expect(specialMin(9)).toBe(9);
   });
   it('every level meets the HP floors, with no waivers (REQ-076, DES-046)', () => {
     // Chapters reworked to the floors so far (CHG-058); this grows to every chapter.
