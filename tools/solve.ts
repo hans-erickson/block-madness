@@ -20,11 +20,14 @@ const MAX = opt('max', 40);
 // --dir preview solves the concept preview levels (src/levels/preview, REQ-064) instead of the campaign.
 const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
 
-const dirs: [number, number][] = Array.from({ length: ANGLES }, (_, i) => {
-  const deg = 8 + (164 * i) / (ANGLES - 1);
+const aims = (n: number): [number, number][] => Array.from({ length: n }, (_, i) => {
+  const deg = 8 + (164 * i) / (n - 1);
   const a = (deg * Math.PI) / 180;
   return [Number(Math.cos(a).toFixed(6)), Number((-Math.sin(a)).toFixed(6))];
 });
+let dirs = aims(ANGLES);
+/** A gem puzzle may need one exact shot (a vault opened by a single charged ball), so the gem search retries at 0.5° steps. */
+const FINE_ANGLES = 329;
 
 /** Solving for the gem (REQ-074): a clear counts only with the gem taken, and a lost gem is a dead end. */
 let wantGem = false;
@@ -96,6 +99,11 @@ for (const f of files) {
   if (gemLeft(createWorld(level))) {
     wantGem = true;
     gemShots = solve(f);
+    if (!gemShots && ANGLES < FINE_ANGLES) {
+      dirs = aims(FINE_ANGLES);
+      gemShots = solve(f);
+      dirs = aims(ANGLES);
+    }
     wantGem = false;
     const g = gemShots && replay(level, { shots: gemShots });
     if (!g || g.outcome !== 'cleared' || !g.world.gemTaken) {

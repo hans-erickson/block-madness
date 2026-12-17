@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
 import { fire, step } from '../../src/sim/sim';
-import { BALL_SPEED, CELL, cellX, cellY, type Ball, type GameEvent, type Level, type World } from '../../src/sim/types';
+import { BALL_SPEED, CELL, cellX, cellY, isBreakable, type Ball, type Block, type GameEvent, type Level, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { mechanicsOf } from '../../tools/report';
 import { UP } from '../sim/helpers';
@@ -45,16 +45,39 @@ describe('chapter 10 mechanisms (REQ-072, DES-039)', () => {
       expect(CH10.filter((l) => mechanicsOf(l).includes(`madness:${k}`)).length, k).toBeGreaterThanOrEqual(2);
     }
   });
-  it('Old Treasure: with the turnstile gone, a ball sent up the shaft turns at the corner into the gem', () => {
+  // Old Treasure's vault (CHG-102): sealed steel with a narrow chamber at its right, reached only by the portal.
+  const vault = (w: World) => {
+    const gr = w.grid.findIndex((row) => row.some((c) => c?.t === 'block' && c.kind === 'gem'));
+    const gc = w.grid[gr].findIndex((c) => c?.t === 'block' && c.kind === 'gem');
+    return { gr, gc, gem: w.grid[gr][gc] as Block, wall: gc + 2, chamber: gc + 3 };
+  };
+  it('Old Treasure: the gem is sealed in steel, and every block sits at or below the vault floor', () => {
+    const w = createWorld(level('old-treasure'));
+    const { gr, gc } = vault(w);
+    const steel = (r: number, c: number) => w.grid[r][c]?.t === 'block' && (w.grid[r][c] as Block).kind === 'steel';
+    for (let r = gr - 1; r <= gr + 1; r++) for (const c of [gc - 2, gc + 2]) expect(steel(r, c), `wall ${r},${c}`).toBe(true);
+    for (let c = gc - 2; c <= gc + 2; c++) expect(steel(gr - 2, c) && steel(gr + 2, c), `floor and roof ${c}`).toBe(true);
+    const floorTop = gr - 2;
+    w.grid.forEach((row, r) => row.forEach((c) => { if (isBreakable(c)) expect(r, `a block at row ${r}`).toBeLessThanOrEqual(floorTop); }));
+  });
+  it('Old Treasure: a charged ball in the chamber shoves the vault wall up and opens it', () => {
     const w = flying('old-treasure');
-    const rotor = w.grid.findIndex((row) => row[9]?.t === 'block' && row[9].kind === 'rotor');
-    expect(rotor).toBeGreaterThan(0);
-    w.grid[rotor][9] = null;
-    const gemRow = w.grid.findIndex((row) => row[7]?.t === 'block' && row[7].kind === 'gem');
-    const gem = w.grid[gemRow][7] as Extract<NonNullable<World['grid'][number][number]>, { t: 'block' }>;
-    const hp = gem.hp;
-    put(w, 9, rotor, 0, -1);
-    pass(w, 1);
-    expect(gem.hp).toBeLessThan(hp);
+    const { gr, wall, chamber } = vault(w);
+    const b = put(w, chamber, gr - 1, -0.95, 0.3);
+    b.charged = true;
+    const ev = pass(w, 1);
+    expect(ev.some((e) => e.type === 'push' && e.c === wall)).toBe(true);
+    expect(w.grid[gr - 1][wall]).toBeNull();
+  });
+  it('Old Treasure: Meteor balls in the chamber melt the vault wall', () => {
+    const w = flying('old-treasure');
+    const { gr, chamber } = vault(w);
+    for (let i = 0; i < 3; i++) {
+      const b = put(w, chamber, gr - 1, -0.95, 0.3 * (i - 1));
+      b.mad = ['meteor'];
+      b.y += i * 7;
+    }
+    const ev = pass(w, 15);
+    expect(ev.some((e) => e.type === 'melt')).toBe(true);
   });
 });

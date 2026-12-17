@@ -2,22 +2,26 @@
   "id": "old-treasure",
   "name": "Old Treasure",
   "seed": 3099,
-  "volley": 15,
+  "volley": 14,
   "stars": {
     "three": 1,
     "two": 2
   },
-  "lowestRow": 12,
+  "lowestRow": 9,
   "rows": [
-    "9 8 9 8 9 8 # # # # # 9 8 9 8",
-    "8 9 8 9 8 9 # *45 . ◥ # 8 9 8 9",
-    "9 8 9 8 9 8 # # # . # 9 8 9 8",
-    "c2 c2 c2 c2 c2 c2 . . . . . . . . .",
-    ". . . G . . . . . r9 . . . . .",
-    ". . . . . . . . . . . . A . .",
-    ". . . . . . . . . . . . . . .",
-    "8 8 8 . . . . . . . . . 8 8 8"
+    ". . . . . . . . . # # # # . #",
+    ". . . . . O . . . # # # # # #",
+    "◢ . . . . . G . . # . . . # Pa",
+    ". . . . . . . . . # . *30 . # .",
+    ". O . . Pa . . . . # . . . # .",
+    "i9 f9 . u3 . . . . . # # # # # #",
+    "9 9 9 . . . . . . # # # # # #",
+    "9 c2 9 . . . . . . . . . . . .",
+    "9 c2 b9 . . . . A . . 9 9 c2 9 9",
+    "L- . . . . . . . . . 9 c2 i9 c2 9",
+    "9 9 . . . . . 9 . . f9 . . 9 9"
   ],
-  "idea": "Gem: a turnstile plugs the shaft under the vault, and once it is gone the corner at the top turns balls toward the gem.",
-  "madness": "myriad"
+  "idea": "Gem: the vault is sealed steel, and in the narrow chamber the portal leads to, a ball charged by the arrow block shoves a piece of its wall up, or a Meteor volley melts it.",
+  "madness": "myriad",
+  "hint": "Touch an arrow block, and the next block that ball hits moves up, steel and all."
 }

@@ -136,7 +136,15 @@ export function gemInSight(L: Level): boolean {
   // Rays aim at a 5 × 5 grid of points over the gem cell, grown by the ball's radius, from every 4 units
   // of the launch line: a straight shot that reaches the gem passes close to one of them.
   const offs = [-0.5, -0.25, 0, 0.25, 0.5].map((f) => f * (CELL + BALL_R));
-  for (let a = 0; gemRow - a >= 1; a++) {
+  // Rows advance only while the level lasts: once the highest block reaches the red line the level is over,
+  // so steel below a vault cannot scroll away first (REQ-074). Vines and spiders make new blocks, so a level
+  // with them gets no such limit.
+  let last = Infinity;
+  if (!w0.grid.flat().some((c) => c?.t === 'block' && c.kind === 'spread') && !w0.spiders.length) {
+    last = 0;
+    for (const g of [w0.grid, w0.back?.grid ?? []]) g.forEach((row, r) => { if (row.some(isBreakable)) last = Math.max(last, r); });
+  }
+  for (let a = 0; gemRow - a >= 1 && a < last; a++) {
     const w = { ...w0, grid: grid.slice(a) };
     const ball = { ...makeBall(w, 0), x: 0, y: 0 };
     const gx = cellX(gemCol) + CELL / 2, gy = cellY(gemRow - a) + CELL / 2;
