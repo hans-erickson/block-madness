@@ -1,0 +1,23 @@
+{
+  "id": "old-treasure",
+  "name": "Old Treasure",
+  "seed": 3099,
+  "volley": 15,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 12,
+  "rows": [
+    "13 11 13 11 13 11 # # # # # 13 11 13 11",
+    "11 13 11 13 11 13 # *45 . ◥ # 11 13 11 13",
+    "13 11 13 11 13 11 # # # . # 13 11 13 11",
+    "c3 c3 c3 c3 c3 c3 . . . . . . . . .",
+    ". . . G . . . . . r13 . . . . .",
+    ". . . . . . . . . . . . A . .",
+    ". . . . . . . . . . . . . . .",
+    "11 11 11 . . . . . . . . . 11 11 11"
+  ],
+  "idea": "Gem: a turnstile plugs the shaft under the vault, and once it is gone the corner at the top turns balls toward the gem.",
+  "madness": "myriad"
+}

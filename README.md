@@ -26,7 +26,7 @@ Requires Podman. All tooling runs inside a container:
 
 The 50-level campaign is generated from `tools/levels-src.py`; `tools/tune-levels.py` re-tunes HP and stars with the solver. It is frozen: no more tuning, and broken solutions are re-recorded, not redesigned.
 
-The new chapters campaign (10 chapters of 10, built chapter by chapter; chapters 1–9, levels 001–090, are built so far) lives in `src/levels/campaign/NNN.json`:
+The new chapters campaign (12 chapters of 10, built chapter by chapter; chapters 1–10, levels 001–100, are built so far, and 11 *Crossovers* and 12 *Total Madness* are next) lives in `src/levels/campaign/NNN.json`:
 
 ```bash
 ./build.sh npm run report -- campaign            # level report: aim spread, watch time, design flags
@@ -35,7 +35,7 @@ The new chapters campaign (10 chapters of 10, built chapter by chapter; chapters
 ```
 
 Every level meets the HP floors in `src/levels/floors.ts` (mean HP, share of 1-HP blocks, and element and mega
-blocks of at least max(3, chapter) HP). A `floor-bound` level from `tune-set` needs more headroom (`lowestRow`,
+blocks of at least max(3, chapter) HP; both floors stop rising at 9). A `floor-bound` level from `tune-set` needs more headroom (`lowestRow`,
 `volley`). Gems must pass `easy-gem` (random play takes them in at most 10% of games) and `gem-sight` (no straight
 line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid corner).
 

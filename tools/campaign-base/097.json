@@ -1,0 +1,36 @@
+{
+  "id": "demolition-crew",
+  "name": "Demolition Crew",
+  "seed": 3097,
+  "volley": 10,
+  "stars": {
+    "three": 1,
+    "two": 2
+  },
+  "lowestRow": 12,
+  "rows": [
+    "9 8 9 8 # 9 8 9 8 9 # 8 9 8 9",
+    "8 b8 9 8 # c2 c2 b8 c2 c2 # 8 9 b8 8",
+    "9 8 9 8 # c2 c2 c2 c2 c2 # 8 9 8 9",
+    "D@1 D@1 D@1 D@1 # . . L- . . # D@1 D@1 D@1 D@1",
+    ". . . . . . . . . . . . . . .",
+    "S1 . . . . . . . . . . . . . S1",
+    ". . . . . . . . . . . . . . .",
+    "8 8 8 . . . . . . . . . 8 8 8"
+  ],
+  "walls": [
+    {
+      "axis": "h",
+      "row": 15,
+      "col": 5,
+      "len": 5,
+      "range": [
+        0,
+        14
+      ]
+    }
+  ],
+  "idea": "A switch opens the side rooms where bombs wait, a laser covers the middle vault, and a sliding wall decides which way the volley goes.",
+  "hint": "Hit a switch to open the doors; Magnet steers balls toward the blocks they can see.",
+  "madness": "magnet"
+}

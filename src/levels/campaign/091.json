@@ -1,0 +1,37 @@
+{
+  "id": "old-friends",
+  "name": "Old Friends",
+  "seed": 3091,
+  "volley": 12,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 11,
+  "rows": [
+    "10 11 10 11 10 # 11 10 11 # 10 11 10 11 10",
+    "11 b8 11 10 11 # 10 b8 10 # 11 10 11 b8 11",
+    "10 11 10 11 10 # 11 10 11 # 10 11 10 11 10",
+    ". . . . . . . . . . . . . . .",
+    "# # . L- . . . . . . . L- . # #",
+    ". + . . . . . L| . . . . . + .",
+    ". . . . . . . . . . . . . . .",
+    "10 10 . . . . . . . . . . . 10 10"
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 3,
+      "webHp": 8
+    },
+    {
+      "atShot": 3,
+      "col": 11,
+      "webHp": 8,
+      "type": "small"
+    }
+  ],
+  "idea": "Pickups, bombs, and lasers from the first chapter are back, and spiders walk over the rooms and web the blocks you were saving for a bomb.",
+  "hint": "Each ball through a laser hits its whole row or column, and spiders web the first gap they reach.",
+  "madness": "myriad"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "iron-will",
+  "name": "Iron Will",
+  "seed": 3095,
+  "volley": 10,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 13,
+  "rows": [
+    "13 13 13 13 c3 c3 c3 c3 c3 c3 c3 13 13 13 13",
+    "13 h11 13 h11 13 w13 w13 w13 w13 w13 13 h11 13 h11 13",
+    "13 13 h11 13 13 # c3 c3 c3 # 13 13 h11 13 13",
+    ". . . . . . . . . . . . . . .",
+    ". . . O . . . . . . . O . . .",
+    ". . . . . . . . . . . . . . .",
+    "u11 . u11 . . u11 . . . u11 . . u11 . u11"
+  ],
+  "idea": "Armored and heavy blocks are slow work, and push blocks at the bottom shove the low stacks back up so there is time for Meteor balls to melt through.",
+  "hint": "Armored blocks gain 1 HP whenever a neighbor breaks; touch an arrow block, and the next block that ball hits moves up.",
+  "madness": "meteor"
+}

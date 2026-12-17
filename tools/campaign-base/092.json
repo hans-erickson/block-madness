@@ -1,0 +1,24 @@
+{
+  "id": "turnstiles-and-poles",
+  "name": "Turnstiles and Poles",
+  "seed": 3092,
+  "volley": 10,
+  "stars": {
+    "three": 1,
+    "two": 2
+  },
+  "lowestRow": 12,
+  "rows": [
+    "9 8 9 8 9 c2 c2 c2 c2 c2 9 8 9 8 9",
+    "8 +9 8 +9 8 # c2 c2 c2 # 8 -9 8 -9 8",
+    ". . . . . # c2 c2 c2 # . . . . .",
+    ". . r9 . . . . . . . . . r9 . .",
+    ". . . . R . . . . . R . . . .",
+    ". M+ . . . . . . . . . . . M- .",
+    ". . . . . . . . . . . . . . .",
+    "(+) 8 . . . . . . . . . . . 8 (-)"
+  ],
+  "idea": "Rotating blocks and rotating steel turn in front of two magnets, so a charged ball may be bent back toward the pole it needs.",
+  "hint": "Rotating blocks turn 45° with each hit, and magnets pull balls with the opposite sign.",
+  "madness": "magnet"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "frostbite",
+  "name": "Frostbite",
+  "seed": 3093,
+  "volley": 12,
+  "stars": {
+    "three": 1,
+    "two": 2
+  },
+  "lowestRow": 12,
+  "rows": [
+    "8 9 8 9 8 9 8 9 8 9 8 9 8 9 8",
+    "9 i9 i9 9 8 c2 c2 c2 c2 c2 8 9 i9 i9 9",
+    "8 i9 i9 8 # . . . . . # 8 i9 i9 8",
+    ". . . . # . f9 . f9 . # . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . j3 . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "8 8 . . . i9 . . . i9 . . . 8 8"
+  ],
+  "idea": "Ice clusters wait in the dark, and the only steady light comes from the fire blocks and a jar in the middle, so Moonlight shows you where the shatter chains run.",
+  "hint": "Frozen blocks take double damage; in the dark, Moonlight keeps what it hits lit.",
+  "madness": [
+    "mitosis",
+    "moonlight"
+  ],
+  "midnight": true
+}

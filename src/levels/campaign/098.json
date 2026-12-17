@@ -1,0 +1,28 @@
+{
+  "id": "night-lights",
+  "name": "Night Lights",
+  "seed": 3098,
+  "volley": 10,
+  "stars": {
+    "three": 5,
+    "two": 10
+  },
+  "lowestRow": 12,
+  "rows": [
+    "10 11 10 11 10 11 10 11 10 11 10 11 10 11 10",
+    "11 10 c2 c2 c2 11 L@1 . L@1 11 c2 c2 c2 10 11",
+    "10 11 10 11 10 # . . . # 10 11 10 11 10",
+    ". . . . . . . R . . . . . . .",
+    ". . L| . . . . . . . . . L| . .",
+    ". . . . R . . . . . R . . . .",
+    ". . . . . . . S1 . . . . . . .",
+    "10 10 . . . . . . . . . . . 10 10"
+  ],
+  "idea": "In the dark, the switch under the turnstiles turns on two spotlights over the blocks, and lasers sweep columns you cannot see.",
+  "hint": "The switch turns on the spotlights, and each ball through a laser hits its whole row or column.",
+  "madness": [
+    "mirror",
+    "moonlight"
+  ],
+  "midnight": true
+}

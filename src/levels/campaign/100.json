@@ -1,0 +1,26 @@
+{
+  "id": "homecoming",
+  "name": "Homecoming",
+  "seed": 3100,
+  "volley": 14,
+  "stars": {
+    "three": 3,
+    "two": 6
+  },
+  "lowestRow": 12,
+  "rows": [
+    "15 14 15 14 15 14 15 14 15 14 15 14 15 14 15",
+    "14 f15 i15 f15 14 # 15 w15 15 # 14 f15 i15 f15 14",
+    "15 i15 f15 i15 15 # w15 . w15 # 15 i15 f15 i15 15",
+    ". . Pa . . # D@1 D@1 D@1 # . . Pb . .",
+    ". . . . . . . r15 . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". Pb . . r15 . . S1t . . r15 . . Pa .",
+    "14 14 . . . . . . . . . . . 14 14"
+  ],
+  "idea": "Fire and ice from chapter 3 fill the side rooms, portals and turnstiles from chapter 2 decide which room a ball reaches, and a timer switch opens the heavy vault for a while.",
+  "madness": [
+    "magma",
+    "meteor"
+  ]
+}

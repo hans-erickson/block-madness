@@ -1,0 +1,36 @@
+{
+  "id": "wormhole-aviary",
+  "name": "Wormhole Aviary",
+  "seed": 3096,
+  "volley": 11,
+  "stars": {
+    "three": 4,
+    "two": 8
+  },
+  "lowestRow": 11,
+  "rows": [
+    "# 15 14 15 # . . . . . # 15 14 15 #",
+    "# 14 Pa 14 # . c3 c3 c3 . # 14 Pb 14 #",
+    "# 15 . 15 # . c3 c3 c3 . # 15 . 15 #",
+    "# # # # # . . . . . # # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . Pb . . . . . . . . . Pa . .",
+    ". . . . . . . . . . . . . . .",
+    "14 14 . . . . . . . . . . . 14 14"
+  ],
+  "birds": [
+    {
+      "row": 19,
+      "col": 3,
+      "dir": "right"
+    },
+    {
+      "row": 19,
+      "col": 11,
+      "dir": "left"
+    }
+  ],
+  "idea": "The side vaults have no door: a ball gets in through a portal across the board, or a bird throws it over the wall.",
+  "hint": "A ball entering a portal leaves its twin inside a vault, and birds carry balls over the walls.",
+  "madness": "mitosis"
+}

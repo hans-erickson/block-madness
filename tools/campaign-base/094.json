@@ -1,0 +1,30 @@
+{
+  "id": "ivy-league",
+  "name": "Ivy League",
+  "seed": 3094,
+  "volley": 26,
+  "stars": {
+    "three": 1,
+    "two": 2
+  },
+  "lowestRow": 12,
+  "rows": [
+    "9 8 9 . . . . . . . . . 9 8 9",
+    "8 s8 8 . . . . . . . . . 8 s8 8",
+    "# # . . . . . . . . . . . # #",
+    ". . T . T . . . . . T . T . .",
+    ". . . . . . . . . . . . . . .",
+    ". 8 + . . . m9 . m9 . . . + 8 ."
+  ],
+  "back": [
+    ". . . . 9 8 s8 8 s8 8 9 . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . # . . . . . # . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "idea": "Vines grow on both boards, and the ones behind can only be reached through the tunnels, so leaving them for later lets them spread.",
+  "hint": "Vines grow into an empty cell whenever a neighbor breaks, and a tunnel takes a ball to the board behind.",
+  "madness": "mega"
+}
