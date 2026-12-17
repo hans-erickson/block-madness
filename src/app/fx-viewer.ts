@@ -7,6 +7,7 @@ import { AudioFx } from './audio';
 import { playEffects } from './fx';
 import { SPEED_MIN_LOG2, VIEWER, labelOf, statusOf, speedAt, speedLabel, type Staged } from './fx-scripts';
 import { MADNESS_COLOR, Renderer } from './render/renderer';
+import { MADNESS_NAME } from './madness';
 import { Hud, el } from './ui/screens';
 
 const ICON = {
@@ -246,7 +247,7 @@ export class FxViewer {
 
   private showHud(w: World): void {
     this.hud.set(0, 'Effects viewer', w.shot, w.volley,
-      w.meters.map((m) => ({ fill: m.ready ? 1 : m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type] })), w.mutual.held);
+      w.meters.map((m) => ({ fill: m.ready ? 1 : m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type], label: MADNESS_NAME[m.type] })), w.mutual.held);
   }
 
   private frame(t: number): void {

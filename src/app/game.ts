@@ -363,7 +363,7 @@ export class Game {
         if (this.resultTimer > 0.7) this.finish(w);
       }
       this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w),
-        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type], ...(m.source === 'myriad' ? { label: MADNESS_NAME[m.type] } : {}) })), w.mutual.held);
+        w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type], label: MADNESS_NAME[m.type] })), w.mutual.held);
       const sn = starShot(w);
       this.hud.stars.set(starFill(sn, w.level.stars), stars(sn, w.level.stars));
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);

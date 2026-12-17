@@ -42,7 +42,7 @@ function fillBest(row: HTMLElement, n: number): HTMLElement {
   return row;
 }
 
-/** `label`: the coming madness, written in the meter on Myriad levels (REQ-047). */
+/** `label`: the meter's madness, written in the meter on every level (REQ-047; on Myriad, the coming one). */
 export interface HudMeter { fill: number; ready: boolean; color: string; label?: string }
 
 /** Star meter (REQ-051, DES-021): a draining bar with three star marks above it. */
