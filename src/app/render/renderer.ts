@@ -35,7 +35,7 @@ interface Particle { x: number; y: number; vx: number; vy: number; life: number;
 interface Crack { x: number; y: number; life: number; seed: number }
 interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
 interface Blast { x: number; y: number; t: number }
-interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean; coin: boolean }
+interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean; coin: boolean; back?: boolean }
 interface Faller { x: number; y: number; vy: number; life: number; type: SpiderType }
 interface Ring { x: number; y: number; t: number; life: number; color: string; r0: number; r1: number; width: number }
 interface Strand { x: number; y: number; vx: number; vy: number; a: number; va: number; len: number; life: number }
@@ -538,6 +538,12 @@ export class Renderer {
     this.floater(moneyText(money), Math.max(CELL * 1.5, Math.min(W - CELL * 1.5, x)), y - CELL * 0.8, COIN_GOLD, CELL * 0.9, true, 1.4, true);
   }
   /** `coin`: the text is an amount of mad money, shown as "+", the spiral coin, and the text. */
+  /** One board of two is clear (REQ-067): smaller than Success!, and blurred on the board behind. */
+  boardClear(board: 'A' | 'B', front: boolean): void {
+    this.floater(`Board ${board} Cleared`, W / 2, LOGICAL_H * 0.42, '#a8ecc4', CELL * 0.85, true, 1.8);
+    if (!front) this.floaters[this.floaters.length - 1].back = true;
+  }
+
   floater(text: string, x: number, y: number, color: string, size: number, pop: boolean, life: number, coin = false): void {
     if (this.floaters.length < 80) this.floaters.push({ text, x, y, t: 0, life, color, size, pop, coin });
   }
@@ -2085,6 +2091,12 @@ export class Renderer {
       const size = f.pop ? f.size * (k < 0.15 ? 0.5 + (k / 0.15) * 0.6 : k < 0.25 ? 1.1 - ((k - 0.15) / 0.1) * 0.1 : 1) : f.size;
       const y = f.y - (f.pop ? 0 : CELL * 0.9 * k);
       g.save();
+      if (f.back) {
+        // On the board behind: the same projection, dimming, and blur as the rest of it.
+        g.translate(FCX, FCY); g.scale(BACK_SCALE, BACK_SCALE); g.translate(-FCX, -FCY);
+        g.globalAlpha *= BACK_ALPHA + 0.15;
+        g.filter = `blur(${px(BACK_BLUR / 2)}px)`;
+      }
       g.lineWidth = size * 0.12;
       g.strokeStyle = 'rgba(10,12,30,0.85)';
       g.font = `800 ${size}px system-ui, -apple-system, Segoe UI, sans-serif`;

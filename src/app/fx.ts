@@ -87,6 +87,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
     name: 'Success!',
     visual: (r) => r.floater('Success!', W / 2, LOGICAL_H * 0.42, '#7CFFB2', CELL * 1.6, true, 1.6),
   },
+  boardClear: { name: 'One board of two is clear', visual: (r, e) => r.boardClear(e.board, e.front) },
   portalWrap: { name: 'Portal comes back at the top', visual: (r, e) => r.portalArrive(e.c) },
   clear: { name: 'Level clear' },
   fail: { name: 'Level failed' },

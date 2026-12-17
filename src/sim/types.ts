@@ -442,6 +442,8 @@ export interface World {
   canRecall: boolean;
   /** No breakable blocks remain (set mid-shot; REQ-010). */
   allClear: boolean;
+  /** Two-board levels: the boards already announced as clear (REQ-067). */
+  boardsClear?: ('A' | 'B')[];
   /** Step at which the balls began slowing to a halt after the last block broke; null otherwise. */
   haltAt: number | null;
   lastDir: { x: number; y: number } | null;
@@ -583,6 +585,8 @@ export type GameEvent = (
   | { type: 'return'; x: number }
   | { type: 'advance' }
   | { type: 'allClear' }
+  /** One board of a two-board level is clear while the other still has blocks (REQ-067); `front` = it is in front now. */
+  | { type: 'boardClear'; board: 'A' | 'B'; front: boolean }
   | { type: 'portalWrap'; id: number; c: number }
   | { type: 'clear' }
   | { type: 'fail' }

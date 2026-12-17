@@ -566,6 +566,13 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.01, y: -1 }), simulate: 3 };
   } },
+  { id: 'boardClear', event: 'boardClear', name: 'One board of two is clear: the message is blurred on the board behind', stage: () => {
+    // REQ-067: a ball goes through the tunnel and breaks board B's last block; board A still has its 9s.
+    const back = ['. . . . . . . 1', '.', '.', '.', '.'].map(padRow);
+    const w = stage(['. . . . 9 9 9 . 9 9 9', '.', '.', '.', '. . . . . . . T'], { volley: 1, lowestRow: 8, back });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
   { id: 'melt', event: 'melt', name: 'Meteor balls heat steel until it melts', stage: () => {
     // REQ-068: Meteor balls bounce between two steel blocks, already warm so the clip stays short:
     // the steel glows, shimmers, and melts.

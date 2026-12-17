@@ -12,7 +12,7 @@ import {
   MIRROR_KINDS, cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect,
 } from './types';
-import { availableBalls, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
+import { availableBalls, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
 
 export { createWorld } from './world';
 
@@ -592,6 +592,17 @@ export function step(w: World): GameEvent[] {
     }
   });
   if (w.time - w.shotStart >= RECALL_AFTER_STEPS) w.canRecall = true;
+  if (w.back && !w.allClear) {
+    // One board clear while the other still has blocks: announce it once (REQ-067).
+    for (const board of ['A', 'B'] as const) {
+      if (w.boardsClear?.includes(board) || boardBreakables(w, board) > 0) continue;
+      const rows = board === 'A' ? w.level.rows : w.level.back ?? [];
+      if (!rows.flat().some((t) => t.t === 'block' && t.kind !== 'steel' && !t.steel && t.kind !== 'gem')) continue; // never had blocks
+      if (boardBreakables(w, board === 'A' ? 'B' : 'A') === 0) continue; // both: only Success!
+      (w.boardsClear ??= []).push(board);
+      ev.push({ type: 'boardClear', board, front: (board === 'B') === !!w.flipped });
+    }
+  }
   if (!w.allClear && breakableCount(w) === 0) {
     // Nothing left to break: say so and offer Recall at once (REQ-010, REQ-013).
     w.allClear = true;

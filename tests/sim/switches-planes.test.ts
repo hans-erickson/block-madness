@@ -286,4 +286,17 @@ describe('switches and Mutual volleys (REQ-065, DEC-032)', () => {
       expect(hits(run(w, 120))).toBe(0);
     }
   });
+  it('announces a board cleared while the other still has blocks, once, and not when both clear (REQ-067)', () => {
+    const boards = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'boardClear' ? [`${e.board}${e.front ? '' : ' behind'}`] : []));
+    // Board A's only block breaks; board B still has its 5s.
+    const w = createWorld(lvl([R15('. . . 1')], { lowestRow: 10, back: [R15('5 5')] }));
+    launch(w, cellX(3) + CELL / 2, cellY(6), 0, -BALL_SPEED);
+    expect(boards(run(w, 600))).toEqual(['A']);
+    // The level's last block: no board message, only Success! (allClear).
+    const w2 = createWorld(lvl([R15('. . . 1')], { lowestRow: 10, back: [R15('. . . . . . . . . . . . . . .')] }));
+    launch(w2, cellX(3) + CELL / 2, cellY(6), 0, -BALL_SPEED);
+    const ev2 = run(w2, 600);
+    expect(boards(ev2)).toEqual([]);
+    expect(ev2.some((e) => e.type === 'allClear')).toBe(true);
+  });
 });

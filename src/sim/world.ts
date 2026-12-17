@@ -171,6 +171,15 @@ export function breakableCount(w: World): number {
   return n;
 }
 
+/** Breakable blocks left on one board (REQ-067): 'A' is plane 0, wherever it is drawn. */
+export function boardBreakables(w: World, board: 'A' | 'B'): number {
+  const plane0 = !w.active; // swapPlanes may have the back rows in `grid` for a moment
+  const grid = (board === 'A') === plane0 ? w.grid : w.back?.grid ?? [];
+  let n = 0;
+  for (const row of grid) for (const cell of row) if (isBreakable(cell)) n++;
+  return n;
+}
+
 export function totalBreakableHp(w: World): number {
   let n = 0;
   forEachCell(w, (cell) => { if (isBreakable(cell)) n += cell.hp; });
