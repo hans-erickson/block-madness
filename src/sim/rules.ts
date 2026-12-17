@@ -8,7 +8,7 @@ import {
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
-import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+import { BURN_STEPS, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
  * Toggle a switch channel (REQ-065, DES-028) on both planes: gates reverse, doors open or close, wells
@@ -415,7 +415,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         rules.drain();
         const still = blockAt(w, k.r, k.c);
         if (still && still.id === b.id) {
-          if (element === 'ice') still.frozen = 1;
+          if (element === 'ice') still.frozen = FROZEN_SHOTS;
           if (element === 'fire' || ball.mad.includes('magma')) rules.ignite(k.r, k.c);
         }
         if (colored) {

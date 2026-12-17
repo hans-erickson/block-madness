@@ -4,8 +4,8 @@
   "seed": 3029,
   "volley": 7,
   "stars": {
-    "three": 4,
-    "two": 8
+    "three": 3,
+    "two": 6
   },
   "lowestRow": 10,
   "hint": "Careful: a broken chain is a broken neighbor too.",

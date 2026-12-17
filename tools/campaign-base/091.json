@@ -11,9 +11,9 @@
   "rows": [
     "8 9 8 9 8 # 9 8 9 # 8 9 8 9 8",
     "9 b8 9 8 9 # 8 b8 8 # 9 8 9 b8 9",
-    "8 9 8 9 8 # 9 8 9 # 8 9 8 9 8",
+    "8 9 8 9 8 # 9 L- 9 # 8 9 8 9 8",
     ". . . . . . . . . . . . . . .",
-    "# # . L- . . . . . . . L- . # #",
+    "# # . . . . . . . . . . . # #",
     ". + . . . . . L| . . . . . + .",
     ". . . . . . . . . . . . . . .",
     "8 8 . . . . . . . . . . . 8 8"
@@ -31,7 +31,7 @@
       "type": "small"
     }
   ],
-  "idea": "Pickups, bombs, and lasers from the first chapter are back, and spiders walk over the rooms and web the blocks you were saving for a bomb.",
+  "idea": "Pickups, bombs, and lasers from the first chapter are back: one laser runs through the bottom row of all three rooms, and spiders walk over the rooms and web the blocks you were saving.",
   "hint": "Each ball through a laser hits its whole row or column, and spiders web the first gap they reach.",
   "madness": "myriad"
 }

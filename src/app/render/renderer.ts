@@ -28,6 +28,8 @@ const BACK_RES = 0.5;
 /** Back plane look (REQ-067): dimmed to this opacity and blurred by this many logical units. */
 const BACK_ALPHA = 0.5;
 const BACK_BLUR = 5;
+/** How strongly the back plane's fail line shows. */
+const BACK_FAIL_ALPHA = 0.55;
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; size?: number; spin?: number }
 interface Crack { x: number; y: number; life: number; seed: number }
@@ -849,6 +851,18 @@ export class Renderer {
       g.translate(0, off);
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
       g.restore();
+      // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
+      this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => {
+        g.filter = `blur(${px(3)}px)`;
+        g.fillStyle = PAL.danger;
+        g.fillRect(0, cellY(0), W, CELL);
+        g.shadowColor = PAL.failLine;
+        g.shadowBlur = px(24);
+        g.strokeStyle = PAL.failLine;
+        g.lineWidth = px(7);
+        g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
+        g.filter = 'none';
+      });
       this.withBack(BACK_SCALE, 1, () => this.drawBackBalls(w.balls.filter((b) => (b.plane ?? 0) !== front)));
       const t = w.tornado;
       if (t && t.plane !== front) this.withBack(BACK_SCALE, 1, () => this.drawTornado(t, false));
@@ -1550,10 +1564,11 @@ export class Renderer {
         break;
     }
     if (b.frozen > 0) {
-      // Frost overlay with ice crystals (REQ-030).
-      g.fillStyle = 'rgba(190,235,255,0.55)';
+      // Frost overlay with ice crystals (REQ-030); thinner in its last shot, before it thaws.
+      const thin = b.frozen === 1;
+      g.fillStyle = `rgba(190,235,255,${thin ? 0.28 : 0.55})`;
       g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.strokeStyle = `rgba(255,255,255,${thin ? 0.45 : 0.9})`;
       g.lineWidth = q(3);
       g.beginPath();
       for (const [ax, ay, l] of [[x + q(18), y + q(20), 14], [x + s - q(20), y + s - q(22), 12], [x + s - q(22), y + q(18), 9]]) {
@@ -1685,7 +1700,7 @@ export class Renderer {
     }
     g.restore();
     if (b.frozen > 0) {
-      g.fillStyle = 'rgba(190,235,255,0.55)';
+      g.fillStyle = `rgba(190,235,255,${b.frozen === 1 ? 0.28 : 0.55})`;
       g.beginPath(); g.arc(cx, cy, h, 0, Math.PI * 2); g.fill();
     }
     if (b.burn > 0) this.flames(cx - h, cy - h, 2 * h, b.id);

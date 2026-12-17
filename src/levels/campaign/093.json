@@ -9,14 +9,14 @@
   },
   "lowestRow": 12,
   "rows": [
-    "10 12 10 12 10 12 10 12 10 12 10 12 10 12 10",
-    "12 i12 i12 12 10 c3 c3 c3 c3 c3 10 12 i12 i12 12",
-    "10 i12 i12 10 # . . . . . # 10 i12 i12 10",
-    ". . . . # . f12 . f12 . # . . . .",
+    "11 13 11 13 11 13 11 13 11 13 11 13 11 13 11",
+    "13 i13 i13 13 11 c3 c3 c3 c3 c3 11 13 i13 i13 13",
+    "11 i13 i13 11 # . . . . . # 11 i13 i13 11",
+    ". . . . # . f13 . f13 . # . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . j4 . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "10 10 . . . i12 . . . i12 . . . 10 10"
+    "11 11 . . . i13 . . . i13 . . . 11 11"
   ],
   "idea": "Ice clusters wait in the dark, and the only steady light comes from the fire blocks and a jar in the middle, so Moonlight shows you where the shatter chains run.",
   "hint": "Frozen blocks take double damage; in the dark, Moonlight keeps what it hits lit.",

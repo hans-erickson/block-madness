@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { stepBall } from '../../src/sim/physics';
 import { Rules, gameHandler } from '../../src/sim/rules';
-import { BALL_SPEED, BURN_STEPS, CELL, cellX, cellY, type GameEvent } from '../../src/sim/types';
+import { BALL_SPEED, BURN_STEPS, CELL, FROZEN_SHOTS, cellX, cellY, type GameEvent } from '../../src/sim/types';
+import { playShot } from '../../src/sim/replay';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { hit, hpAt, lvl } from './helpers';
 
@@ -27,9 +28,17 @@ describe('element balls (REQ-030)', () => {
   it('an ice ball freezes the block it hits; a frozen block takes double damage', () => {
     const w = createWorld(lvl(['. . . 6 . . .'], { lowestRow: 4 }));
     shootUp(w, x, cellY(4) + CELL + 30, 'ice');
-    expect(w.grid[4][3]).toMatchObject({ frozen: 1, hp: 5 });
+    expect(w.grid[4][3]).toMatchObject({ frozen: FROZEN_SHOTS, hp: 5 });
     hit(w, 4, 3);
     expect(hpAt(w, 4, 3)).toBe(3);
+  });
+  it('a block frozen in one shot stays frozen through the next two, then thaws (REQ-030)', () => {
+    const w = createWorld(lvl(['9 . . . . . .'], { lowestRow: 15 }));
+    const block = () => w.grid.flat().find((c) => c?.t === 'block' && c.kind === 'std') as { frozen: number };
+    block().frozen = FROZEN_SHOTS; // frozen during shot 1
+    const frozenAfter: number[] = [];
+    for (let k = 0; k < 3; k++) { playShot(w, { dir: [0, -1] }); frozenAfter.push(block().frozen); }
+    expect(frozenAfter).toEqual([2, 1, 0]); // still frozen in shots 2 and 3, thawed in shot 4
   });
   it('a frozen hardening block does not harden', () => {
     const w = createWorld(lvl(['. . h5 1 . . .'], { lowestRow: 4 }));

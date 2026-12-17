@@ -633,7 +633,7 @@ function resolve(w: World, ev: GameEvent[]): void {
   });
   w.madness = [];
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
-  // Remaining burn damage is dealt now (DEC-011); frozen blocks thaw at the end of the shot.
+  // Remaining burn damage is dealt now (DEC-011); frozen blocks have one shot less to thaw (REQ-030).
   for (const pl of planesOf(w)) onPlane(w, pl, () => {
     const rules = new Rules(w, ev);
     forEachCell(w, (cell, r, c) => {
@@ -645,7 +645,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     rules.drain();
     forEachCell(w, (cell) => {
       if (cell.t !== 'block') return;
-      cell.frozen = 0;
+      if (cell.frozen > 0) cell.frozen--;
       if (cell.heat !== undefined) { delete cell.heat; delete cell.heatPool; delete cell.warmAt; } // steel cools between shots
     });
   });

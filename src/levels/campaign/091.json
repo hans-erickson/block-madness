@@ -4,19 +4,19 @@
   "seed": 3091,
   "volley": 12,
   "stars": {
-    "three": 5,
-    "two": 10
+    "three": 3,
+    "two": 6
   },
   "lowestRow": 11,
   "rows": [
-    "10 11 10 11 10 # 11 10 11 # 10 11 10 11 10",
-    "11 b8 11 10 11 # 10 b8 10 # 11 10 11 b8 11",
-    "10 11 10 11 10 # 11 10 11 # 10 11 10 11 10",
+    "11 13 11 13 11 # 13 11 13 # 11 13 11 13 11",
+    "13 b8 13 11 13 # 11 b8 11 # 13 11 13 b8 13",
+    "11 13 11 13 11 # 13 L- 13 # 11 13 11 13 11",
     ". . . . . . . . . . . . . . .",
-    "# # . L- . . . . . . . L- . # #",
+    "# # . . . . . . . . . . . # #",
     ". + . . . . . L| . . . . . + .",
     ". . . . . . . . . . . . . . .",
-    "10 10 . . . . . . . . . . . 10 10"
+    "11 11 . . . . . . . . . . . 11 11"
   ],
   "spiders": [
     {
@@ -31,7 +31,7 @@
       "type": "small"
     }
   ],
-  "idea": "Pickups, bombs, and lasers from the first chapter are back, and spiders walk over the rooms and web the blocks you were saving for a bomb.",
+  "idea": "Pickups, bombs, and lasers from the first chapter are back: one laser runs through the bottom row of all three rooms, and spiders walk over the rooms and web the blocks you were saving.",
   "hint": "Each ball through a laser hits its whole row or column, and spiders web the first gap they reach.",
   "madness": "myriad"
 }

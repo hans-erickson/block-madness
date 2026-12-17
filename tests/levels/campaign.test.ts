@@ -78,6 +78,22 @@ describe('chapters campaign (REQ-072)', () => {
     expect(specialMin(12)).toBe(9);
     expect(specialMin(9)).toBe(9);
   });
+  it("a laser's line holds breakable blocks, and two lasers share a line only with high-HP blocks (DES-039)", () => {
+    L.forEach((x, i) => {
+      for (const plane of [x.rows, x.back ?? []]) {
+        const shared = new Map<string, number>();
+        plane.forEach((row, r) => row.forEach((t, c) => {
+          if (t.t !== 'laser') return;
+          const where = t.dir === 'h' ? `row ${r}` : `column ${c}`;
+          shared.set(where, (shared.get(where) ?? 0) + 1);
+          const line = t.dir === 'h' ? row : plane.map((rr) => rr[c]);
+          const hps = line.flatMap((b) => (b.t === 'block' && b.kind !== 'steel' && !b.steel && b.kind !== 'gem' ? [b.hp] : []));
+          expect(hps.length, `${key(i)} ${x.name}: laser in ${where} has blocks on its line`).toBeGreaterThan(0);
+          if (shared.get(where)! > 1) expect(hps.reduce((a, h) => a + h, 0) / hps.length, `${key(i)} ${x.name}: two lasers in ${where}`).toBeGreaterThanOrEqual(1.5 * meanFloor(i + 1));
+        }));
+      }
+    });
+  });
   it('every level meets the HP floors, with no waivers (REQ-076, DES-046)', () => {
     // Chapters reworked to the floors so far (CHG-058); this grows to every chapter.
     const reworked = new Set<number>(REWORKED);

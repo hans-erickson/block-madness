@@ -12,6 +12,7 @@ export const METEOR_STEPS = 240; // Meteor madness: first second of a ball's fli
 export const BURN_STEPS = 3 * 240; // REQ-044: burns for 3 s
 export const BURN_TICK = 240; // 1 HP per second
 export const HEAVY_PIERCE = 3; // blocks a heavy ball smashes through
+export const FROZEN_SHOTS = 3; // an ice hit keeps a block frozen for this shot and the next two (REQ-030)
 export const DT = 1 / 240;
 export const FIRE_INTERVAL_STEPS = 14; // ≈0.06 s
 export const RECALL_AFTER_STEPS = 15 * 240;
@@ -95,7 +96,7 @@ export interface Block {
   maxHp: number;
   hidesSpinner: boolean;
   webId: number | null;
-  frozen: number; // frozen for the rest of the shot (ice), > 0 = frozen
+  frozen: number; // shots it stays frozen (ice): 3 when frozen, lowered at each shot's end; > 0 = frozen (REQ-030)
   /** Steps of burning left (REQ-044); 0 = not burning. */
   burn: number;
   /** Rotating blocks: 45° turns so far (odd = standing on a corner, REQ-059). */
