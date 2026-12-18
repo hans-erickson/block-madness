@@ -1,0 +1,34 @@
+{
+  "id": "p15",
+  "name": "Two-Man Job",
+  "seed": 2015,
+  "volley": 24,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 12,
+  "madness": "mirrorBack",
+  "idea": "Two vaults, one on each board, and each board holds the key to the other's. The boards mirror each other, so one Mirror World volley can turn both keys, and the next can empty both vaults.",
+  "hint": "Concept: Two-Man Job. Each board holds the key to the other board's vault. When Mirror World is ready, one shot can turn both keys.",
+  "rows": [
+    "# # # # # # . . . . . . . . .",
+    "# 3 c3 3 p3 # . 2 c2 2 c2 . 3 c3 3",
+    "# 3 3 3 3 # . 2 2 2 2 . 3 3 3",
+    "# D@1 D@1 D@1 D@1 # . . . . . . 5!2 5!2 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . 2 c2 2 c2 2 c2 . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". F . . . . . . . . . . . F ."
+  ],
+  "back": [
+    ". . . . . . . . . # # # # # #",
+    "3 c3 3 . c2 2 c2 2 . # p3 3 c3 3 #",
+    "3 3 3 . 2 2 2 2 . # 3 3 3 3 #",
+    ". 5!1 5!1 . . . . . . # D@2 D@2 D@2 D@2 #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . c2 2 c2 2 c2 2 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}
