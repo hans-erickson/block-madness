@@ -199,11 +199,14 @@ export class Rules {
     }
     // Mad money counts blocks broken during a madness volley, or after a Mutual volley (REQ-082).
     if (w.madness.length || w.mutual.firedThisShot) w.madBreaks = (w.madBreaks ?? 0) + 1;
-    w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 } : null;
+    w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 }
+      : b.hidesPush ? { t: 'block', id: newId(w), kind: 'push', hp: 1, maxHp: 1, hidesSpinner: false, steel: true, webId: null, frozen: 0, burn: 0 }
+      : null;
     this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
     if (b.key && ![w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((x) => x?.t === 'block' && x.key === b.key))))
       this.ev.push({ type: 'keyDone', ch: b.key, on: toggleChannel(w, b.key, this.ev) }); // the last key block (REQ-088)
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });
+    if (b.hidesPush) this.ev.push({ type: 'pushReveal', r, c });
 
     if (b.kind === 'bomb') {
       // Full blast at distance 1, half (rounded up) at distance 2 (REQ-014).
@@ -365,8 +368,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
-        if (ball.charged) {
-          // A charged ball pushes the block it hits (and the stack above it) up after this step (DES-019).
+        if (ball.charged && !(b.steel && b.kind === 'push')) {
+          // A charged ball pushes the block it hits (and the stack above it) up after this step (DES-019);
+          // a steel push block only charges it again.
           ball.charged = false;
           pushes.push({ r: k.r, c: k.c, id: b.id, plane: w.active ?? 0 });
         }
@@ -391,6 +395,12 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           // A Meteor ball, comet or cooled, heats the steel it touches (REQ-068); that is progress, so
           // the tornado leaves it to melt its way out (REQ-079).
           if (ball.mad.includes('meteor')) { warmSteel(w, b, METEOR_HEAT); progress(ball); }
+          return 'reflect';
+        }
+        if (b.steel && b.kind === 'push') {
+          // A steel push block charges the ball and never breaks (REQ-050).
+          ball.charged = true;
+          ev.push({ type: 'hit', id: b.id });
           return 'reflect';
         }
         if (b.steel) {

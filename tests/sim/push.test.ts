@@ -84,3 +84,30 @@ describe('push blocks (REQ-050, DES-019)', () => {
     expect(s.lane).toBe(12);
   });
 });
+
+describe('steel push blocks (REQ-050)', () => {
+  it('a steel push block charges the ball, takes no damage, and is never pushed', () => {
+    const w = createWorld(lvl(col7(['U . . . . . . 9']), { lowestRow: 12 }));
+    const id = w.grid[12][7]!.id;
+    w.launcherX = X(7);
+    fire(w, { x: 0.0001, y: -1 });
+    step(w);
+    w.balls[0].charged = true; // already charged: it keeps the charge and pushes nothing
+    expect(untilEvent(w, 'hit')).toBeDefined();
+    for (let i = 0; i < 3; i++) step(w);
+    expect(w.grid[12][7]).toMatchObject({ id, kind: 'push', steel: true });
+    expect(w.balls[0].charged).toBe(true);
+  });
+  it('a breakable push block that hides one leaves a steel push block when it breaks', () => {
+    const w = createWorld(lvl(col7(['U1']), { lowestRow: 12 }));
+    expect(w.grid[12][7]).toMatchObject({ kind: 'push', hp: 1, hidesPush: true });
+    w.launcherX = X(7);
+    fire(w, { x: 0.0001, y: -1 });
+    expect(untilEvent(w, 'pushReveal')).toEqual({ type: 'pushReveal', r: 12, c: 7 });
+    expect(w.grid[12][7]).toMatchObject({ kind: 'push', steel: true });
+    expect(w.balls[0].charged).toBe(true);
+  });
+  it('a steel push block is not breakable: a level of only those is refused', () => {
+    expect(() => lvl(col7(['U']))).toThrow();
+  });
+});

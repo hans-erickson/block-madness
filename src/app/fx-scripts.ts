@@ -145,7 +145,9 @@ function madnessInAction(k: MadnessKind): ViewerEntry {
     id: `madnessAction-${k}`, event: k === 'mutual' ? 'mutualFire' : 'madness', name: `${MADNESS_NAME[k]} madness in action`,
     stage: () => {
       // Moonlight shows only in the dark (REQ-102).
-      const w = stage(MAD_FIELD, { madness: k, volley: 8, lowestRow: 7, ...(k === 'moonlight' ? { midnight: true } : {}) });
+      // Mirror World needs a second board (its twins play there).
+      const w = stage(MAD_FIELD, { madness: k, volley: 8, lowestRow: 7, ...(k === 'moonlight' ? { midnight: true } : {}),
+        ...(k === 'mirrorBack' ? { back: MAD_FIELD.map((_, i) => padRow(i === 0 ? '. 6 6 6 6 6 . . . 6 6 6 6 6 .' : '.')) } : {}) });
       w.launcherX = cellX(7) + CELL / 2;
       if (k === 'mutual') w.mutual.held = true;
       else w.meters[0].ready = true;
@@ -543,6 +545,17 @@ export const VIEWER: ViewerEntry[] = [
     for (const [c, t] of [[10, 200], [12, 640]]) w.balls.push({ ...makeBall(w, t), state: 'queued', x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
     return { world: w, events: [], simulate: 5 };
   } },
+  { id: 'lid', event: 'paddle', name: 'A lid: every block in the vault is a key, and the last one opens the top', stage: () => {
+    // The balls are shut in with the key blocks. The lid counts the keys left; at none, both leaves swing up.
+    const w = flying(stage(['.', '.', '.', '.',
+      '9 # # . . . . . . . . # # . 9', '. . . # 3!1 4!1 3!1 3!1 4!1 3!1 #', '. . . # . . . . . . #',
+      '. . . # 4!1 . # # . 4!1 #', '. . . # . . . . . . #', '. . . # # # # # # # #'], {
+      volley: 1, lowestRow: 7,
+      paddles: [{ row: 12, col: 3, len: 4, from: 'right', to: 'up', ch: '1' }, { row: 12, col: 10, len: 4, from: 'left', to: 'up', ch: '1' }],
+    }));
+    for (let i = 0; i < 4; i++) w.balls.push({ ...makeBall(w, 1 + i * 20), state: 'queued', x: cellX(5) + CELL / 2, y: cellY(8) + CELL / 2, vx: (i % 2 ? -1 : 1) * (500 + i * 60), vy: -Math.sqrt(1500 ** 2 - (500 + i * 60) ** 2) });
+    return { world: w, events: [], simulate: 9 };
+  } },
   { id: 'paddle', event: 'paddle', name: 'A paddle bats balls as it swings', stage: () => {
     const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '.', '. . . . . . . . . . S1 S1 S1 S1 S1'], {
       volley: 1, lowestRow: 5, paddles: [{ row: 8, col: 2, len: 5, from: 'down', to: 'right', ch: '1' }],
@@ -697,6 +710,15 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage([...BASE.slice(0, 3), '. . . . . . . p1 . . . . . . .']);
     return { world: w, events: damage(w, 6, 7, 9), simulate: 0 };
   } },
+  { id: 'pushReveal', event: 'pushReveal', name: 'A push block breaks and leaves a steel push block', stage: () => {
+    const w = stage([...BASE.slice(0, 3), '. . . . . . . U1 . . . . . . .']);
+    return { world: w, events: damage(w, 6, 7, 9), simulate: 0 };
+  } },
+  { id: 'steelPush', name: 'Steel push block: charges every ball and never breaks', stage: () => {
+    const w = stage(['. . . . . . 9 9 9', '. . . . . . 9 9 9', '.', '. . . . . . U . U'], { volley: 3, lowestRow: 4 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.06, y: -1 }), simulate: 2.2 };
+  } },
   { id: 'madness', event: 'madness', name: 'Madness volley', stage: () => {
     const w = base({ madness: 'mitosis' });
     w.meters[0].ready = true;
@@ -723,7 +745,7 @@ export const VIEWER: ViewerEntry[] = [
   } },
   ...MADNESS_KINDS.map((k): ViewerEntry => ({
     id: `madnessReady-${k}`, event: 'madnessReady', name: `Madness ready: ${MADNESS_NAME[k]}`, stage: () => {
-      const w = base({ madness: k, ...(k === 'moonlight' ? { midnight: true } : {}) });
+      const w = base({ madness: k, ...(k === 'moonlight' ? { midnight: true } : {}), ...(k === 'mirrorBack' ? { back: BASE } : {}) });
       w.meters[0].ready = k !== 'mutual';
       return { world: w, events: [{ type: 'madnessReady', kind: k }], simulate: 0, madness: { kinds: [k], text: madnessText(k, k) } };
     },
@@ -744,7 +766,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

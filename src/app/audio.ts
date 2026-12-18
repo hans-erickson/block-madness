@@ -10,7 +10,7 @@ export type Sfx =
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
   web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', steam: 'steam', portalWrap: null, switchWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
-  spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
+  spinner: 'spinner', spinnerReveal: 'spinner', pushReveal: 'push', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
 

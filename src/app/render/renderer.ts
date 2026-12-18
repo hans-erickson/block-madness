@@ -118,7 +118,7 @@ const px = (n: number) => n * K;
 /** Madness type colors (DES-011), shared with the HUD. */
 export const MADNESS_COLOR: Record<MadnessKind, string> = {
   mitosis: '#ff5fa2', mirror: '#3fd8ff', mega: '#ffa53a', meteor: '#a98bff', magma: '#ff4030', mutual: '#ffd23a',
-  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0', magnet: '#c8d2ff', moonlight: '#e4ecff',
+  mirrorTop: '#7ff0ff', mirrorSide: '#3fffc0', mirrorBack: '#8f9dff', magnet: '#c8d2ff', moonlight: '#e4ecff',
 };
 /** Polarity colors (REQ-093); the + or − sign is always drawn too, so color is never the only cue. */
 const POLE_COLOR = { 1: '#ff5468', [-1]: '#3f8cff' } as Record<Pole, string>;
@@ -358,7 +358,7 @@ export class Renderer {
   /** Where each paddle is drawn: it eases to a swing that the sim finished at once, at the end of a shot. */
   private swings = new Map<number, number>();
   /** A paddle or trap door (REQ-097): a hinge, a tapered bar, and a faint arc to where it swings. */
-  private drawPaddle(p: Paddle, dt: number): void {
+  private drawPaddle(p: Paddle, dt: number, keys = 0): void {
     const g = this.ctx, x = cellX(p.col) + CELL / 2, y = cellY(p.row) + CELL / 2, L = paddleLen(p), col = channelColor(p.ch);
     const was = this.swings.get(p.id) ?? p.k, most = (dt / SWING_TIME) * 1.5;
     const k = was + Math.max(-most, Math.min(most, p.k - was));
@@ -382,6 +382,13 @@ export class Renderer {
     g.fillStyle = '#1c2233'; g.beginPath(); g.arc(x, y, HUB_R, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#b9c3d6'; g.lineWidth = px(5); g.beginPath(); g.arc(x, y, HUB_R - px(3), 0, Math.PI * 2); g.stroke();
     this.chip(x, y, p.ch);
+    if (keys > 0) {
+      // The key blocks still locking it (REQ-088), counted on the bar.
+      const d = L * 0.55, kx = x + Math.cos(a) * d, ky = y + Math.sin(a) * d;
+      g.fillStyle = '#1c2233'; g.beginPath(); g.roundRect(kx - px(26), ky - px(18), px(52), px(36), px(18)); g.fill();
+      g.strokeStyle = col; g.lineWidth = px(4); g.stroke();
+      this.text(String(keys), kx, ky + px(1), px(24), '#ffffff');
+    }
   }
   /** A bird (REQ-086), flapping, with the ball it carries in its feet. */
   /**
@@ -925,7 +932,7 @@ export class Renderer {
     this.drawCells(wv, dt);
     this.drawHeat(dt);
     this.drawWalls(wv);
-    for (const p of w.paddles ?? []) this.drawPaddle(p, dt);
+    for (const p of w.paddles ?? []) this.drawPaddle(p, dt, w.grid.reduce((n, row) => n + row.filter((c) => c?.t === 'block' && c.key === p.ch).length, 0));
     this.drawWebs(wv);
     g.globalAlpha = 1;
     g.restore();
@@ -1353,6 +1360,16 @@ export class Renderer {
    * Steel (REQ-068): brushed metal with a bright bevel, a slow moving sheen, and rivets. Hot steel glows
    * unevenly from a few drifting hot spots, its edge glows, and it joins the list for the halo and shimmer.
    */
+  /** The push block's up arrow (REQ-050). */
+  private pushArrow(x: number, y: number, s: number, color: string): void {
+    const g = this.ctx, q = (n: number) => px(n), cx = x + s / 2;
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(cx, y + q(12)); g.lineTo(cx + q(22), y + q(38)); g.lineTo(cx + q(9), y + q(38));
+    g.lineTo(cx + q(9), y + s - q(12)); g.lineTo(cx - q(9), y + s - q(12)); g.lineTo(cx - q(9), y + q(38));
+    g.lineTo(cx - q(22), y + q(38)); g.closePath(); g.fill();
+  }
+
   private drawSteel(b: Block, x: number, y: number, s: number): void {
     if (b.slope !== undefined) { this.drawAngledSteel(b, x, y, s, b.slope); return; }
     this.drawSteelSquare(b, x, y, s);
@@ -1490,6 +1507,7 @@ export class Renderer {
     if (b.kind === 'gem') { this.drawGem(b, x0, y0); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     if (b.slope !== undefined) { this.drawSteel(b, x, y, s); return; } // angled steel: only its half (REQ-084)
+    if (b.steel && b.kind === 'push') { this.drawSteel(b, x, y, s); this.pushArrow(x, y, s, 'rgba(30,36,48,0.5)'); return; } // steel push block (REQ-050)
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
     g.roundRect(x, y, s, s, px(10));
@@ -1559,12 +1577,13 @@ export class Renderer {
         g.beginPath(); g.moveTo(x + s - q(18), y + q(8)); g.quadraticCurveTo(x + s - q(4), y + q(2), x + s - q(8), y + q(16)); g.stroke();
         break;
       case 'push':
-        // A faint up arrow behind the HP number (REQ-050).
-        g.fillStyle = 'rgba(255,255,255,0.32)';
-        g.beginPath();
-        g.moveTo(cx, y + q(12)); g.lineTo(cx + q(22), y + q(38)); g.lineTo(cx + q(9), y + q(38));
-        g.lineTo(cx + q(9), y + s - q(12)); g.lineTo(cx - q(9), y + s - q(12)); g.lineTo(cx - q(9), y + q(38));
-        g.lineTo(cx - q(22), y + q(38)); g.closePath(); g.fill();
+        // A faint up arrow behind the HP number (REQ-050); one that hides a steel push block has a steel rim.
+        this.pushArrow(x, y, s, 'rgba(255,255,255,0.32)');
+        if (b.hidesPush) {
+          g.strokeStyle = PAL.steel; g.lineWidth = q(6);
+          g.beginPath(); g.roundRect(x + q(4), y + q(4), s - q(8), s - q(8), q(8)); g.stroke();
+          g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = px(4);
+        }
         break;
       case 'harden':
         g.strokeRect(x + q(7), y + q(7), s - q(14), s - q(14));

@@ -2,23 +2,23 @@
   "id": "buddy-system",
   "name": "Buddy System",
   "seed": 3076,
-  "volley": 12,
+  "volley": 18,
   "stars": {
-    "three": 15,
-    "two": 23
+    "three": 10,
+    "two": 15
   },
   "lowestRow": 12,
   "rows": [
     ". . . # # # # # # # # # . . .",
-    "8 7 8 # 7 8 7 8 7 8 7 # 8 7 8",
-    "7 8 7 # c8 7 8 7 8 7 c8 # 7 8 7",
+    "11 9 11 # 9 11 9 11 9 11 9 # 11 9 11",
+    "9 11 9 # c11 9 11 9 11 9 c11 # 9 11 9",
     ". . . # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # . . .",
+    ". . . S1t . . . . . . . S2t . . .",
     ". . . . . . . . . . . . . . .",
-    "S1t . . . . . . O . . . . . . S2t",
-    ". . . . . . . . . . . . . . .",
-    "8 7 . . 7 . . . . . 7 . . 7 8"
+    ". . . # # # # . # # # # . . .",
+    "11 9 . . . . . . . . . . . 9 11"
   ],
-  "idea": "The vault opens only while both timers run, so one volley has to reach both sides of the board within four seconds.",
-  "hint": "Both lights must be on at once. Hit the second switch before the first runs out.",
+  "idea": "The vault opens only while both timers run, and the timers face each other in the little room under it, so balls let in through its floor can light both and slip up through the doors.",
+  "hint": "Both lights must be on at once. Get balls into the little room under the vault.",
   "madness": "mirror"
 }

@@ -205,7 +205,7 @@ describe('plated blocks (REQ-090), refill rows (REQ-092)', () => {
 });
 
 describe('in the effects viewer, and nowhere else yet', () => {
-  it.each(['coin', 'keyDone', 'timerSwitch', 'fuse', 'clank', 'rubble', 'birdCatch', 'birdRelease', 'portalWrap', 'switchWrap', 'rotorSwitch', 'channel'])('%s shows its event', (id) => {
+  it.each(['coin', 'keyDone', 'timerSwitch', 'fuse', 'clank', 'rubble', 'birdCatch', 'birdRelease', 'portalWrap', 'switchWrap', 'rotorSwitch', 'channel', 'pushReveal'])('%s shows its event', (id) => {
     const v = VIEWER.find((x) => x.id === id)!;
     const s = v.stage(), seen = new Set<string>(s.events.map((e) => e.type));
     for (let i = 0; i < s.simulate * 240; i++) {

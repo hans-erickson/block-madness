@@ -38,6 +38,7 @@ function blockedAt(w: World, x: number, y: number, r: number): boolean {
  * - mirrorTop: from the top edge above the launcher, reflected top-bottom (heading down);
  * - mirrorSide: from the side wall the aim leans away from (left when straight up), reflected across the
  *   diagonal through that bottom corner: as high up the wall as the launcher is from it, heading into the field.
+ * - mirrorBack: as mirror, but on the board behind (queueBalls sets the plane).
  * A start inside an object moves to the nearest free point along that edge.
  */
 export function twinStart(w: World, kind: MadnessKind, x: number, dir: { x: number; y: number }, r = BALL_R): { x: number; y: number; dir: { x: number; y: number } } {
@@ -98,6 +99,7 @@ function queueBalls(w: World, n: number, x: number, dir: { x: number; y: number 
       t.meteor = b.meteor;
       t.extra = true;
       t.twin = true;
+      if (kind === 'mirrorBack' && w.back) t.plane = b.plane ? 0 : 1; // plays the other board
       t.mutual = b.mutual;
       if (b.volley) t.volley = b.volley;
       w.balls.push(t);

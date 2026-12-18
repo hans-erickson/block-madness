@@ -28,6 +28,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
       if (tok.kind === 'rotor') b.turn = 0;
       if (tok.ch) b.ch = tok.ch;
       if (tok.steel) b.steel = true;
+      if (tok.hidesPush) b.hidesPush = true;
       if (tok.slope !== undefined) b.slope = tok.slope;
       if (tok.key) b.key = tok.key;
       if (tok.lamp) b.lamp = tok.lamp;

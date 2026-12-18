@@ -374,7 +374,7 @@ export class Game {
       this.lastPreviewLength = preview?.length ?? 0;
       // One faint line per twin volley the next shot will fire (Mirror, Top Mirror, Side Mirror).
       const twins = preview && this.aim?.dir ? twinAims(w, this.aim.dir) : [];
-      const mirrorPreview = twins.length ? twins.map((t) => previewPath(w, t.dir, 2, 900, t.start)) : null;
+      const mirrorPreview = twins.length ? twins.map((t) => previewPath(t.behind ? { ...w, flipped: !w.flipped } : w, t.dir, 2, 900, t.start)) : null;
       this.renderer.draw(w, {
         preview, mirrorPreview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingMutual: mutual && this.aim !== null,
         mutualHeld: w.mutual.held, showFps: this.fps,

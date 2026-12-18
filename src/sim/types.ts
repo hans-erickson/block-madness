@@ -95,6 +95,8 @@ export interface Block {
   hp: number;
   maxHp: number;
   hidesSpinner: boolean;
+  /** Breaking it leaves a steel push block behind (REQ-050). */
+  hidesPush?: true;
   webId: number | null;
   frozen: number; // shots it stays frozen (ice): 3 when frozen, lowered at each shot's end; > 0 = frozen (REQ-030)
   /** Steps of burning left (REQ-044); 0 = not burning. */
@@ -225,18 +227,18 @@ export interface MovingWall {
 /** Creeping walls (REQ-062): default speed, half a cell per second. */
 export const CREEP_SPEED = 24;
 
-export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual' | 'mirrorTop' | 'mirrorSide' | 'magnet' | 'moonlight';
+export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual' | 'mirrorTop' | 'mirrorSide' | 'mirrorBack' | 'magnet' | 'moonlight';
 /** Myriad madness order (REQ-047). */
 export const MADNESS_ORDER: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual'];
 /** Types that change a shot (and may pair up for multi-madness, REQ-048). */
 export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma'];
 /** Experimental types (REQ-063): usable by a level or the showcase override, but not in Myriad's cycle. */
-export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide', 'magnet', 'moonlight'];
+export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide', 'mirrorBack', 'magnet', 'moonlight'];
 /** The Mirror family: each fires a twin volley, from the bottom, the top, or a side (REQ-024, REQ-063). */
-export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide'];
+export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide', 'mirrorBack'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */
 export const MADNESS_CAP: Record<MadnessKind, number> = {
-  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, magnet: 24, moonlight: 48,
+  mitosis: 60, mirror: 60, mega: 72, magma: 72, mutual: 80, meteor: 120, mirrorTop: 60, mirrorSide: 60, mirrorBack: 60, magnet: 24, moonlight: 48,
 };
 /** A level's madness: one type, myriad, or two types (multi-madness). */
 export type MadnessSpec = MadnessKind | 'myriad' | [MadnessKind, MadnessKind];
@@ -367,7 +369,7 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
@@ -591,6 +593,7 @@ export type GameEvent = (
   | { type: 'tornadoRelease'; x: number; y: number; n: number }
   | { type: 'tornadoGone' }
   | { type: 'spinnerReveal'; r: number; c: number }
+  | { type: 'pushReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }
   | { type: 'mutualFire'; n: number }
   | { type: 'push'; c: number; r0: number; r1: number }

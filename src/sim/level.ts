@@ -66,6 +66,7 @@ export function parseToken(tok: string): Token | null {
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
   const slope = ANGLED.indexOf(tok); // angled steel, drawn as it looks (REQ-084)
   if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
+  if (tok === 'U') return { t: 'block', kind: 'push', hp: 1, hidesSpinner: false, steel: true }; // steel push block (REQ-050)
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };
   if (tok === '+') return { t: 'pickup' };
   if (tok === 'M') return { t: 'pickup', money: true }; // a bonus coin (REQ-085)
@@ -85,6 +86,8 @@ export function parseToken(tok: string): Token | null {
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false };
   m = /^p([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: true };
+  m = /^U([1-9][0-9]{0,3})$/.exec(tok); // a push block that leaves a steel one behind (REQ-050)
+  if (m) return { t: 'block', kind: 'push', hp: Number(m[1]), hidesSpinner: false, hidesPush: true };
   m = /^k([1-9][0-9]{0,3})$/.exec(tok); // only fast balls hurt it (REQ-090)
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false, tough: true };
   m = /^([buhscfiwmrlj])([1-9][0-9]{0,3})$/.exec(tok);
@@ -161,6 +164,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   // Two planes (REQ-067): `back` rows line up with `rows`; tunnels and plane switches sit in `rows`, with
   // "." behind them.
   const back = json.back === undefined ? undefined : parseRows(json.back, 'back');
+  if ((Array.isArray(madness) ? madness : [madness]).includes('mirrorBack') && !back) err('madness', 'mirrorBack needs a second board');
   const both = (t: Token) => t.t === 'tunnel' || (t.t === 'switch' && t.ch === PLANE_CH);
   if (back) {
     if (back.length !== rows.length) err('back', `must have as many rows as rows (${rows.length})`);

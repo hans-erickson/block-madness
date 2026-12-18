@@ -17,9 +17,9 @@ export function aimAt(origin: { x: number; y: number }, p: { x: number; y: numbe
  * Start point and direction of each twin volley the next shot will fire (one per ready Mirror-family
  * meter: Mirror, Top Mirror, Side Mirror), for the faint twin preview lines (REQ-002, REQ-063).
  */
-export function twinAims(w: World, dir: { x: number; y: number }): { start: { x: number; y: number }; dir: { x: number; y: number } }[] {
+export function twinAims(w: World, dir: { x: number; y: number }): { start: { x: number; y: number }; dir: { x: number; y: number }; behind: boolean }[] {
   if (w.phase !== 'aiming') return [];
   return w.meters
     .filter((m) => m.ready && MIRROR_KINDS.includes(m.type))
-    .map((m) => { const t = twinStart(w, m.type, w.launcherX, dir); return { start: { x: t.x, y: t.y }, dir: t.dir }; });
+    .map((m) => { const t = twinStart(w, m.type, w.launcherX, dir); return { start: { x: t.x, y: t.y }, dir: t.dir, behind: m.type === 'mirrorBack' && !!w.back }; });
 }

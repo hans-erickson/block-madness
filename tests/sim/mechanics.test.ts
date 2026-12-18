@@ -391,6 +391,21 @@ describe('Top Mirror and Side Mirror madness (REQ-063)', () => {
     expect(t.vx).toBeLessThan(0);
     expect(t.vy).toBeLessThan(0);
   });
+  it('Mirror World: the twins fly in mirror image on the other board, whichever is in front', () => {
+    const back = [['9', ...Array(14).fill('.')].join(' ')];
+    for (const flipped of [false, true]) {
+      const w = ready(createWorld(lvl(['9'], { madness: 'mirrorBack', volley: 2, lowestRow: 18, back })));
+      w.flipped = flipped;
+      fire(w, { x: 0.6, y: -0.8 });
+      const own = w.balls.filter((b) => !b.twin);
+      expect(twins(w)).toHaveLength(2);
+      for (const b of own) expect(b.plane).toBe(flipped ? 1 : 0);
+      for (const t of twins(w)) { expect(t.plane).toBe(flipped ? 0 : 1); expect(t.vx).toBeCloseTo(-0.6 * BALL_SPEED, 6); }
+    }
+  });
+  it('Mirror World needs a second board', () => {
+    expect(() => lvl(['9'], { madness: 'mirrorBack' })).toThrow();
+  });
   it('the twins play out and the shot ends normally; not in the Myriad cycle', async () => {
     const { runShot } = await import('../../src/sim/sim');
     const { MADNESS_ORDER } = await import('../../src/sim/types');

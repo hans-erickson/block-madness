@@ -55,7 +55,7 @@ describe('effects viewer list (REQ-053)', () => {
   it('each madness-in-action entry shows the type acting on blocks (REQ-024, REQ-063)', async () => {
     const { step, canFireMutual, fireMutual } = await import('../../src/sim/sim');
     const ids = VIEWER.map((v) => v.id);
-    for (const k of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'mirrorTop', 'mirrorSide', 'magnet', 'moonlight']) {
+    for (const k of ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual', 'mirrorTop', 'mirrorSide', 'mirrorBack', 'magnet', 'moonlight']) {
       expect(ids, k).toContain(`madnessAction-${k}`);
       const s = VIEWER.find((v) => v.id === `madnessAction-${k}`)!.stage();
       const w = s.world;
@@ -72,5 +72,20 @@ describe('effects viewer list (REQ-053)', () => {
       if (k === 'mutual') expect(seen.has('mutualFire'), k).toBe(true);
       if (k.startsWith('mirror')) expect(twins, k).toBeGreaterThan(0);
     }
+  });
+  it('the lid opens when the last key block in the vault breaks, and balls get out over the top (REQ-088, REQ-097)', async () => {
+    const { step } = await import('../../src/sim/sim');
+    const { cellY } = await import('../../src/sim/types');
+    const s = VIEWER.find((v) => v.id === 'lid')!.stage(), w = s.world;
+    const keys = () => w.grid.flat().filter((c) => c?.t === 'block' && c.key === '1').length;
+    let out = false;
+    for (let i = 0; i < s.simulate * 240; i++) {
+      step(w);
+      const over = w.balls.some((b) => b.state === 'flying' && b.y < cellY(13));
+      if (keys()) { expect(over).toBe(false); expect(w.paddles!.every((p) => !p.on)).toBe(true); }
+      else if (over) out = true;
+    }
+    expect(keys()).toBe(0);
+    expect(out).toBe(true);
   });
 });

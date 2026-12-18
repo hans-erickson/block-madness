@@ -77,6 +77,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   tornadoGone: null,
   tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
   spinnerReveal: { name: 'Spinner revealed' },
+  pushReveal: { name: 'Steel push block revealed' },
   madness: { name: 'Madness volley' },
   mutualFire: { name: 'Mutual volley' },
   push: { name: 'Push', visual: (r, e) => r.slide(e.c, e.r0 + 1, e.r1 + 1) },

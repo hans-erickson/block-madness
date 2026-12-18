@@ -19,6 +19,8 @@ function put(w: World, col: number, r: number, vx: number, vy: number, more: Par
   return b;
 }
 function pass(w: World, seconds: number): GameEvent[] { const all: GameEvent[] = []; for (let i = 0; i < seconds * 240; i++) all.push(...step(w)); return all; }
+/** Step until `done`, failing instead of looping forever when a level's layout has changed. */
+function stepUntil(w: World, done: () => boolean): void { for (let i = 0; i < 2400; i++) { if (done()) return; step(w); } throw new Error('never happened within 10 s'); }
 const open = (w: World, r: number, c: number, back = false) => { const d = (back ? w.back!.grid : w.grid)[r][c]; return d?.t === 'door' && d.open; };
 const hp = (grid: World['grid']) => grid.flat().reduce((n, x) => n + (x?.t === 'block' && x.kind !== 'steel' && x.kind !== 'gem' ? x.hp : 0), 0);
 
@@ -26,7 +28,7 @@ describe('chapter 8 mechanisms (REQ-072, DES-039)', () => {
   it('The Other Side: a ball shot up a tunnel breaks into the blocks on the board behind', () => {
     const w = flying('the-other-side'), before = [hp(w.grid), hp(w.back!.grid)];
     const b = put(w, 4, 13, 0, -1);
-    while (!b.plane) step(w);
+    stepUntil(w, () => !!b.plane);
     pass(w, 0.3);
     expect(hp(w.grid)).toBe(before[0]);
     expect(hp(w.back!.grid)).toBeLessThan(before[1]);
@@ -37,15 +39,18 @@ describe('chapter 8 mechanisms (REQ-072, DES-039)', () => {
     put(w, 7, 12, 0, -1); pass(w, 0.3);
     expect(w.flipped).toBe(true);
   });
-  it('Beat the Clock: the doors open for four seconds', () => {
-    const w = flying('beat-the-clock');
-    put(w, 7, 12, 0, -1);
-    while (!w.channels?.['1']) step(w);
-    expect(open(w, 16, 2)).toBe(true);
-    for (let i = 0; i < TIMER_STEPS - 2; i++) step(w);
-    expect(open(w, 16, 2)).toBe(true);
-    pass(w, 0.1);
-    expect(open(w, 16, 2)).toBe(false);
+  it('Beat the Clock: each switch opens only the doors above it, for four seconds', () => {
+    for (const [ch, col, other] of [['1', 2, 12], ['2', 12, 2]] as const) {
+      const w = flying('beat-the-clock');
+      put(w, col, 14, 0, -1);
+      stepUntil(w, () => !!w.channels?.[ch]);
+      expect(open(w, 16, col)).toBe(true);
+      expect(open(w, 16, other)).toBe(false);
+      for (let i = 0; i < TIMER_STEPS - 2; i++) step(w);
+      expect(open(w, 16, col)).toBe(true);
+      pass(w, 0.1);
+      expect(open(w, 16, col)).toBe(false);
+    }
   });
   it('No Going Back: the fuse opens both trap doors and shuts the middle doorway except its slot, for good', () => {
     const w = flying('no-going-back');
