@@ -938,7 +938,7 @@ export class Renderer {
       g.translate(0, off);
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
       g.restore();
-      if (darkBehind) this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, 1, () => this.midnight.draw(g, { ...w, ...back }, w.balls.filter((b) => (b.plane ?? 0) !== front), [], off, dt, 1 - k));
+      if (darkBehind) this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, 1, () => this.midnight.draw(g, { ...w, ...back }, w.balls.filter((b) => (b.plane ?? 0) !== front), [], off, dt, Math.min(1, 3 * (1 - k))));
       // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
       this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => {
         g.filter = `blur(${px(3)}px)`;
@@ -983,7 +983,7 @@ export class Renderer {
     const carried = (w.birds ?? []).flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
-      this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt, this.midnight.only === null ? 1 : 1 - k);
+      this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt, this.midnight.only === null ? 1 : Math.min(1, 3 * (1 - k))); // closes in fast, so a flip doesn't show the dark board
     }
     this.drawLights();
     this.drawFlashes(dt);
