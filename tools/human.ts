@@ -1,17 +1,17 @@
 // Player model for difficulty tuning (DES-017, DEC-010, REQ-040).
 // Each shot: simulate K random aims (10°–170°), keep the one leaving the least HP, then play it with
-// up to ±NOISE° aim error. Reports the clear rate over seeded attempts.
-// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3] [--dir preview]
+// up to ±NOISE° aim error. It lets every shot play out instead of recalling the balls. Reports the clear rate over seeded attempts.
+// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3] [--recall] [--dir preview]
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
-import { playShot, type ShotInput } from '../src/sim/replay';
+import { PATIENT, playShot, type ShotInput } from '../src/sim/replay';
 import { Rng } from '../src/sim/rng';
 import { isBreakable, type Level, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
-export interface ModelOpts { trials?: number; k?: number; noise?: number; seed?: number }
+export interface ModelOpts { trials?: number; k?: number; noise?: number; seed?: number; recall?: boolean }
 
 const left = (w: World) => { let s = 0; for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
 const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
@@ -22,7 +22,8 @@ const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180
  * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039).
  */
 export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number } {
-  const { trials = 30, k = 4, noise = 3, seed = 12345 } = o;
+  const { trials = 30, k = 4, noise = 3, seed = 12345, recall = false } = o;
+  const until = recall ? 0 : PATIENT;
   const rng = new Rng(seed);
   let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0, meterGames = 0;
   for (let t = 0; t < trials; t++) {
@@ -34,13 +35,13 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       for (let i = 0; i < k; i++) {
         const deg = 10 + rng.next() * 160;
         const c = cloneWorld(w);
-        playShot(c, { dir: aim(deg) }, 1, undefined, true);
+        playShot(c, { dir: aim(deg) }, 1, undefined, true, undefined, undefined, until);
         const s = c.phase === 'cleared' ? -1 : c.phase === 'failed' ? 1e9 : left(c);
         if (s < bestS) { bestS = s; best = deg; }
       }
       const shot: ShotInput = { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) };
       const before = w.madnessVolleys;
-      playShot(w, shot, 1, undefined, true); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
+      playShot(w, shot, 1, undefined, true, undefined, undefined, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
       n++;
       allShots++;
       madVolleys += (w.madnessVolleys - before) + (shot.mutual ? 1 : 0);
@@ -72,7 +73,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
   for (const f of readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
     const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
-    const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3) });
+    const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3), recall: args.includes('--recall') });
     const mad = Array.isArray(level.madness) ? level.madness.join('+') : level.madness;
     console.log(`${f.replace('.json', '')}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') +
       `  (three-star ${level.stars.three}; ${mad} madness every ${Number.isFinite(r.gap) ? (r.gap + 1).toFixed(1) : '–'} shots, gap ${Number.isFinite(r.gap) ? r.gap.toFixed(1) : '–'})`);

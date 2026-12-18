@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
-import { playShot, replay } from '../src/sim/replay';
+import { PATIENT, playShot, replay } from '../src/sim/replay';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
@@ -44,6 +44,20 @@ describe('concept preview levels (REQ-064)', () => {
     };
     expect(into(undefined)).toBe(0); // not even off the ceiling: the gate on the cup lets balls out, not in
     expect(into(L.birds)).toBeGreaterThan(20);
+  }, 20_000);
+  it('the player model can let a shot play out instead of recalling it (DES-017)', () => {
+    const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
+    const longest = (recallAfter?: number) => {
+      let most = 0;
+      for (let deg = 12; deg <= 168; deg += 6) {
+        const a = (deg * Math.PI) / 180, w = createWorld(L);
+        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, undefined, true, undefined, undefined, recallAfter);
+        most = Math.max(most, w.time / 240);
+      }
+      return most;
+    };
+    expect(longest()).toBeLessThan(18); // recalled as soon as it is offered, at 15 s
+    expect(longest(PATIENT)).toBeGreaterThan(20);
   }, 20_000);
   it('keeps its own save key', () => {
     expect(PREVIEW_SET.storeKey).not.toBe('block-madness.v1');
