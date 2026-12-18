@@ -4,8 +4,8 @@
   "seed": 3016,
   "volley": 5,
   "stars": {
-    "three": 2,
-    "two": 4
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 13,
   "hint": "Balls alone can't break rotating steel, but every hit turns it 45°.",

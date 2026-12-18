@@ -4,8 +4,8 @@
   "seed": 3002,
   "volley": 3,
   "stars": {
-    "three": 2,
-    "two": 4
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 10,
   "hint": "Green rings add a ball to every shot after this one. Balls alone can't break gray steel.",

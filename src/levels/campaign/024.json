@@ -4,8 +4,8 @@
   "seed": 3024,
   "volley": 6,
   "stars": {
-    "three": 3,
-    "two": 6
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 10,
   "hint": "Vines grow into an empty cell whenever a neighbor breaks.",

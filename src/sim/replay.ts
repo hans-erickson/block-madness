@@ -11,9 +11,11 @@ export interface ShotInput {
 }
 /**
  * A recorded solution. `shots` is the fewest-shot clear found (it sets the stars); on a level with a gem,
- * `gemShots` is a clear that also takes the gem (REQ-074, DES-036).
+ * `gemShots` is a clear that also takes the gem (REQ-074, DES-036). `sturdy` is the sturdy solver's clear
+ * (REQ-040, DES-017): every shot still makes the clear when its aim is off by up to ±`drift`°; its length
+ * sets the 3-star limit.
  */
-export interface Solution { shots: ShotInput[]; gemShots?: ShotInput[] }
+export interface Solution { shots: ShotInput[]; gemShots?: ShotInput[]; sturdy?: { drift: number; shots: ShotInput[] } }
 
 export interface ReplayResult {
   world: World;

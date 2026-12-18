@@ -1,8 +1,8 @@
 // Tune a level set's HP to the campaign's clear-rate trend (REQ-072, REQ-040, DES-035, DEC-038).
 // For each level: scale its authored HP by a range of multipliers, measure the player model's clear rate
 // (DEC-010), keep the hardest multiplier still at or above the target among those that meet the HP floors
-// (DES-046), write the level, solve it, and set its stars (three = solver shots, at least the base's
-// `minThree`; two = twice three, DEC-042). If even the
+// (DES-046), write the level, solve it, and set its stars with the sturdy solver (tools/sturdy.ts: three =
+// the sturdy clear's shots, at least the base's `minThree`; two = 1.5 × three, DEC-042, DEC-046). If even the
 // lowest multiplier that meets the floors is below the target, it says `floor-bound`: the level needs
 // more headroom (a redesign), not a waiver.
 // The authored HP is kept in tools/campaign-base/NNN.json the first time, so re-tuning never compounds.
@@ -19,9 +19,6 @@ export function tunedJson(base: any, m: number, n: number): any {
   const t = scaleLevelJson(base, m);
   return { ...t, rows: raiseSpecials(t.rows, n), ...(t.back ? { back: raiseSpecials(t.back, n) } : {}) };
 }
-
-/** The 2-star limit (DEC-042): twice the 3-star limit. */
-export const twoStars = (three: number): number => 2 * three;
 
 /**
  * The trend: about 90% at level 1 down to about 30% at level 100, then easing to 25% at level 120 (DEC-045);
@@ -68,10 +65,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const tuned = levels[k];
     writeFileSync(join(dir, f), JSON.stringify(tuned, null, 2) + '\n');
     execFileSync('npx', ['tsx', join(import.meta.dirname, 'solve.ts'), id, '--dir', set], { stdio: 'inherit' });
-    const sol = JSON.parse(readFileSync(join(dir, `${id}.solution.json`), 'utf8'));
-    const three = Math.max(sol.shots.length, base.minThree ?? 0);
-    const two = twoStars(three);
-    writeFileSync(join(dir, f), JSON.stringify({ ...tuned, stars: { three, two } }, null, 2) + '\n');
+    // Stars from the sturdy solver (DEC-046): it writes them into the level file.
+    execFileSync('npx', ['tsx', join(import.meta.dirname, 'sturdy.ts'), id, '--dir', set], { stdio: 'inherit' });
+    const { three, two } = JSON.parse(readFileSync(join(dir, f), 'utf8')).stars as { three: number; two: number };
     console.log(`${id} stars three ${three}, two ${two}; model ${Math.round(raw[k].rate * 100)}% (mean ${raw[k].shots.toFixed(1)} shots) at ×${m}${bound ? ' floor-bound' : ''}, meter ${Math.round(raw[k].meter * 100)}%`);
   }
 }

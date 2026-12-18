@@ -36,9 +36,15 @@ describe('chapters campaign (REQ-072)', () => {
     const sol = CAMPAIGN_SOLUTIONS[key(i)];
     expect(sol, `${x.name} has a solution`).toBeDefined();
     expect(replay(x, sol).outcome, x.name).toBe('cleared');
-    // Level 1's 3-star limit is 3 shots, even if the solver needs fewer (REQ-072).
-    expect(x.stars.three, `${x.name}: three stars = solver shots`).toBe(i === 0 ? Math.max(3, sol.shots.length) : sol.shots.length);
-    expect(x.stars.two, `${x.name}: two stars = twice three (DEC-042)`).toBe(2 * x.stars.three);
+    // Stars from the sturdy solver (REQ-040, DEC-046): its clear survives ±1° (or ±0.5°) of aim error in
+    // every shot. Level 1's 3-star limit is at least 3 shots (REQ-072).
+    expect(sol.sturdy, `${x.name} has a sturdy solution`).toBeDefined();
+    expect([1, 0.5], `${x.name}: sturdy margin`).toContain(sol.sturdy!.drift);
+    expect(replay(x, { shots: sol.sturdy!.shots }).outcome, `${x.name}: the sturdy solution clears it`).toBe('cleared');
+    expect(sol.sturdy!.shots.length, `${x.name}: no shorter than the solver's`).toBeGreaterThanOrEqual(sol.shots.length);
+    const n = sol.sturdy!.shots.length;
+    expect(x.stars.three, `${x.name}: three stars = sturdy shots`).toBe(i === 0 ? Math.max(3, n) : n);
+    expect(x.stars.two, `${x.name}: two stars = 1.5 × three, rounded up (DEC-042)`).toBe(Math.ceil(1.5 * x.stars.three));
     if (hasGem(x)) {
       expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
       const g = replay(x, { shots: sol.gemShots! });

@@ -1,12 +1,13 @@
 // Level solver (DES-017, DEC-007): beam search over launch angles; writes NN.solution.json.
 // Usage: npm run solve -- <NN|all> [--beam 5] [--angles 41] [--max 40] [--dir preview]
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
 import { hashWorld } from '../src/sim/hash';
 import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type ShotInput } from '../src/sim/replay';
-import { VISIBLE_ROWS, isBreakable, type World } from '../src/sim/types';
+import { type World } from '../src/sim/types';
+import { boardScore } from './board-score';
 import { createWorld } from '../src/sim/world';
 
 const args = process.argv.slice(2);
@@ -35,16 +36,8 @@ const gemLeft = (w: World) => [w.grid, w.back?.grid ?? []].some((g) => g.some((r
 
 function score(w: World): number {
   if (wantGem && !w.gemTaken && (w.phase === 'cleared' || !gemLeft(w))) return Infinity;
-  if (w.phase === 'cleared') return -1e9;
-  if (w.phase === 'failed') return Infinity;
-  let hp = 0, lowest = VISIBLE_ROWS + 99, count = 0;
-  w.grid.forEach((row, r) => row.forEach((c) => {
-    if (isBreakable(c)) { hp += c.hp; count++; lowest = Math.min(lowest, r); }
-  }));
-  // The other plane's blocks still count (REQ-067); only the front plane can reach the red line.
-  for (const row of w.back?.grid ?? []) for (const c of row) if (isBreakable(c)) { hp += c.hp; count++; }
-  const danger = Math.max(0, 4 - lowest);
-  return hp + count * 2 + danger * danger * 40 + w.webs.length * 15 - (w.volley - w.captured) * 4 + (wantGem && !w.gemTaken ? 300 : 0);
+  const b = boardScore(w);
+  return b === -1e9 || b === Infinity ? b : b + (wantGem && !w.gemTaken ? 300 : 0);
 }
 
 interface Node { w: World; shots: ShotInput[]; s: number }
@@ -113,7 +106,10 @@ for (const f of files) {
     }
     console.log(`${id}: gem taken in a ${gemShots!.length}-shot clear`);
   }
-  writeFileSync(join(dir, `${id}.solution.json`), JSON.stringify(gemShots ? { shots, gemShots } : { shots }) + '\n');
+  // The sturdy line (tools/sturdy.ts) is kept; the tuner re-runs it after solving.
+  const solPath = join(dir, `${id}.solution.json`);
+  const sturdy = existsSync(solPath) ? JSON.parse(readFileSync(solPath, 'utf8')).sturdy : undefined;
+  writeFileSync(solPath, JSON.stringify({ shots, ...(gemShots ? { gemShots } : {}), ...(sturdy ? { sturdy } : {}) }) + '\n');
   console.log(`${id}: cleared in ${shots.length} shots (${((Date.now() - t0) / 1000).toFixed(1)}s); level stars = three ${level.stars.three}, two ${level.stars.two}`);
 }
 process.exit(failed ? 1 : 0);
