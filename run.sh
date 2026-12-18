@@ -1,34 +1,54 @@
 #!/usr/bin/env bash
 # Run the Block Madness container.
-#   ./run.sh              start the dev server (npm run dev) on http://localhost:$PORT,
-#                         or an interactive shell if there is no package.json yet
-#   ./run.sh fx           start the dev server with the effects viewer (REQ-053) instead of the game
-#   ./run.sh preview      start the dev server with the concept preview levels (REQ-064) instead of
-#                         the campaign (src/levels/preview/; separate save, all levels unlocked)
-#   ./run.sh campaign     start the dev server with the new chapters campaign (REQ-072) instead of the
-#                         50-level campaign (src/levels/campaign/; separate save, all built levels unlocked)
-#   ./run.sh shell        interactive shell in the container
-#   ./run.sh <cmd...>     run an arbitrary command in the container (port still published)
-# A leading --dev-tools or --no-dev-tools turns the development tools (snapshots with S, play-test
-# notes with N; REQ-078, REQ-080, REQ-081) on or off in any dev-server mode, e.g.
-# `./run.sh --no-dev-tools campaign`. They are on by default for now (DEV_TOOLS=1); to make them
-# opt-in, set the default below to 0 and flip DEV_TOOLS in src/app/devtools.ts.
-# A leading --no-reload keeps open pages as they are while files change (refresh by hand to see the
-# changes), so a level can be played while others are edited, e.g. `./run.sh --no-reload campaign`.
-# Both kinds of flag can be combined, in any order.
-# Env: PORT (default 5173), BLOCK_MADNESS_IMAGE, DEV_TOOLS (1 or 0), NO_RELOAD (1 or 0).
+# Usage and options: ./run.sh --help
 set -euo pipefail
+
+usage() {
+  cat <<'HELP'
+Usage: ./run.sh [options] [mode | command...]
+
+Runs Block Madness in its container, at http://localhost:5173 unless PORT is set.
+
+Modes:
+  (none)            the game, with the 50-level campaign
+  campaign          the game, with the new chapters campaign (separate save, all levels unlocked)
+  preview           the concept levels (separate save, all levels unlocked)
+  fx                the effects viewer
+  shell             an interactive shell in the container
+  <command...>      any other command, run in the container
+
+Options (before the mode, in any order):
+  --no-reload       keep open pages as they are while files change; refresh by hand to see changes
+  --dev-tools       turn on the development tools: snapshots (S) and play-test notes (N)
+  --no-dev-tools    turn them off
+  -h, --help        show this help
+
+Environment:
+  PORT                  port to serve on (default 5173)
+  DEV_TOOLS             1 or 0, as the options above (default 1)
+  NO_RELOAD             1 or 0, as the option above (default 0)
+  BLOCK_MADNESS_IMAGE   container image (default localhost/block-madness-build:latest)
+
+Examples:
+  ./run.sh preview
+  ./run.sh --no-reload campaign
+  PORT=5180 ./run.sh fx
+HELP
+}
 
 IMAGE="${BLOCK_MADNESS_IMAGE:-localhost/block-madness-build:latest}"
 PORT="${PORT:-5173}"
+# Development tools are on by default for now; to make them opt-in, use 0 here and flip DEV_TOOLS in
+# src/app/devtools.ts (REQ-078, REQ-080, REQ-081).
 DEV_TOOLS="${DEV_TOOLS:-1}"
 NO_RELOAD="${NO_RELOAD:-0}"
-while [[ "${1:-}" == --* ]]; do
+while [[ "${1:-}" == --* || "${1:-}" == -h ]]; do
   case "$1" in
+    -h|--help) usage; exit 0 ;;
     --dev-tools) DEV_TOOLS=1 ;;
     --no-dev-tools) DEV_TOOLS=0 ;;
     --no-reload) NO_RELOAD=1 ;;
-    *) echo "run.sh: unknown option $1" >&2; exit 2 ;;
+    *) echo "run.sh: unknown option $1 (see ./run.sh --help)" >&2; exit 2 ;;
   esac
   shift
 done
