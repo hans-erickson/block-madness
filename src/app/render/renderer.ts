@@ -926,6 +926,7 @@ export class Renderer {
     const k = this.flipT * this.flipT;
     // The plane in front is drawn sharp (REQ-067): plane 1 while the plane switch has flipped them.
     const front = frontPlane(w);
+    const owls = w.level.owls === true || !!w.level.midnight; // dark levels have owls (REQ-086)
     const back: PlaneState | undefined = w.back && (w.flipped ? { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs } : w.back);
     const wv: World = w.back && w.flipped ? { ...w, grid: w.back.grid, walls: w.back.walls, spiders: w.back.spiders, webs: w.back.webs } : w;
     this.midnight.plane = front;
@@ -951,7 +952,9 @@ export class Renderer {
         g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
         g.filter = 'none';
       });
-      this.withBack(BACK_SCALE, 1, () => this.drawBackBalls(w.balls.filter((b) => (b.plane ?? 0) !== front)));
+      const behind = (w.birds ?? []).filter((d) => (d.plane ?? 0) !== front);
+      this.withBack(BACK_SCALE, 1, () => this.drawBackBalls([...w.balls.filter((b) => (b.plane ?? 0) !== front), ...behind.flatMap((d) => (d.ball ? [d.ball] : []))]));
+      if (behind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of behind) this.drawBird(d, owls, w.tornado?.plane === front ? undefined : w.tornado, dt); });
       const t = w.tornado;
       if (t && t.plane !== front) this.withBack(BACK_SCALE, 1, () => this.drawTornado(t, false));
     }
@@ -979,8 +982,9 @@ export class Renderer {
     this.drawSpiders(wv, off);
     // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the
     // effects, balls, text, launcher, and aim line so those stay visible.
-    // Balls in a bird's claws look and light as they do in flight (birds are on one-board levels only).
-    const carried = (w.birds ?? []).flatMap((d) => (d.ball ? [d.ball] : []));
+    // Balls in a bird's claws look and light as they do in flight.
+    const birds = (w.birds ?? []).filter((d) => !w.back || (d.plane ?? 0) === front);
+    const carried = birds.flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
       this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt, this.midnight.only === null ? 1 : Math.min(1, 3 * (1 - k))); // closes in fast, so a flip doesn't show the dark board
@@ -991,9 +995,8 @@ export class Renderer {
     this.drawRings(dt);
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
-    this.drawBalls(w.back ? { ...w, balls: w.balls.filter((b) => (b.plane ?? 0) === front) } : carried.length ? { ...w, balls: [...w.balls, ...carried] } : w);
-    // Dark levels have owls (REQ-086).
-    for (const d of w.birds ?? []) this.drawBird(d, w.level.owls === true || w.level.midnight === true, w.tornado, dt);
+    this.drawBalls(w.back ? { ...w, balls: [...w.balls.filter((b) => (b.plane ?? 0) === front), ...carried] } : carried.length ? { ...w, balls: [...w.balls, ...carried] } : w);
+    for (const d of birds) this.drawBird(d, owls, w.back && w.tornado?.plane !== front ? undefined : w.tornado, dt);
     if (w.tornado && (!w.back || w.tornado.plane === front)) this.drawTornado(w.tornado, true);
     this.drawCracks(dt);
     this.drawParticles(dt);

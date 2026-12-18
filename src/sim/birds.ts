@@ -2,9 +2,9 @@
 // is caught, carried a moment, and thrown at a block in sight, or else at the way out.
 import { PI, dir } from './math';
 import { THROW_HOMING_STEPS, fixVelocity, letPassOut, overlaps } from './physics';
-import { BALL_R, CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type GameEvent, type World } from './types';
+import { BALL_R, CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type Bird, type GameEvent, type World } from './types';
 import { trapSteps } from './tornado';
-import { wallOccupies } from './world';
+import { frontPlane, onPlane, wallOccupies } from './world';
 
 export const BIRD_R = 15;
 /** Carrying time, the longest extra wait for clear air and something to throw at, and the rest before the next catch (steps). */
@@ -41,6 +41,7 @@ const STEEP = 0.17;
 function clearPath(w: World, x0: number, y0: number, rad: number, r: number, c: number): boolean {
   const dx = cellX(c) + CELL / 2 - x0, dy = cellY(r) + CELL / 2 - y0, d = Math.sqrt(dx * dx + dy * dy);
   if (Math.abs(dy) < STEEP * d) return false;
+  const c0 = Math.floor(x0 / CELL), r0 = Math.floor((cellY(0) + CELL - y0) / CELL);
   const n = Math.ceil(d / (CELL / 8)), px = (-dy / d) * rad, py = (dx / d) * rad;
   for (let i = 0; i <= n; i++) for (const side of [0, -1, 1]) {
     const x = x0 + (dx * i) / n + px * side, y = y0 + (dy * i) / n + py * side;
@@ -48,6 +49,7 @@ function clearPath(w: World, x0: number, y0: number, rad: number, r: number, c: 
     if (rr === r && cc === c) { if (side === 0) return true; continue; }
     if (cc < 0 || cc >= COLS) return false;
     const cell = w.grid[rr]?.[cc];
+    if (cell?.t === 'tunnel' && rr === r0 && cc === c0) continue; // the tunnel it has come out of (REQ-107)
     if (side !== 0 && isBreakable(cell)) continue; // grazing another block is fine
     if (cell && cell.t !== 'pickup' && cell.t !== 'laser' && !(cell.t === 'door' && cell.open)) return false;
     if (wallOccupies(w, rr, cc)) return false;
@@ -82,58 +84,125 @@ export function dropBirds(w: World): void {
     w.balls.push(d.ball);
     d.ball = null;
     d.t = 0;
+    if (d.trip) d.trip = d.plane === d.home ? undefined : 'back';
   }
+}
+
+/** Smuggling (REQ-107): how fast a bird flies to a tunnel (px a second), and its pauses before a throw and before going home (steps). */
+const FERRY = 8 * CELL;
+const DROP_STEPS = 60, LEAVE_STEPS = 72;
+
+/** The tunnel nearest to a point on the active board, or null. */
+function nearestTunnel(w: World, x: number, y: number): { r: number; c: number; x: number; y: number } | null {
+  let best: { r: number; c: number; x: number; y: number } | null = null, bd = Infinity;
+  for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
+    if (w.grid[r][c]?.t !== 'tunnel') continue;
+    const tx = cellX(c) + CELL / 2, ty = cellY(r) + CELL / 2, q = (tx - x) ** 2 + (ty - y) ** 2;
+    if (q < bd) { bd = q; best = { r, c, x: tx, y: ty }; }
+  }
+  return best;
+}
+
+const hold = (d: Bird, b: Ball): void => { b.x = d.x; b.y = d.y + BIRD_R + b.r * 0.5; };
+
+/** Throw the carried ball at something in sight; `late`: let it go even with nothing in sight. Returns whether it went. */
+function throwBall(w: World, d: Bird, b: Ball, late: boolean, ev: GameEvent[]): boolean {
+  const at = birdTarget(w, b);
+  if (at) {
+    const dx = at.x - b.x, dy = at.y - b.y, n = Math.sqrt(dx * dx + dy * dy);
+    b.vx = dx / n;
+    b.vy = dy / n;
+  } else {
+    if (!late) return false; // carry it on until there is something to throw at
+    const v = dir(ANGLE_MIN + w.rng.next() * (ANGLE_MAX - ANGLE_MIN));
+    b.vx = v.x * (w.rng.next() < 0.5 ? -1 : 1);
+    b.vy = v.y;
+  }
+  fixVelocity(b);
+  b.contacts = []; b.passing = []; b.portalLock = null;
+  // What a carried ball gains (REQ-103): a talon strike, a second of homing, and (drawn only) an owl's eye.
+  b.thrown = true; b.talon = true; b.homing = THROW_HOMING_STEPS;
+  if (late) letPassOut(w, b);
+  w.balls.push(b);
+  d.ball = null;
+  d.t = 0;
+  ev.push({ type: 'birdRelease', x: b.x, y: b.y });
+  return true;
+}
+
+/**
+ * A smuggling trip (REQ-107): over everything to the nearest tunnel, through it, a throw on the other board,
+ * and home the same way. Returns whether the bird is on one.
+ */
+function stepTrip(w: World, d: Bird, ev: GameEvent[]): boolean {
+  const b = d.ball;
+  if (d.trip === 'back') {
+    if (d.t >= LEAVE_STEPS) { d.plane = d.home; d.trip = undefined; d.t = 0; } // it climbs to its lane from here
+    return true;
+  }
+  if (!b) { d.trip = undefined; return false; }
+  b.idle = (b.idle ?? 0) + 1;
+  if (d.trip === 'drop') {
+    hold(d, b);
+    const late = d.t >= DROP_STEPS + CLEAR_STEPS;
+    if (d.t < DROP_STEPS || (!late && ((d.t - DROP_STEPS) % LOOK_STEPS || overlaps(w, b).some((f) => f.kind !== 'tunnel')))) return true;
+    if (throwBall(w, d, b, late, ev)) d.trip = 'back';
+    return true;
+  }
+  const to = nearestTunnel(w, d.x, d.y + BIRD_R + b.r * 0.5);
+  if (!to) { d.trip = undefined; return false; }
+  const ty = to.y - BIRD_R - b.r * 0.5, dx = to.x - d.x, dy = ty - d.y, n = Math.sqrt(dx * dx + dy * dy), go = FERRY * DT;
+  if (Math.abs(dx) > CELL / 4) d.dir = dx > 0 ? 1 : -1;
+  if (n > go) { d.x += (dx / n) * go; d.y += (dy / n) * go; hold(d, b); return true; }
+  d.x = to.x; d.y = ty;
+  hold(d, b);
+  d.plane = d.plane ? 0 : 1;
+  b.plane = d.plane;
+  b.tunnelLock = to.r * COLS + to.c; // it has just come through, so it doesn't go straight back
+  d.trip = 'drop';
+  d.t = 0;
+  ev.push({ type: 'tunnel', to: d.plane, r: to.r, c: to.c });
+  return true;
 }
 
 /** One sim step of every bird; call after the balls have moved. */
 export function stepBirds(w: World, ev: GameEvent[]): void {
   for (const d of w.birds ?? []) {
-    d.t += 1;
-    d.x += d.dir * d.speed * DT;
-    if (d.x <= BIRD_R) { d.x = BIRD_R; d.dir = 1; }
-    if (d.x >= W - BIRD_R) { d.x = W - BIRD_R; d.dir = -1; }
-    // A dive: down and back up along a parabola, only as deep as there is room below.
-    const k = (w.time + d.phase) % DIVE_EVERY;
-    const s = k < DIVE_STEPS ? k / DIVE_STEPS : 0;
-    const goal = d.y0 + Math.max(0, Math.min(DIVE_DEPTH * 4 * s * (1 - s), room(w, d.x, d.y0)));
-    d.y += Math.max(-CLIMB, Math.min(CLIMB, goal - d.y));
-    const b: Ball | null = d.ball;
-    if (b) {
-      b.x = d.x;
-      b.y = d.y + BIRD_R + b.r * 0.5;
-      b.idle = (b.idle ?? 0) + 1; // a ride is no progress, so balls that birds keep in the air still call the tornado
-      if (d.t < CARRY_STEPS) continue;
-      const late = d.t >= CARRY_STEPS + CLEAR_STEPS;
-      if (!late && ((d.t - CARRY_STEPS) % LOOK_STEPS || overlaps(w, b).length)) continue; // wait for clear air
-      const at = birdTarget(w, b);
-      if (at) {
-        const dx = at.x - b.x, dy = at.y - b.y, n = Math.sqrt(dx * dx + dy * dy);
-        b.vx = dx / n;
-        b.vy = dy / n;
-      } else {
-        if (!late) continue; // carry it on until there is something to throw at
-        const v = dir(ANGLE_MIN + w.rng.next() * (ANGLE_MAX - ANGLE_MIN));
-        b.vx = v.x * (w.rng.next() < 0.5 ? -1 : 1);
-        b.vy = v.y;
-      }
-      fixVelocity(b);
-      b.contacts = []; b.passing = []; b.portalLock = null;
-      // What a carried ball gains (REQ-103): a talon strike, a second of homing, and (drawn only) an owl's eye.
-      b.thrown = true; b.talon = true; b.homing = THROW_HOMING_STEPS;
-      if (late) letPassOut(w, b);
-      w.balls.push(b);
-      d.ball = null;
-      d.t = 0;
-      ev.push({ type: 'birdRelease', x: b.x, y: b.y });
-      continue;
-    }
-    if (d.t < REST_STEPS) continue;
-    // A ball trapped for long enough is left for the tornado.
-    const hit = w.balls.find((o) => o.state === 'flying' && (o.idle ?? 0) < trapSteps(w) && (o.x - d.x) ** 2 + (o.y - d.y) ** 2 < (BIRD_R + o.r) ** 2);
-    if (!hit) continue;
-    w.balls = w.balls.filter((o) => o !== hit);
-    d.ball = hit;
-    d.t = 0;
-    ev.push({ type: 'birdCatch', x: d.x, y: d.y });
+    const plane = d.plane ?? 0, n0 = ev.length;
+    onPlane(w, plane, () => stepBird(w, d, ev));
+    // Seen only on the board in front; a bird going through a tunnel shows on either.
+    if (plane !== frontPlane(w)) for (let k = n0; k < ev.length; k++) if (ev[k].type !== 'tunnel') ev[k].plane = 1;
   }
+}
+
+function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
+  d.t += 1;
+  if (d.trip && stepTrip(w, d, ev)) return;
+  d.x += d.dir * d.speed * DT;
+  if (d.x <= BIRD_R) { d.x = BIRD_R; d.dir = 1; }
+  if (d.x >= W - BIRD_R) { d.x = W - BIRD_R; d.dir = -1; }
+  // A dive: down and back up along a parabola, only as deep as there is room below.
+  const k = (w.time + d.phase) % DIVE_EVERY;
+  const s = k < DIVE_STEPS ? k / DIVE_STEPS : 0;
+  const goal = d.y0 + Math.max(0, Math.min(DIVE_DEPTH * 4 * s * (1 - s), room(w, d.x, d.y0)));
+  d.y += Math.max(-CLIMB, Math.min(CLIMB, goal - d.y));
+  const b: Ball | null = d.ball;
+  if (b) {
+    hold(d, b);
+    b.idle = (b.idle ?? 0) + 1; // a ride is no progress, so balls that birds keep in the air still call the tornado
+    if (d.t < CARRY_STEPS) return;
+    const late = d.t >= CARRY_STEPS + CLEAR_STEPS;
+    if (!late && ((d.t - CARRY_STEPS) % LOOK_STEPS || overlaps(w, b).length)) return; // wait for clear air
+    throwBall(w, d, b, late, ev);
+    return;
+  }
+  if (d.t < REST_STEPS) return;
+  // A ball trapped for long enough is left for the tornado.
+  const hit = w.balls.find((o) => o.state === 'flying' && (o.plane ?? 0) === (d.plane ?? 0) && (o.idle ?? 0) < trapSteps(w) && (o.x - d.x) ** 2 + (o.y - d.y) ** 2 < (BIRD_R + o.r) ** 2);
+  if (!hit) return;
+  w.balls = w.balls.filter((o) => o !== hit);
+  d.ball = hit;
+  d.t = 0;
+  if (w.back && nearestTunnel(w, d.x, d.y)) d.trip = 'out';
+  ev.push({ type: 'birdCatch', x: d.x, y: d.y });
 }

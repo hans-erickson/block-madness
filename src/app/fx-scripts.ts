@@ -57,6 +57,9 @@ function stage(rows: string[], opts: Record<string, unknown> = {}): World {
   }));
 }
 
+/** A tunnel walled in by steel, and the closed vault it leads to on the board behind (REQ-107). */
+const SMUGGLE_FRONT = ['8 8 8 . . . . . . . . . 8 8 8', '8 8 . . . . # . # . . . . 8 8', '. . . . . . # T # . . . . . .', '. . . . . . # # # . . . . . .', '.'];
+const SMUGGLE_BACK = ['. . . # # # # # # # # # . . .', '. . . # 6 6 6 . 6 6 6 # . . .', '. . . # 6 . . . . . 6 # . . .', '. . . # 6 . . . . . 6 # . . .', '. . . # # # # # # # # # . . .'];
 /** A house front with two attic windows (tunnels), and the attic under its roof on the board behind (REQ-105). */
 const ATTIC_FRONT = ['.', '. 6 6 . . . . . . . . . 6 6', '. 6 6 . . . . . . . . . 6 6', '. . . . . T . . . T', '.', '. . . . S1', '.', '. . . . . . . F'];
 const ATTIC_BACK = ['. . . . . . . #', '. . . . . . # B@1 #', '. . . . . # 5 . 5 #', '. . . . # . . . . . #', '. . . # 5 . . 5 . . 5 #', '. . # . . . . . . . . . #', '. . # # . . . . . . . # #', '.'];
@@ -473,6 +476,18 @@ export const VIEWER: ViewerEntry[] = [
     w.birds![0].ball = held;
     return { world: w, events: ev, simulate: 8 };
   } },
+  // Birds on two boards (REQ-107): no ball can reach the walled-in tunnel, but a bird flies over the walls.
+  { id: 'smuggler', event: 'birdCatch', name: 'Smuggler: a bird flies its ball over the steel, down a tunnel, and into the vault on the board behind', stage: () => {
+    const w = stage(SMUGGLE_FRONT, { volley: 7, lowestRow: 16, back: SMUGGLE_BACK, birds: [{ row: 9, col: 4 }, { row: 8, col: 10, dir: 'left' }] });
+    return { world: w, events: fire(w, toward(w, 9, 6)), simulate: 9 };
+  } },
+  { id: 'smugglerVault', event: 'birdRelease', name: 'Smuggler, seen from the vault: birds come out of the tunnel, throw, and go home', stage: () => {
+    const w = stage(SMUGGLE_FRONT, { volley: 1, lowestRow: 16, back: SMUGGLE_BACK, birds: [{ row: 10, col: 4 }, { row: 9, col: 10, dir: 'left' }, { row: 8, col: 7 }] });
+    const f = flying(w);
+    f.flipped = true;
+    f.birds!.forEach((d, i) => { d.ball = { ...makeBall(f, 0), state: 'flying', plane: 0, extra: true }; d.trip = 'out'; d.x = cellX([2, 12, 7][i]) + CELL / 2; });
+    return { world: f, events: [], simulate: 9 };
+  } },
   { id: 'twoKeyDoor', event: 'keyDone', name: 'A door with two lights opens once both keys are broken', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '# # # # # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # # # # #', '.', '.', '. . . 1!1 . . . . . . . 1!2'], { volley: 1, lowestRow: 8 });
     const f = flying(w);
@@ -797,7 +812,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

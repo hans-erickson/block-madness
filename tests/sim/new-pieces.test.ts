@@ -17,6 +17,69 @@ const run = (w: World, steps: number, each: (ev: GameEvent[]) => void = () => {}
 const full = (r: string) => { const t = r.split(' '); while (t.length < COLS) t.push('.'); return t.join(' '); };
 const json = (rows: string[], o: object = {}) => ({ id: 't', name: 't', seed: 1, volley: 1, stars: { three: 1, two: 2 }, lowestRow: 8, ...o, rows: rows.map(full) });
 
+describe('birds that smuggle balls between boards (REQ-107)', () => {
+  // The tunnel is walled in on board A, and opens into a closed vault on board B.
+  const front = ['9 . . . . . . . . . . . . . 9', '. . . . . . # # # . . . . . .', '. . . . . . # T # . . . . . .', '. . . . . . # # # . . . . . .'];
+  const vault = ['. . . . # # # # # # # . . . .', '. . . . # 9 . . . 9 # . . . .', '. . . . # . . . . . # . . . .', '. . . . # # # # # # # . . . .'];
+  const world = (o: object = {}) => createWorld(parseLevel(json(front, { back: vault, lowestRow: 14, birds: [{ row: 8, col: 4 }], ...o })).level!);
+  const load = (w: World, i = 0) => {
+    const d = w.birds![i];
+    w.phase = 'flying';
+    d.t = 1000;
+    w.balls.push({ ...makeBall(w, 1), plane: d.plane, x: d.x, y: d.y, vx: 0, vy: -1500 });
+    return d;
+  };
+  it('carries its ball over the steel, through the tunnel, throws it at a block there, and goes home', () => {
+    const w = world(), d = load(w), log: string[] = [];
+    let threw = -1, hits = 0, inside = 0;
+    run(w, 240 * 6, (ev) => {
+      if (d.trip === 'drop') inside++;
+      for (const e of ev) {
+        if (e.type === 'birdCatch' || e.type === 'tunnel' || e.type === 'birdRelease') log.push(`${e.type} ${d.plane}`);
+        if (e.type === 'birdRelease') threw = w.balls.find((b) => b.thrown)?.plane ?? 0;
+        if (e.type === 'hit' && e.plane) hits++;
+      }
+    });
+    expect(log.slice(0, 3)).toEqual(['birdCatch 0', 'tunnel 1', 'birdRelease 1']);
+    expect(threw).toBe(1);
+    expect(inside).toBeLessThan(120); // it sees the blocks from the tunnel, and throws at once
+    expect(hits).toBeGreaterThan(0);
+    expect(d).toMatchObject({ plane: 0, home: 0, ball: null });
+    expect(d.trip).toBeUndefined();
+  });
+  it('catches only balls on its own board, and one that lives on board B smuggles the other way', () => {
+    const w = world();
+    load(w);
+    w.balls[w.balls.length - 1].plane = 1;
+    let caught = 0;
+    run(w, 20, (ev) => { caught += ev.filter((e) => e.type === 'birdCatch').length; });
+    expect(caught).toBe(0);
+    const v = world({ birds: [{ row: 8, col: 4, board: 'B' }] }), d = load(v), to: number[] = [];
+    expect(d.plane).toBe(1);
+    run(v, 240 * 3, (ev) => { for (const e of ev) if (e.type === 'tunnel') to.push(e.to); });
+    expect(to[0]).toBe(0);
+  });
+  it('throws on its own board when there is no tunnel, and drops its ball on a recall wherever it is', () => {
+    const w = createWorld(parseLevel(json(['9 9 9 9 9 9 9', '. . . . . . . . . . . . . . F'], { back: ['9', '.'].map(full), lowestRow: 14, birds: [{ row: 8, col: 4 }] })).level!);
+    const d = load(w);
+    let crossed = false;
+    run(w, 240 * 3, () => { crossed ||= d.plane === 1; });
+    expect(crossed).toBe(false);
+    const v = world(), e = load(v);
+    for (let i = 0; i < 2400 && e.trip !== 'drop'; i++) step(v);
+    expect(e.trip).toBe('drop');
+    v.canRecall = true;
+    recall(v);
+    expect(e.ball).toBeNull();
+    expect(v.balls.every((b) => b.state === 'falling')).toBe(true);
+    run(v, 240 * 10);
+    expect(v.phase).toBe('aiming');
+  });
+  it('a board for a bird needs two boards', () => {
+    expect(parseLevel(json(['9'], { birds: [{ row: 12, col: 3, board: 'B' }] })).errors[0].path).toBe('birds[0]');
+  });
+});
+
 describe('birds (REQ-086)', () => {
   const bird = (o: object = {}) => createWorld(lvl(['9 . . . . . .', '. . . . . . .'], { volley: 1, lowestRow: 14, birds: [{ row: 8, col: 3, speed: 1 }], ...o }));
   it('catches a ball, carries it, and throws it at the block it sees', () => {
