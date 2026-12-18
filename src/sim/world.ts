@@ -32,6 +32,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
       if (tok.slope !== undefined) b.slope = tok.slope;
       if (tok.key) b.key = tok.key;
       if (tok.lamp) b.lamp = tok.lamp;
+      if (tok.bulb) b.bulb = true;
       if (tok.tough) b.tough = true;
       if (tok.pole) b.pole = tok.pole;
       return b;

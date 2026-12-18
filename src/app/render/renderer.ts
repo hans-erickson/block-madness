@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type Block, type Channel, type Emag, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, type Block, type Channel, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -229,7 +229,7 @@ export class Renderer {
     this.slides = [];
     this.shake = 0;
     this.advanceT = 0;
-    this.midnight.reset(!!w.level.midnight);
+    this.midnight.reset(w.level.midnight ?? false);
     this.fireflies = [];
     this.spots.clear();
     this.coin = !!w.level.coin;
@@ -396,10 +396,22 @@ export class Renderer {
    * funnel, it tumbles round and round, and rights itself once the funnel has passed (drawing only).
    */
   /** Free fireflies (REQ-100), and how long each spotlight channel has been sweeping (REQ-101), in seconds. */
-  private fireflies: { x: number; y: number; vx: number; vy: number; ph: number }[] = [];
+  private fireflies: { x: number; y: number; vx: number; vy: number; ph: number; plane: 0 | 1 }[] = [];
   private spots = new Map<string, number>();
+  /** Switch channels that are on, for the bulbs. */
+  private lit = new Set<string>();
   private beams: { x0: number; y0: number; dx: number; dy: number; len: number; k: number; color: string }[] = [];
   /** A spotlight under a steel block: a housing, and a lens in its channel's color, bright while it sweeps. */
+  /** A light bulb under a steel block (REQ-105), glowing while its channel is on. */
+  private drawBulb(ch: string, on: boolean, cx: number, y: number, s: number, q: (n: number) => number): void {
+    const g = this.ctx, by = y + s * 0.58;
+    g.fillStyle = '#2a2f3e';
+    g.beginPath(); g.roundRect(cx - q(11), y + q(14), q(22), q(22), q(4)); g.fill();
+    if (on) { g.fillStyle = 'rgba(255,226,140,0.45)'; g.beginPath(); g.arc(cx, by, q(40), 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = on ? '#fff3c4' : '#59627a';
+    g.beginPath(); g.arc(cx, by, q(25), 0, Math.PI * 2); g.fill();
+    g.strokeStyle = channelColor(ch); g.lineWidth = q(6); g.stroke();
+  }
   private drawLamp(ch: string, cx: number, y: number, s: number, q: (n: number) => number): void {
     const g = this.ctx, on = this.spots.has(ch);
     g.fillStyle = '#2a2f3e';
@@ -474,14 +486,22 @@ export class Renderer {
     g.beginPath(); g.moveTo(-1.2 * u, -6.5 * u); g.lineTo(2.8 * u, -6.5 * u); g.lineTo(0.8 * u, -2 * u); g.closePath(); g.fill();
   }
   /** A firefly jar breaks (REQ-100): a glassy burst, and its fireflies fly off to wander the board for the rest of the level. */
-  jarBreak(r: number, c: number): void {
+  jarBreak(r: number, c: number, plane = this.midnight.plane): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
-    this.burst(x, y, 'rgba(200,240,225,0.9)', 12, r * 37 + c, 240);
-    this.midnight.light(x, y, 2.5, 0.6, 0.9, 0.2);
+    if (plane === this.midnight.plane) this.burst(x, y, 'rgba(200,240,225,0.9)', 12, r * 37 + c, 240);
+    this.midnight.light(x, y, 2.5, 0.6, 0.9, 0.2, plane);
     for (let i = 0; i < FIREFLIES && this.fireflies.length < 60; i++) {
       const a = (i / FIREFLIES) * Math.PI * 2 + Math.random();
-      this.fireflies.push({ x, y, vx: Math.cos(a) * CELL * 2.2, vy: Math.sin(a) * CELL * 2.2, ph: Math.random() * 7 });
+      this.fireflies.push({ x, y, vx: Math.cos(a) * CELL * 2.2, vy: Math.sin(a) * CELL * 2.2, ph: Math.random() * 7, plane });
     }
+  }
+  /** What happens on the board behind also lights it, if it is dark (REQ-105). */
+  backLight(e: GameEvent): void {
+    const p = this.midnight.plane ? 0 : 1;
+    if (e.type === 'hit') this.midnight.blockHit(e.id);
+    else if (e.type === 'jar') this.jarBreak(e.r, e.c, p);
+    else if (e.type === 'flare') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, e.broke ? LIGHT.flareBreak : LIGHT.flare, e.broke ? 2.6 : 2.0, 1, 0.45, p);
+    else if (e.type === 'bomb') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, LIGHT.bomb, 0.9, 1, 0.6, p);
   }
 
   /** Fireflies wander, blink, and light the dark around them (REQ-100); spotlights sweep while their time lasts (REQ-101). */
@@ -496,7 +516,7 @@ export class Renderer {
       if (f.x < CELL * 0.3 || f.x > W - CELL * 0.3) { f.vx = -f.vx; f.x = Math.max(CELL * 0.3, Math.min(W - CELL * 0.3, f.x)); }
       if (f.y < top || f.y > bottom) { f.vy = -f.vy; f.y = Math.max(top, Math.min(bottom, f.y)); }
       f.ph += dt;
-      this.midnight.glowAt(f.x, f.y, 1.4, 0.8 * fireflyGlow(f.ph), 0.2);
+      this.midnight.glowAt(f.x, f.y, 1.4, 0.8 * fireflyGlow(f.ph), 0.2, f.plane);
     }
     this.beams = [];
     for (const [ch, t] of this.spots) {
@@ -504,19 +524,19 @@ export class Renderer {
       if (n >= SPOT_S) { this.spots.delete(ch); continue; }
       this.spots.set(ch, n);
       const k = Math.min(1, n / 0.3, (SPOT_S - n) / 0.8);
-      w.grid.forEach((row, r) => row.forEach((cell, c) => {
-        if (cell?.t !== 'block' || cell.lamp !== ch) return;
+      for (const [grid, plane] of [[w.grid, 0], [w.back?.grid ?? [], 1]] as const) grid.forEach((row, r) => row.forEach((cell, c) => {
+        if (cell?.t !== 'block' || cell.lamp !== ch || cell.bulb) return;
         // Straight down, sweeping 55° each way, until the beam meets something.
         const a = Math.PI / 2 + 0.96 * Math.sin((n / 2.6) * Math.PI * 2), dx = Math.cos(a), dy = Math.sin(a);
         const x0 = cellX(c) + CELL / 2, y0 = cellY(r) + CELL * 0.85;
         let len = CELL * 0.2;
         for (; len < CELL * 13; len += CELL / 6) {
           const x = x0 + dx * len, y = y0 + dy * len, rr = Math.floor((cellY(0) + CELL - y) / CELL), cc = Math.floor(x / CELL);
-          if (x < 0 || x >= W || rr < 0 || rr >= w.grid.length || (w.grid[rr][cc] && !(rr === r && cc === c))) break;
+          if (x < 0 || x >= W || rr < 0 || rr >= grid.length || (grid[rr][cc] && !(rr === r && cc === c))) break;
         }
-        this.beams.push({ x0, y0, dx, dy, len, k, color: channelColor(ch) });
-        for (let d = CELL * 0.8; d < len; d += CELL * 0.9) this.midnight.glowAt(x0 + dx * d, y0 + dy * d, 0.5 + (d / CELL) * 0.24, 0.85 * k, 0.12 * k);
-        this.midnight.glowAt(x0 + dx * len, y0 + dy * len, 1.3, 0.95 * k, 0.3 * k);
+        if (plane === this.midnight.plane) this.beams.push({ x0, y0, dx, dy, len, k, color: channelColor(ch) });
+        for (let d = CELL * 0.8; d < len; d += CELL * 0.9) this.midnight.glowAt(x0 + dx * d, y0 + dy * d, 0.5 + (d / CELL) * 0.24, 0.85 * k, 0.12 * k, plane);
+        this.midnight.glowAt(x0 + dx * len, y0 + dy * len, 1.3, 0.95 * k, 0.3 * k, plane);
       }));
     }
   }
@@ -538,6 +558,7 @@ export class Renderer {
       g.fillStyle = spot; g.beginPath(); g.arc(ex, ey, half * 1.1, 0, Math.PI * 2); g.fill();
     }
     for (const f of this.fireflies) {
+      if (f.plane !== this.midnight.plane) continue;
       const b = fireflyGlow(f.ph), r = px(16);
       const halo = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
       halo.addColorStop(0, `rgba(225,255,120,${0.9 * b})`); halo.addColorStop(0.3, `rgba(190,255,90,${0.45 * b})`); halo.addColorStop(1, 'rgba(160,255,60,0)');
@@ -899,11 +920,17 @@ export class Renderer {
     const front = frontPlane(w);
     const back: PlaneState | undefined = w.back && (w.flipped ? { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs } : w.back);
     const wv: World = w.back && w.flipped ? { ...w, grid: w.back.grid, walls: w.back.walls, spiders: w.back.spiders, webs: w.back.webs } : w;
+    this.midnight.plane = front;
+    this.lit = new Set(Object.keys(w.channels ?? {}).filter((ch) => w.channels![ch]));
+    this.stepLights(w, dt);
+    // Only one board of two dark (REQ-105): is it the one behind?
+    const darkBehind = this.midnight.on && this.midnight.only !== null && this.midnight.only !== front;
     if (back) {
       g.save();
       g.translate(0, off);
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
       g.restore();
+      if (darkBehind) this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, 1, () => this.midnight.draw(g, { ...w, ...back }, w.balls.filter((b) => (b.plane ?? 0) !== front), [], off, dt, 1 - k));
       // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
       this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => {
         g.filter = `blur(${px(3)}px)`;
@@ -944,12 +971,11 @@ export class Renderer {
     this.drawSpiders(wv, off);
     // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the
     // effects, balls, text, launcher, and aim line so those stay visible.
-    this.stepLights(w, dt);
     // Balls in a bird's claws look and light as they do in flight (birds are on one-board levels only).
     const carried = (w.birds ?? []).flatMap((d) => (d.ball ? [d.ball] : []));
-    if (this.midnight.on) {
+    if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
-      this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt);
+      this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt, this.midnight.only === null ? 1 : 1 - k);
     }
     this.drawLights();
     this.drawFlashes(dt);
@@ -1570,7 +1596,8 @@ export class Renderer {
     switch (b.kind) {
       case 'steel':
         this.drawSteel(b, x, y, s);
-        if (b.lamp) this.drawLamp(b.lamp, cx, y, s, q);
+        if (b.bulb) this.drawBulb(b.lamp!, this.lit.has(b.lamp!), cx, y, s, q);
+        else if (b.lamp) this.drawLamp(b.lamp, cx, y, s, q);
         return;
       case 'bomb':
         g.strokeStyle = '#3b1d00';

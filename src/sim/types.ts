@@ -123,6 +123,8 @@ export interface Block {
   pole?: Pole;
   /** A spotlight on steel (REQ-101): it sweeps for a while each time this channel switches. */
   lamp?: string;
+  /** The lamp is a light bulb: steady while its channel is on (REQ-105). */
+  bulb?: true;
   /** Rubble the tornado drops into an emptied room's gates (REQ-091); steel otherwise. */
   rubble?: boolean;
 }
@@ -369,7 +371,7 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }
@@ -411,7 +413,7 @@ export interface Level {
   cross?: TornadoCross;
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
-  midnight?: boolean;
+  midnight?: boolean | 'A' | 'B'; // a letter: only that board of two is dark
   /** Back plane rows (REQ-067), aligned with `rows`. */
   back?: Token[][];
   /** The level's idea in one sentence (REQ-076); a design note, never shown. */

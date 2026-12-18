@@ -57,6 +57,9 @@ function stage(rows: string[], opts: Record<string, unknown> = {}): World {
   }));
 }
 
+/** A house front with two attic windows (tunnels), and the attic under its roof on the board behind (REQ-105). */
+const ATTIC_FRONT = ['.', '. 6 6 . . . . . . . . . 6 6', '. 6 6 . . . . . . . . . 6 6', '. . . . . T . . . T', '.', '. . . . S1', '.', '. . . . . . . F'];
+const ATTIC_BACK = ['. . . . . . . #', '. . . . . . # B@1 #', '. . . . . # 5 . 5 #', '. . . . # . . . . . #', '. . . # 5 . . 5 . . 5 #', '. . # . . . . . . . . . #', '. . # # . . . . . . . # #', '.'];
 const BASE = [
   '. . . 6 6 6 6 6 6 6 6 6 . . .',
   '. . . 4 4 4 4 4 4 4 4 4 . . .',
@@ -677,6 +680,21 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['# # # # # # # L@1 # # # # # # #', '.', '.', '.', '.', '8 8 . . . . . . . . . . . 8 8', '. . . 6 . . . . . . . 6 . . .', '.', '. 6 . . . . . . . . . . . 6 .', '.', '. . . . S1 . . . . . . . . . .'], { volley: 1, lowestRow: 9, midnight: true });
     return { world: w, events: fire(w, toward(w, 12, 4)), simulate: 7 };
   } },
+  // One dark board of two (REQ-105).
+  { id: 'attic', event: 'switch', name: 'Attic: the board behind is dark, tunnels let light in, and a switch in front turns its bulb on', stage: () => {
+    const w = stage(ATTIC_FRONT, { volley: 5, lowestRow: 8, midnight: 'B', back: ATTIC_BACK.map(padRow) });
+    w.launcherX = cellX(4) + CELL / 2;
+    const ev = fire(w, toward(w, 12, 4));
+    for (let i = 0; i < 4; i++) w.balls.push({ ...makeBall(w, 1 + i * 30), x: cellX(i % 2 ? 9 : 5) + CELL / 2 + 3, vx: 0, vy: -1500 });
+    return { world: w, events: ev, simulate: 7 };
+  } },
+  { id: 'atticFlip', event: 'planeFlip', name: 'Attic: the dark board comes to the front, with its bulb lit', stage: () => {
+    const w = stage(ATTIC_FRONT, { volley: 5, lowestRow: 8, midnight: 'B', back: ATTIC_BACK.map(padRow) });
+    w.launcherX = cellX(7) + CELL / 2;
+    const ev = fire(w, { x: 0.0001, y: -1 });
+    w.balls.push({ ...makeBall(w, 300), x: cellX(4) + CELL / 2, vx: 0, vy: -1500 });
+    return { world: w, events: ev, simulate: 7 };
+  } },
   { id: 'flare', event: 'flare', name: 'Flare block lights up the midnight board', stage: () => {
     // Midnight (REQ-070): balls light their way up a dark board; the flare lights it wide, then fades.
     const w = stage(['. . . 6 6 6 6 6 6 6 6 6', '. . . 4 4 4 l3 4 4 4 4 4', '. . . . . . . . . . .', '. . . 2 2 2 . . . 2 2 2'], { volley: 3, midnight: true });
@@ -766,7 +784,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

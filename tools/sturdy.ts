@@ -68,7 +68,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = join(import.meta.dirname, '../src/levels', set);
   const baseDir = join(import.meta.dirname, `${set}-base`);
   const want = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
-  const ids = readdirSync(dir).filter((f) => /^\d{3}\.json$/.test(f)).map((f) => f.slice(0, 3))
+  const ids = readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f)).map((f) => f.replace('.json', ''))
     .filter((id) => !want.length || want.includes('all') || want.includes(id)).sort();
   let failed = 0;
   for (const id of ids) {

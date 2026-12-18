@@ -46,6 +46,8 @@ export function parseToken(tok: string): Token | null {
   if (both) return both[1] === both[2] ? null : { t: 'door', ch: both[1], and: both[2], open: false };
   const lamp = /^L@([1-9])$/.exec(tok); // a spotlight on steel (REQ-101)
   if (lamp) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: lamp[1] };
+  const bulb = /^B@([1-9])$/.exec(tok); // a light bulb on steel (REQ-105)
+  if (bulb) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: bulb[1], bulb: true };
   const at = tok.indexOf('@');
   if (at >= 0) {
     const base = tok.slice(0, at), ch = tok.slice(at + 1);
@@ -136,7 +138,10 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const chainDamage = json.chainDamage === undefined ? 3 : isInt(json.chainDamage, 1) ? json.chainDamage : (err('chainDamage', 'must be an integer ≥ 1'), 3);
   const madness = parseMadness(json.madness, err);
   // Moonlight lights blocks in the dark and does nothing else, so only a Midnight level may have it (REQ-102).
-  if ([madness].flat().includes('moonlight') && json.midnight !== true) err('madness', 'moonlight needs midnight: true');
+  if ([madness].flat().includes('moonlight') && !json.midnight) err('madness', 'moonlight needs midnight');
+  const dark = json.midnight;
+  if (dark !== undefined && typeof dark !== 'boolean' && dark !== 'A' && dark !== 'B') err('midnight', 'must be true, "A", or "B"');
+  if ((dark === 'A' || dark === 'B') && json.back === undefined) err('midnight', 'one dark board needs two boards');
   const stars = json.stars;
   if (!stars || !isInt(stars.three, 1) || !isInt(stars.two, 1)) err('stars', 'needs integer three and two ≥ 1');
   else if (stars.three > stars.two) err('stars', 'three must be ≤ two');
@@ -343,7 +348,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),
-      ...(json.midnight === true ? { midnight: true } : {}),
+      ...(json.midnight ? { midnight: json.midnight } : {}),
       ...(json.owls === true ? { owls: true } : {}),
       ...(back ? { back } : {}),
       ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),

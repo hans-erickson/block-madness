@@ -9,7 +9,7 @@ import { replay } from '../src/sim/replay';
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(12);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(16);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(i + 1).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();

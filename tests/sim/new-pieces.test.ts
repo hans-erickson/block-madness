@@ -281,6 +281,16 @@ describe('light sources (REQ-100, REQ-101)', () => {
     run(w, 240 * 3, (e) => ev.push(...e));
     expect(ev.some((e) => e.type === 'jar')).toBe(true);
   });
+  it('a light bulb is steel on a switch channel, and one board of two can be dark (REQ-105)', () => {
+    expect(parseToken('B@2')).toMatchObject({ t: 'block', kind: 'steel', lamp: '2', bulb: true });
+    const row = (s: string) => [...s.split(' '), ...Array(15).fill('.')].slice(0, 15).join(' ');
+    const json = { id: 'x', name: 'x', seed: 1, volley: 1, stars: { three: 1, two: 2 }, lowestRow: 9, rows: [row('5 S1')], back: [row('. . B@1')] };
+    expect(parseLevel({ ...json, midnight: 'B' }).level!.midnight).toBe('B');
+    expect(parseLevel({ ...json, midnight: 'C' }).errors[0].path).toBe('midnight');
+    expect(parseLevel({ ...json, rows: [row('5 S1 B@1')], back: undefined, midnight: 'B' }).errors.map((e) => e.path)).toContain('midnight');
+    const w = createWorld(parseLevel({ ...json, midnight: 'B' }).level!);
+    expect(w.back!.grid[9][2]).toMatchObject({ kind: 'steel', lamp: '1', bulb: true });
+  });
   it('a spotlight is steel on a switch channel, and counts as a target of that switch', () => {
     expect(parseToken('L@2')).toMatchObject({ t: 'block', kind: 'steel', lamp: '2' });
     const ok = parseLevel(json(['# # # L@1 # # #', '.', '. . S1 . . . .', '9 9 9 9 9 9 9'], { lowestRow: 8 }));

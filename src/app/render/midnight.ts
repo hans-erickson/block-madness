@@ -5,7 +5,7 @@ import { BACK_SCALE, CELL, VISIBLE_ROWS, W, cellX, cellY, type World } from '../
 import { frontPlane } from '../../sim/world';
 
 type BallT = World['balls'][number];
-interface Light { x: number; y: number; r: number; t: number; life: number; a: number; warm: number }
+interface Light { x: number; y: number; r: number; t: number; life: number; a: number; warm: number; plane: 0 | 1 }
 
 /** Mask resolution relative to logical units: light is soft anyway, so half resolution is enough. */
 const RES = 0.5;
@@ -13,7 +13,7 @@ const FIELD_H = VISIBLE_ROWS * CELL;
 /** How dark the unlit board is (opacity of the mask). */
 const DARK = 0.965;
 /** Light radii in cells (REQ-070). */
-export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
+export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, tunnel: 2.6, bulb: 5.5, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
 
 function sprite(rgb: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -47,10 +47,16 @@ export class Midnight {
   private fresh: number[] = [];
 
   /** Lights for this frame only (fireflies, spotlights), cleared after each draw. */
-  private steady: { x: number; y: number; r: number; a: number; warm: number }[] = [];
+  private steady: { x: number; y: number; r: number; a: number; warm: number; plane: 0 | 1 }[] = [];
+  /** The only dark board of two (REQ-105), or null when every board is dark. */
+  only: 0 | 1 | null = null;
+  /** The board in front, where a light falls unless it names the other. */
+  plane: 0 | 1 = 0;
 
-  reset(on: boolean): void {
-    this.on = on;
+  reset(mode: boolean | 'A' | 'B'): void {
+    this.on = !!mode;
+    this.only = mode === 'A' ? 0 : mode === 'B' ? 1 : null;
+    this.plane = 0;
     this.lights = [];
     this.steady = [];
     this.glow.clear();
@@ -59,13 +65,13 @@ export class Midnight {
   }
 
   /** A light at (x, y) of `cells` radius that fades over `life` seconds; `warm` adds a warm tint on top. */
-  light(x: number, y: number, cells: number, life: number, a = 1, warm = 0): void {
-    if (this.on && this.lights.length < 120) this.lights.push({ x, y, r: cells * CELL, t: 0, life, a, warm });
+  light(x: number, y: number, cells: number, life: number, a = 1, warm = 0, plane = this.plane): void {
+    if (this.on && this.lights.length < 120) this.lights.push({ x, y, r: cells * CELL, t: 0, life, a, warm, plane });
   }
 
   /** A light for this frame only, `cells` in radius. */
-  glowAt(x: number, y: number, cells: number, a: number, warm = 0): void {
-    if (this.on && this.steady.length < 200) this.steady.push({ x, y, r: cells * CELL, a, warm });
+  glowAt(x: number, y: number, cells: number, a: number, warm = 0, plane = this.plane): void {
+    if (this.on && this.steady.length < 200) this.steady.push({ x, y, r: cells * CELL, a, warm, plane });
   }
 
   /** A block was hit: it glows for a moment and fades. */
@@ -77,10 +83,11 @@ export class Midnight {
 
   /**
    * Draw the darkness over the field with every light cut out of it, then the warm glows. `front` are
-   * the balls on the plane in front, `back` those behind (drawn smaller); `off` is the row-advance offset.
+   * the balls on the plane in front, `back` those behind (drawn smaller); `off` is the row-advance offset and `alpha` fades it during a flip.
    */
-  draw(g: CanvasRenderingContext2D, w: World, front: BallT[], back: BallT[], off: number, dt: number): void {
+  draw(g: CanvasRenderingContext2D, w: World, front: BallT[], back: BallT[], off: number, dt: number, alpha = 1): void {
     if (!this.on) return;
+    const here = (l: { plane: 0 | 1 }) => this.only === null || l.plane === this.only;
     if (!this.mask) {
       this.mask = document.createElement('canvas');
       this.mask.width = Math.ceil(W * RES); this.mask.height = Math.ceil(FIELD_H * RES);
@@ -147,7 +154,17 @@ export class Midnight {
         if (cell.kind === 'fire') { cut(cx, cy, 0.9 * CELL, 0.5); warmGlows.push({ x: cx, y: cy, r: CELL * 0.5, a: 0.12 }); }
         const ml = this.moonlit.get(cell.id)?.a ?? 0;
         if (ml > 0) { cut(cx, cy, LIGHT.moon * CELL, ml); coolGlows.push({ x: cx, y: cy, r: CELL * 0.7, a: 0.22 * ml }); }
+        // A bulb lights its part of the board while its switch is on (REQ-105).
+        if (cell.bulb) {
+          const on = !!w.channels?.[cell.lamp!];
+          cut(cx, cy, (on ? LIGHT.bulb : LIGHT.faint) * CELL, on ? 1 : 0.5);
+          if (on) { cut(cx, cy, LIGHT.bulb * CELL * 0.8, 0.9); warmGlows.push({ x: cx, y: cy, r: CELL * 2.2, a: 0.22 }); }
+        }
         if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
+      } else if (cell.t === 'tunnel' && this.only !== null) {
+        // Light from the bright board falls through the tunnel (REQ-105).
+        cut(cx, cy, LIGHT.tunnel * CELL, 0.95);
+        coolGlows.push({ x: cx, y: cy, r: CELL * 1.1, a: 0.16 });
       } else if (cell.t === 'portal' || cell.t === 'channel' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }
@@ -160,9 +177,9 @@ export class Midnight {
       lit(w.tornado.x, w.tornado.y - CELL * 0.4, 2.2 * CELL, 0.45);
       for (const h of w.tornado.held) lit(h.ball.x, h.ball.y, LIGHT.ball * CELL, 0.8);
     }
-    for (const l of this.steady) { cut(l.x, l.y, l.r, l.a); if (l.warm) warmGlows.push({ x: l.x, y: l.y, r: l.r * 0.5, a: l.warm }); }
+    for (const l of this.steady.filter(here)) { cut(l.x, l.y, l.r, l.a); if (l.warm) warmGlows.push({ x: l.x, y: l.y, r: l.r * 0.5, a: l.warm }); }
     this.steady = [];
-    for (const l of this.lights) {
+    for (const l of this.lights.filter(here)) {
       const k = 1 - l.t / l.life;
       const a = l.a * Math.sqrt(k); // holds bright, then fades
       cut(l.x, l.y, l.r, a);
@@ -170,15 +187,15 @@ export class Midnight {
     }
 
     g.save();
-    g.globalAlpha = 1;
+    g.globalAlpha = alpha;
     g.drawImage(this.mask, 0, 0, W, FIELD_H);
     g.globalCompositeOperation = 'lighter';
     for (const s of warmGlows) {
-      g.globalAlpha = Math.min(1, s.a);
+      g.globalAlpha = alpha * Math.min(1, s.a);
       g.drawImage(this.warm!, s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r);
     }
     for (const s of coolGlows) {
-      g.globalAlpha = Math.min(1, s.a);
+      g.globalAlpha = alpha * Math.min(1, s.a);
       g.drawImage(this.cool!, s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r);
     }
     g.restore();
