@@ -86,7 +86,7 @@ export const COMBO_WINDOW_STEPS = 0.75 * 240;
 export const MAX_EVENTS_PER_STEP = 10000;
 
 export type BlockKind =
-  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare' | 'gem' | 'jar';
+  | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare' | 'gem' | 'jar' | 'moon';
 
 export interface Block {
   t: 'block';
@@ -331,6 +331,8 @@ export interface Ball {
   idleHits?: number;
   /** Thrown by a bird (REQ-103): it lights a wide circle in the dark until it comes home (drawing only). */
   thrown?: boolean;
+  /** It touched a moon block: until it comes home, what it hits stays lit in the dark (REQ-106). Drawing only. */
+  moon?: true;
   /** Talon strike (REQ-103): the next block it damages takes double. */
   talon?: boolean;
   /** Steps left in which a thrown ball curves toward nearby blocks (REQ-103). */
@@ -584,6 +586,9 @@ export type GameEvent = (
   | { type: 'flare'; r: number; c: number; broke: boolean }
   /** A firefly jar broke (REQ-100). */
   | { type: 'jar'; r: number; c: number }
+  /** A ball takes moonlight from a moon block; a ball that carries it hits block `id` (REQ-106). */
+  | { type: 'moon'; r: number; c: number }
+  | { type: 'moonlit'; id: number }
   | { type: 'gem'; r: number; c: number; hp: number; coin?: boolean }
   | { type: 'gemLost'; r: number; c: number }
   /** A trapped ball dropped home: no spot for the tornado to take it (REQ-079). */

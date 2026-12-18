@@ -90,6 +90,7 @@ function blockColor(b: Block, maxHp: number): string {
     case 'mega': return '#d9822b';
     case 'flare': return '#c99a1e';
     case 'jar': return '#2f5a4a';
+    case 'moon': return '#39456e';
     case 'gem': return '#123a33';
     case 'rotor': return `hsl(165, 60%, ${52 - Math.min(1, b.hp / Math.max(1, maxHp)) * 12}%)`;
     default: {
@@ -255,6 +256,12 @@ export class Renderer {
   }
   /** A block was hit: in a midnight level it glows for a moment (REQ-070). */
   blockHit(id: number): void { this.midnight.blockHit(id); }
+  moonHit(id: number): void { this.midnight.moonHit(id); }
+  /** A ball takes moonlight from a moon block (REQ-106): a silver ring. */
+  moonTouch(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(214,226,255,0.85)', CELL * 0.3, CELL * 1.3, 0.5, px(6));
+  }
   /** A flare block was hit (REQ-070): a golden ring, and in a midnight level a wide light, widest when it breaks. */
   flare(r: number, c: number, broke: boolean): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
@@ -499,6 +506,7 @@ export class Renderer {
   backLight(e: GameEvent): void {
     const p = this.midnight.plane ? 0 : 1;
     if (e.type === 'hit') this.midnight.blockHit(e.id);
+    else if (e.type === 'moonlit') this.midnight.moonHit(e.id);
     else if (e.type === 'jar') this.jarBreak(e.r, e.c, p);
     else if (e.type === 'flare') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, e.broke ? LIGHT.flareBreak : LIGHT.flare, e.broke ? 2.6 : 2.0, 1, 0.45, p);
     else if (e.type === 'bomb') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, LIGHT.bomb, 0.9, 1, 0.6, p);
@@ -1638,6 +1646,16 @@ export class Renderer {
           g.fillStyle = `rgba(215,255,110,${0.25 + 0.75 * a})`;
           g.beginPath(); g.arc(cx + Math.sin(ph * 0.7) * q(14), cy + q(6) + Math.cos(ph * 0.9 + i) * q(14), q(3.2), 0, Math.PI * 2); g.fill();
         }
+        break;
+      }
+      case 'moon': {
+        // A moon block (REQ-106): a crescent, upper half of the block, with the HP over it.
+        const glow = 0.75 + 0.15 * Math.sin(this.time * 1.8 + b.id);
+        g.save();
+        g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.clip();
+        g.fillStyle = `rgba(226,234,255,${glow * 0.75})`;
+        g.beginPath(); g.arc(cx, cy, q(34), 0.35 * Math.PI, 1.65 * Math.PI); g.arc(cx + q(15), cy, q(28), 1.6 * Math.PI, 0.4 * Math.PI, true); g.closePath(); g.fill();
+        g.restore();
         break;
       }
       case 'flare': {

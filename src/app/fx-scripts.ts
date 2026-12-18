@@ -676,6 +676,19 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['8 8 8 8 8 8 8 8 8 8 8 8 8 8 8', '8 8 8 8 8 8 8 8 8 8 8 8 8 8 8', '.', '.', '. . . . . . . j1 . . . . . . .', '.', '. . 6 6 . . . . . . . 6 6 . .'], { volley: 3, lowestRow: 11, midnight: true });
     return { world: w, events: fire(w, toward(w, 15, 7)), simulate: 9 };
   } },
+  { id: 'moon', event: 'moon', name: 'Moon block: a ball that touches it lights every block it hits, for three shots', stage: () => {
+    const w = stage(['8 8 8 8 8 8 8 8 8 8 8 8 8 8 8', '. 8 . 8 . 8 . 8 . 8 . 8 . 8 .', '.', '.', '8 . . o9 . . . . . . . . . . 8', '8 8 . o9 . . . . . . . . . 8 8'], { volley: 5, lowestRow: 11, midnight: true });
+    const ev = fire(w, toward(w, 4, 5.5));
+    w.balls.push({ ...makeBall(w, 1), x: cellX(9) + CELL / 2, vx: 300, vy: -1469 }); // an ordinary ball, for comparison
+    return { world: w, events: ev, simulate: 6 };
+  } },
+  { id: 'moonlit', event: 'moonlit', name: 'Moonlight reaches the attic: moon blocks under the windows light the dark board behind', stage: () => {
+    const front = ATTIC_FRONT.slice(); front[4] = '. . . . . . o4 . o4'; front[5] = '. . . . . . . . . . . . . . S1'; // out of the way: only moonlight
+    const w = flying(stage(front, { volley: 1, lowestRow: 8, midnight: 'B', back: ATTIC_BACK.map(padRow) }));
+    const paths = [[3.5, 100], [10.5, -100], [5.75, -300], [8.25, 300]]; // past a moon block, then through a window
+    for (let i = 0; i < 12; i++) { const [c, vx] = paths[i % 4]; w.balls.push({ ...makeBall(w, 1 + i * 30), x: cellX(0) + c * CELL + CELL / 2, vx, vy: -Math.sqrt(1500 * 1500 - vx * vx) }); }
+    return { world: w, events: [], simulate: 7 };
+  } },
   { id: 'spotlight', event: 'switch', name: 'A switch turns on a spotlight that sweeps the dark', stage: () => {
     const w = stage(['# # # # # # # L@1 # # # # # # #', '.', '.', '.', '.', '8 8 . . . . . . . . . . . 8 8', '. . . 6 . . . . . . . 6 . . .', '.', '. 6 . . . . . . . . . . . 6 .', '.', '. . . . S1 . . . . . . . . . .'], { volley: 1, lowestRow: 9, midnight: true });
     return { world: w, events: fire(w, toward(w, 12, 4)), simulate: 7 };
@@ -784,7 +797,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

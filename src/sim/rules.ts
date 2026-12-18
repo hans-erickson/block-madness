@@ -368,6 +368,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       if (kind === 'block' && k.cell && k.cell.t === 'block') {
         const b = k.cell;
         if (!isNew) return 'reflect';
+        if (b.kind === 'moon' && !ball.moon) { ball.moon = true; ev.push({ type: 'moon', r: k.r, c: k.c }); } // REQ-106
+        if (ball.moon) ev.push({ type: 'moonlit', id: b.id });
         if (ball.charged && !(b.steel && b.kind === 'push')) {
           // A charged ball pushes the block it hits (and the stack above it) up after this step (DES-019);
           // a steel push block only charges it again.

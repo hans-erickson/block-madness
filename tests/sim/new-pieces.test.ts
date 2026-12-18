@@ -281,6 +281,29 @@ describe('light sources (REQ-100, REQ-101)', () => {
     run(w, 240 * 3, (e) => ev.push(...e));
     expect(ev.some((e) => e.type === 'jar')).toBe(true);
   });
+  it('a ball that touches a moon block carries moonlight until it comes home (REQ-106)', () => {
+    expect(parseToken('o3')).toMatchObject({ t: 'block', kind: 'moon', hp: 3 });
+    const row = (s: string) => [...s.split(' '), ...Array(15).fill('.')].slice(0, 15).join(' ');
+    const level = (tok: string) => parseLevel({ id: 'x', name: 'x', seed: 1, volley: 1, stars: { three: 1, two: 2 }, lowestRow: 9,
+      rows: [Array(15).fill('99').join(' '), row('.'), row('.'), row('.'), row(`. . . . . . . ${tok}`)] }).level!;
+    const shoot = (tok: string) => {
+      const w = createWorld(level(tok)), ev: GameEvent[] = [];
+      // It strikes the block's right side and flies on up to the row of 99s.
+      w.balls.push({ ...makeBall(w, 1), x: X(8), y: cellY(9) + 50, vx: -750, vy: -1299 });
+      w.phase = 'flying';
+      run(w, 240 * 10, (e) => { ev.push(...e); });
+      return { w, ev };
+    };
+    const { w, ev } = shoot('o9');
+    expect(ev.filter((e) => e.type === 'moon')).toHaveLength(1); // once per ball
+    const lit = new Set(ev.flatMap((e) => (e.type === 'moonlit' ? [e.id] : [])));
+    expect(lit.size).toBeGreaterThan(1); // the moon block and what the ball hit after it
+    expect(w.balls.some((b) => b.moon)).toBe(false); // the next volley is plain
+    const plain = shoot('9');
+    expect(plain.ev.some((e) => e.type === 'moon' || e.type === 'moonlit')).toBe(false);
+    // Light only: the shot is the same with an ordinary block.
+    expect(ev.filter((e) => e.type === 'hit').length).toBe(plain.ev.filter((e) => e.type === 'hit').length);
+  });
   it('a light bulb is steel on a switch channel, and one board of two can be dark (REQ-105)', () => {
     expect(parseToken('B@2')).toMatchObject({ t: 'block', kind: 'steel', lamp: '2', bulb: true });
     const row = (s: string) => [...s.split(' '), ...Array(15).fill('.')].slice(0, 15).join(' ');

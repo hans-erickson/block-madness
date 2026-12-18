@@ -1,0 +1,37 @@
+{
+  "id": "p14",
+  "name": "Grand Finale",
+  "seed": 2014,
+  "volley": 30,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 11,
+  "madness": [
+    "mirrorBack",
+    "mitosis"
+  ],
+  "idea": "Fireworks: two boards full of bombs, spinners, and elements that set each other off, and four tunnels that throw balls from one show into the other.",
+  "hint": "Concept: Fireworks. Everything here sets something else off, on both boards. Aim almost anywhere, and watch.",
+  "rows": [
+    "19 b1 19 c19 . . . m19 . . . c19 19 b1 19",
+    "f19 19 19 . Pa . . . . . Pa . 19 19 f19",
+    ". . . . . . p14 b1 p14 . . . . . .",
+    ". . . O . T . . . T . O . . .",
+    ". . . . . . . L| . . . . . . .",
+    ". 14 b1 p14 . . . . . . . p14 b1 14 .",
+    ". . . . . + . . . + . . . . .",
+    ". . T . . . . A . . . . T . ."
+  ],
+  "back": [
+    ". b1 19 c19 f19 . . . . . i19 c19 19 b1 .",
+    ". 19 19 b1 19 . . m19 . . 19 b1 19 19 .",
+    ". . . . . . p14 19 p14 . . . . . .",
+    ". O . . . . . . . . . . . O .",
+    ". . p14 . . . L- . L- . . . p14 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . 14 b1 p14 . p14 b1 14 . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

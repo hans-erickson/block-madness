@@ -13,7 +13,7 @@ const FIELD_H = VISIBLE_ROWS * CELL;
 /** How dark the unlit board is (opacity of the mask). */
 const DARK = 0.965;
 /** Light radii in cells (REQ-070). */
-export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, tunnel: 2.6, bulb: 5.5, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
+export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, tunnel: 1.1, bulb: 5.5, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
 
 function sprite(rgb: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -45,6 +45,8 @@ export class Midnight {
   private moonlit = new Map<number, { until: number; a: number }>();
   /** Blocks hit since the last draw, to be moonlit if the shot has Moonlight madness. */
   private fresh: number[] = [];
+  /** Blocks hit by balls that carry moonlight (REQ-106), since the last draw. */
+  private freshMoon: number[] = [];
 
   /** Lights for this frame only (fireflies, spotlights), cleared after each draw. */
   private steady: { x: number; y: number; r: number; a: number; warm: number; plane: 0 | 1 }[] = [];
@@ -62,6 +64,7 @@ export class Midnight {
     this.glow.clear();
     this.moonlit.clear();
     this.fresh = [];
+    this.freshMoon = [];
   }
 
   /** A light at (x, y) of `cells` radius that fades over `life` seconds; `warm` adds a warm tint on top. */
@@ -73,6 +76,9 @@ export class Midnight {
   glowAt(x: number, y: number, cells: number, a: number, warm = 0, plane = this.plane): void {
     if (this.on && this.steady.length < 200) this.steady.push({ x, y, r: cells * CELL, a, warm, plane });
   }
+
+  /** A ball carrying moonlight hit a block (REQ-106): it stays lit as after a Moonlight volley. */
+  moonHit(id: number): void { if (this.on) this.freshMoon.push(id); }
 
   /** A block was hit: it glows for a moment and fades. */
   blockHit(id: number): void {
@@ -98,13 +104,14 @@ export class Midnight {
     // Moonlight (REQ-102): what the volley hits stays lit until the shot ends, then fades.
     const moon = w.madness.includes('moonlight');
     // A block lit by Moonlight stays lit through the next MOON_SHOTS shots, so later shots can be aimed by it.
-    if (moon) for (const id of this.fresh) this.moonlit.set(id, { until: w.shot + MOON_SHOTS, a: 1 });
+    for (const id of moon ? [...this.fresh, ...this.freshMoon] : this.freshMoon) this.moonlit.set(id, { until: w.shot + MOON_SHOTS, a: 1 });
     for (const [id, m] of this.moonlit) {
       if (w.shot <= m.until) continue;
       m.a -= dt / 0.8;
       if (m.a <= 0) this.moonlit.delete(id);
     }
     this.fresh = [];
+    this.freshMoon = [];
     for (const [id, v] of this.glow) { const n = v - dt / 0.6; if (n <= 0) this.glow.delete(id); else this.glow.set(id, n); }
     for (const l of this.lights) l.t += dt;
     this.lights = this.lights.filter((l) => l.t < l.life);
@@ -134,7 +141,7 @@ export class Midnight {
       else cut(b.x, b.y, LIGHT.ball * CELL, 0.95);
       // Owl's eye (REQ-103): a ball a bird has thrown lights a wide circle until it comes home.
       if (b.thrown) { cut(b.x, b.y, LIGHT.owl * CELL, 0.9); warmGlows.push({ x: b.x, y: b.y, r: CELL * 0.9, a: 0.2 }); }
-      if (b.mad.includes('moonlight')) { cut(b.x, b.y, LIGHT.moonBall * CELL, 0.9); coolGlows.push({ x: b.x, y: b.y, r: CELL, a: 0.3 }); }
+      if (b.moon || b.mad.includes('moonlight')) { cut(b.x, b.y, LIGHT.moonBall * CELL, 0.9); coolGlows.push({ x: b.x, y: b.y, r: CELL, a: 0.3 }); }
     }
     for (const b of back) {
       if (b.state !== 'flying') continue;
@@ -157,14 +164,14 @@ export class Midnight {
         // A bulb lights its part of the board while its switch is on (REQ-105).
         if (cell.bulb) {
           const on = !!w.channels?.[cell.lamp!];
-          cut(cx, cy, (on ? LIGHT.bulb : LIGHT.faint) * CELL, on ? 1 : 0.5);
+          cut(cx, cy, (on ? LIGHT.bulb : LIGHT.faint) * CELL, on ? 1 : 0.12);
           if (on) { cut(cx, cy, LIGHT.bulb * CELL * 0.8, 0.9); warmGlows.push({ x: cx, y: cy, r: CELL * 2.2, a: 0.22 }); }
         }
-        if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
+        if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar' || cell.kind === 'moon') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
       } else if (cell.t === 'tunnel' && this.only !== null) {
         // Light from the bright board falls through the tunnel (REQ-105).
-        cut(cx, cy, LIGHT.tunnel * CELL, 0.95);
-        coolGlows.push({ x: cx, y: cy, r: CELL * 1.1, a: 0.16 });
+        cut(cx, cy, LIGHT.tunnel * CELL, 0.55);
+        coolGlows.push({ x: cx, y: cy, r: CELL * 0.7, a: 0.1 });
       } else if (cell.t === 'portal' || cell.t === 'channel' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }

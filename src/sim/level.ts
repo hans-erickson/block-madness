@@ -8,7 +8,7 @@ export interface LevelError {
 }
 
 const KIND_BY_PREFIX: Record<string, BlockKind> = {
-  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare', j: 'jar',
+  b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare', j: 'jar', o: 'moon',
 };
 const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
 /** Angled steel tokens (REQ-084): the solid half, lower-left, lower-right, upper-left, upper-right. */
@@ -92,7 +92,7 @@ export function parseToken(tok: string): Token | null {
   if (m) return { t: 'block', kind: 'push', hp: Number(m[1]), hidesSpinner: false, hidesPush: true };
   m = /^k([1-9][0-9]{0,3})$/.exec(tok); // only fast balls hurt it (REQ-090)
   if (m) return { t: 'block', kind: 'std', hp: Number(m[1]), hidesSpinner: false, tough: true };
-  m = /^([buhscfiwmrlj])([1-9][0-9]{0,3})$/.exec(tok);
+  m = /^([buhscfiwmrljo])([1-9][0-9]{0,3})$/.exec(tok);
   if (m) return { t: 'block', kind: KIND_BY_PREFIX[m[1]], hp: Number(m[2]), hidesSpinner: false };
   return null;
 }
