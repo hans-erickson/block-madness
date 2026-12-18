@@ -477,8 +477,8 @@ export const VIEWER: ViewerEntry[] = [
     return { world: w, events: ev, simulate: 8 };
   } },
   // Birds on two boards (REQ-107): no ball can reach the walled-in tunnel, but a bird flies over the walls.
-  { id: 'smuggler', event: 'birdCatch', name: 'Smuggler: a bird flies its ball over the steel, down a tunnel, and into the vault on the board behind', stage: () => {
-    const w = stage(SMUGGLE_FRONT, { volley: 7, lowestRow: 16, back: SMUGGLE_BACK, birds: [{ row: 9, col: 4 }, { row: 8, col: 10, dir: 'left' }] });
+  { id: 'smuggler', event: 'birdCatch', name: 'Smuggler: a bird snatches a passing ball and flies it over the steel, down a tunnel, and into the vault on the board behind', stage: () => {
+    const w = stage(SMUGGLE_FRONT, { volley: 7, lowestRow: 16, back: SMUGGLE_BACK, birds: [{ row: 9, col: 4, reach: 0.6 }, { row: 8, col: 10, dir: 'left', reach: 0.6 }] });
     return { world: w, events: fire(w, toward(w, 9, 6)), simulate: 9 };
   } },
   { id: 'smugglerVault', event: 'birdRelease', name: 'Smuggler, seen from the vault: birds come out of the tunnel, throw, and go home', stage: () => {

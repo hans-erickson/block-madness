@@ -296,7 +296,8 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (!b || !isInt(b.row, 2) || b.row >= VISIBLE_ROWS || !isInt(b.col, 0) || b.col >= COLS) return err(p, 'needs a row 2..19 and a col');
     if (b.speed !== undefined && !(typeof b.speed === 'number' && b.speed > 0)) return err(p, 'speed must be > 0');
     if (b.board !== undefined && (!back || (b.board !== 'A' && b.board !== 'B'))) return err(p, 'board must be "A" or "B", on a two-board level');
-    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}) });
+    if (b.reach !== undefined && !(typeof b.reach === 'number' && b.reach > 0 && b.reach <= 3)) return err(p, 'reach must be above 0 and at most 3 cells');
+    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}), ...(b.reach ? { reach: b.reach } : {}) });
   });
   // Paddles (REQ-097): everything they sweep must stay empty.
   const paddles: PaddleSpec[] = [], swept = new Set<number>();

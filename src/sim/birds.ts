@@ -84,13 +84,14 @@ export function dropBirds(w: World): void {
     w.balls.push(d.ball);
     d.ball = null;
     d.t = 0;
+    delete d.grab;
     if (d.trip) d.trip = d.plane === d.home ? undefined : 'back';
   }
 }
 
 /** Smuggling (REQ-107): how fast a bird flies to a tunnel (px a second), and its pauses before a throw and before going home (steps). */
 const FERRY = 8 * CELL;
-const DROP_STEPS = 60, LEAVE_STEPS = 72;
+const DROP_STEPS = 60, LEAVE_STEPS = 72, LOOK_MAX = 72; // it looks for a clear line no longer than LOOK_MAX
 
 /** The tunnel nearest to a point on the active board, or null. */
 function nearestTunnel(w: World, x: number, y: number): { r: number; c: number; x: number; y: number } | null {
@@ -103,11 +104,30 @@ function nearestTunnel(w: World, x: number, y: number): { r: number; c: number; 
   return best;
 }
 
-const hold = (d: Bird, b: Ball): void => { b.x = d.x; b.y = d.y + BIRD_R + b.r * 0.5; };
+/** A snatched ball is drawn into the claws over this many steps (REQ-109). */
+const GRAB_STEPS = 24;
+function hold(d: Bird, b: Ball): void {
+  b.x = d.x;
+  b.y = d.y + BIRD_R + b.r * 0.5;
+  if (!d.grab) return;
+  d.grab.k -= 1 / GRAB_STEPS;
+  if (d.grab.k <= 0) { delete d.grab; return; }
+  b.x += d.grab.x * d.grab.k;
+  b.y += d.grab.y * d.grab.k;
+}
+
+/** Is there a block to break on the other board? */
+const workBehind = (w: World): boolean => !!w.back && w.back.grid.some((row) => row.some((c) => isBreakable(c)));
 
 /** Throw the carried ball at something in sight; `late`: let it go even with nothing in sight. Returns whether it went. */
 function throwBall(w: World, d: Bird, b: Ball, late: boolean, ev: GameEvent[]): boolean {
-  const at = birdTarget(w, b);
+  let at = birdTarget(w, b);
+  if (!at && late && d.trip) {
+    // On a delivery it throws toward some block, even with no clear line to it (REQ-107).
+    const blocks: [number, number][] = [];
+    for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) if (isBreakable(w.grid[r][c])) blocks.push([r, c]);
+    if (blocks.length) { const [r, c] = blocks[Math.floor(w.rng.next() * blocks.length)]; at = { x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 }; }
+  }
   if (at) {
     const dx = at.x - b.x, dy = at.y - b.y, n = Math.sqrt(dx * dx + dy * dy);
     b.vx = dx / n;
@@ -124,6 +144,7 @@ function throwBall(w: World, d: Bird, b: Ball, late: boolean, ev: GameEvent[]): 
   b.thrown = true; b.talon = true; b.homing = THROW_HOMING_STEPS;
   if (late) letPassOut(w, b);
   w.balls.push(b);
+  delete d.grab;
   d.ball = null;
   d.t = 0;
   ev.push({ type: 'birdRelease', x: b.x, y: b.y });
@@ -144,7 +165,7 @@ function stepTrip(w: World, d: Bird, ev: GameEvent[]): boolean {
   b.idle = (b.idle ?? 0) + 1;
   if (d.trip === 'drop') {
     hold(d, b);
-    const late = d.t >= DROP_STEPS + CLEAR_STEPS;
+    const late = d.t >= DROP_STEPS + LOOK_MAX;
     if (d.t < DROP_STEPS || (!late && ((d.t - DROP_STEPS) % LOOK_STEPS || overlaps(w, b).some((f) => f.kind !== 'tunnel')))) return true;
     if (throwBall(w, d, b, late, ev)) d.trip = 'back';
     return true;
@@ -197,12 +218,21 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
     return;
   }
   if (d.t < REST_STEPS) return;
-  // A ball trapped for long enough is left for the tornado.
-  const hit = w.balls.find((o) => o.state === 'flying' && (o.plane ?? 0) === (d.plane ?? 0) && (o.idle ?? 0) < trapSteps(w) && (o.x - d.x) ** 2 + (o.y - d.y) ** 2 < (BIRD_R + o.r) ** 2);
+  // A ball trapped for long enough is left for the tornado. With a reach, it snatches the nearest ball that comes close (REQ-109).
+  let hit: Ball | undefined, best = Infinity;
+  for (const o of w.balls) {
+    if (o.state !== 'flying' || (o.plane ?? 0) !== (d.plane ?? 0) || (o.idle ?? 0) >= trapSteps(w)) continue;
+    const q = (o.x - d.x) ** 2 + (o.y - d.y) ** 2;
+    if (q >= (BIRD_R + o.r + (d.reach ?? 0)) ** 2) continue;
+    if (!d.reach) { hit = o; break; }
+    if (q < best) { best = q; hit = o; }
+  }
   if (!hit) return;
-  w.balls = w.balls.filter((o) => o !== hit);
-  d.ball = hit;
+  const got = hit;
+  w.balls = w.balls.filter((o) => o !== got);
+  d.ball = got;
   d.t = 0;
-  if (w.back && nearestTunnel(w, d.x, d.y)) d.trip = 'out';
+  if (d.reach) d.grab = { x: got.x - d.x, y: got.y - (d.y + BIRD_R + got.r * 0.5), k: 1 };
+  if (workBehind(w) && nearestTunnel(w, d.x, d.y)) d.trip = 'out';
   ev.push({ type: 'birdCatch', x: d.x, y: d.y });
 }

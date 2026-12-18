@@ -368,7 +368,7 @@ export interface MutualState {
 
 export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1; ch?: string; alt?: number }
 /** A bird (REQ-086): starts at (row, col) and flies left and right at that height. */
-export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B' }
+export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B'; reach?: number }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
 
 export type Token =
@@ -508,6 +508,9 @@ export interface Bird {
   plane?: 0 | 1;
   home?: 0 | 1;
   trip?: 'out' | 'drop' | 'back';
+  /** How far from its edge it snatches a ball (px; REQ-109), and the snatched ball's offset from its claws, shrinking to 0. */
+  reach?: number;
+  grab?: { x: number; y: number; k: number };
 }
 
 /** Ways for the tornado to change boards (REQ-099): around the side, through a tunnel, or dropping the balls into one. */

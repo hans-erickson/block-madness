@@ -207,7 +207,8 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   const at = centroid(group);
   const here = findRelease(w, plane, at);
   const cross = here ? null : crossing(w, plane, at);
-  const dest = here ?? cross?.dest;
+  // In a small room every spot is near; with nowhere else to go, one of those will do (the directions are random).
+  const dest = here ?? cross?.dest ?? findRelease(w, plane, at, 0);
   if (!dest) return false;
   // An emptied room behind a one-way gate: the tornado turns the nearest such gate around first.
   let gate: Tornado['gate'];

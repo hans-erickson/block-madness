@@ -75,6 +75,48 @@ describe('birds that smuggle balls between boards (REQ-107)', () => {
     run(v, 240 * 10);
     expect(v.phase).toBe('aiming');
   });
+  it('does not wait long in the tunnel when no block is in a clear line, and delivers nothing to a clear board', () => {
+    // The only block is level with the tunnel, too flat for a clear throw.
+    const flat = ['. . . . # # # # # # # . . . .', '. . . . # . . . . . # . . . .', '. . . . # 9 . . . 9 # . . . .', '. . . . # # # # # # # . . . .'];
+    const w = world({ back: flat }), d = load(w);
+    let inside = 0, thrown = 0;
+    run(w, 240 * 4, (ev) => { if (d.trip === 'drop') inside++; thrown += ev.filter((e) => e.type === 'birdRelease').length; });
+    expect(thrown).toBeGreaterThan(0);
+    expect(inside).toBeLessThan(160);
+    const v = world({ back: vault.map((r) => r.replace(/9/g, '.')) }), e = load(v);
+    let crossed = false;
+    run(v, 240 * 4, () => { crossed ||= e.plane === 1; });
+    expect(crossed).toBe(false);
+  });
+  it('with a reach, a bird snatches a ball that only comes close (REQ-109)', () => {
+    const caught = (reach?: number) => {
+      const w = world({ birds: [{ row: 8, col: 4, ...(reach ? { reach } : {}) }] }), d = load(w), b = w.balls[w.balls.length - 1];
+      b.x = d.x + 48; // past the bird's edge, within a cell of it
+      b.y = d.y + 100;
+      const jumps: number[] = [];
+      let x = b.x, y = b.y, n = 0;
+      run(w, 60, (ev) => {
+        n += ev.filter((e) => e.type === 'birdCatch').length;
+        const at = d.ball ?? b;
+        jumps.push(Math.hypot(at.x - x, at.y - y));
+        x = at.x; y = at.y;
+      });
+      return { n, jump: Math.max(...jumps) };
+    };
+    expect(caught().n).toBe(0);
+    expect(caught(0.6).n).toBe(1);
+    expect(caught(0.6).jump).toBeLessThan(12); // it glides into the claws, never jumps
+    expect(parseLevel(json(['9'], { birds: [{ row: 12, col: 3, reach: 9 }] })).errors[0].path).toBe('birds[0]');
+  });
+  it('a ball stuck in a small room with blocks left gets the tornado, not a trip home (REQ-079)', () => {
+    const w = world({ birds: undefined, rows: ['. . . . . . . . . . . . . . .', '. . . . . . # # # . . . . . .', '. . . . . . # T # . . . . . .', '. . . . . . # # # . . . . . .'].map(full) });
+    w.phase = 'flying';
+    w.balls.push({ ...makeBall(w, 1), plane: 1, x: X(6), y: cellY(16) + CELL / 2, vx: 1500, vy: 0, idle: 8 * 240, idleHits: 99 });
+    const seen: string[] = [];
+    run(w, 240 * 6, (ev) => { for (const e of ev) if (/^tornado(Release)?$|^freed$/.test(e.type)) seen.push(e.type); });
+    expect(seen.slice(0, 2)).toEqual(['tornado', 'tornadoRelease']);
+    expect(seen).not.toContain('freed');
+  });
   it('a board for a bird needs two boards', () => {
     expect(parseLevel(json(['9'], { birds: [{ row: 12, col: 3, board: 'B' }] })).errors[0].path).toBe('birds[0]');
   });

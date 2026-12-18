@@ -125,7 +125,7 @@ export function createWorld(level: Level): World {
     });
   }
   if (level.paddles) w.paddles = level.paddles.map((p) => ({ ...p, id: newId(w), on: false, k: 0 }));
-  if (level.birds) w.birds = level.birds.map((b, i) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, y0: cellY(b.row) + CELL / 2, phase: i * 330, dir: b.dir, speed: b.speed, ball: null, ...(level.back ? { plane: b.board === 'B' ? 1 as const : 0 as const, home: b.board === 'B' ? 1 as const : 0 as const } : {}), t: 240 }));
+  if (level.birds) w.birds = level.birds.map((b, i) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, y0: cellY(b.row) + CELL / 2, phase: i * 330, dir: b.dir, speed: b.speed, ball: null, ...(b.reach ? { reach: b.reach * CELL } : {}), ...(level.back ? { plane: b.board === 'B' ? 1 as const : 0 as const, home: b.board === 'B' ? 1 as const : 0 as const } : {}), t: 240 }));
   spawnSpiders(w, []);
   return w;
 }
