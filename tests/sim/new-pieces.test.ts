@@ -205,7 +205,7 @@ describe('plated blocks (REQ-090), refill rows (REQ-092)', () => {
 });
 
 describe('in the effects viewer, and nowhere else yet', () => {
-  it.each(['coin', 'keyDone', 'timerSwitch', 'fuse', 'clank', 'rubble', 'birdCatch', 'birdRelease', 'portalWrap', 'rotorSwitch'])('%s shows its event', (id) => {
+  it.each(['coin', 'keyDone', 'timerSwitch', 'fuse', 'clank', 'rubble', 'birdCatch', 'birdRelease', 'portalWrap', 'rotorSwitch', 'channel'])('%s shows its event', (id) => {
     const v = VIEWER.find((x) => x.id === id)!;
     const s = v.stage(), seen = new Set<string>(s.events.map((e) => e.type));
     for (let i = 0; i < s.simulate * 240; i++) {
@@ -214,8 +214,60 @@ describe('in the effects viewer, and nowhere else yet', () => {
     }
     expect(seen.has(v.event!)).toBe(true);
   });
-  it('no campaign level uses birds before chapter 9, or refill rows and rubble, which are only ideas', () => {
+  it('no campaign level uses birds before chapter 9, or refill rows, rubble, and channels, which are only ideas', () => {
     CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 80 ? L.birds : null) ?? L.refill ?? L.seal ?? null, L.name).toBeNull());
+    for (const L of CAMPAIGN_LEVELS) expect(L.rows.flat().some((t) => t.t === 'channel'), L.name).toBe(false);
+  });
+});
+
+describe('channels (REQ-104)', () => {
+  // A channel at row 10, column 3, with a block far off so the shot goes on.
+  const board = (tok: string, extra: string[] = []) => {
+    const w = createWorld(lvl(['. . . . . . . . . . . . . . 9', '.', `. . . ${tok}`, ...extra], { volley: 1, lowestRow: 12 - 2 - extra.length }));
+    fire(w, UP);
+    step(w);
+    w.balls = [makeBall(w, 1e9)]; // a queued ball keeps the shot running
+    return w;
+  };
+  const cx = X(3), cy = cellY(10) + CELL / 2;
+  /** Sends a ball from (x, y) along (vx, vy) and returns it as it leaves the channel, with the events seen. */
+  function through(tok: string, x: number, y: number, vx: number, vy: number) {
+    const w = board(tok);
+    const b = { ...makeBall(w, 0), state: 'flying' as const, x, y, vx: vx * 1500, vy: vy * 1500 };
+    w.balls.push(b);
+    let at: { x: number; y: number; vx: number; vy: number } | null = null, n = 0;
+    run(w, 240 * 0.6, (ev) => { for (const e of ev) if (e.type === 'channel') { n++; at ??= { x: b.x, y: b.y, vx: b.vx, vy: b.vy }; } });
+    return { at: at!, n };
+  }
+  it('parses the eight directions, and a switch wire', () => {
+    expect(['Cn', 'Cne', 'Ce', 'Cse', 'Cs', 'Csw', 'Cw', 'Cnw'].map((t) => (parseToken(t) as { dir: number }).dir)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(parseToken('Cne@2')).toEqual({ t: 'channel', dir: 1, ch: '2' });
+    expect(parseToken('Cx')).toBeNull();
+  });
+  it('balls coming in three different ways all leave an up-right channel the same way, on its center line, once each', () => {
+    const runs = [through('Cne', cx - CELL, cy + 6, 1, -0.2), through('Cne', cx + 10, cy + CELL, -0.2, -1), through('Cne', cx + CELL, cy - 9, -1, 0.15)];
+    for (const { at, n } of runs) {
+      expect(n).toBe(1);
+      expect(at.vx).toBeCloseTo(runs[0].at.vx, 6);
+      expect(at.vy).toBeCloseTo(runs[0].at.vy, 6);
+      expect(at.vx).toBeGreaterThan(0);
+      expect(at.vy).toBeLessThan(0);
+      // On the line through the center: no offset across the direction (1, −1)/√2.
+      expect(Math.abs((at.x - cx) + (at.y - cy)) / Math.SQRT2).toBeLessThan(1e-6);
+    }
+  });
+  it('a right channel sends balls right and up, 5° off level', () => {
+    const { at } = through('Ce', cx - 10, cy + CELL, 0.3, -1);
+    expect(at.vx).toBeGreaterThan(0);
+    expect((Math.atan2(-at.vy, at.vx) * 180) / Math.PI).toBeCloseTo(5, 3);
+  });
+  it('a switch turns a wired channel 45° clockwise', () => {
+    const w = board('Ce@1', ['. . . . . . . S1']);
+    const ch = w.grid.flat().find((c) => c?.t === 'channel') as { dir: number };
+    toggleChannel(w, '1', []);
+    expect(ch.dir).toBe(3);
+    toggleChannel(w, '1', []);
+    expect(ch.dir).toBe(4);
   });
 });
 

@@ -418,6 +418,24 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2 + 3;
     return { world: w, events: fire(w, UP), simulate: 2.5 };
   } },
+  { id: 'channel', event: 'channel', name: 'Channels send every ball one way; a switch turns the wired one', stage: () => {
+    // Five balls come at one up-right channel from five directions and all leave along its line, toward the blocks
+    // (REQ-104). A sixth runs along the bottom into the switch, which turns the wired channel on the right a step.
+    const w = flying(stage([
+      '. . . . . . . . . . . 9 9 9 9', '. . . . . . . . . . . 9 9 9 9', '.', '.', '.', '.', '. . . . . . . Cne . . . . . . .',
+      '.', '. . . . . . . . . . . . Cn@1 . .', '. . . . . . . . . . . . . . S1', '.',
+    ], { volley: 1, lowestRow: 6 }));
+    const cx = cellX(7) + CELL / 2, cy = cellY(10) + CELL / 2, n = Math.SQRT1_2;
+    const from: [number, number, number, number][] = [
+      [-3.2, 0.2, 1, 0], [0.15, 3.6, 0, -1], [4.4, -0.1, -1, 0], [-4.6, 4.6, n, -n], [5.4, 5.4, -n, -n],
+    ];
+    for (const [ox, oy, vx, vy] of from) {
+      w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cx + ox * CELL, y: cy + oy * CELL, vx: vx * 1500, vy: vy * 1500 });
+    }
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(1) + CELL / 2, y: cellY(7) + CELL / 2, vx: 1500, vy: 0 });
+    w.launcherX = cellX(9) + CELL / 2;
+    return { world: w, events: [], simulate: 5 };
+  } },
   // Pieces built ahead of their levels (REQ-086..REQ-097); AHEAD below names those that no level uses yet.
   { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and throws it at a block', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
@@ -714,7 +732,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

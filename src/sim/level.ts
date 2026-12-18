@@ -1,6 +1,6 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
-import { CELL, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec } from './types';
+import { CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -54,7 +54,7 @@ export function parseToken(tok: string): Token | null {
     if (base === 'g') return { t: 'well', ch, off: true };
     const t = parseToken(base);
     if (!t) return null;
-    if (t.t === 'gate' || t.t === 'well' || t.t === 'portal') return { ...t, ch };
+    if (t.t === 'gate' || t.t === 'well' || t.t === 'portal' || t.t === 'channel') return { ...t, ch };
     if (t.t === 'block' && t.kind === 'rotor') return { ...t, ch };
     return null;
   }
@@ -76,6 +76,8 @@ export function parseToken(tok: string): Token | null {
   if (tok === 'O') return { t: 'bumper' };
   if (tok === 'A') return { t: 'accel' };
   if (tok === 'G') return { t: 'well' };
+  const chn = /^C(n|ne|e|se|s|sw|w|nw)$/.exec(tok); // a channel (REQ-104)
+  if (chn) return { t: 'channel', dir: (CHANNEL_DIRS as readonly string[]).indexOf(chn[1]) };
   if (tok in GATE_BY_TOKEN) return { t: 'gate', dir: GATE_BY_TOKEN[tok] };
   let m = /^P([a-z])$/.exec(tok);
   if (m) return { t: 'portal', pair: m[1] };

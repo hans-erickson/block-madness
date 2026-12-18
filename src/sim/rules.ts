@@ -7,7 +7,7 @@ import {
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Switch, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
-import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
+import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, CHANNEL_VEC, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
 import { BURN_STEPS, BURN_TICK, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
@@ -26,6 +26,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     else if (cell.t === 'door') cell.open = !cell.open;
     else if (cell.t === 'well' && cell.swap) cell.pole = cell.pole === 1 ? -1 : 1; // REQ-094
     else if (cell.t === 'well' || cell.t === 'emag') cell.off = !cell.off;
+    else if (cell.t === 'channel') cell.dir = (cell.dir + 1) % 8; // REQ-104
     else if (cell.t === 'block' && cell.kind === 'rotor') { cell.turn = (cell.turn ?? 0) + 1; ev.push({ type: 'rotor', id: cell.id, turn: cell.turn }); }
   }
   // Walls (REQ-087): a switched wall reverses, or trades speeds (0 stops it).
@@ -558,6 +559,18 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         if (ball.tunnelLock === key) return;
         ball.tunnelLock = key;
         ball.tunnelHit = true;
+      } else if (kind === 'channel' && cell.t === 'channel' && ball.portalLock !== cell.id) {
+        // A channel (REQ-104, DES-055): onto its center line, then on its way at the ball's own speed.
+        const [dx, dy] = CHANNEL_VEC[cell.dir];
+        const cx = cellX(k.c) + CELL / 2, cy = cellY(k.r) + CELL / 2;
+        const t = (ball.x - cx) * dx + (ball.y - cy) * dy;
+        ball.x = cx + t * dx;
+        ball.y = cy + t * dy;
+        ball.vx = dx;
+        ball.vy = dy;
+        fixVelocity(ball);
+        ball.portalLock = cell.id;
+        ev.push({ type: 'channel', r: k.r, c: k.c, dir: cell.dir });
       } else if (kind === 'portal' && cell.t === 'portal' && ball.portalLock !== cell.id) {
         const partner = findPortalPartner(w, cell.id, cell.pair, cell.end === undefined && !cell.hub ? undefined : (w.channels?.[cell.ch!] ? 1 : 0));
         if (!partner) return;

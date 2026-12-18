@@ -3,13 +3,13 @@ import type { GameEvent } from '../sim/types';
 
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
-  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'grow' | 'rotor' | 'gate'
+  | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'channel' | 'grow' | 'rotor' | 'gate'
   | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'shock' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -37,6 +37,8 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   portalCharge: [{ f: 330, f2: 495, type: 'sine', dur: 0.2, gain: 0.1 }, { f: 990, f2: 1485, type: 'triangle', dur: 0.14, gain: 0.03 }],
   // A rising zap; higher for a faster ball (REQ-056).
   accel: [{ f: 440, f2: 1760, type: 'sawtooth', dur: 0.16, gain: 0.07 }, { f: 880, f2: 2640, type: 'sine', dur: 0.12, gain: 0.06 }],
+  // A soft rising whoosh as a channel sends a ball its way (REQ-104).
+  channel: [{ f: 0, type: 'noise', dur: 0.09, gain: 0.04 }, { f: 360, f2: 1080, type: 'sine', dur: 0.12, gain: 0.06 }],
   // A swelling "whomp" as a ball grows (REQ-058).
   grow: [{ f: 140, f2: 420, type: 'triangle', dur: 0.22, gain: 0.16 }, { f: 280, f2: 840, type: 'sine', dur: 0.18, gain: 0.06 }],
   // A bigger, lower swell for a Giga ball (REQ-058).

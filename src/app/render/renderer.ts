@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type Block, type Emag, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, type Block, type Channel, type Emag, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -34,6 +34,8 @@ const BACK_FAIL_ALPHA = 0.55;
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; size?: number; spin?: number }
 interface Crack { x: number; y: number; life: number; seed: number }
 interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
+/** A channel's streak along its way out (REQ-104). */
+interface Streak { x: number; y: number; a: number; life: number }
 interface Blast { x: number; y: number; t: number }
 interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean; coin: boolean; back?: boolean }
 interface Faller { x: number; y: number; vy: number; life: number; type: SpiderType }
@@ -149,6 +151,7 @@ export class Renderer {
   private coin = false;
   private cracks: Crack[] = [];
   private flashes: Flash[] = [];
+  private streaks: Streak[] = [];
   private fallers: Faller[] = [];
   private blasts: Blast[] = [];
   private floaters: Floater[] = [];
@@ -217,6 +220,7 @@ export class Renderer {
     this.maxHp = m;
     this.particles = [];
     this.flashes = [];
+    this.streaks = [];
     this.fallers = [];
     this.blasts = [];
     this.floaters = [];
@@ -736,6 +740,11 @@ export class Renderer {
     this.floater('Overload!', Math.max(CELL * 4, Math.min(W - CELL * 4, x)), ty, '#fff27a', CELL * 1.5, true, 1.6);
   }
 
+  /** A channel sends a ball its way (REQ-104): a short streak along the way out. */
+  channelKick(r: number, c: number, dir: number): void {
+    this.streaks.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, a: (dir * Math.PI) / 4, life: 0.3 });
+  }
+
   /** An accelerator bumper kicks a ball: a hot ring, brighter for a faster ball (REQ-056). */
   accelKick(x: number, y: number, speed: number): void {
     const t = (speed - 1) / (ACCEL_MAX - 1);
@@ -1135,6 +1144,7 @@ export class Renderer {
             if (cell.ch) this.badge(cx, cy, cell.ch);
             break;
           }
+          case 'channel': this.drawChannel(cell, x0, y0); break;
           case 'gate': {
             // One-way gate (REQ-060): a bar with chevrons pointing the way balls may cross.
             const v = cell.dir === 'up' || cell.dir === 'down';
@@ -1688,6 +1698,47 @@ export class Renderer {
     if (!this.onBack) this.text(String(b.hp), cx, cy + q(2), q(34), '#ffffff');
   }
 
+  /**
+   * A channel (REQ-104): a teal tile with chevrons running its way, eased toward its direction the short way round
+   * when a switch turns it.
+   */
+  private drawChannel(cell: Channel, x0: number, y0: number): void {
+    const g = this.ctx;
+    const target = (cell.dir * Math.PI) / 4;
+    const shown = this.turns.get(cell.id) ?? target;
+    let d = (target - shown) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    const now = Math.abs(d) < 1e-3 ? target : shown + d * Math.min(1, this.frameDt * 12);
+    this.turns.set(cell.id, now);
+    const cx = x0 + CELL / 2, cy = y0 + CELL / 2, h = CELL / 2 - px(4);
+    g.save();
+    g.fillStyle = 'rgba(30,150,135,0.28)';
+    g.strokeStyle = 'rgba(80,230,205,0.75)';
+    g.lineWidth = px(3);
+    g.beginPath(); g.roundRect(cx - h, cy - h, h * 2, h * 2, px(10)); g.fill(); g.stroke();
+    g.beginPath(); g.roundRect(cx - h, cy - h, h * 2, h * 2, px(10)); g.clip();
+    g.translate(cx, cy);
+    g.rotate(now);
+    // A lane along the channel's way (up, once rotated): two rails, and narrow chevrons drifting between them.
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(80,230,205,0.6)';
+    g.lineWidth = px(3);
+    g.beginPath(); g.moveTo(-px(14), -CELL); g.lineTo(-px(14), CELL); g.moveTo(px(14), -CELL); g.lineTo(px(14), CELL); g.stroke();
+    const step = CELL * 0.34, phase = (this.time * 1.6) % 1;
+    g.lineWidth = px(5);
+    for (let i = -2; i <= 2; i++) {
+      const y = -(i + phase) * step;
+      const fade = 1 - Math.abs(y) / (CELL * 0.62);
+      if (fade <= 0) continue;
+      g.strokeStyle = `rgba(170,255,238,${(0.95 * fade).toFixed(3)})`;
+      g.beginPath(); g.moveTo(-px(7), y + px(8)); g.lineTo(0, y - px(4)); g.lineTo(px(7), y + px(8)); g.stroke();
+    }
+    g.restore();
+    if (cell.ch) this.badge(cx, cy, cell.ch);
+  }
+
   /** A rotating block, eased toward its current 45° step (REQ-059). */
   private drawRotor(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
@@ -2068,6 +2119,16 @@ export class Renderer {
     }
     g.globalAlpha = 1;
     this.flashes = this.flashes.filter((f) => f.life > 0);
+    // Channel streaks (REQ-104): a bright line from the center along the way out, fading.
+    g.lineCap = 'round';
+    for (const s of this.streaks) {
+      s.life -= dt;
+      const k = Math.max(0, s.life / 0.3), len = CELL * (0.6 + 1.2 * (1 - k));
+      g.strokeStyle = `rgba(170,255,238,${(0.85 * k).toFixed(3)})`;
+      g.lineWidth = px(8) * k + px(2);
+      g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + Math.sin(s.a) * len, s.y - Math.cos(s.a) * len); g.stroke();
+    }
+    this.streaks = this.streaks.filter((s) => s.life > 0);
   }
 
   private drawBlasts(dt: number): void {

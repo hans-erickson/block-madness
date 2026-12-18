@@ -10,7 +10,7 @@ import {
 } from './types';
 
 export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door' | 'paddle';
-export type TriggerKind = 'pickup' | 'laser' | 'portal' | 'tunnel';
+export type TriggerKind = 'pickup' | 'laser' | 'portal' | 'tunnel' | 'channel';
 
 export interface Contact {
   id: number;
@@ -169,6 +169,12 @@ export function overlaps(w: World, ball: Ball): Found[] {
         case 'bumper': kind = 'bumper'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, BUMPER_R); break;
         case 'pickup': kind = 'pickup'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R); break;
         case 'laser': kind = 'laser'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R); break;
+        case 'channel': {
+          // A channel (REQ-104) takes a ball once its center is inside the cell.
+          kind = 'channel';
+          if (Math.abs(ball.x - cx) < CELL / 2 && Math.abs(ball.y - cy) < CELL / 2) hit = { nx: 0, ny: 0, depth: 0 };
+          break;
+        }
         case 'portal': {
           kind = 'portal';
           // Teleport only when the ball centre is inside the portal.

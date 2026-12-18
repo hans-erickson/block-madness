@@ -539,7 +539,8 @@ export function step(w: World): GameEvent[] {
         if (b.portalLock !== null) {
           const p = findPortal(w, b.portalLock);
           const dx = b.x - (p?.x ?? 0), dy = b.y - (p?.y ?? 0), lim = PORTAL_R + b.r;
-          if (!p || dx * dx + dy * dy > lim * lim) b.portalLock = null;
+          // A channel's lock lets go once the ball's center has left its cell (REQ-104).
+          if (!p || (p.channel ? Math.abs(dx) >= CELL / 2 || Math.abs(dy) >= CELL / 2 : dx * dx + dy * dy > lim * lim)) b.portalLock = null;
         }
         return true;
       });
@@ -625,11 +626,11 @@ function ballHome(w: World, b: Ball, ev: GameEvent[]): void {
   ev.push({ type: 'return', x: b.x });
 }
 
-function findPortal(w: World, id: number): { x: number; y: number } | null {
+function findPortal(w: World, id: number): { x: number; y: number; channel: boolean } | null {
   for (let r = 0; r < w.grid.length; r++)
     for (let c = 0; c < COLS; c++) {
       const cell = w.grid[r][c];
-      if (cell && cell.id === id) return { x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 };
+      if (cell && cell.id === id) return { x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, channel: cell.t === 'channel' };
     }
   return null;
 }

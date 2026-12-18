@@ -148,7 +148,7 @@ export class Midnight {
         const ml = this.moonlit.get(cell.id)?.a ?? 0;
         if (ml > 0) { cut(cx, cy, LIGHT.moon * CELL, ml); coolGlows.push({ x: cx, y: cy, r: CELL * 0.7, a: 0.22 * ml }); }
         if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
-      } else if (cell.t === 'portal' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
+      } else if (cell.t === 'portal' || cell.t === 'channel' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }
     }

@@ -146,6 +146,16 @@ export interface Well { t: 'well'; id: number; ch?: string; off?: boolean; pole?
 /** Electromagnet (REQ-095): solid; while on, it pulls the moving walls in its row or column. Balls don't feel it. */
 export interface Emag { t: 'emag'; id: number; ch?: string; off?: boolean }
 export type GateDir = 'up' | 'down' | 'left' | 'right';
+/**
+ * Channel (REQ-104): not solid; a ball whose center enters the cell leaves along its center line in direction `dir`
+ * (0 = up, each step 45° clockwise). A switch on channel `ch` turns it one step.
+ */
+export interface Channel { t: 'channel'; id: number; dir: number; ch?: string }
+/** Channel directions in token order (`Cn`, `Cne`, …), clockwise from up. */
+export const CHANNEL_DIRS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+const D = 0.7071067811865476; // √½, written out: the sim uses no transcendental functions (REQ-036)
+/** Unit velocity for each channel direction, in screen terms (y grows downward). */
+export const CHANNEL_VEC: readonly (readonly [number, number])[] = [[0, -1], [D, -D], [1, 0], [D, D], [0, 1], [-D, D], [-1, 0], [-D, -D]];
 /** One-way gate (REQ-060): balls cross it only in `dir`. */
 export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
 /**
@@ -167,7 +177,7 @@ export interface Door { t: 'door'; id: number; ch: string; open: boolean;
   pole?: Pole }
 /** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
 export interface Tunnel { t: 'tunnel'; id: number; lastShot: number }
-export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Emag | Gate | Switch | Door | Tunnel;
+export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Emag | Gate | Channel | Switch | Door | Tunnel;
 /** Channel color by switch channel (REQ-065). */
 export const CHANNEL_COLOR: Record<string, string> = { '1': '#ff6bd6', '2': '#6bc8ff', '3': '#ffb347', '4': '#9dff6b' };
 export const channelColor = (ch: string): string => CHANNEL_COLOR[ch] ?? '#ffffff';
@@ -366,6 +376,7 @@ export type Token =
   | { t: 'well'; ch?: string; off?: boolean; pole?: Pole; swap?: true }
   | { t: 'emag'; ch?: string; off?: boolean }
   | { t: 'gate'; dir: GateDir; ch?: string }
+  | { t: 'channel'; dir: number; ch?: string }
   | { t: 'switch'; ch: string; timer?: true; fuse?: true }
   | { t: 'door'; ch: string; open: boolean; pole?: Pole; and?: string }
   | { t: 'tunnel' };
@@ -544,6 +555,7 @@ export type GameEvent = (
   | { type: 'crumble'; r: number; c: number; broke: boolean }
   | { type: 'rotor'; id: number; turn: number }
   | { type: 'gate'; id: number }
+  | { type: 'channel'; r: number; c: number; dir: number }
   | { type: 'switch'; id: number; ch: string; on: boolean }
   /** A paddle starts to swing (REQ-097). */
   | { type: 'paddle'; id: number; on: boolean }

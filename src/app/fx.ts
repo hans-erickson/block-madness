@@ -45,6 +45,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   portalCharge: { name: 'Portal charge' },
   overload: { name: 'Overload', visual: (r, e) => { r.portalVanish(e.r2, e.c2, e.pair); r.portalVanish(e.r, e.c, e.pair); r.overloadBurst(e.r, e.c, e.pair); } },
   spinner: { name: 'Spinner' },
+  channel: { name: 'A channel sends a ball its way', visual: (r, e) => r.channelKick(e.r, e.c, e.dir) },
   accel: { name: 'Accelerator bumper', visual: (r, e) => { const p = mid(e.r, e.c); r.accelKick(p.x, p.y, e.speed); } },
   grow: { name: 'Mega block grows a ball (Mega, or Giga if it already was)', visual: (r, e) => r.growRing(e.x, e.y, e.giga) },
   shatter: { name: 'A frozen block shatters', visual: (r, e) => r.shatter(e.r, e.c) },

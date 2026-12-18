@@ -94,7 +94,7 @@ export function trapRoom(w: World, b: Ball): TrapRoom | null {
         continue;
       }
       if (r === r0 && c === c0) return null; // the ball overlaps an object: no clear room
-      if (cell.t === 'portal' || cell.t === 'tunnel' || cell.t === 'well' || cell.t === 'door') return null;
+      if (cell.t === 'portal' || cell.t === 'channel' || cell.t === 'tunnel' || cell.t === 'well' || cell.t === 'door') return null;
       if (cell.t === 'gate') { if (!edgeGates.some((g) => g.r === r && g.c === c)) edgeGates.push({ r, c, dir: cell.dir }); continue; }
       if ((cell.t === 'block' && cell.kind === 'gem') || isBreakable(cell)) hasWork = true;
     }
