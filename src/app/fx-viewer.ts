@@ -8,7 +8,8 @@ import { playEffects } from './fx';
 import { SPEED_MIN_LOG2, VIEWER, labelOf, statusOf, speedAt, speedLabel, type Staged } from './fx-scripts';
 import { MADNESS_COLOR, Renderer } from './render/renderer';
 import { MADNESS_NAME } from './madness';
-import { Hud, el } from './ui/screens';
+import { fxNoteText, type FxNote } from './note-text';
+import { Hud, Overlay, el, noteScreen } from './ui/screens';
 
 const ICON = {
   prev: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
@@ -18,6 +19,8 @@ const ICON = {
   // A 2 × 2 grid of tiles: the list of every effect.
   list: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>',
   close: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>',
+  // A pencil: write a note.
+  note: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>',
   paths: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" d="M3 21C5 11 12 7 16 7"/><circle cx="19" cy="7" r="3" fill="currentColor"/></svg>',
 };
 
@@ -59,6 +62,10 @@ export class FxViewer {
   private cards: HTMLButtonElement[] = [];
   private thumbs: HTMLImageElement[] = [];
   private thumbNext = -1;
+  /** The play-test note box (REQ-080): while it is open, playback holds still and the viewer's keys wait. */
+  private overlay = new Overlay();
+  private noteOpen = false;
+  private toastTimer = 0;
 
   constructor(root: HTMLElement) {
     const canvas = el('canvas');
@@ -69,6 +76,7 @@ export class FxViewer {
       iconButton(ICON.next, 'Next effect', 'fx-next', () => this.go(1)),
       iconButton(ICON.list, 'All effects (L)', 'fx-list', () => this.toggleList()),
       this.pathsBtn,
+      iconButton(ICON.note, 'Write a note (N)', 'fx-note', () => this.openNote()),
       el('label', { class: 'fx-speed-box' }, this.speedInput, this.speedText));
     this.pathsBtn.setAttribute('aria-pressed', 'false');
     this.speedInput.addEventListener('input', () => this.setSpeed(Number(this.speedInput.value)));
@@ -78,8 +86,10 @@ export class FxViewer {
     this.setSpeed(saved);
     this.hud.root.classList.add('fx-hud');
     this.toast.hidden = true;
+    this.toast.dataset.testid = 'fx-toast';
     this.buildList();
-    root.append(el('div', { class: 'game fx' }, this.label, this.hud.root, stageBox, this.toast, bar, this.listPanel));
+    root.append(el('div', { class: 'game fx' }, this.label, this.hud.root, stageBox, this.toast, bar, this.listPanel, this.overlay.root));
+    this.overlay.hide();
     this.renderer = new Renderer(canvas);
     const onResize = () => this.renderer.resize();
     window.addEventListener('resize', onResize);
@@ -88,6 +98,7 @@ export class FxViewer {
     // Browsers start audio only after a gesture: the first click unlocks it and replays.
     root.addEventListener('pointerdown', () => this.audio.unlock(), { capture: true });
     window.addEventListener('keydown', (e) => {
+      if (this.noteOpen) return; // the note box has the keys
       if (!this.listPanel.hidden) {
         // The list is open: Escape (or L outside the filter box) closes it; Enter picks the first match.
         if (e.key === 'Escape' || ((e.key === 'l' || e.key === 'L') && e.target !== this.filter)) { e.preventDefault(); this.toggleList(false); }
@@ -99,6 +110,7 @@ export class FxViewer {
       else if (e.key === 'ArrowRight') this.go(1);
       else if (e.key === ' ') { e.preventDefault(); this.go(0); }
       else if (e.key === 'p' || e.key === 'P') this.togglePaths();
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); this.openNote(); }
       else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); this.toggleList(true); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -220,6 +232,53 @@ export class FxViewer {
   }
   private traceCount = 0;
 
+  /**
+   * The play-test note box (REQ-080, DES-042): playback holds still at this moment, and Done saves the note
+   * through the dev server as a text file naming the entry and the moment. No snapshot: every entry is
+   * staged the same way each time, so the entry and the time say where the note belongs.
+   */
+  openNote(): void {
+    const s = this.staged;
+    if (!s || this.noteOpen) return;
+    this.toggleList(false);
+    this.noteOpen = true;
+    const entry = VIEWER[this.index];
+    const n: Omit<FxNote, 'note'> = {
+      format: 'block-madness-fx-note', id: entry.id, index: this.index + 1, count: VIEWER.length, label: labelOf(entry),
+      time: Math.round(this.simT * 100) / 100, simulate: s.simulate, speed: speedLabel(this.speed), created: new Date().toISOString(),
+    };
+    const close = () => { this.noteOpen = false; this.overlay.hide(); };
+    noteScreen(this.overlay, `${n.index}. ${n.label} · ${n.time.toFixed(2)} s`, (text) => {
+      close();
+      if (text.trim()) void this.sendNote({ ...n, note: text }).then((msg) => this.flash(msg));
+    }, close, 'Saved as a text file naming this entry and moment.');
+  }
+
+  /** Post a note to the dev server (snapshots/<time>-fx-<entry>.txt), or download it as text. */
+  private async sendNote(n: FxNote): Promise<string> {
+    try {
+      const r = await fetch('__note', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(n) });
+      if (r.ok) return `Note saved: snapshots/${((await r.json()) as { name: string }).name}`;
+    } catch { /* no dev server: download instead */ }
+    const name = `fx-note-${n.id}-${n.created.replace(/[:.]/g, '-')}.txt`;
+    const a = el('a', { href: URL.createObjectURL(new Blob([fxNoteText(n)], { type: 'text/plain' })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    return `Note downloaded: ${name}`;
+  }
+
+  /** Show a message in the toast for a few seconds, then put back the entry's own text (its madness line), if any. */
+  private flash(msg: string): void {
+    clearTimeout(this.toastTimer);
+    this.toast.textContent = msg;
+    this.toast.hidden = false;
+    this.toastTimer = window.setTimeout(() => {
+      const m = this.staged?.madness;
+      this.toast.textContent = m?.text ?? '';
+      this.toast.hidden = !m;
+    }, 3000);
+  }
+
   /** Move by `d` entries (0 replays the current one) and play it from the start. */
   go(d: number): void {
     this.index = (this.index + d + VIEWER.length) % VIEWER.length;
@@ -235,6 +294,7 @@ export class FxViewer {
     this.renderer.setLevel(s.world);
     for (const b of this.hud.root.querySelectorAll('.mad-burst')) b.remove(); // leftovers from the previous entry
     this.showHud(s.world);
+    clearTimeout(this.toastTimer);
     this.toast.hidden = !s.madness;
     this.toast.textContent = s.madness?.text ?? '';
     this.play(s.events);
@@ -252,12 +312,13 @@ export class FxViewer {
 
   private frame(t: number): void {
     // Slow motion scales game time; sounds still play at their normal pitch and length.
-    const dt = (this.lastT ? Math.min(0.05, (t - this.lastT) / 1000) : 0) * this.speed;
+    // An open note box holds everything still, so the note is written against the moment it describes.
+    const dt = (this.lastT ? Math.min(0.05, (t - this.lastT) / 1000) : 0) * (this.noteOpen ? 0 : this.speed);
     this.lastT = t;
     const s = this.staged;
     if (s) {
       const w = s.world;
-      if (s.again && this.simLeft > 0 && w.phase === 'aiming') this.play(fire(w, s.again));
+      if (s.again && !this.noteOpen && this.simLeft > 0 && w.phase === 'aiming') this.play(fire(w, s.again));
       if (this.simLeft > 0 && w.phase === 'flying') {
         this.acc += dt;
         const ev: GameEvent[] = [];
@@ -273,7 +334,8 @@ export class FxViewer {
       }
       this.showHud(w);
       // CSS animations (the HUD's "MADNESS!" burst) follow the playback speed too.
-      for (const an of document.getAnimations()) if (an.playbackRate !== this.speed) an.playbackRate = this.speed;
+      const rate = this.noteOpen ? 0 : this.speed;
+      for (const an of document.getAnimations()) if (an.playbackRate !== rate) an.playbackRate = rate;
       this.renderer.draw(w, { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: w.mutual.held, showFps: null,
         traces: this.showPaths ? [...this.traces.values()].flat() : undefined }, dt);
     }

@@ -25,3 +25,32 @@ export function noteText(s: NoteSource, snapshotName: string): string {
     '',
   ].join('\n');
 }
+
+/** A note written in the effects viewer (REQ-080): no snapshot, since every entry is staged the same way each time. */
+export interface FxNote {
+  format: 'block-madness-fx-note';
+  /** The entry's id, its 1-based place in the list, and the list's length. */
+  id: string;
+  index: number;
+  count: number;
+  /** The entry's label, as the viewer shows it. */
+  label: string;
+  /** Seconds of the entry played when the note was opened, out of its staged length. */
+  time: number;
+  simulate: number;
+  speed: string;
+  created: string;
+  note: string;
+}
+
+/** Header lines naming the viewer entry and the moment, a blank line, then the note. */
+export function fxNoteText(n: FxNote): string {
+  return [
+    `Effects viewer ${n.index} / ${n.count}: ${n.label} (${n.id})`,
+    `At ${n.time.toFixed(2)} s of ${n.simulate} s, speed ${n.speed}`,
+    `Written ${n.created}`,
+    '',
+    n.note.trimEnd(),
+    '',
+  ].join('\n');
+}

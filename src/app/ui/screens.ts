@@ -260,7 +260,8 @@ export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
  * The play-test note box (REQ-080, DES-042). Keys typed in it never reach the game; Ctrl/Cmd+Enter is
  * Done and Escape is Cancel. The overlay is lighter so the board stays visible.
  */
-export function noteScreen(o: Overlay, about: string, done: (text: string) => void, cancel: () => void): void {
+export function noteScreen(o: Overlay, about: string, done: (text: string) => void, cancel: () => void,
+  saved = 'Saved with a snapshot of this moment.'): void {
   const ta = el('textarea', { class: 'note-text', rows: '6', 'data-testid': 'note-text', placeholder: 'What should change here?' });
   ta.addEventListener('keydown', (e) => {
     e.stopPropagation();
@@ -275,7 +276,7 @@ export function noteScreen(o: Overlay, about: string, done: (text: string) => vo
     el('div', { class: 'row' },
       button('Done', () => done(ta.value), 'primary', 'note-done'),
       button('Cancel', cancel, '', 'note-cancel')),
-    el('p', { class: 'hint' }, 'Saved with a snapshot of this moment. Ctrl+Enter: Done · Esc: Cancel'),
+    el('p', { class: 'hint' }, `${saved} Ctrl+Enter: Done · Esc: Cancel`),
   );
   o.root.classList.add('note');
   requestAnimationFrame(() => ta.focus());

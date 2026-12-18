@@ -1,18 +1,41 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { noteText, type NoteSource } from './src/app/note-text';
+import { fxNoteText, noteText, type FxNote, type NoteSource } from './src/app/note-text';
 
 /**
  * Snapshots (REQ-078, DES-040), dev server only: POST /__snapshot saves the JSON body to
  * snapshots/<time>-<level>.json, plus <same name>.txt when it carries a play-test note (REQ-080, DES-042);
- * GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`).
+ * GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`). POST /__note saves a note written in the
+ * effects viewer as snapshots/<time>-fx-<entry>.txt, with no snapshot (its entries are staged the same every time).
  */
 function snapshots(): Plugin {
   const dir = join(import.meta.dirname, 'snapshots');
   return {
     name: 'block-madness-snapshots',
     configureServer(server) {
+      server.middlewares.use('/__note', (req, res) => {
+        const send = (code: number, body: unknown) => {
+          res.statusCode = code;
+          res.setHeader('content-type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        if (req.method !== 'POST') return send(405, { error: 'POST' });
+        let body = '';
+        req.on('data', (c: Buffer) => { body += c; });
+        req.on('end', () => {
+          let n: Partial<FxNote>;
+          try { n = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
+          if (n.format !== 'block-madness-fx-note' || typeof n.note !== 'string' || !n.note.trim()) return send(400, { error: 'not a note' });
+          const when = (n.created ?? new Date().toISOString()).replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
+          const id = String(n.id ?? 'entry').replace(/[^\w-]/g, '');
+          mkdirSync(dir, { recursive: true });
+          let file = `${when}-fx-${id}.txt`;
+          for (let k = 2; existsSync(join(dir, file)); k++) file = `${when}-fx-${id}-${k}.txt`;
+          writeFileSync(join(dir, file), fxNoteText(n as FxNote));
+          send(200, { name: file });
+        });
+      });
       server.middlewares.use('/__snapshot', (req, res) => {
         const send = (code: number, body: unknown) => {
           res.statusCode = code;

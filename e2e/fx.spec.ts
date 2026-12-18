@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 test('the effects viewer steps through effects with icon buttons and keys (REQ-053)', async ({ page }) => {
@@ -78,4 +80,52 @@ test('the list opens on a button or L, filters by name, and jumps to the chosen 
   // Thumbnails are drawn in the background.
   await page.keyboard.press('l');
   await expect(page.getByTestId('fx-item-1').locator('img')).toHaveAttribute('src', /^data:image\/png/);
+});
+
+// Play-test notes in the viewer (REQ-080): a text file naming the entry and moment, and no snapshot.
+const snapFiles = () => { try { return new Set(readdirSync('snapshots')); } catch { return new Set<string>(); } };
+const newFiles = (before: Set<string>) => [...snapFiles()].filter((f) => !before.has(f));
+
+test('N opens a note box that holds playback; the viewer keys type into it; Done saves a text file (REQ-080)', async ({ page }) => {
+  await page.goto('/');
+  const label = page.getByTestId('fx-label');
+  await expect(label).toHaveText(/^1 \/ /);
+  await page.keyboard.press('ArrowRight');
+  await expect(label).toHaveText(/^2 \/ \d+ · Block hit$/);
+  await expect(page.getByTestId('fx-note')).toHaveAttribute('title', 'Write a note (N)');
+  await page.waitForTimeout(200);
+  const before = snapFiles();
+  await page.keyboard.press('n');
+  const text = page.getByTestId('note-text');
+  await expect(text).toBeFocused();
+  await page.keyboard.type('spark looks flat; play it slower');
+  await expect(text).toHaveValue('spark looks flat; play it slower');
+  await expect(label).toHaveText(/^2 \/ /); // typed l, p, and n stayed in the box
+  await expect(page.getByTestId('fx-list-panel')).toBeHidden();
+  await page.getByTestId('note-done').click();
+  await expect(page.getByTestId('fx-toast')).toHaveText(/^Note saved: snapshots\/\d{8}-\d{6}-fx-hit\.txt$/);
+  await expect(text).toHaveCount(0);
+  const files = newFiles(before);
+  try {
+    expect(files).toHaveLength(1);
+    expect(readFileSync(join('snapshots', files[0]), 'utf8')).toMatch(
+      /^Effects viewer 2 \/ \d+: Block hit \(hit\)\nAt \d+\.\d\d s of 1\.2 s, speed ×1\nWritten .+\n\nspark looks flat; play it slower\n$/);
+  } finally {
+    for (const f of files) unlinkSync(join('snapshots', f));
+  }
+});
+
+test('the note button opens the box; Escape discards the note (REQ-080)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('fx-label')).toHaveText(/^1 \/ /);
+  await page.waitForTimeout(200);
+  const before = snapFiles();
+  await page.getByTestId('fx-note').click();
+  await page.getByTestId('note-text').fill('never mind');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('note-text')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight'); // the viewer keys work again
+  await expect(page.getByTestId('fx-label')).toHaveText(/^2 \/ /);
+  await page.waitForTimeout(300);
+  expect(newFiles(before)).toEqual([]);
 });
