@@ -33,5 +33,6 @@
   ],
   "idea": "Pickups, bombs, and lasers from the first chapter are back: one laser runs through the bottom row of all three rooms, and spiders walk over the rooms and web the blocks you were saving.",
   "hint": "Each ball through a laser hits its whole row or column, and spiders web the first gap they reach.",
-  "madness": "myriad"
+  "madness": "myriad",
+  "meter": 0.16
 }

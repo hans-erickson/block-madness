@@ -4,8 +4,8 @@
   "seed": 3055,
   "volley": 15,
   "stars": {
-    "three": 8,
-    "two": 12
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 13,
   "rows": [
@@ -20,6 +20,7 @@
   "hint": "Break every marked block to open the doors.",
   "intro": true,
   "madness": "mitosis",
+  "meter": 0.5,
   "spiders": [
     {
       "atShot": 2,

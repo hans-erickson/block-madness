@@ -19,6 +19,7 @@
   "hint": "Small spiders are fast, but their webs hold only two balls.",
   "intro": true,
   "madness": "magma",
+  "meter": 0.65,
   "spiders": [
     {
       "atShot": 1,

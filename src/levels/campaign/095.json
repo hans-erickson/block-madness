@@ -4,8 +4,8 @@
   "seed": 3095,
   "volley": 10,
   "stars": {
-    "three": 11,
-    "two": 17
+    "three": 9,
+    "two": 14
   },
   "lowestRow": 13,
   "rows": [
@@ -19,5 +19,6 @@
   ],
   "idea": "Armored and heavy blocks are slow work, and push blocks at the bottom shove the low stacks back up so there is time for Meteor balls to melt through.",
   "hint": "Armored blocks gain 1 HP whenever a neighbor breaks; touch an arrow block, and the next block that ball hits moves up.",
-  "madness": "meteor"
+  "madness": "meteor",
+  "meter": 0.35
 }

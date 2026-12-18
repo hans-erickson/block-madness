@@ -4,8 +4,8 @@
   "seed": 3076,
   "volley": 18,
   "stars": {
-    "three": 10,
-    "two": 15
+    "three": 9,
+    "two": 14
   },
   "lowestRow": 12,
   "rows": [
@@ -20,5 +20,6 @@
   ],
   "idea": "The vault opens only while both timers run, and the timers face each other in the little room under it, so balls let in through its floor can light both and slip up through the doors.",
   "hint": "Both lights must be on at once. Get balls into the little room under the vault.",
-  "madness": "mirror"
+  "madness": "mirror",
+  "meter": 0.12
 }

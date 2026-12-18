@@ -4,8 +4,8 @@
   "seed": 3070,
   "volley": 24,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
@@ -28,5 +28,6 @@
       "speed": 120
     }
   ],
-  "madness": "meteor"
+  "madness": "meteor",
+  "meter": 0.05
 }

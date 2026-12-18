@@ -32,5 +32,6 @@
   ],
   "idea": "The side vaults have no door: a ball gets in through a portal across the board, or a bird throws it over the wall.",
   "hint": "A ball entering a portal leaves its twin inside a vault, and birds carry balls over the walls.",
-  "madness": "mitosis"
+  "madness": "mitosis",
+  "meter": 0.3
 }

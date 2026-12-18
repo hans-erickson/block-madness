@@ -4,8 +4,8 @@
   "seed": 3059,
   "volley": 14,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
@@ -31,6 +31,7 @@
     }
   ],
   "madness": "mitosis",
+  "meter": 0.5,
   "paddles": [
     {
       "row": 14,

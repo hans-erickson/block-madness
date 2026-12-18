@@ -4,8 +4,8 @@
   "seed": 3062,
   "volley": 20,
   "stars": {
-    "three": 10,
-    "two": 15
+    "three": 7,
+    "two": 11
   },
   "lowestRow": 13,
   "rows": [
@@ -19,5 +19,6 @@
   ],
   "idea": "Steel corks plug two steel bottles, and only a ball that touched a push block can shove them up out of the necks; each push block leaves a steel one behind when it breaks, so the corks can always be reached.",
   "hint": "Arrow blocks let a ball push steel up, too. A broken one leaves a steel arrow block that never wears out.",
-  "madness": "meteor"
+  "madness": "meteor",
+  "meter": 0.12
 }

@@ -29,5 +29,6 @@
       "webHp": 8
     }
   ],
-  "madness": "mirror"
+  "madness": "mirror",
+  "meter": 0.3
 }

@@ -30,6 +30,7 @@
     }
   ],
   "madness": "mega",
+  "meter": 0.4,
   "paddles": [
     {
       "row": 15,

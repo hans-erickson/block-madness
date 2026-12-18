@@ -31,5 +31,6 @@
       ]
     }
   ],
-  "intro": true
+  "intro": true,
+  "meter": 0.5
 }

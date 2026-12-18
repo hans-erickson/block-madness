@@ -24,5 +24,6 @@
     "magma",
     "moonlight"
   ],
+  "meter": 0.8,
   "midnight": true
 }

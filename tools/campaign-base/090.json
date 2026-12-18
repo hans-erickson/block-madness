@@ -21,6 +21,7 @@
     "mitosis",
     "magma"
   ],
+  "meter": 0.3,
   "midnight": true,
   "birds": [
     {

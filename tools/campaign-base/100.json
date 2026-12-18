@@ -22,5 +22,6 @@
   "madness": [
     "magma",
     "meteor"
-  ]
+  ],
+  "meter": 0.3
 }

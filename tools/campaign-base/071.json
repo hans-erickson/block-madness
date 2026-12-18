@@ -27,5 +27,6 @@
   "idea": "Each board has its vault on a different side, and the plane switch decides which board the next shot goes to.",
   "hint": "Two boards to clear. The white switch brings the other one to the front, and new shots go there.",
   "intro": true,
-  "madness": "magma"
+  "madness": "magma",
+  "meter": 0.12
 }

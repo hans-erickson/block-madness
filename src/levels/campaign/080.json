@@ -28,5 +28,8 @@
     ". . . . . . . . . . . . . . ."
   ],
   "idea": "The vault is on the board behind and needs both the fuse on this board and the timer beside it, so burn the fuse first and then send balls through.",
-  "madness": "mega"
+  "madness": "mega",
+  "waive": {
+    "rare-madness": "Two keys open one vault of few, tough blocks, so combos are rare at any meter size; the puzzle is the point."
+  }
 }

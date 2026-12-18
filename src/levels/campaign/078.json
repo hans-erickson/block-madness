@@ -4,8 +4,8 @@
   "seed": 3078,
   "volley": 16,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 3,
+    "two": 5
   },
   "lowestRow": 12,
   "rows": [
@@ -29,5 +29,6 @@
     ". . . . . . . . . . . . . . ."
   ],
   "idea": "The vault is sealed in front, but the tunnels in its floor start on the board behind, and its one-way gates keep every ball that gets in.",
-  "madness": "mutual"
+  "madness": "mutual",
+  "meter": 0.16
 }

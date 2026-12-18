@@ -27,5 +27,6 @@
   "idea": "Half the blocks are on a second board behind this one, and only balls that go through a tunnel can reach them.",
   "hint": "A tunnel takes a ball to the board behind.",
   "intro": true,
-  "madness": "mitosis"
+  "madness": "mitosis",
+  "meter": 0.3
 }

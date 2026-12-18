@@ -4,8 +4,8 @@
   "seed": 3048,
   "volley": 3,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 2,
   "rows": [
@@ -45,5 +45,6 @@
       "len": 1,
       "dir": "left"
     }
-  ]
+  ],
+  "meter": 0.12
 }

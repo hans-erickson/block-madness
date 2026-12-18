@@ -19,5 +19,6 @@
   "idea": "Myriad brings a different madness every time, and each part of the board suits another one, so save the next volley for its best target.",
   "hint": "Myriad: each madness volley is a different kind. The meter shows which one is next.",
   "intro": true,
-  "madness": "myriad"
+  "madness": "myriad",
+  "meter": 0.12
 }

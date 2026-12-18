@@ -19,6 +19,7 @@
   "idea": "A web over the only slot in the steel works for you: feed it balls, break it, and they burst loose inside the vault.",
   "hint": "Let the web over the slot catch some balls, then break it.",
   "madness": "mirror",
+  "meter": 0.3,
   "spiders": [
     {
       "atShot": 1,

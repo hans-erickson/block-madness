@@ -31,5 +31,6 @@
     }
   ],
   "intro": true,
-  "madness": "mutual"
+  "madness": "mutual",
+  "meter": 0.08
 }

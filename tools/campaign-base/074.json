@@ -20,5 +20,6 @@
   "idea": "Each switch opens the doors right above it for four seconds, so bounce balls off it and up through them, and whatever gets inside stays to finish the job.",
   "hint": "This switch opens the doors above it for four seconds.",
   "intro": true,
-  "madness": "mutual"
+  "madness": "mutual",
+  "meter": 0.3
 }

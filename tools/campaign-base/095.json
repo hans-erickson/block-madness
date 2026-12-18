@@ -19,5 +19,6 @@
   ],
   "idea": "Armored and heavy blocks are slow work, and push blocks at the bottom shove the low stacks back up so there is time for Meteor balls to melt through.",
   "hint": "Armored blocks gain 1 HP whenever a neighbor breaks; touch an arrow block, and the next block that ball hits moves up.",
-  "madness": "meteor"
+  "madness": "meteor",
+  "meter": 0.35
 }

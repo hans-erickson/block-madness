@@ -19,6 +19,7 @@
   "hint": "A large spider's web can hold eight balls. Break it to get them back.",
   "intro": true,
   "madness": "mega",
+  "meter": 0.5,
   "spiders": [
     {
       "atShot": 1,

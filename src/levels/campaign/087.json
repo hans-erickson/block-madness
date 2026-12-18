@@ -4,8 +4,8 @@
   "seed": 3087,
   "volley": 7,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 12,
   "rows": [
@@ -21,6 +21,7 @@
     "mitosis",
     "moonlight"
   ],
+  "meter": 0.12,
   "midnight": true,
   "birds": [
     {

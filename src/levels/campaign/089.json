@@ -4,8 +4,8 @@
   "seed": 3089,
   "volley": 6,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 12,
   "rows": [
@@ -24,5 +24,6 @@
     "magma",
     "moonlight"
   ],
+  "meter": 0.8,
   "midnight": true
 }

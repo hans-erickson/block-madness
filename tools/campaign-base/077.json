@@ -19,5 +19,6 @@
   ],
   "idea": "Two switches work the same doors, so a volley that hits both of them undoes its own work.",
   "hint": "Each switch undoes the other. Hit only one.",
-  "madness": "mirrorTop"
+  "madness": "mirrorTop",
+  "meter": 0.1
 }

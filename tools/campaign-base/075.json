@@ -21,6 +21,7 @@
   "hint": "A fuse works only once. There is no undoing it.",
   "intro": true,
   "madness": "mitosis",
+  "meter": 0.16,
   "paddles": [
     {
       "row": 16,

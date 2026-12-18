@@ -46,5 +46,6 @@
     "magma",
     "mirrorTop"
   ],
+  "meter": 0.8,
   "midnight": true
 }

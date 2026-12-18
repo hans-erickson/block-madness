@@ -4,8 +4,8 @@
   "seed": 3004,
   "volley": 4,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 10,
   "hint": "Get a ball into the cup and let it work.",
@@ -18,5 +18,6 @@
     ". . . # 2 . . . . . 2 # . . .",
     ". . . # # # . . . # # # . . .",
     "1 1 . . . . . . . . . . . 1 1"
-  ]
+  ],
+  "meter": 0.25
 }

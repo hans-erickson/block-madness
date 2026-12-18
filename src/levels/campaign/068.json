@@ -4,8 +4,8 @@
   "seed": 3068,
   "volley": 14,
   "stars": {
-    "three": 9,
-    "two": 14
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
@@ -20,5 +20,6 @@
   ],
   "idea": "Every ball can only turn +, so the switch that swaps the magnets decides which doorways pull and which push.",
   "hint": "The switch swaps every magnet's sign.",
-  "madness": "mega"
+  "madness": "mega",
+  "meter": 0.08
 }

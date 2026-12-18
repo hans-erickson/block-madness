@@ -19,5 +19,6 @@
   "idea": "Each key opens the vault on the other side, and the big middle vault opens only once both keys are broken.",
   "hint": "Doors with two lights need both keys.",
   "intro": true,
-  "madness": "magma"
+  "madness": "magma",
+  "meter": 0.22
 }

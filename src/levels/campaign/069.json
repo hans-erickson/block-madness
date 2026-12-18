@@ -29,5 +29,6 @@
       "speed": 120
     }
   ],
-  "madness": "mitosis"
+  "madness": "mitosis",
+  "meter": 0.16
 }

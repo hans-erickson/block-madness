@@ -20,6 +20,7 @@
   "hint": "Break every marked block to open the doors.",
   "intro": true,
   "madness": "mitosis",
+  "meter": 0.5,
   "spiders": [
     {
       "atShot": 2,

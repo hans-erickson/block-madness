@@ -4,8 +4,8 @@
   "seed": 3056,
   "volley": 15,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 3,
+    "two": 5
   },
   "lowestRow": 11,
   "rows": [
@@ -41,6 +41,7 @@
   ],
   "intro": true,
   "madness": "mirrorTop",
+  "meter": 0.22,
   "spiders": [
     {
       "atShot": 2,

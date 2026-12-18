@@ -4,8 +4,8 @@
   "seed": 3047,
   "volley": 12,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 7,
+    "two": 11
   },
   "lowestRow": 13,
   "rows": [
@@ -20,5 +20,6 @@
   "idea": "Gravity wells bend balls around the corners into two rooms that no straight shot can enter.",
   "hint": "A gravity well pulls balls toward it. Curve a shot around the corner.",
   "intro": true,
-  "madness": "magma"
+  "madness": "magma",
+  "meter": 0.5
 }

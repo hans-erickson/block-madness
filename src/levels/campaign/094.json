@@ -26,5 +26,6 @@
   ],
   "idea": "Vines grow on both boards, and the ones behind can only be reached through the tunnels, so leaving them for later lets them spread.",
   "hint": "Vines grow into an empty cell whenever a neighbor breaks, and a tunnel takes a ball to the board behind.",
-  "madness": "mega"
+  "madness": "mega",
+  "meter": 0.22
 }

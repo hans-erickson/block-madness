@@ -28,5 +28,6 @@
       "speed": 120
     }
   ],
-  "madness": "meteor"
+  "madness": "meteor",
+  "meter": 0.05
 }

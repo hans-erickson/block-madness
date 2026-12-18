@@ -28,5 +28,6 @@
   ],
   "idea": "Gem: a fuse behind plating opens a shaft on the other board, and the tunnel at the top of the shaft leads back into the sealed room with the gem.",
   "hint": "A gem. The way in is on the other side.",
-  "madness": "mitosis"
+  "madness": "mitosis",
+  "meter": 0.08
 }

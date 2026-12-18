@@ -4,8 +4,8 @@
   "seed": 3057,
   "volley": 17,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 12,
   "rows": [
@@ -20,6 +20,7 @@
   "hint": "Hit the switch to swing the trap doors open. The next hit shuts them.",
   "intro": true,
   "madness": "mutual",
+  "meter": 0.3,
   "paddles": [
     {
       "row": 15,

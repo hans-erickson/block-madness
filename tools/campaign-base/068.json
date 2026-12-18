@@ -20,5 +20,6 @@
   ],
   "idea": "Every ball can only turn +, so the switch that swaps the magnets decides which doorways pull and which push.",
   "hint": "The switch swaps every magnet's sign.",
-  "madness": "mega"
+  "madness": "mega",
+  "meter": 0.08
 }

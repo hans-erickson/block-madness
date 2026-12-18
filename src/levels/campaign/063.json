@@ -19,5 +19,6 @@
   "idea": "The + and − blocks give balls a side, and each magnet pulls the balls of the other side up into its pocket.",
   "hint": "Magnets pull balls with the opposite sign and push away their own.",
   "intro": true,
-  "madness": "mitosis"
+  "madness": "mitosis",
+  "meter": 0.65
 }

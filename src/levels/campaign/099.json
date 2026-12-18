@@ -4,8 +4,8 @@
   "seed": 3099,
   "volley": 14,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 9,
   "rows": [
@@ -23,5 +23,6 @@
   ],
   "idea": "Gem: the vault is sealed steel, and in the narrow chamber the portal leads to, a ball charged by the arrow block shoves a piece of its wall up, or a Meteor volley melts it.",
   "madness": "myriad",
+  "meter": 0.08,
   "hint": "Touch an arrow block, and the next block that ball hits moves up, steel and all."
 }

@@ -19,5 +19,6 @@
   "idea": "Only + balls pass the left doorway and only − balls the right one, and each sign is handed out on the other side of the board.",
   "hint": "A signed doorway lets in only balls with the same sign.",
   "intro": true,
-  "madness": "mirrorTop"
+  "madness": "mirrorTop",
+  "meter": 0.12
 }
