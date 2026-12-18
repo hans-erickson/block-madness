@@ -250,6 +250,39 @@ describe('two planes (REQ-067)', () => {
   });
 });
 
+describe('both boards work the same way (REQ-067)', () => {
+  // The same pieces on board A or B: a spinner, a laser, and a burning block.
+  const pieces = ['9 . . . 9', '.', '. . L| . 9', '.', '.'].map(R15), blank = ['9', '.', '.', '.', '.'].map(R15);
+  const play = (plane: 0 | 1) => {
+    const w = createWorld(parseLevel(raw(plane ? blank : pieces, { back: plane ? pieces : blank, lowestRow: 9 })).level!);
+    const grid = () => (plane ? w.back!.grid : w.grid);
+    const r = grid().findIndex((row) => row[2]?.t === 'laser');
+    grid()[r][0] = { t: 'spinner', id: 900, spin: 0, angle: 0 };
+    const burning = grid()[r][4]!;
+    if (burning.t === 'block') burning.burn = 960;
+    launch(w, X(0) + 4, centerY(r) + 200, 0, -BALL_SPEED).plane = plane;
+    w.balls = [w.balls[0], { ...makeBall(w, 0), state: 'flying' as const, plane, x: X(2), y: centerY(r) + 200, vx: 0, vy: -BALL_SPEED }];
+    let turned = 0, burned = 0;
+    const planes = new Set<unknown>();
+    for (let i = 0; i < 240 * 8 && w.phase === 'flying'; i++) {
+      const ev = step(w);
+      for (const c of grid().flat()) if (c?.t === 'spinner') turned = Math.max(turned, c.angle);
+      if (w.phase === 'flying' && burning.t === 'block') burned = 9 - burning.hp;
+      for (const e of ev) if (e.type === 'hit' && e.id === burning.id) planes.add(e.plane ?? 0);
+    }
+    const left = grid().flat();
+    const spinner = left.find((c) => c?.t === 'spinner');
+    return { turned, burned, planes: [...planes], spin: spinner?.t === 'spinner' ? spinner.spin : null, lasers: left.filter((c) => c?.t === 'laser').length };
+  };
+  it('spinners turn and stop, lasers burn out, and fire burns during the shot, on board B as on board A', () => {
+    const a = play(0), b = play(1);
+    expect(a.turned).toBeGreaterThan(1);
+    expect(a.burned).toBeGreaterThan(0);
+    expect(a).toMatchObject({ spin: 0, lasers: 0, planes: [0] });
+    expect(b).toEqual({ ...a, planes: [1] });
+  });
+});
+
 describe('showcase 2 (REQ-065..REQ-067)', () => {
   it('loads with every switch target, a sideways creeping wall, a plane switch, and a back plane', async () => {
     const { default: json } = await import('../../src/levels/showcase2.json');

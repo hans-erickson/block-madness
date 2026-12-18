@@ -580,20 +580,24 @@ export function step(w: World): GameEvent[] {
     if (!warm) delete w.heating;
   }
   // Burning blocks lose 1 HP per second of game time (REQ-044).
-  forEachCell(w, (cell, r, c) => {
-    if (cell.t !== 'block' || cell.burn <= 0) return;
-    cell.burn -= 1;
-    if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn');
+  for (const pl of planesOf(w)) onPlane(w, pl, () => {
+    const n0 = ev.length;
+    forEachCell(w, (cell, r, c) => {
+      if (cell.t !== 'block' || cell.burn <= 0) return;
+      cell.burn -= 1;
+      if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn');
+    });
+    rules.drain();
+    if (pl !== frontPlane(w)) for (let k = n0; k < ev.length; k++) ev[k].plane = 1;
   });
-  rules.drain();
   stepSpiders(w, ev);
-  forEachCell(w, (cell) => {
+  for (const pl of planesOf(w)) onPlane(w, pl, () => forEachCell(w, (cell) => {
     if (cell.t === 'spinner' && cell.spin > 0) {
       cell.angle += cell.spin * 0.35;
       const next = cell.spin - 1 / SPINNER_DECAY_STEPS;
       cell.spin = next < 0.5 / SPINNER_DECAY_STEPS ? 0 : next;
     }
-  });
+  }));
   if (w.time - w.shotStart >= RECALL_AFTER_STEPS) w.canRecall = true;
   if (w.back && !w.allClear) {
     // One board clear while the other still has blocks: announce it once (REQ-067).
@@ -641,15 +645,15 @@ function findPortal(w: World, id: number): { x: number; y: number; channel: bool
 function resolve(w: World, ev: GameEvent[]): void {
   if (w.timing) timersBack(w, ev, true);
   settlePaddles(w);
-  forEachCell(w, (cell, r, c) => {
+  for (const pl of planesOf(w)) onPlane(w, pl, () => forEachCell(w, (cell, r, c) => {
     if (cell.t === 'laser' && cell.touched) w.grid[r][c] = null;
     if (cell.t === 'spinner') cell.spin = 0;
-  });
+  }));
   w.madness = [];
   if (w.firstReturnX !== null) w.launcherX = w.firstReturnX;
   // Remaining burn damage is dealt now (DEC-011); frozen blocks have one shot less to thaw (REQ-030).
   for (const pl of planesOf(w)) onPlane(w, pl, () => {
-    const rules = new Rules(w, ev);
+    const rules = new Rules(w, ev), n0 = ev.length;
     forEachCell(w, (cell, r, c) => {
       if (cell.t !== 'block' || cell.burn <= 0) return;
       const n = Math.ceil(cell.burn / BURN_TICK);
@@ -657,6 +661,7 @@ function resolve(w: World, ev: GameEvent[]): void {
       rules.damage(r, c, n, 'burn');
     });
     rules.drain();
+    if (pl !== frontPlane(w)) for (let k = n0; k < ev.length; k++) ev[k].plane = 1;
     forEachCell(w, (cell) => {
       if (cell.t !== 'block') return;
       if (cell.frozen > 0) cell.frozen--;

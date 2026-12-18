@@ -1025,7 +1025,7 @@ export class Renderer {
     b.grid.forEach((row, r) => row.forEach((cell, c) => {
       if (!cell) return;
       const x = cell as unknown as Record<string, unknown>;
-      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${Math.round(((x.heat as number) ?? 0) * 8)}`);
+      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${cell.t === 'spinner' ? `${cell.angle.toFixed(1)},${cell.spin > 0}` : ''},${Math.round(((x.heat as number) ?? 0) * 8)}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
