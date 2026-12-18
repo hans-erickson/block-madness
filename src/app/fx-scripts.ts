@@ -476,6 +476,36 @@ export const VIEWER: ViewerEntry[] = [
     w.birds![0].ball = held;
     return { world: w, events: ev, simulate: 8 };
   } },
+  // Kinds of bird (REQ-110, IDEA-042): ideas, in no level yet.
+  { id: 'birdHawk', event: 'birdCatch', name: 'Red hawks chase balls in flight, and dive to catch them', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 10, col: 2, kind: 'hawk' }, { row: 11, col: 12, dir: 'left', kind: 'hawk' }] });
+    return { world: w, events: fire(w, toward(w, 12, 10)), simulate: 8 };
+  } },
+  { id: 'birdCrow', event: 'birdRelease', name: 'Black crows catch balls and fling them anywhere at all', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '. . . . . . . . . . . . . . .', '9 9 . . . . . . . . . . . 9 9', '9 9 . . . . . . . . . . . 9 9'], { volley: 8, lowestRow: 12, birds: [{ row: 9, col: 4, kind: 'crow', reach: 0.6 }, { row: 11, col: 10, dir: 'left', kind: 'crow', reach: 0.6 }, { row: 10, col: 7, kind: 'crow', reach: 0.6 }] });
+    return { world: w, events: fire(w, toward(w, 10, 6)), simulate: 8 };
+  } },
+  { id: 'birdDove', name: 'White doves flutter away from balls, and catch one a shot at most', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 8, lowestRow: 14, birds: [{ row: 9, col: 4, kind: 'dove' }, { row: 11, col: 10, dir: 'left', kind: 'dove' }, { row: 10, col: 7, kind: 'dove' }] });
+    return { world: w, events: fire(w, toward(w, 10, 8)), simulate: 8 };
+  } },
+  { id: 'birdShrike', event: 'spiderHit', name: 'Gray shrikes hunt spiders, and leave balls alone', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 2, lowestRow: 9, birds: [{ row: 7, col: 2, kind: 'shrike' }, { row: 6, col: 12, dir: 'left', kind: 'shrike' }] });
+    const lane = 11;
+    ([['standard', 4], ['small', 9], ['large', 12]] as [SpiderType, number][]).forEach(([type, col]) => {
+      const t = SPIDER_TYPES[type];
+      w.spiders.push({ id: newId(w), type, col, x: cellX(col) + CELL / 2, y: cellY(lane) + CELL + CELL_INSET - SPIDER_R, state: 'crawling', webHp: 8, capture: t.capture, webId: null, lane, dir: 1, hp: t.hp, curl: 0 });
+    });
+    const ev = fire(w, toward(w, 8, 5));
+    w.balls.push({ ...makeBall(w, 1e9) }); // keeps the shot going while they hunt
+    return { world: w, events: ev, simulate: 9 };
+  } },
+  { id: 'birdMagpie', event: 'switch', name: 'Magpies can\'t resist a switch: each pecks one a shot', stage: () => {
+    const w = stage(['. 9 9 9 . . . . . . . 9 9 9', '. # D@1 # . . . . . . . # D@2 #', '.', '. . # # # . . . . . # # #', '. . # S1 # . . . . . # S2 #', '. . # # # . . . . . # # #'], { volley: 2, lowestRow: 10, birds: [{ row: 8, col: 7, kind: 'magpie' }, { row: 7, col: 8, dir: 'left', kind: 'magpie' }] });
+    const ev = fire(w, toward(w, 12, 7));
+    w.balls.push({ ...makeBall(w, 1e9) });
+    return { world: w, events: ev, simulate: 5 };
+  } },
   // Birds on two boards (REQ-107): no ball can reach the walled-in tunnel, but a bird flies over the walls.
   { id: 'smuggler', event: 'birdCatch', name: 'Smuggler: a bird snatches a passing ball and flies it over the steel, down a tunnel, and into the vault on the board behind', stage: () => {
     const w = stage(SMUGGLE_FRONT, { volley: 7, lowestRow: 16, back: SMUGGLE_BACK, birds: [{ row: 9, col: 4, reach: 0.6 }, { row: 8, col: 10, dir: 'left', reach: 0.6 }] });
@@ -819,7 +849,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

@@ -325,6 +325,95 @@ describe('in the effects viewer, and nowhere else yet', () => {
   });
 });
 
+describe('kinds of bird (REQ-110)', () => {
+  const top = ['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '. . . . . . . . . . . . . . .'];
+  const world = (kind: string | undefined, rows = top, o: object = {}) => {
+    const w = createWorld(parseLevel(json(rows, { lowestRow: 14, birds: [{ row: 9, col: 7, ...(kind ? { kind } : {}) }], ...o })).level!);
+    w.phase = 'flying';
+    w.balls.push(makeBall(w, 1e9)); // a queued ball keeps the shot running
+    return w;
+  };
+  const ball = (w: World, x: number, y: number, vx: number, vy: number) => w.balls.push({ ...makeBall(w, 1), state: 'flying', x, y, vx, vy });
+  it('a hawk leaves its lane to catch a ball that a plain bird never gets near', () => {
+    const caught = (kind?: string) => {
+      const w = world(kind), d = w.birds![0];
+      ball(w, d.x - 120, d.y + 80, 30, -1499); // behind it, going straight up and back down
+      let n = 0;
+      run(w, 240, (ev) => { n += ev.filter((e) => e.type === 'birdCatch').length; });
+      return n;
+    };
+    expect(caught()).toBe(0);
+    expect(caught('hawk')).toBeGreaterThan(0);
+  });
+  it('a crow throws in any direction, without a strike or homing', () => {
+    const up: boolean[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const w = world('crow', top, { seed }), d = w.birds![0];
+      ball(w, d.x, d.y, 0, -1500);
+      let done = false;
+      run(w, 240 * 2, (ev) => {
+        if (done || !ev.some((e) => e.type === 'birdRelease')) return;
+        done = true;
+        const b = w.balls.find((o) => o.thrown)!;
+        expect(b.talon ?? false).toBe(false);
+        expect(b.homing ?? 0).toBe(0);
+        up.push(b.vy < 0);
+      });
+    }
+    expect(up.length).toBe(12);
+    expect(new Set(up).size).toBe(2); // some up, some down
+  });
+  it('a dove moves away from a ball that comes near, and catches one a shot at most', () => {
+    const w = world('dove'), d = w.birds![0];
+    let n = 0;
+    for (let i = 0; i < 5; i++) {
+      ball(w, d.x, d.y, 0, -1500);
+      run(w, 240 * 2, (ev) => { n += ev.filter((e) => e.type === 'birdCatch').length; });
+    }
+    expect(n).toBe(1);
+    const gap = (kind?: string) => {
+      const v = world(kind), b = v.birds![0];
+      b.dir = 1;
+      for (let i = 0; i < 60; i++) { v.balls = v.balls.filter((o) => o.state === 'queued'); ball(v, b.x + 60, b.y + 10, 0, 1500); step(v); }
+      return b.x;
+    };
+    expect(gap('dove')).toBeLessThan(gap());
+  });
+  it('a shrike hurts spiders, and never catches a ball', () => {
+    const w = world('shrike', top, { lowestRow: 10 }), d = w.birds![0], lane = 12;
+    w.spiders.push({ id: 9999, type: 'small', col: 3, x: X(3), y: cellY(lane) + CELL - 15, state: 'crawling', webHp: 4, capture: 1, webId: null, lane, dir: 1, hp: 1, curl: 0 });
+    let fell = 0, caught = 0;
+    ball(w, d.x, d.y, 0, -1500);
+    run(w, 240 * 3, (ev) => { for (const e of ev) { if (e.type === 'spiderFall') fell++; if (e.type === 'birdCatch') caught++; } });
+    expect(fell).toBe(1);
+    expect(caught).toBe(0);
+  });
+  it('a magpie pecks one switch a shot, even behind steel, and the door it opens stays open', () => {
+    const w = world('magpie', ['9 9 9 . . . . . . . . . . . .', '. D@1 . . . . . . . . . . . . .', '. . . # S1 # . . . # S1 # . . .'], { lowestRow: 12 });
+    let hits = 0;
+    run(w, 240 * 6, (ev) => { hits += ev.filter((e) => e.type === 'switch').length; });
+    expect(hits).toBe(1);
+    expect(w.channels?.['1']).toBe(true);
+    const f = world('magpie', ['9 9 9', '. . . # F #'], { back: ['9', '.'].map(full) });
+    run(f, 240 * 5);
+    expect(f.flipped ?? false).toBe(false); // never the switch that turns the boards
+  });
+  it('they play the same from a copy of the world, and an unknown kind is an error (REQ-036)', () => {
+    for (const kind of ['hawk', 'crow', 'dove', 'shrike', 'magpie']) {
+      const w = world(kind, ['9 9 9 9 9 9 9 D@1 9', '. . . . S1']);
+      for (let i = 0; i < 4; i++) ball(w, X(2 + 3 * i), cellY(6), 400 + 90 * i, -1400);
+      run(w, 100);
+      const c = cloneWorld(w);
+      run(w, 600); run(c, 600);
+      expect(hashWorld(c), kind).toBe(hashWorld(w));
+    }
+    expect(parseLevel(json(['9'], { birds: [{ row: 12, col: 3, kind: 'dodo' }] })).errors[0].path).toBe('birds[0]');
+  });
+  it('are only ideas so far: no campaign level has one', () => {
+    for (const L of CAMPAIGN_LEVELS) expect((L.birds ?? []).some((b) => b.kind), L.name).toBe(false);
+  });
+});
+
 describe('channels (REQ-104)', () => {
   // A channel at row 10, column 3, with a block far off so the shot goes on.
   const board = (tok: string, extra: string[] = []) => {

@@ -1,6 +1,7 @@
 // Level report (REQ-077, DES-038, DEC-040): how much aim matters, how long players watch, and whether a
 // long watch offers a second shot. Deterministic: fixed sample states and a fixed sweep of angles.
-// Usage: npm run report -- <dir> [NNN…] [--json]     (dir: campaign | preview | . for the 50-level campaign)
+// --madness plays 24 model games a level instead, and flags one whose meter fills in too few of them (REQ-046).
+// Usage: npm run report -- <dir> [NNN…] [--json] [--madness]     (dir: campaign | preview | . for the 50-level campaign)
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
@@ -10,10 +11,11 @@ import { overlaps } from '../src/sim/physics';
 import { BALL_R, CELL, CHARGE_FROM_PASS, DT, LAUNCH_Y, PLANE_CH, W, cellX, cellY, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
 import { createWorld, makeBall, swapPlanes } from '../src/sim/world';
 import { Rng } from '../src/sim/rng';
+import { clearRate } from './human';
 
 /** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
-export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05, gemRandom: 0.1 } as const;
-export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem' | 'gem-sight';
+export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05, gemRandom: 0.1, madness: 0.6, myriad: 2 } as const;
+export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem' | 'gem-sight' | 'rare-madness';
 
 export interface LevelReport {
   name: string;
@@ -170,6 +172,15 @@ export function gemInSight(L: Level): boolean {
   return false;
 }
 
+/**
+ * How often the player model gets its madness: the share of games with at least one, and the mean number a game.
+ * `rare` when under 60% of games have one, or a Myriad level averages fewer than two (REQ-046, REQ-047).
+ */
+export function madnessRate(L: Level, trials = 24): { meter: number; mads: number; rate: number; rare: boolean } {
+  const { meter, mads, rate } = clearRate(L, { trials });
+  return { meter, mads, rate, rare: meter < LIMITS.madness || (L.madness === 'myriad' && mads < LIMITS.myriad) };
+}
+
 export function reportLevel(L: Level, sol?: Solution): LevelReport {
   let spread = 0, good = 0, watchSum = 0, watchMax = 0, long = 0, n = 0, over = 0;
   const states = samples(L, sol);
@@ -223,6 +234,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const f of files) {
     const id = f.replace('.json', '');
     const L = loadLevel(JSON.parse(readFileSync(join(d, f), 'utf8')));
+    if (args.includes('--madness')) {
+      const m = madnessRate(L), waived = !!L.waive?.['rare-madness'];
+      if (m.rare && !waived) bad++;
+      console.log(`${id} ${L.name.padEnd(18)} madness in ${(100 * m.meter).toFixed(0).padStart(3)}% of games, ${m.mads.toFixed(1)} a game; cleared ${(100 * m.rate).toFixed(0)}%  ${m.rare ? (waived ? 'rare-madness (waived)' : 'rare-madness') : 'ok'}`);
+      continue;
+    }
     const solPath = join(d, `${id}.solution.json`);
     const sol = existsSync(solPath) ? (JSON.parse(readFileSync(solPath, 'utf8')) as Solution) : undefined;
     const r = reportLevel(L, sol);

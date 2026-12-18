@@ -341,6 +341,9 @@ export interface Ball {
 
 export type Phase = 'aiming' | 'flying' | 'cleared' | 'failed';
 
+/** A meter's capacity on a level whose meters are `size` times the usual (REQ-046), in whole half-points. */
+export const meterCap = (type: MadnessKind, size = 1): number => Math.max(1, Math.round(MADNESS_CAP[type] * size));
+
 export interface Meter {
   /** The level's type for this meter, or 'myriad'. */
   source: MadnessKind | 'myriad';
@@ -368,7 +371,13 @@ export interface MutualState {
 
 export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1; ch?: string; alt?: number }
 /** A bird (REQ-086): starts at (row, col) and flies left and right at that height. */
-export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B'; reach?: number }
+/**
+ * Kinds of bird (REQ-110): a hawk chases balls, a crow flings them anywhere, a dove keeps away from them,
+ * a shrike hunts spiders, and a magpie pecks switches. Without a kind, a bird is as in REQ-086.
+ */
+export const BIRD_KINDS = ['hawk', 'crow', 'dove', 'shrike', 'magpie'] as const;
+export type BirdKind = typeof BIRD_KINDS[number];
+export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B'; reach?: number; kind?: BirdKind }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
 
 export type Token =
@@ -397,6 +406,8 @@ export interface Level {
   volley: number;
   stars: { three: number; two: number };
   bombBlast: number;
+  /** The size of its madness meters, as a share of the usual (REQ-046); 1 unless given. */
+  meter?: number;
   chainDamage: number;
   madness: MadnessSpec;
   rows: Token[][]; // top to bottom
@@ -511,6 +522,10 @@ export interface Bird {
   /** How far from its edge it snatches a ball (px; REQ-109), and the snatched ball's offset from its claws, shrinking to 0. */
   reach?: number;
   grab?: { x: number; y: number; k: number };
+  /** Its kind (REQ-110), how long it has been after something (steps), and the last shot in which it did its one deed. */
+  kind?: BirdKind;
+  hunt?: number;
+  deed?: number;
 }
 
 /** Ways for the tornado to change boards (REQ-099): around the side, through a tunnel, or dropping the balls into one. */

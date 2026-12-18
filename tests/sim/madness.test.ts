@@ -1,3 +1,4 @@
+import { parseLevel } from '../../src/sim/level';
 import { describe, expect, it } from 'vitest';
 import { Rules } from '../../src/sim/rules';
 import { fire, runShot, step } from '../../src/sim/sim';
@@ -100,6 +101,16 @@ describe('madness types (REQ-024, DES-011)', () => {
     expect(breaksToFill('meteor')).toBeGreaterThan(breaksToFill('mitosis'));
     const combos3 = (cap: number) => Math.ceil(cap / 2);
     expect(combos3(MADNESS_CAP.meteor)).toBeGreaterThanOrEqual(2 * combos3(MADNESS_CAP.mitosis));
+  });
+  it('a level can size its meters, on Myriad for every type in turn (REQ-046)', () => {
+    const cap = (madness: string, meter?: number) => createWorld(lvl(['9'], { madness, ...(meter ? { meter } : {}) })).meters[0].cap;
+    expect(cap('meteor')).toBe(MADNESS_CAP.meteor);
+    expect(cap('meteor', 0.5)).toBe(MADNESS_CAP.meteor / 2);
+    const w = createWorld(lvl(['9'], { madness: 'myriad', meter: 0.5, volley: 1, lowestRow: 10 }));
+    w.meters[0].ready = true;
+    fire(w, { x: 0.0001, y: -1 });
+    expect(w.meters[0]).toMatchObject({ type: 'mirror', cap: MADNESS_CAP.mirror / 2 });
+    expect(parseLevel({ id: 't', name: 't', seed: 1, volley: 1, stars: { three: 1, two: 2 }, lowestRow: 8, meter: 0, rows: ['9 . . . . . . . . . . . . . .'] }).errors[0].path).toBe('meter');
   });
   it('fills at half rate while a madness volley is in flight (REQ-046)', () => {
     const w = createWorld(lvl(['1 1 1 1 1 1 9'], { volley: 1, lowestRow: 10 }));

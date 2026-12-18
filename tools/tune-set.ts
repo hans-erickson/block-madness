@@ -51,7 +51,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const allowed = levels.map((j) => floorProblems(loadLevel(j), n).length === 0);
     // Multipliers well below the floors aren't measured (only the one just below, for smoothing).
     const lowest = allowed.indexOf(true);
-    const raw = levels.map((j, i) => (lowest >= 0 && i < lowest - 1 ? { rate: 1, shots: 0, gap: Infinity, meter: 0 } : clearRate(loadLevel(j), { trials })));
+    const raw = levels.map((j, i) => (lowest >= 0 && i < lowest - 1 ? { rate: 1, shots: 0, gap: Infinity, meter: 0, mads: 0 } : clearRate(loadLevel(j), { trials })));
     // Smooth over neighbors: the model's rate is noisy.
     const sm = raw.map((_, i) => (raw[Math.max(0, i - 1)].rate + raw[i].rate + raw[Math.min(raw.length - 1, i + 1)].rate) / 3);
     const first = allowed.indexOf(true);

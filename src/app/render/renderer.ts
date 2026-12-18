@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type Block, type Channel, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, type BirdKind, type Block, type Channel, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -143,6 +143,16 @@ const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 8
 const FIREFLIES = 9, SPOT_S = 5;
 /** A firefly's blink, 0..1: mostly bright, now and then dimming nearly out. */
 const fireflyGlow = (ph: number): number => { const v = Math.sin(ph * 2.3) * 0.5 + Math.sin(ph * 0.9 + 1.3) * 0.5; return 0.15 + 0.85 * Math.max(0, Math.min(1, 0.6 + v)); };
+
+/** Feathers for each kind of bird (REQ-110); plain birds are blue. */
+const PLUMAGE: Record<BirdKind | 'blue', { body: string; head: string; belly: string; far: string; near: string; beak: string; eye: string; mask?: string }> = {
+  blue: { body: '#4fa3d9', head: '#4fa3d9', belly: '#e9f5ff', far: '#2f6f9f', near: '#79c2ee', beak: '#ffb13d', eye: '#101522' },
+  hawk: { body: '#c9402c', head: '#b03222', belly: '#ffdcb8', far: '#842417', near: '#ee7050', beak: '#ffd23a', eye: '#ffe98a' },
+  crow: { body: '#4a4f6b', head: '#4a4f6b', belly: '#5d6384', far: '#31354c', near: '#747ba0', beak: '#b9bfd6', eye: '#ffffff' },
+  dove: { body: '#e6eaf4', head: '#f6f8ff', belly: '#ffffff', far: '#b4bdd2', near: '#ffffff', beak: '#f4a6a0', eye: '#101522' },
+  shrike: { body: '#a9aeba', head: '#c3c8d2', belly: '#f3e2d2', far: '#4c515e', near: '#6c7282', beak: '#30343e', eye: '#ffffff', mask: '#14161c' },
+  magpie: { body: '#2f5fc4', head: '#3a3f58', belly: '#ffffff', far: '#262b40', near: '#f1f4fb', beak: '#8a90a6', eye: '#ffffff' },
+};
 
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
@@ -451,7 +461,7 @@ export class Renderer {
     sp.a += sp.v * dt * (d.dir > 0 ? 1 : -1);
     if (!sp.v) { sp.a = ((sp.a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; sp.a *= Math.exp(-8 * dt); } // settle upright
     this.birdSpin.set(d.id, sp);
-    const up = d.trip === 'out' ? 1 : 0, was = this.birdLift.get(d.id) ?? 0;
+    const up = d.trip === 'out' || d.hunt ? 1 : 0, was = this.birdLift.get(d.id) ?? 0;
     const lift = was + Math.max(-dt * 4, Math.min(dt * 4, up - was)), z = 1 + 0.3 * lift;
     this.birdLift.set(d.id, lift);
     if (lift > 0) {
@@ -467,25 +477,27 @@ export class Renderer {
     }
     if (sp.a) g.rotate(sp.a);
     g.scale(d.dir * z, z);
-    if (owl) { this.drawOwl(flap, u); g.restore(); return; }
+    if (owl && !d.kind) { this.drawOwl(flap, u); g.restore(); return; }
+    const p = PLUMAGE[d.kind ?? 'blue'];
     const wing = (lift: number, color: string, x: number) => {
       g.fillStyle = color;
       g.beginPath(); g.moveTo(x - 7 * u, -1 * u); g.quadraticCurveTo(x - 8 * u, -lift * 16 * u, x - 15 * u, -lift * 24 * u);
       g.quadraticCurveTo(x + 4 * u, -lift * 18 * u, x + 8 * u, -1 * u); g.closePath(); g.fill();
     };
-    wing(flap * 0.9 + 0.15, '#2f6f9f', 3 * u); // the far wing
-    g.fillStyle = '#4fa3d9';
+    wing(flap * 0.9 + 0.15, p.far, 3 * u); // the far wing
+    g.fillStyle = p.body;
     g.beginPath(); g.moveTo(-12 * u, -1 * u); g.lineTo(-23 * u, -5 * u); g.lineTo(-21 * u, 4 * u); g.closePath(); g.fill(); // tail
     g.beginPath(); g.ellipse(0, 0, 14 * u, 8.5 * u, -0.08, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e9f5ff';
+    g.fillStyle = p.belly;
     g.beginPath(); g.ellipse(2 * u, 3.5 * u, 9 * u, 4.5 * u, -0.08, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#4fa3d9';
+    g.fillStyle = p.head;
     g.beginPath(); g.arc(12 * u, -5 * u, 6.5 * u, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffb13d';
+    g.fillStyle = p.beak;
     g.beginPath(); g.moveTo(17.5 * u, -7 * u); g.lineTo(25 * u, -4 * u); g.lineTo(17.5 * u, -2 * u); g.closePath(); g.fill();
-    g.fillStyle = '#101522';
+    if (p.mask) { g.fillStyle = p.mask; g.beginPath(); g.ellipse(13.5 * u, -6.2 * u, 5 * u, 2.3 * u, 0.1, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = p.eye;
     g.beginPath(); g.arc(14 * u, -6.5 * u, 1.6 * u, 0, Math.PI * 2); g.fill();
-    wing(flap, '#79c2ee', 0);
+    wing(flap, p.near, 0);
     g.restore();
   }
   /** An owl: broad barred wings, ear tufts, and a round face turned to the player with big yellow eyes. */

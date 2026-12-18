@@ -2,7 +2,7 @@
 import { paddleAt } from './paddles';
 import { Rng } from './rng';
 import {
-  BALL_R, CELL, COLS, LAUNCH_Y, MADNESS_CAP, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp, PLANE_CH,
+  BALL_R, CELL, COLS, LAUNCH_Y, meterCap, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp, PLANE_CH,
   type MadnessKind, type Meter,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Portal, type Spider, type World, isBreakable,
 } from './types';
@@ -12,7 +12,7 @@ export function makeMeters(level: Level): Meter[] {
   const src: (MadnessKind | 'myriad')[] = Array.isArray(level.madness) ? level.madness : [level.madness];
   return src.map((source) => {
     const type = source === 'myriad' ? 'mitosis' : source;
-    return { source, type, value: 0, cap: MADNESS_CAP[type], ready: false };
+    return { source, type, value: 0, cap: meterCap(type, level.meter), ready: false };
   });
 }
 
@@ -125,7 +125,7 @@ export function createWorld(level: Level): World {
     });
   }
   if (level.paddles) w.paddles = level.paddles.map((p) => ({ ...p, id: newId(w), on: false, k: 0 }));
-  if (level.birds) w.birds = level.birds.map((b, i) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, y0: cellY(b.row) + CELL / 2, phase: i * 330, dir: b.dir, speed: b.speed, ball: null, ...(b.reach ? { reach: b.reach * CELL } : {}), ...(level.back ? { plane: b.board === 'B' ? 1 as const : 0 as const, home: b.board === 'B' ? 1 as const : 0 as const } : {}), t: 240 }));
+  if (level.birds) w.birds = level.birds.map((b, i) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, y0: cellY(b.row) + CELL / 2, phase: i * 330, dir: b.dir, speed: b.speed, ball: null, ...(b.reach ? { reach: b.reach * CELL } : {}), ...(b.kind ? { kind: b.kind } : {}), ...(level.back ? { plane: b.board === 'B' ? 1 as const : 0 as const, home: b.board === 'B' ? 1 as const : 0 as const } : {}), t: 240 }));
   spawnSpiders(w, []);
   return w;
 }

@@ -19,9 +19,9 @@ const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180
 /**
  * Fraction of attempts the model clears, the mean shots of the cleared ones, and the mean number of
  * normal shots per madness volley or mutual volley (REQ-046; Infinity if none happened), and the meter
- * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039).
+ * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039); `mads` is their mean number a game.
  */
-export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number } {
+export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number; mads: number } {
   const { trials = 30, k = 4, noise = 3, seed = 12345, recall = false } = o;
   const until = recall ? 0 : PATIENT;
   const rng = new Rng(seed);
@@ -51,7 +51,7 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
   }
   return {
     rate: wins / trials, shots: wins ? shotsSum / wins : 0,
-    gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity, meter: meterGames / trials,
+    gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity, meter: meterGames / trials, mads: madVolleys / trials,
   };
 }
 

@@ -118,7 +118,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   for (const m of w.meters) {
     if (!m.ready || m.type === 'mutual') continue;
     w.madness.push(m.type);
-    spendMeter(m);
+    spendMeter(m, w.level.meter);
   }
   if (w.madness.length) {
     w.madnessVolleys += 1;

@@ -2,7 +2,8 @@
 // is caught, carried a moment, and thrown at a block in sight, or else at the way out.
 import { PI, dir } from './math';
 import { THROW_HOMING_STEPS, fixVelocity, letPassOut, overlaps } from './physics';
-import { BALL_R, CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type Bird, type GameEvent, type World } from './types';
+import { BALL_R, CELL, COLS, DT, PLANE_CH, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type Bird, type GameEvent, type World } from './types';
+import { hurtSpider, peckSwitch, switchReady } from './rules';
 import { trapSteps } from './tornado';
 import { frontPlane, onPlane, wallOccupies } from './world';
 
@@ -121,6 +122,14 @@ const workBehind = (w: World): boolean => !!w.back && w.back.grid.some((row) => 
 
 /** Throw the carried ball at something in sight; `late`: let it go even with nothing in sight. Returns whether it went. */
 function throwBall(w: World, d: Bird, b: Ball, late: boolean, ev: GameEvent[]): boolean {
+  if (d.kind === 'crow') {
+    // A crow doesn't aim: any direction at all, with no talon strike and no homing (REQ-110).
+    if (!late && overlaps(w, b).length) return false;
+    const v = dir(w.rng.next() * 2 * PI);
+    b.vx = v.x; b.vy = v.y;
+    letGo(w, d, b, late, ev);
+    return true;
+  }
   let at = birdTarget(w, b);
   if (!at && late && d.trip) {
     // On a delivery it throws toward some block, even with no clear line to it (REQ-107).
@@ -138,17 +147,82 @@ function throwBall(w: World, d: Bird, b: Ball, late: boolean, ev: GameEvent[]): 
     b.vx = v.x * (w.rng.next() < 0.5 ? -1 : 1);
     b.vy = v.y;
   }
+  // What a carried ball gains (REQ-103): a talon strike, a second of homing, and (drawn only) an owl's eye.
+  b.talon = true; b.homing = THROW_HOMING_STEPS;
+  letGo(w, d, b, late, ev);
+  return true;
+}
+
+/** The ball leaves the claws the way it is pointed. */
+function letGo(w: World, d: Bird, b: Ball, late: boolean, ev: GameEvent[]): void {
   fixVelocity(b);
   b.contacts = []; b.passing = []; b.portalLock = null;
-  // What a carried ball gains (REQ-103): a talon strike, a second of homing, and (drawn only) an owl's eye.
-  b.thrown = true; b.talon = true; b.homing = THROW_HOMING_STEPS;
+  b.thrown = true;
   if (late) letPassOut(w, b);
   w.balls.push(b);
   delete d.grab;
   d.ball = null;
   d.t = 0;
   ev.push({ type: 'birdRelease', x: b.x, y: b.y });
-  return true;
+}
+
+/** Kinds of bird (REQ-110). How far a hawk sees a ball, how fast each kind flies at what it is after, and how long it tries. */
+const HUNT_R = 6 * CELL, HUNT_STEPS = 360;
+const HUNT_SPEED = { hawk: 13 * CELL, shrike: 8 * CELL, magpie: 7 * CELL };
+/** A hawk's reach unless the level gives one; how near a ball startles a dove, and how fast it flees; a magpie's wait at the start of a shot. */
+const HAWK_REACH = 0.4 * CELL, SHY_R = 2.5 * CELL, SHY_SPEED = 9 * CELL, MAGPIE_WAIT = 360;
+
+const near = <T extends { x: number; y: number }>(d: Bird, all: T[], within = Infinity): T | null => {
+  let best: T | null = null, bd = within * within;
+  for (const o of all) { const q = (o.x - d.x) ** 2 + (o.y - d.y) ** 2; if (q < bd) { bd = q; best = o; } }
+  return best;
+};
+const prey = (w: World, d: Bird): Ball[] => w.balls.filter((o) => o.state === 'flying' && (o.plane ?? 0) === (d.plane ?? 0) && (o.idle ?? 0) < trapSteps(w));
+
+/** Fly straight at a point; true once there. Hunting birds fly over whatever is in the way. */
+function flyAt(d: Bird, x: number, y: number, speed: number): boolean {
+  const dx = x - d.x, dy = y - d.y, n = Math.sqrt(dx * dx + dy * dy), go = speed * DT;
+  if (Math.abs(dx) > CELL / 4) d.dir = dx > 0 ? 1 : -1;
+  if (n <= go) { d.x = x; d.y = y; return true; }
+  d.x += (dx / n) * go; d.y += (dy / n) * go;
+  return false;
+}
+
+/** A hawk, shrike, or magpie after its prey. Returns whether it is, so that it isn't flying its lane. */
+function hunt(w: World, d: Bird, ev: GameEvent[]): boolean {
+  let on = false;
+  if (d.t >= REST_STEPS && (d.hunt ?? 0) < HUNT_STEPS) {
+    if (d.kind === 'hawk') {
+      const b = near(d, prey(w, d), HUNT_R);
+      if (b) {
+        // It flies to where the ball will be, a little ahead of it.
+        const lead = Math.min(0.2, Math.sqrt((b.x - d.x) ** 2 + (b.y - d.y) ** 2) / (HUNT_SPEED.hawk + 1500));
+        flyAt(d, Math.max(BIRD_R, Math.min(W - BIRD_R, b.x + b.vx * lead)), b.y + b.vy * lead, HUNT_SPEED.hawk);
+        on = true;
+      }
+    } else if (d.kind === 'shrike') {
+      const s = near(d, w.spiders.filter((q) => q.curl === 0 && q.y > 0 && (q.state === 'crawling' || q.state === 'descending' || q.state === 'seeking' || q.state === 'settling')));
+      if (s) {
+        on = true;
+        if (flyAt(d, s.x, s.y - BIRD_R, HUNT_SPEED.shrike)) { hurtSpider(w, s, ev); d.t = 0; on = false; }
+      }
+    } else if (d.kind === 'magpie' && d.deed !== w.shot && w.time - w.shotStart >= MAGPIE_WAIT) {
+      const all: { x: number; y: number; r: number; c: number }[] = [];
+      for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
+        const q = w.grid[r][c];
+        if (q?.t === 'switch' && q.ch !== PLANE_CH && switchReady(w, q, 0)) all.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, r, c });
+      }
+      const s = near(d, all);
+      if (s) {
+        on = true;
+        if (flyAt(d, s.x, s.y - BIRD_R, HUNT_SPEED.magpie)) { peckSwitch(w, s.r, s.c, ev); d.deed = w.shot; d.t = 0; on = false; }
+      }
+    }
+  }
+  if (on && d.kind !== 'magpie') d.hunt = (d.hunt ?? 0) + 1; // a switch can't get away, so a magpie keeps at it
+  else if (on) d.hunt = 1;
+  else if (d.hunt) { if (d.hunt >= HUNT_STEPS) d.t = 0; delete d.hunt; } // it gives up, and rests
+  return on;
 }
 
 /**
@@ -196,10 +270,18 @@ export function stepBirds(w: World, ev: GameEvent[]): void {
   }
 }
 
-function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
-  d.t += 1;
-  if (d.trip && stepTrip(w, d, ev)) return;
+/** Back and forth along its lane, with a dive now and then. */
+function lane(w: World, d: Bird): void {
   d.x += d.dir * d.speed * DT;
+  if (d.kind === 'dove' && !d.ball) {
+    // A dove flutters away from any ball that comes near.
+    const b = near(d, prey(w, d), SHY_R);
+    if (b) {
+      const n = Math.sqrt((b.x - d.x) ** 2 + (b.y - d.y) ** 2) || 1;
+      d.x -= ((b.x - d.x) / n) * SHY_SPEED * DT;
+      d.y = Math.max(d.y0 - 2 * CELL, Math.min(d.y0 + Math.max(0, Math.min(2 * CELL, room(w, d.x, d.y0))), d.y - ((b.y - d.y) / n) * SHY_SPEED * DT));
+    }
+  }
   if (d.x <= BIRD_R) { d.x = BIRD_R; d.dir = 1; }
   if (d.x >= W - BIRD_R) { d.x = W - BIRD_R; d.dir = -1; }
   // A dive: down and back up along a parabola, only as deep as there is room below.
@@ -207,6 +289,13 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
   const s = k < DIVE_STEPS ? k / DIVE_STEPS : 0;
   const goal = d.y0 + Math.max(0, Math.min(DIVE_DEPTH * 4 * s * (1 - s), room(w, d.x, d.y0)));
   d.y += Math.max(-CLIMB, Math.min(CLIMB, goal - d.y));
+}
+
+function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
+  d.t += 1;
+  if (d.trip && stepTrip(w, d, ev)) return;
+  const hunting = !!d.kind && !d.ball && hunt(w, d, ev);
+  if (!hunting) lane(w, d);
   const b: Ball | null = d.ball;
   if (b) {
     hold(d, b);
@@ -217,14 +306,16 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
     throwBall(w, d, b, late, ev);
     return;
   }
-  if (d.t < REST_STEPS) return;
+  if (d.t < REST_STEPS || d.kind === 'shrike' || d.kind === 'magpie') return; // these two leave balls alone
+  if (d.kind === 'dove' && d.deed === w.shot) return; // one ball a shot is enough for a dove
+  const reach = d.reach ?? (d.kind === 'hawk' ? HAWK_REACH : 0);
   // A ball trapped for long enough is left for the tornado. With a reach, it snatches the nearest ball that comes close (REQ-109).
   let hit: Ball | undefined, best = Infinity;
   for (const o of w.balls) {
     if (o.state !== 'flying' || (o.plane ?? 0) !== (d.plane ?? 0) || (o.idle ?? 0) >= trapSteps(w)) continue;
     const q = (o.x - d.x) ** 2 + (o.y - d.y) ** 2;
-    if (q >= (BIRD_R + o.r + (d.reach ?? 0)) ** 2) continue;
-    if (!d.reach) { hit = o; break; }
+    if (q >= (BIRD_R + o.r + reach) ** 2) continue;
+    if (!reach) { hit = o; break; }
     if (q < best) { best = q; hit = o; }
   }
   if (!hit) return;
@@ -232,7 +323,9 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
   w.balls = w.balls.filter((o) => o !== got);
   d.ball = got;
   d.t = 0;
-  if (d.reach) d.grab = { x: got.x - d.x, y: got.y - (d.y + BIRD_R + got.r * 0.5), k: 1 };
+  delete d.hunt;
+  if (d.kind === 'dove') d.deed = w.shot;
+  if (reach) d.grab = { x: got.x - d.x, y: got.y - (d.y + BIRD_R + got.r * 0.5), k: 1 };
   if (workBehind(w) && nearestTunnel(w, d.x, d.y)) d.trip = 'out';
   ev.push({ type: 'birdCatch', x: d.x, y: d.y });
 }

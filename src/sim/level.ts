@@ -1,6 +1,6 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
-import { CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec } from './types';
+import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -134,6 +134,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const name = typeof json.name === 'string' ? json.name : (err('name', 'must be a string'), '');
   const seed = isInt(json.seed, 0) ? json.seed : (err('seed', 'must be a non-negative integer'), 0);
   const volley = isInt(json.volley, 1) ? json.volley : (err('volley', 'must be an integer ≥ 1'), 1);
+  if (json.meter !== undefined && !(typeof json.meter === 'number' && json.meter >= 0.05 && json.meter <= 2)) err('meter', 'must be from 0.05 to 2');
   const bombBlast = json.bombBlast === undefined ? 5 : isInt(json.bombBlast, 1) ? json.bombBlast : (err('bombBlast', 'must be an integer ≥ 1'), 5);
   const chainDamage = json.chainDamage === undefined ? 3 : isInt(json.chainDamage, 1) ? json.chainDamage : (err('chainDamage', 'must be an integer ≥ 1'), 3);
   const madness = parseMadness(json.madness, err);
@@ -297,7 +298,8 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (b.speed !== undefined && !(typeof b.speed === 'number' && b.speed > 0)) return err(p, 'speed must be > 0');
     if (b.board !== undefined && (!back || (b.board !== 'A' && b.board !== 'B'))) return err(p, 'board must be "A" or "B", on a two-board level');
     if (b.reach !== undefined && !(typeof b.reach === 'number' && b.reach > 0 && b.reach <= 3)) return err(p, 'reach must be above 0 and at most 3 cells');
-    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}), ...(b.reach ? { reach: b.reach } : {}) });
+    if (b.kind !== undefined && !BIRD_KINDS.includes(b.kind)) return err(p, `kind must be one of ${BIRD_KINDS.join(', ')}`);
+    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}), ...(b.reach ? { reach: b.reach } : {}), ...(b.kind ? { kind: b.kind } : {}) });
   });
   // Paddles (REQ-097): everything they sweep must stay empty.
   const paddles: PaddleSpec[] = [], swept = new Set<number>();
@@ -345,7 +347,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   if (errors.length) return { level: null, errors };
   return {
     level: {
-      id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two },
+      id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two }, ...(json.meter !== undefined && json.meter !== 1 ? { meter: json.meter } : {}),
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),

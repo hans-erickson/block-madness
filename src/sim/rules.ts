@@ -2,9 +2,9 @@
 import { PI, T_15DEG, T_40DEG, evenDirs, rotate } from './math';
 import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
-  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, MADNESS_CAP, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
+  BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, meterCap, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
-  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Switch, type Web, type World, isBreakable,
+  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, CHANNEL_VEC, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
@@ -56,6 +56,35 @@ function spendSwitch(w: World, sw: Switch, volley: number): void {
   if (volley) sw.lastVolley = volley; else delete sw.lastVolley;
 }
 
+/** A spider loses 1 HP and curls up, or falls; a curled-up one can't be hurt (REQ-017). */
+export function hurtSpider(w: World, s: Spider, ev: GameEvent[]): void {
+  if (s.curl > 0) return;
+  s.hp -= 1;
+  if (s.hp <= 0) {
+    w.spiders = w.spiders.filter((x) => x !== s);
+    ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type });
+  } else {
+    s.curl = SPIDER_CURL_STEPS;
+    ev.push({ type: 'spiderHit', id: s.id, hp: s.hp, x: s.x, y: s.y });
+  }
+}
+
+/** A magpie pecks the switch at (r, c), as a ball of the shot's first volley would hit it (REQ-110). Not for the plane switch. */
+export function peckSwitch(w: World, r: number, c: number, ev: GameEvent[]): boolean {
+  const sw = w.grid[r]?.[c];
+  if (sw?.t !== 'switch' || sw.ch === PLANE_CH || !switchReady(w, sw, 0)) return false;
+  spendSwitch(w, sw, 0);
+  flip(w, sw, r, c, ev);
+  return true;
+}
+/** Toggle a switch's channel; a timer starts, and a fuse is used up. */
+function flip(w: World, sw: Switch, r: number, c: number, ev: GameEvent[]): void {
+  const on = toggleChannel(w, sw.ch, ev);
+  ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on });
+  if (sw.timer) { sw.backAt = w.time + TIMER_STEPS; w.timing = true; }
+  if (sw.fuse) { w.grid[r][c] = null; ev.push({ type: 'fuse', r, c }); }
+}
+
 /** How long a timer switch holds before it flips back (REQ-089). */
 export const TIMER_STEPS = 4 * 240;
 /** Flip back the timer switches that are due, or `all` of them at the end of a shot (REQ-089). */
@@ -104,7 +133,7 @@ export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
   if (m.type === 'mutual') {
     if (w.mutual.held) return; // waits, full, until the reserve is fired (REQ-045)
     w.mutual.held = true;
-    spendMeter(m);
+    spendMeter(m, w.level.meter);
     ev.push({ type: 'madnessReady', kind: 'mutual' });
     return;
   }
@@ -112,12 +141,12 @@ export function meterFull(w: World, m: Meter, ev: GameEvent[]): void {
 }
 
 /** Empty a meter; a Myriad meter moves on to the next type (REQ-047). */
-export function spendMeter(m: Meter): void {
+export function spendMeter(m: Meter, size?: number): void {
   m.value = 0;
   m.ready = false;
   if (m.source === 'myriad') {
     m.type = MADNESS_ORDER[(MADNESS_ORDER.indexOf(m.type) + 1) % MADNESS_ORDER.length] as MadnessKind;
-    m.cap = MADNESS_CAP[m.type];
+    m.cap = meterCap(m.type, size);
   }
 }
 
@@ -500,10 +529,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
             ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on: !!w.channels?.[sw.ch] });
             return 'reflect';
           }
-          const on = toggleChannel(w, sw.ch, ev);
-          ev.push({ type: 'switch', id: sw.id, ch: sw.ch, on });
-          if (sw.timer) { sw.backAt = w.time + TIMER_STEPS; w.timing = true; }
-          if (sw.fuse) { w.grid[k.r][k.c] = null; ev.push({ type: 'fuse', r: k.r, c: k.c }); }
+          flip(w, sw, k.r, k.c, ev);
         } else if (isNew) ev.push({ type: 'hit', id: sw.id });
         return 'reflect';
       }
@@ -517,16 +543,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       }
       if (kind === 'spider' && k.spider) {
         // A spider takes 1 HP per hit, then curls up and can't be hurt for 2 s (REQ-017).
-        const s = k.spider;
-        if (!isNew || s.curl > 0) return 'reflect';
-        s.hp -= 1;
-        if (s.hp <= 0) {
-          w.spiders = w.spiders.filter((x) => x !== s);
-          ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type });
-        } else {
-          s.curl = SPIDER_CURL_STEPS;
-          ev.push({ type: 'spiderHit', id: s.id, hp: s.hp, x: s.x, y: s.y });
-        }
+        if (isNew) hurtSpider(w, k.spider, ev);
         return 'reflect';
       }
       return 'reflect';
