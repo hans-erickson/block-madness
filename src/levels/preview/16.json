@@ -4,18 +4,18 @@
   "seed": 2016,
   "volley": 16,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 6,
   "madness": "mitosis",
-  "idea": "The big vault on the board behind has no door. Its only way in is a tunnel in a steel cup, with a one-way gate on top that lets balls out but not in. Four birds snatch passing balls and smuggle them in over the steel.",
+  "idea": "The big vault on the board behind has no door. Its only way in is a tunnel in a steel cup, with a one-way gate on top that lets balls out but not in. Three birds snatch passing balls and smuggle them in over the steel.",
   "hint": "Concept: Smugglers. No shot can reach the vault behind, but a bird that catches a ball will fly it in through the tunnel.",
   "rows": [
-    "3 c3 3 3 . . . . . . . 3 3 c3 3",
-    "3 3 c3 3 . . . . . . . 3 c3 3 3",
-    "3 c3 3 . . . # ^ # . . . 3 c3 3",
-    ". 3 3 . . . # T # . . . 3 3 .",
+    "6 c6 6 6 . . . . . . . 6 6 c6 6",
+    "6 6 c6 6 . . . . . . . 6 c6 6 6",
+    "6 c6 6 . . . # ^ # . . . 6 c6 6",
+    ". 6 6 . . . # T # . . . 6 6 .",
     ". . . . . . # # # . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
@@ -42,12 +42,6 @@
     {
       "row": 5,
       "col": 8,
-      "reach": 0.6
-    },
-    {
-      "row": 2,
-      "col": 5,
-      "dir": "left",
       "reach": 0.6
     }
   ]
