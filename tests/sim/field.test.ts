@@ -152,6 +152,17 @@ describe('portal wrap (REQ-028)', () => {
     expect(w.grid[19][2]).toMatchObject({ t: 'portal', pair: 'a' });
     expect(w.grid[19][13]).toMatchObject({ t: 'portal', pair: 'a' });
   });
+  it('switches (plain, timer, and fuse) advancing into the bottom row reappear in the top row (REQ-065)', () => {
+    const w = createWorld(lvl(['. . 9 . . . D@1 D@2 D@3 . . . . . 9', '. . S1 . . S2t . . . . . . S3x .'], { lowestRow: 1, volley: 1 }));
+    w.launcherX = X(7);
+    fire(w, { x: 0.0001, y: -1 });
+    const ev = runShot(w);
+    expect(w.grid[0].every((c) => c === null)).toBe(true);
+    expect(w.grid[19][2]).toMatchObject({ t: 'switch', ch: '1' });
+    expect(w.grid[19][5]).toMatchObject({ t: 'switch', ch: '2', timer: true });
+    expect(w.grid[19][12]).toMatchObject({ t: 'switch', ch: '3', fuse: true });
+    expect(ev.filter((e) => e.type === 'switchWrap')).toHaveLength(3);
+  });
 });
 
 describe('mid-shot clear (REQ-010, REQ-013)', () => {

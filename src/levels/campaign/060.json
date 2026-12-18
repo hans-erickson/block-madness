@@ -2,19 +2,20 @@
   "id": "arachnophobia",
   "name": "Arachnophobia",
   "seed": 3060,
-  "volley": 16,
+  "volley": 22,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
-    "# 8 7 # 8 7 . . . 7 8 # 7 8 #",
-    "# 7 8 # 7 8 c7 c8 c7 8 7 # 8 7 #",
+    "# # # # . . . . . . . # # # #",
+    "# 9 8 # 9 8 . . . 8 9 # 8 9 #",
+    "# 8 9 # 8 9 c8 c9 c8 9 8 # 9 8 #",
     "# D@3 D@3 # . . . . . . . # D@1 D@1 #",
     ". . . . . . . . . . . . . . .",
-    "6 7 . . . . . . . . . . . 7 6",
-    "7!1 6 c6 c7 . . . S2 . . . c7 c6 6 7!3"
+    "7 8 . . . . . . . . . . . 8 7",
+    "8!1 7 c7 c8 . . . S2 . . . c8 c7 7 8!3"
   ],
   "idea": "Every kind of spider at once, above trap doors and a portcullis, and each key opens the vault on the other side.",
   "walls": [

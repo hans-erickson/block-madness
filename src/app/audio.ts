@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'channel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'shock' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'shock' | 'steam' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', portalWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', steam: 'steam', portalWrap: null, switchWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -44,6 +44,8 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   // A bigger, lower swell for a Giga ball (REQ-058).
   giga: [{ f: 90, f2: 360, type: 'triangle', dur: 0.4, gain: 0.2 }, { f: 180, f2: 720, type: 'sawtooth', dur: 0.3, gain: 0.05 }, { f: 0, type: 'noise', dur: 0.12, gain: 0.06 }],
   // Glassy: bright, fast-falling tinkles over a short crack (REQ-030).
+  // A soft hiss: fire and ice meet, and neither wins (REQ-030).
+  steam: [{ f: 0, type: 'noise', dur: 0.45, gain: 0.06 }, { f: 900, f2: 300, type: 'sine', dur: 0.25, gain: 0.025 }],
   shock: [{ f: 0, type: 'noise', dur: 0.4, gain: 0.13 }, { f: 1900, f2: 500, type: 'square', dur: 0.07, gain: 0.05 }, { f: 320, f2: 160, type: 'sine', dur: 0.2, gain: 0.08 }],
   shatter: [{ f: 0, type: 'noise', dur: 0.06, gain: 0.12 }, { f: 2600, f2: 1700, type: 'sine', dur: 0.16, gain: 0.07 }, { f: 3900, f2: 2900, type: 'triangle', dur: 0.12, gain: 0.04 }],
   // A deep thud with a gravelly tail (REQ-030).

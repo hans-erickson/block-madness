@@ -288,6 +288,11 @@ export class Renderer {
     const x = cellX(c) + CELL / 2, y = cellY(VISIBLE_ROWS - 1) + CELL / 2;
     this.ring(x, y, 'rgba(200,230,255,0.9)', CELL * 1.1, CELL * 0.3, 0.45, px(6));
   }
+  /** A switch that rode off the bottom arrives at the top (REQ-065): an amber ring closing on it. */
+  switchArrive(c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(VISIBLE_ROWS - 1) + CELL / 2;
+    this.ring(x, y, 'rgba(255,205,110,0.9)', CELL * 1.1, CELL * 0.3, 0.45, px(6));
+  }
   /** Rubble drops into a gate (REQ-091): dust and stones. */
   rubble(r: number, c: number): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
@@ -777,6 +782,17 @@ export class Renderer {
       const a = (i / 16) * Math.PI * 2 + ((r * 7 + c) % 5) * 0.3;
       const sp = px(320 + ((i * 131 + r * 17 + c) % 380));
       this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - px(120), life: 0.45 + (i % 3) * 0.08, color: colors[i % 4], size: 4 + (i % 3) * 2, spin: (i % 2 ? 1 : -1) * (6 + (i % 4)) });
+    }
+  }
+
+  /** Steam (REQ-030): fire meets an ice block, or ice a fire block; a soft white puff rises, nothing cracks. */
+  steam(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const seed = r * 31 + c * 7;
+    const colors = ['#f4f8ff', '#e6edf5', '#d3dde8', '#ffffff'];
+    for (let i = 0; i < 12 && this.particles.length < 300; i++) {
+      const ox = (((seed + i * 37) % 9) - 4) * px(4);
+      this.particles.push({ x: x + ox, y: y - CELL * 0.2, vx: ox * 0.8, vy: -px(70 + ((seed * (i + 5)) % 110)), life: 0.7 + (i % 4) * 0.12, color: colors[i % 4], size: 9 + (i % 3) * 4, spin: (i % 2 ? 1 : -1) * 1.5 });
     }
   }
 

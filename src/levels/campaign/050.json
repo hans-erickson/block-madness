@@ -2,21 +2,22 @@
   "id": "grand-central",
   "name": "Grand Central",
   "seed": 3050,
-  "volley": 12,
+  "volley": 22,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 12,
   "rows": [
-    "6 6 6 # c5 c5 c5 c5 c5 c5 c5 # 6 6 6",
-    "6 6 6 # c5 . . . . . c5 # 6 6 6",
-    "6 6 6 # . . 5 5 5 . . # 6 6 6",
+    "# # # # . . . . . . . # # # #",
+    "9 9 9 # c8 c8 c8 c8 c8 c8 c8 # 9 9 9",
+    "9 9 9 # c8 . . . . . c8 # 9 9 9",
+    "9 9 9 # . . 7 7 7 . . # 9 9 9",
     "D@1 D@1 D@1 # . . . . . . . # d@1 d@1 d@1",
     ". . . . . . . # . . . . . . .",
-    ". . m5 . . . . S1 . . . . m5 . .",
+    ". . m8 . . . . S1 . . . . m8 . .",
     ". . . . . G . . . G . . . . .",
-    "p5 5 5 . . . . . . . . . 5 5 p5"
+    "p7 7 7 . . . . . . . . . 7 7 p7"
   ],
   "idea": "Doors, a portcullis, elevators, and gravity wells all run at once under Mega madness.",
   "walls": [

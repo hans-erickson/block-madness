@@ -2,13 +2,14 @@
   "id": "grand-central",
   "name": "Grand Central",
   "seed": 3050,
-  "volley": 12,
+  "volley": 22,
   "stars": {
     "three": 3,
     "two": 6
   },
   "lowestRow": 12,
   "rows": [
+    "# # # # . . . . . . . # # # #",
     "7 7 7 # c6 c6 c6 c6 c6 c6 c6 # 7 7 7",
     "7 7 7 # c6 . . . . . c6 # 7 7 7",
     "7 7 7 # . . 5 5 5 . . # 7 7 7",

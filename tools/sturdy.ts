@@ -3,7 +3,8 @@
 // clearing only if all five clear. Its clear is one a good player can repeat without pixel-perfect aim,
 // so its length sets the 3-star limit (at least the base file's `minThree`), and the 2-star limit is
 // 1.5 × that, rounded up. It tries ±1°, then ±0.5° if no line of MAX shots holds at ±1°.
-// Writes `sturdy: { drift, shots }` into NNN.solution.json and the stars into NNN.json.
+// Writes `sturdy: { drift, shots }` into NNN.solution.json and the stars into NNN.json, unless the level
+// sets `handStars` (the reason its limits were set by hand).
 // Usage: npx tsx tools/sturdy.ts <NNN…|all> [--dir campaign] [--drift 1]
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -87,9 +88,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const basePath = join(baseDir, `${id}.json`);
     const minThree = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')).minThree ?? 0 : 0;
     const three = Math.max(found.shots.length, minThree);
-    const stars = { three, two: twoStars(three) };
+    // Hand-set limits (`handStars` gives the reason) stay as they are.
+    const stars = json.handStars ? json.stars : { three, two: twoStars(three) };
     writeFileSync(join(dir, `${id}.json`), JSON.stringify({ ...json, stars }, null, 2) + '\n');
-    console.log(`${id}: sturdy clear in ${found.shots.length} shots at ±${found.drift}° (solver ${sol.shots.length}); stars three ${three}, two ${stars.two} (were ${json.stars.three}, ${json.stars.two}) ${Math.round((Date.now() - t0) / 1000)}s`);
+    console.log(`${id}: sturdy clear in ${found.shots.length} shots at ±${found.drift}° (solver ${sol.shots.length}); stars three ${stars.three}, two ${stars.two}${json.handStars ? ' (set by hand)' : ''} (were ${json.stars.three}, ${json.stars.two}) ${Math.round((Date.now() - t0) / 1000)}s`);
   }
   process.exit(failed ? 1 : 0);
 }

@@ -4,21 +4,22 @@
   "seed": 3018,
   "volley": 6,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 7,
+    "two": 11
   },
   "lowestRow": 10,
   "bombBlast": 4,
   "hint": "Some rooms have only one way in.",
   "idea": "The long way round: up the side gate, through the portal, and into the sealed bomb room.",
   "rows": [
-    "4 4 4 4 # 4 4 b3 4 4 # 4 4 4 4",
-    "4 4 4 4 # 4 . Pa . 4 # 4 4 4 4",
+    ". . . . # # # # # # # . . . .",
+    "3 3 3 3 # 3 3 b3 3 3 # 3 3 3 3",
+    "3 3 3 3 # 3 . Pa . 3 # 3 3 3 3",
     ". . Pa . # # # # # # # . . . .",
     "# # ^ # . . . . . . . . . . .",
     ". . A . . . . . . . . . . . .",
     "2 2 . . . . 2 2 2 . . . . 2 2",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . r3 . . . ."
+    ". . . . . . . . . . r2 . . . ."
   ]
 }

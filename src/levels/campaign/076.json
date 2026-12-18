@@ -4,18 +4,19 @@
   "seed": 3076,
   "volley": 12,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 15,
+    "two": 23
   },
   "lowestRow": 12,
   "rows": [
-    "9 8 9 # 8 9 8 9 8 9 8 # 9 8 9",
-    "8 9 8 # c9 8 9 8 9 8 c9 # 8 9 8",
+    ". . . # # # # # # # # # . . .",
+    "8 7 8 # 7 8 7 8 7 8 7 # 8 7 8",
+    "7 8 7 # c8 7 8 7 8 7 c8 # 7 8 7",
     ". . . # D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 # . . .",
     ". . . . . . . . . . . . . . .",
     "S1t . . . . . . O . . . . . . S2t",
     ". . . . . . . . . . . . . . .",
-    "9 8 . . 8 . . . . . 8 . . 8 9"
+    "8 7 . . 7 . . . . . 7 . . 7 8"
   ],
   "idea": "The vault opens only while both timers run, so one volley has to reach both sides of the board within four seconds.",
   "hint": "Both lights must be on at once. Hit the second switch before the first runs out.",

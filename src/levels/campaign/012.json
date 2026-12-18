@@ -12,6 +12,7 @@
   "idea": "Each sealed room holds one end of a portal; the other ends wait side by side under the open shaft.",
   "intro": true,
   "rows": [
+    "# # # # # # . . . # # # # # #",
     "2 2 2 2 2 # 3 3 3 # 2 2 2 2 2",
     "2 . Pa . 2 # . . . # 2 . Pb . 2",
     "2 . . . 2 # . . . # 2 . . . 2",

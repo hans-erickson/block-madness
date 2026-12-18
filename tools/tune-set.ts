@@ -59,12 +59,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     let k = first;
     for (let i = first; i < MULTS.length; i++) if (allowed[i] && sm[i] >= tgt) k = i;
     const bound = sm[first] < tgt;
-    const m = MULTS[k];
+    let m = MULTS[k];
     console.log(`${id} target ${Math.round(tgt * 100)}%  ×${m}${bound ? '  floor-bound' : ''}  floors from ×${MULTS[first]}  rates ${raw.map((r) => Math.round(r.rate * 100)).join(',')}  meter ${Math.round(raw[k].meter * 100)}%`);
     if (dry) continue;
-    const tuned = levels[k];
-    writeFileSync(join(dir, f), JSON.stringify(tuned, null, 2) + '\n');
-    execFileSync('npx', ['tsx', join(import.meta.dirname, 'solve.ts'), id, '--dir', set], { stdio: 'inherit' });
+    // If the solver finds no clear (or no gem clear) at this HP, step down until it does.
+    let solved = false;
+    for (; k >= first && !solved; k--) {
+      writeFileSync(join(dir, f), JSON.stringify(levels[k], null, 2) + '\n');
+      try { execFileSync('npx', ['tsx', join(import.meta.dirname, 'solve.ts'), id, '--dir', set], { stdio: 'inherit' }); solved = true; m = MULTS[k]; }
+      catch { console.log(`${id} no solution at ×${MULTS[k]}; trying lower`); }
+    }
+    k++;
+    if (!solved) { console.log(`${id} NO SOLUTION at any allowed multiplier`); continue; }
     // Stars from the sturdy solver (DEC-046): it writes them into the level file.
     execFileSync('npx', ['tsx', join(import.meta.dirname, 'sturdy.ts'), id, '--dir', set], { stdio: 'inherit' });
     const { three, two } = JSON.parse(readFileSync(join(dir, f), 'utf8')).stars as { three: number; two: number };

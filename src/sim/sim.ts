@@ -748,14 +748,19 @@ function nearestFree(c: number, free: (cc: number) => boolean): number | undefin
   return undefined;
 }
 
-/** Portals reaching the bottom row wrap to the top visible row (REQ-028). */
+/**
+ * Portals (REQ-028) and switches (REQ-065, REQ-089) reaching the bottom row wrap to the top visible row, so
+ * a portal pair keeps working and a door keeps its switch. Plane switches wrap with their twins (wrapTwins).
+ */
 function wrapPortals(w: World, ev: GameEvent[]): void {
   for (let c = 0; c < COLS; c++) {
     const cell = w.grid[0][c];
-    if (!cell || cell.t !== 'portal') continue;
+    if (!cell || (cell.t !== 'portal' && (cell.t !== 'switch' || cell.ch === PLANE_CH))) continue;
     w.grid[0][c] = null;
     const to = nearestFree(c, (cc) => !w.grid[TOP][cc] && !wallOccupies(w, TOP, cc));
-    if (to !== undefined) { w.grid[TOP][to] = cell; ev.push({ type: 'portalWrap', id: cell.id, c: to }); }
+    if (to === undefined) continue;
+    w.grid[TOP][to] = cell;
+    ev.push(cell.t === 'portal' ? { type: 'portalWrap', id: cell.id, c: to } : { type: 'switchWrap', id: cell.id, c: to });
   }
 }
 

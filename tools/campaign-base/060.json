@@ -2,13 +2,14 @@
   "id": "arachnophobia",
   "name": "Arachnophobia",
   "seed": 3060,
-  "volley": 16,
+  "volley": 22,
   "stars": {
     "three": 3,
     "two": 6
   },
   "lowestRow": 12,
   "rows": [
+    "# # # # . . . . . . . # # # #",
     "# 7 6 # 7 6 . . . 6 7 # 6 7 #",
     "# 6 7 # 6 7 c6 c7 c6 7 6 # 7 6 #",
     "# D@3 D@3 # . . . . . . . # D@1 D@1 #",

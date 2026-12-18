@@ -418,6 +418,8 @@ export interface Level {
   intro?: boolean;
   /** Level-report flags accepted on purpose, each with its reason (DES-038). */
   waive?: Record<string, string>;
+  /** The star limits were set by hand, for this reason (DEC-046): the sturdy solver leaves them alone. */
+  handStars?: string;
   /** The gem was collected before: it is drawn as a coin (REQ-074, DES-043). Set by the game; the sim ignores it. */
   coin?: boolean;
 }
@@ -599,9 +601,13 @@ export type GameEvent = (
   | { type: 'allClear' }
   /** A block burning and frozen at once cracks (REQ-030). */
   | { type: 'thermalShock'; r: number; c: number }
+  /** Fire meets an ice block, or ice a fire block: neither takes the other's element, only a puff of steam (REQ-030). */
+  | { type: 'steam'; r: number; c: number }
   /** One board of a two-board level is clear while the other still has blocks (REQ-067); `front` = it is in front now. */
   | { type: 'boardClear'; board: 'A' | 'B'; front: boolean }
   | { type: 'portalWrap'; id: number; c: number }
+  /** A switch that rode off the bottom comes back at the top (REQ-065). */
+  | { type: 'switchWrap'; id: number; c: number }
   | { type: 'clear' }
   | { type: 'fail' }
 ) & {

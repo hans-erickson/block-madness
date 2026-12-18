@@ -330,6 +330,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
   const waive = json.waive;
   if (waive !== undefined && (typeof waive !== 'object' || waive === null || Object.values(waive).some((v) => typeof v !== 'string' || !v)))
     err('waive', 'must map report flags to reasons');
+  if (json.handStars !== undefined && (typeof json.handStars !== 'string' || !json.handStars)) err('handStars', 'must give the reason');
 
   if (errors.length) return { level: null, errors };
   return {
@@ -343,6 +344,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       ...(back ? { back } : {}),
       ...(typeof json.idea === 'string' ? { idea: json.idea } : {}),
       ...(json.intro === true ? { intro: true } : {}),
+      ...(typeof json.handStars === 'string' ? { handStars: json.handStars } : {}),
       ...(waive ? { waive: waive as Record<string, string> } : {}),
     },
     errors: [],

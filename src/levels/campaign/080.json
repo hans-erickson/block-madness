@@ -4,9 +4,10 @@
   "seed": 3080,
   "volley": 24,
   "stars": {
-    "three": 15,
-    "two": 23
+    "three": 6,
+    "two": 9
   },
+  "handStars": "Set by hand (user, 2026-12-17): its sturdy clear holds only at ±0.5° and takes 15 shots, but the user cleared it in 7 on the first try.",
   "lowestRow": 13,
   "rows": [
     "# . c9 9 . . . 9 . . . 9 c9 . #",

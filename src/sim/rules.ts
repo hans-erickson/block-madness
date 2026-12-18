@@ -170,6 +170,7 @@ export class Rules {
   ignite(r: number, c: number): void {
     const b = blockAt(this.w, r, c);
     if (!b || b.kind === 'steel' || b.steel || b.kind === 'gem' || b.webId !== null) return;
+    if (b.kind === 'ice') { this.ev.push({ type: 'steam', r, c }); return; } // an ice block never burns (REQ-030)
     if (b.frozen > 0) { this.shock(r, c, BURN_STEPS); return; } // fire meets ice (REQ-030)
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
@@ -429,7 +430,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         rules.drain();
         const still = blockAt(w, k.r, k.c);
         if (still && still.id === b.id) {
-          if (element === 'ice') {
+          if (element === 'ice' && still.kind === 'fire') ev.push({ type: 'steam', r: k.r, c: k.c }); // a fire block never freezes (REQ-030)
+          else if (element === 'ice') {
             still.frozen = FROZEN_SHOTS;
             if (still.burn > 0) { rules.shock(k.r, k.c, still.burn); rules.drain(); } // ice meets fire (REQ-030)
           }

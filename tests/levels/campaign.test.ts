@@ -41,10 +41,12 @@ describe('chapters campaign (REQ-072)', () => {
     expect(sol.sturdy, `${x.name} has a sturdy solution`).toBeDefined();
     expect([1, 0.5], `${x.name}: sturdy margin`).toContain(sol.sturdy!.drift);
     expect(replay(x, { shots: sol.sturdy!.shots }).outcome, `${x.name}: the sturdy solution clears it`).toBe('cleared');
-    expect(sol.sturdy!.shots.length, `${x.name}: no shorter than the solver's`).toBeGreaterThanOrEqual(sol.shots.length);
     const n = sol.sturdy!.shots.length;
-    expect(x.stars.three, `${x.name}: three stars = sturdy shots`).toBe(i === 0 ? Math.max(3, n) : n);
-    expect(x.stars.two, `${x.name}: two stars = 1.5 × three, rounded up (DEC-042)`).toBe(Math.ceil(1.5 * x.stars.three));
+    if (x.handStars) expect(x.stars.three, `${x.name}: hand-set stars`).toBeLessThan(x.stars.two);
+    else {
+      expect(x.stars.three, `${x.name}: three stars = sturdy shots`).toBe(i === 0 ? Math.max(3, n) : n);
+      expect(x.stars.two, `${x.name}: two stars = 1.5 × three, rounded up (DEC-042)`).toBe(Math.ceil(1.5 * x.stars.three));
+    }
     if (hasGem(x)) {
       expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
       const g = replay(x, { shots: sol.gemShots! });

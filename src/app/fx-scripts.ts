@@ -386,6 +386,13 @@ export const VIEWER: ViewerEntry[] = [
     for (const dx of [-12, 0, 12]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + dx, y: cellY(10), vx: dx * 4, vy: 1500 });
     return { world: w, events: [], simulate: 4 };
   } },
+  { id: 'steam', event: 'steam', name: 'Steam: a fire block never freezes, and an ice block never burns', stage: () => {
+    // REQ-030: ice balls rise into the fire block on the left, fire balls into the ice block on the right.
+    const w = flying(stage(['.', '.', '. . . . f9 . . . . . i9', '.', '.'], { volley: 1, lowestRow: 8 }));
+    for (const [col, mutation] of [[4, 'ice'], [10, 'fire']] as const)
+      for (const dx of [-10, 10]) w.balls.push({ ...makeBall(w, 0), state: 'flying', mutation, x: cellX(col) + CELL / 2 + dx, y: cellY(7), vx: dx * 3, vy: -1400 });
+    return { world: w, events: [], simulate: 3 };
+  } },
   { id: 'wallSlide', name: 'Sliding wall', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.'], { volley: 8, lowestRow: 8, walls: [{ axis: 'h', row: 9, col: 5, len: 4, range: [2, 9] }] });
     return { world: w, events: drip(w, toward(w, 9, 7)), simulate: 9 };
@@ -398,6 +405,11 @@ export const VIEWER: ViewerEntry[] = [
   } },
   { id: 'portalWrap', event: 'portalWrap', name: 'A portal that rides off the bottom comes back at the top', stage: () => {
     const w = stage(['9 9 9 . . . . . . . . . 9 9 9', '.', '. . . . . . . Pa', '.', '.', '.', '.', '.', '. . . . Pa'], { volley: 1, lowestRow: 1 });
+    w.launcherX = cellX(10) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 5, again: UP };
+  } },
+  { id: 'switchWrap', event: 'switchWrap', name: 'A switch that rides off the bottom comes back at the top', stage: () => {
+    const w = stage(['9 9 9 . . . . . . . . . 9 9 9', '.', '. . . . . . . D@1', '.', '.', '.', '.', '.', '. . . . S1'], { volley: 1, lowestRow: 1 });
     w.launcherX = cellX(10) + CELL / 2;
     return { world: w, events: fire(w, UP), simulate: 5, again: UP };
   } },

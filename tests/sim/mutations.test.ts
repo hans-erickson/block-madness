@@ -52,6 +52,28 @@ describe('element balls (REQ-030)', () => {
     shootUp(w, x, cellY(4) + CELL + 30, 'ice');
     expect(w.grid[4][3]).toMatchObject({ hp: 9 - 1 - 4, burn: 0, frozen: FROZEN_SHOTS });
   });
+  it('steam: an ice ball never freezes a fire block, even a burning one (REQ-030)', () => {
+    const w = createWorld(lvl(['. . . f9 . . .'], { lowestRow: 4 }));
+    (w.grid[4][3] as { burn: number }).burn = 2 * BURN_TICK;
+    const ev: GameEvent[] = [];
+    const h = gameHandler(w, new Rules(w, ev), ev, []);
+    const b = makeBall(w, 0);
+    Object.assign(b, { x, y: cellY(4) + CELL + 30, vx: 0, vy: -BALL_SPEED, state: 'flying', mutation: 'ice' });
+    for (let i = 0; i < 40; i++) stepBall(w, b, h);
+    expect(w.grid[4][3]).toMatchObject({ hp: 8, frozen: 0, burn: 2 * BURN_TICK });
+    expect(ev.some((e) => e.type === 'steam')).toBe(true);
+    expect(ev.some((e) => e.type === 'thermalShock')).toBe(false);
+  });
+  it('steam: a fire ball never sets an ice block burning (REQ-030)', () => {
+    const w = createWorld(lvl(['. . . i9 . . .'], { lowestRow: 4 }));
+    const ev: GameEvent[] = [];
+    const h = gameHandler(w, new Rules(w, ev), ev, []);
+    const b = makeBall(w, 0);
+    Object.assign(b, { x, y: cellY(4) + CELL + 30, vx: 0, vy: -BALL_SPEED, state: 'flying', mutation: 'fire' });
+    for (let i = 0; i < 40; i++) stepBall(w, b, h);
+    expect(w.grid[4][3]).toMatchObject({ hp: 8, burn: 0 });
+    expect(ev.some((e) => e.type === 'steam')).toBe(true);
+  });
   it('thermal shock breaks a block into a shatter that reaches its frozen neighbors', () => {
     const w = createWorld(lvl(['. . 3 3 . . .'], { lowestRow: 4 }));
     for (const c of [2, 3]) (w.grid[4][c] as { frozen: number }).frozen = FROZEN_SHOTS;
