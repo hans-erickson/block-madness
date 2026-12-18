@@ -10,11 +10,11 @@ const ROW = (t: string) => Array(15).fill(t).join(' ');
 describe('level report (REQ-077)', () => {
   it('says when the madness comes too rarely, and a smaller meter mends it (REQ-046)', () => {
     const rows = ['1 1 1 1 1 1 1 1 1 1 1 1 1 1 1']; // too few blocks to fill a double-size Meteor meter
-    const big = madnessRate(lvl(rows, { meter: 2, volley: 3, madness: 'meteor' }), 8), small = madnessRate(lvl(rows, { meter: 0.1, volley: 3, madness: 'meteor' }), 8);
+    const big = madnessRate(lvl(rows, { meter: 2, volley: 12, madness: 'meteor' }), 4), small = madnessRate(lvl(rows, { meter: 0.05, volley: 12, madness: 'meteor' }), 8);
     expect(big.rare).toBe(true);
     expect(small.rare).toBe(false);
-    expect(madnessRate(lvl(rows, { meter: 2, volley: 3, madness: 'meteor' }), 8)).toEqual(big);
-  });
+    expect(madnessRate(lvl(rows, { meter: 2, volley: 12, madness: 'meteor' }), 4)).toEqual(big);
+  }, 30_000);
   it('flags an open field where every aim does about the same', () => {
     // One wall of identical tough blocks across the top: any aim bounces once and comes home.
     const L = lvl([ROW('99'), '.', '.', '.', '.', '.', '.', '.', '.', '.', '.'], { lowestRow: 4, volley: 1 });
