@@ -58,7 +58,7 @@ function stage(rows: string[], opts: Record<string, unknown> = {}): World {
 }
 
 /** A tunnel walled in by steel, and the closed vault it leads to on the board behind (REQ-107). */
-const SMUGGLE_FRONT = ['8 8 8 . . . . . . . . . 8 8 8', '8 8 . . . . # . # . . . . 8 8', '. . . . . . # T # . . . . . .', '. . . . . . # # # . . . . . .', '.'];
+const SMUGGLE_FRONT = ['8 8 8 . . . . . . . . . 8 8 8', '8 8 . . . . # ^ # . . . . 8 8', '. . . . . . # T # . . . . . .', '. . . . . . # # # . . . . . .', '.'];
 const SMUGGLE_BACK = ['. . . # # # # # # # # # . . .', '. . . # 6 6 6 . 6 6 6 # . . .', '. . . # 6 . . . . . 6 # . . .', '. . . # 6 . . . . . 6 # . . .', '. . . # # # # # # # # # . . .'];
 /** A house front with two attic windows (tunnels), and the attic under its roof on the board behind (REQ-105). */
 const ATTIC_FRONT = ['.', '. 6 6 . . . . . . . . . 6 6', '. 6 6 . . . . . . . . . 6 6', '. . . . . T . . . T', '.', '. . . . S1', '.', '. . . . . . . F'];
@@ -704,6 +704,13 @@ export const VIEWER: ViewerEntry[] = [
     for (let i = 0; i < 12; i++) { const [c, vx] = paths[i % 4]; w.balls.push({ ...makeBall(w, 1 + i * 30), x: cellX(0) + c * CELL + CELL / 2, vx, vy: -Math.sqrt(1500 * 1500 - vx * vx) }); }
     return { world: w, events: [], simulate: 7 };
   } },
+  { id: 'spinGlow', event: 'spinner', name: 'Spinners glow while they spin, light the dark around them, and fade as they stop', stage: () => {
+    const w = stage(['8 8 8 8 8 8 8 8 8 8 8 8 8 8 8', '. . 8 . 8 . . . . . 8 . 8 . .', '. . 8 p1 8 . . . . . 8 p1 8 . .', '. . 8 . 8 . . . . . 8 . 8 . .'], { volley: 1, lowestRow: 11, midnight: true });
+    const f = flying(w);
+    for (const [c, at] of [[3, 1], [3, 60], [11, 400], [11, 460]]) f.balls.push({ ...makeBall(f, at), x: cellX(c) + CELL / 2 + 5, vx: 0, vy: -1500 });
+    f.balls.push({ ...makeBall(f, 1100), x: cellX(7) + CELL / 2, vx: 20, vy: -1499 }); // keeps the shot going while they slow
+    return { world: f, events: [], simulate: 7 };
+  } },
   { id: 'spotlight', event: 'switch', name: 'A switch turns on a spotlight that sweeps the dark', stage: () => {
     const w = stage(['# # # # # # # L@1 # # # # # # #', '.', '.', '.', '.', '8 8 . . . . . . . . . . . 8 8', '. . . 6 . . . . . . . 6 . . .', '.', '. 6 . . . . . . . . . . . 6 .', '.', '. . . . S1 . . . . . . . . . .'], { volley: 1, lowestRow: 9, midnight: true });
     return { world: w, events: fire(w, toward(w, 12, 4)), simulate: 7 };
@@ -812,7 +819,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

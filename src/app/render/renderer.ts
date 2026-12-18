@@ -405,6 +405,18 @@ export class Renderer {
   /** Free fireflies (REQ-100), and how long each spotlight channel has been sweeping (REQ-101), in seconds. */
   private fireflies: { x: number; y: number; vx: number; vy: number; ph: number; plane: 0 | 1 }[] = [];
   private spots = new Map<string, number>();
+  /** How brightly each spinner glows, 0..1 (REQ-108); it fades in half a second if the shot ends while it spins. */
+  private spinGlow = new Map<number, number>();
+  private stepSpinGlow(w: World, dt: number): void {
+    const next = new Map<number, number>();
+    for (const grid of [w.grid, w.back?.grid ?? []]) for (const row of grid) for (const cell of row) {
+      if (cell?.t !== 'spinner') continue;
+      const v = Math.max(cell.spin > 0 ? 0.25 + 0.75 * cell.spin : 0, (this.spinGlow.get(cell.id) ?? 0) - dt / 0.5);
+      if (v > 0) next.set(cell.id, v);
+    }
+    this.spinGlow = next;
+    this.midnight.spins = next;
+  }
   /** Switch channels that are on, for the bulbs. */
   private lit = new Set<string>();
   private beams: { x0: number; y0: number; dx: number; dy: number; len: number; k: number; color: string }[] = [];
@@ -428,6 +440,8 @@ export class Renderer {
   }
   /** Each bird's tumble in the tornado: angle and turning speed (radians, radians a second). */
   private birdSpin = new Map<number, { a: number; v: number }>();
+  /** How high each bird flies over the board, 0..1 (REQ-107): up while it carries a ball to a tunnel, so it clearly passes over steel. */
+  private birdLift = new Map<number, number>();
   private drawBird(d: NonNullable<World['birds']>[number], owl: boolean, tw: World['tornado'], dt: number): void {
     const g = this.ctx, u = CELL / 48, t = this.time * (d.ball ? 16 : 11) * (owl ? 0.65 : 1) + d.id * 1.7, flap = Math.sin(t);
     const sp = this.birdSpin.get(d.id) ?? { a: 0, v: 0 };
@@ -437,6 +451,13 @@ export class Renderer {
     sp.a += sp.v * dt * (d.dir > 0 ? 1 : -1);
     if (!sp.v) { sp.a = ((sp.a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; sp.a *= Math.exp(-8 * dt); } // settle upright
     this.birdSpin.set(d.id, sp);
+    const up = d.trip === 'out' ? 1 : 0, was = this.birdLift.get(d.id) ?? 0;
+    const lift = was + Math.max(-dt * 4, Math.min(dt * 4, up - was)), z = 1 + 0.3 * lift;
+    this.birdLift.set(d.id, lift);
+    if (lift > 0) {
+      g.save(); g.fillStyle = `rgba(0,0,0,${0.45 * lift})`;
+      g.beginPath(); g.ellipse(d.x + 12 * u * lift, d.y + 26 * u * lift, 17 * u, 8 * u, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
     g.save();
     g.translate(d.x, d.y + Math.sin(t * 0.5) * u * 1.5);
     if (d.ball) {
@@ -445,7 +466,7 @@ export class Renderer {
       g.beginPath(); g.moveTo(-4 * u, 8 * u); g.lineTo(-3 * u, by - b.r * 0.5); g.moveTo(4 * u, 8 * u); g.lineTo(3 * u, by - b.r * 0.5); g.stroke();
     }
     if (sp.a) g.rotate(sp.a);
-    g.scale(d.dir, 1);
+    g.scale(d.dir * z, z);
     if (owl) { this.drawOwl(flap, u); g.restore(); return; }
     const wing = (lift: number, color: string, x: number) => {
       g.fillStyle = color;
@@ -932,6 +953,7 @@ export class Renderer {
     this.midnight.plane = front;
     this.lit = new Set(Object.keys(w.channels ?? {}).filter((ch) => w.channels![ch]));
     this.stepLights(w, dt);
+    this.stepSpinGlow(w, dt);
     // Only one board of two dark (REQ-105): is it the one behind?
     const darkBehind = this.midnight.on && this.midnight.only !== null && this.midnight.only !== front;
     if (back) {
@@ -1028,7 +1050,7 @@ export class Renderer {
     b.grid.forEach((row, r) => row.forEach((cell, c) => {
       if (!cell) return;
       const x = cell as unknown as Record<string, unknown>;
-      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${cell.t === 'spinner' ? `${cell.angle.toFixed(1)},${cell.spin > 0}` : ''},${Math.round(((x.heat as number) ?? 0) * 8)}`);
+      parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${cell.t === 'spinner' ? `${cell.angle.toFixed(1)},${(this.spinGlow.get(cell.id) ?? 0).toFixed(2)}` : ''},${Math.round(((x.heat as number) ?? 0) * 8)}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
@@ -1148,10 +1170,18 @@ export class Renderer {
             break;
           }
           case 'spinner': {
+            const glow = this.spinGlow.get(cell.id) ?? 0;
             g.save();
             g.translate(cx, cy);
+            if (glow > 0) {
+              // It glows while it spins, and fades as it slows (REQ-108).
+              const halo = g.createRadialGradient(0, 0, SPINNER_R * 0.3, 0, 0, SPINNER_R * 2.4);
+              halo.addColorStop(0, `rgba(255,214,110,${0.75 * glow})`); halo.addColorStop(0.5, `rgba(255,180,70,${0.28 * glow})`); halo.addColorStop(1, 'rgba(255,160,50,0)');
+              g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = halo;
+              g.beginPath(); g.arc(0, 0, SPINNER_R * 2.4, 0, Math.PI * 2); g.fill(); g.restore();
+            }
             g.rotate(cell.angle);
-            g.fillStyle = cell.spin > 0 ? '#ffd166' : '#c9a65a';
+            g.fillStyle = glow > 0.02 ? '#ffd166' : '#c9a65a';
             for (let i = 0; i < 3; i++) {
               g.rotate((Math.PI * 2) / 3);
               g.beginPath();

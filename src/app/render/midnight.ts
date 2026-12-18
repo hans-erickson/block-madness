@@ -13,7 +13,7 @@ const FIELD_H = VISIBLE_ROWS * CELL;
 /** How dark the unlit board is (opacity of the mask). */
 const DARK = 0.965;
 /** Light radii in cells (REQ-070). */
-export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, tunnel: 1.1, bulb: 5.5, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
+export const LIGHT = { ball: 1.5, hot: 2.6, backBall: 0.8, glow: 1.0, faint: 0.7, flare: 5, flareBreak: 6, bomb: 3.5, melt: 2.5, overload: 4, web: 1.6, laser: 0.9, owl: 3.2, tunnel: 1.1, spinner: 2.8, bulb: 5.5, moon: 1.5, moonBall: 2.2, burn: 2.0 } as const;
 
 function sprite(rgb: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -52,6 +52,8 @@ export class Midnight {
   private steady: { x: number; y: number; r: number; a: number; warm: number; plane: 0 | 1 }[] = [];
   /** The only dark board of two (REQ-105), or null when every board is dark. */
   only: 0 | 1 | null = null;
+  /** Spinners that glow, by id, 0..1 (REQ-108). */
+  spins = new Map<number, number>();
   /** The board in front, where a light falls unless it names the other. */
   plane: 0 | 1 = 0;
 
@@ -168,6 +170,11 @@ export class Midnight {
           if (on) { cut(cx, cy, LIGHT.bulb * CELL * 0.8, 0.9); warmGlows.push({ x: cx, y: cy, r: CELL * 2.2, a: 0.22 }); }
         }
         if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar' || cell.kind === 'moon') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
+      } else if (cell.t === 'spinner' && this.spins.has(cell.id)) {
+        // A spinning spinner lights the blocks around it, and fades as it slows (REQ-108).
+        const v = this.spins.get(cell.id)!;
+        cut(cx, cy, LIGHT.spinner * CELL, v);
+        warmGlows.push({ x: cx, y: cy, r: CELL * 1.2, a: 0.28 * v });
       } else if (cell.t === 'tunnel' && this.only !== null) {
         // Light from the bright board falls through the tunnel (REQ-105).
         cut(cx, cy, LIGHT.tunnel * CELL, 0.55);
