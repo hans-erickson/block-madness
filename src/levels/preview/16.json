@@ -9,20 +9,20 @@
   },
   "lowestRow": 8,
   "madness": "mitosis",
-  "idea": "The vault on the board behind has no door. Its only way in is a tunnel in a steel cup that no shot from below can reach, but birds fly over steel: give them balls, and they smuggle them in.",
-  "hint": "Concept: Smugglers. Almost no shot can reach the vault behind, but a bird that catches a ball will fly it in through the tunnel.",
+  "idea": "The vault on the board behind has no door. Its only way in is a tunnel in a steel cup, with a one-way gate on top that lets balls out but not in. Birds fly over steel: give them balls, and they smuggle them in.",
+  "hint": "Concept: Smugglers. No shot can reach the vault behind, but a bird that catches a ball will fly it in through the tunnel.",
   "rows": [
     "3 c3 3 3 . . . . . . . 3 3 c3 3",
-    "3 3 c3 3 . . # . # . . 3 c3 3 3",
+    "3 3 c3 3 . . # ^ # . . 3 c3 3 3",
     "3 c3 3 . . . # T # . . . 3 c3 3",
     ". 3 3 . . . # # # . . . 3 3 .",
     ". . . . . . . . . . . . . . ."
   ],
   "back": [
     ". . . # # # # # # # # # . . .",
-    ". . . # 22 c22 p22 22 22 c22 22 # . . .",
-    ". . . # 22 . . . . . 22 # . . .",
-    ". . . # 22 22 . . . 22 22 # . . .",
+    ". . . # 18 c18 p18 18 18 c18 18 # . . .",
+    ". . . # 18 . . . . . 18 # . . .",
+    ". . . # 18 18 . . . 18 18 # . . .",
     ". . . # # # # # # # # # . . ."
   ],
   "birds": [

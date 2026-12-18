@@ -4,7 +4,8 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
-import { replay } from '../src/sim/replay';
+import { playShot, replay } from '../src/sim/replay';
+import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
@@ -31,6 +32,19 @@ describe('concept preview levels (REQ-064)', () => {
     expect(LEVELS.length).toBe(50);
     expect(readdirSync(join(__dirname, '../src/levels')).filter((f) => /^\d\d\.json$/.test(f))).toHaveLength(50);
   });
+  it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
+    const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
+    const into = (birds: typeof L.birds) => {
+      let n = 0;
+      for (let deg = 12; deg <= 168; deg += 6) {
+        const a = (deg * Math.PI) / 180;
+        playShot(createWorld({ ...L, birds }), { dir: [Math.cos(a), -Math.sin(a)] }, 1, undefined, true, undefined, (ev) => { n += ev.filter((e) => e.type === 'tunnel' && e.to === 1).length; });
+      }
+      return n;
+    };
+    expect(into(undefined)).toBe(0); // not even off the ceiling: the gate on the cup lets balls out, not in
+    expect(into(L.birds)).toBeGreaterThan(20);
+  }, 20_000);
   it('keeps its own save key', () => {
     expect(PREVIEW_SET.storeKey).not.toBe('block-madness.v1');
   });
