@@ -177,6 +177,8 @@ export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
 export interface Door { t: 'door'; id: number; ch: string; open: boolean;
   /** Two-key door (REQ-098): the second channel; it is open only while both are on. */
   and?: string;
+  /** A bird's cage (REQ-111): opens on its channel's first toggle, and stays open. */
+  cage?: true;
   /** A filter (REQ-093): empty space for balls of this pole, solid for all others. */
   pole?: Pole }
 /** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
@@ -377,8 +379,10 @@ export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; c
  */
 export const BIRD_KINDS = ['hawk', 'crow', 'dove', 'shrike', 'magpie'] as const;
 export type BirdKind = typeof BIRD_KINDS[number];
-export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B'; reach?: number; kind?: BirdKind }
+export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B'; reach?: number; kind?: BirdKind; caged?: true }
 export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
+/** A web that is already there when the level starts, its spider in it, holding `balls` of the player's balls (REQ-113). */
+export interface WebSpec { row: number; col: number; type: SpiderType; webHp: number; balls: number }
 
 export type Token =
   | { t: 'empty' }
@@ -393,7 +397,7 @@ export type Token =
   | { t: 'gate'; dir: GateDir; ch?: string }
   | { t: 'channel'; dir: number; ch?: string }
   | { t: 'switch'; ch: string; timer?: true; fuse?: true }
-  | { t: 'door'; ch: string; open: boolean; pole?: Pole; and?: string }
+  | { t: 'door'; ch: string; open: boolean; pole?: Pole; and?: string; cage?: true }
   | { t: 'tunnel' };
 
 /** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */
@@ -414,6 +418,7 @@ export interface Level {
   lowestRow: number;
   walls: WallSpec[];
   spiders: SpiderSpec[];
+  webs?: WebSpec[];
   birds?: BirdSpec[];
   /** The birds are drawn as owls (REQ-086); they behave the same. */
   owls?: boolean;
@@ -526,6 +531,11 @@ export interface Bird {
   kind?: BirdKind;
   hunt?: number;
   deed?: number;
+  /** The cage cell it sits in (REQ-111), and when it got out (step), until that shot is over or its errand is done. */
+  cage?: number;
+  out?: number;
+  /** The spider a shrike is after (REQ-112), so that others pick another. */
+  mark?: number;
 }
 
 /** Ways for the tornado to change boards (REQ-099): around the side, through a tunnel, or dropping the balls into one. */
@@ -601,6 +611,9 @@ export type GameEvent = (
   | { type: 'spark'; x: number; y: number }
   | { type: 'birdCatch'; x: number; y: number }
   | { type: 'birdRelease'; x: number; y: number }
+  /** A bird gets out of its cage (REQ-111); a shrike tears a web (REQ-112). */
+  | { type: 'uncage'; x: number; y: number; ch: string }
+  | { type: 'webTear'; r: number; c: number }
   | { type: 'talon'; r: number; c: number }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }
   | { type: 'melt'; id: number; r: number; c: number }

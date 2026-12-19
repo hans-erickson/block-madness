@@ -3,7 +3,7 @@ import { paddleAt } from './paddles';
 import { Rng } from './rng';
 import {
   BALL_R, CELL, COLS, LAUNCH_Y, meterCap, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp, PLANE_CH,
-  type MadnessKind, type Meter,
+  type MadnessKind, type Meter, type SpiderType,
   type Ball, type Block, type Cell, type GameEvent, type Level, type Portal, type Spider, type World, isBreakable,
 } from './types';
 
@@ -47,7 +47,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
     case 'channel': return tok.ch ? { t: 'channel', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'channel', id: newId(w), dir: tok.dir };
     case 'gate': return tok.ch ? { t: 'gate', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'gate', id: newId(w), dir: tok.dir };
     case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0, ...(tok.timer ? { timer: true as const } : {}), ...(tok.fuse ? { fuse: true as const } : {}) };
-    case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open, ...(tok.pole ? { pole: tok.pole } : {}), ...(tok.and ? { and: tok.and } : {}) };
+    case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open, ...(tok.pole ? { pole: tok.pole } : {}), ...(tok.and ? { and: tok.and } : {}), ...(tok.cage ? { cage: true as const } : {}) };
     case 'tunnel': return { t: 'tunnel', id: newId(w), lastShot: 0 };
   }
 }
@@ -126,8 +126,23 @@ export function createWorld(level: Level): World {
   }
   if (level.paddles) w.paddles = level.paddles.map((p) => ({ ...p, id: newId(w), on: false, k: 0 }));
   if (level.birds) w.birds = level.birds.map((b, i) => ({ id: newId(w), x: cellX(b.col) + CELL / 2, y: cellY(b.row) + CELL / 2, y0: cellY(b.row) + CELL / 2, phase: i * 330, dir: b.dir, speed: b.speed, ball: null, ...(b.reach ? { reach: b.reach * CELL } : {}), ...(b.kind ? { kind: b.kind } : {}), ...(level.back ? { plane: b.board === 'B' ? 1 as const : 0 as const, home: b.board === 'B' ? 1 as const : 0 as const } : {}), t: 240 }));
+  level.birds?.forEach((b, i) => {
+    if (!b.caged) return;
+    onPlane(w, b.board === 'B' ? 1 : 0, () => { w.birds![i].cage = w.grid[b.row][b.col]!.id; });
+  });
+  for (const s of level.webs ?? []) addWeb(w, s.row, s.col, s.type, typeWebHp(s.type, s.webHp), s.balls);
   spawnSpiders(w, []);
   return w;
+}
+
+/** A web block at (r, c) with its spider in it, holding `held` of the player's balls (REQ-018, REQ-113). Returns the web's id. */
+export function addWeb(w: World, r: number, c: number, type: SpiderType, hp: number, held: number): number {
+  const webId = newId(w), spiderId = newId(w), t = SPIDER_TYPES[type];
+  w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp, maxHp: hp, hidesSpinner: false, webId, frozen: 0, burn: 0 };
+  w.webs.push({ id: webId, hp, maxHp: hp, capture: t.capture, balls: Array.from({ length: held }, () => ({ ...makeBall(w, 0), state: 'captured' as const })), spiderId });
+  w.spiders.push({ id: spiderId, type, col: c, x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, state: 'webbing', webHp: hp, capture: t.capture, webId, lane: r + 1, dir: 1, hp: t.hp, curl: 0 });
+  w.captured += held;
+  return webId;
 }
 
 /** Spawn spiders scheduled for the current shot (DES-012). */

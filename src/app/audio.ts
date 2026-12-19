@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'channel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'moon' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'shock' | 'steam' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'moon' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'shock' | 'steam' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'uncage' | 'webTear' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', steam: 'steam', portalWrap: null, switchWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', moon: 'moon', moonlit: null, gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', steam: 'steam', portalWrap: null, switchWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', jar: 'shatter', moon: 'moon', moonlit: null, gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', uncage: 'uncage', webTear: 'webTear', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoGate: 'gate', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', pushReveal: 'push', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -77,6 +77,9 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   // Birds (REQ-086): two quick chirps as one catches a ball, a falling one as it lets go.
   birdCatch: [{ f: 2300, f2: 3300, type: 'sine', dur: 0.07, gain: 0.1 }, { f: 2700, f2: 3900, type: 'triangle', dur: 0.12, gain: 0.05 }],
   birdRelease: [{ f: 3200, f2: 1900, type: 'sine', dur: 0.12, gain: 0.08 }],
+  // A cage door swings open with a squeak, and its bird trills (REQ-111); a web rips (REQ-112).
+  uncage: [{ f: 900, f2: 1500, type: 'sawtooth', dur: 0.12, gain: 0.04 }, { f: 420, f2: 380, type: 'square', dur: 0.06, gain: 0.06 }, { f: 2300, f2: 3700, type: 'sine', dur: 0.3, gain: 0.1 }],
+  webTear: [{ f: 0, type: 'noise', dur: 0.14, gain: 0.14 }, { f: 1100, f2: 400, type: 'sawtooth', dur: 0.12, gain: 0.04 }],
   // A paddle swings (REQ-097): a short wooden thwack.
   paddle: [{ f: 0, type: 'noise', dur: 0.06, gain: 0.12 }, { f: 220, f2: 90, type: 'triangle', dur: 0.14, gain: 0.16 }],
   // A soft rising hum as a ball takes a pole, and a short crackle as it loses it (REQ-093).

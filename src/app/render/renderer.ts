@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type BirdKind, type Block, type Channel, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, type BirdKind, type Block, type Channel, type Door, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -500,6 +500,68 @@ export class Renderer {
     wing(flap, p.near, 0);
     g.restore();
   }
+  /** Where a caged bird looks (REQ-111): a magpie at the switch it wants, a shrike at the nearest spider, others this way and that. */
+  private gaze(w: World, d: NonNullable<World['birds']>[number]): { dir: 1 | -1; keen: boolean } {
+    let x: number | null = null, best = Infinity;
+    const see = (sx: number, sy: number) => { const q = (sx - d.x) ** 2 + (sy - d.y) ** 2; if (q < best) { best = q; x = sx; } };
+    if (d.kind === 'shrike') for (const s of w.spiders) see(s.x, s.y);
+    if (d.kind === 'magpie') w.grid.forEach((row, r) => row.forEach((c, i) => { if (c?.t === 'switch' && c.ch !== PLANE_CH && r < VISIBLE_ROWS) see(cellX(i) + CELL / 2, cellY(r) + CELL / 2); }));
+    if (x !== null) return { dir: x >= d.x ? 1 : -1, keen: true };
+    return { dir: Math.sin(this.time * 0.9 + d.id) > 0 ? 1 : -1, keen: false };
+  }
+  /** A bird on the floor of its cage, wings folded, hopping; a magpie or shrike hops harder at the sight of what it is after. */
+  private drawPerched(d: NonNullable<World['birds']>[number], w: World, x: number, floor: number): void {
+    const g = this.ctx, u = (CELL / 48) * 0.82, p = PLUMAGE[d.kind ?? 'blue'], { dir, keen } = this.gaze(w, d);
+    const beat = this.time * (keen ? 7 : 3.5) + d.id * 1.3, hop = Math.max(0, Math.sin(beat)) * (keen ? 5 : 2) * u;
+    g.save();
+    g.translate(x, floor - 13 * u - hop);
+    g.scale(dir, 1);
+    g.strokeStyle = '#e8a23a'; g.lineWidth = 2 * u;
+    g.beginPath(); g.moveTo(-3 * u, 7 * u); g.lineTo(-3 * u, 13 * u); g.moveTo(3 * u, 7 * u); g.lineTo(3 * u, 13 * u); g.stroke();
+    g.fillStyle = p.far;
+    g.beginPath(); g.moveTo(-8 * u, 0); g.lineTo(-20 * u, 7 * u); g.lineTo(-16 * u, 10 * u); g.lineTo(-5 * u, 6 * u); g.closePath(); g.fill(); // tail
+    g.fillStyle = p.body;
+    g.beginPath(); g.ellipse(0, 0, 12 * u, 9 * u, -0.35, 0, Math.PI * 2); g.fill();
+    g.fillStyle = p.belly;
+    g.beginPath(); g.ellipse(4 * u, 2.5 * u, 6.5 * u, 6 * u, -0.35, 0, Math.PI * 2); g.fill();
+    g.fillStyle = p.near;
+    g.beginPath(); g.ellipse(-4 * u, 0.5 * u - hop * 0.3, 9 * u, 4.6 * u, -0.5, 0, Math.PI * 2); g.fill(); // folded wing
+    g.fillStyle = p.head;
+    g.beginPath(); g.arc(8 * u, -9 * u, 6.5 * u, 0, Math.PI * 2); g.fill();
+    g.fillStyle = p.beak;
+    g.beginPath(); g.moveTo(13.5 * u, -11 * u); g.lineTo(20 * u, -8.2 * u); g.lineTo(13.5 * u, -6 * u); g.closePath(); g.fill();
+    if (p.mask) { g.fillStyle = p.mask; g.beginPath(); g.ellipse(9.5 * u, -10.2 * u, 5 * u, 2.3 * u, 0.1, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = p.eye;
+    g.beginPath(); g.arc(10 * u, -10.5 * u, 1.7 * u, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  /** A cage (REQ-111): bars in front of the bird, joined with a cage of the same channel beside it; once open, its door hangs aside. */
+  private drawCage(w: World, r: number, c: number, cell: Door, x0: number, y0: number): void {
+    const g = this.ctx, col = channelColor(cell.ch), a = CELL_INSET;
+    const joined = (cc: number) => { const o = w.grid[r][cc]; return o?.t === 'door' && !!o.cage && o.ch === cell.ch; };
+    const L = joined(c - 1), R = joined(c + 1);
+    const l = x0 + (L ? 0 : a), rt = x0 + CELL - (R ? 0 : a), top = y0 + a, bot = y0 + CELL - a, h = px(10);
+    g.save();
+    g.fillStyle = cell.open ? 'rgba(20,24,38,0.25)' : 'rgba(20,24,38,0.75)';
+    g.fillRect(l, top, rt - l, bot - top);
+    for (const d of w.birds ?? []) if (d.cage === cell.id) this.drawPerched(d, w, x0 + CELL / 2, bot - h);
+    g.globalAlpha = cell.open ? 0.35 : 1;
+    g.lineCap = 'round';
+    g.strokeStyle = '#c9d2e4'; g.lineWidth = px(4);
+    g.beginPath();
+    const n = 5;
+    for (let i = L ? 1 : 0; i <= n; i++) {
+      if (cell.open && i > 1 && i < n) continue; // the way out
+      const x = L || R ? x0 + (CELL * i) / n : l + px(3) + ((rt - l - px(6)) * i) / n;
+      const bx = Math.max(L ? -Infinity : l + px(2), Math.min(R ? Infinity : rt - px(2), x));
+      g.moveTo(bx, top + h); g.lineTo(bx, bot - h);
+    }
+    g.stroke();
+    g.fillStyle = '#5c667f'; g.fillRect(l, top, rt - l, h); g.fillRect(l, bot - h, rt - l, h);
+    g.fillStyle = col; g.fillRect(l, top + px(2), rt - l, px(5)); g.fillRect(l, bot - px(7), rt - l, px(5));
+    g.restore();
+    if (!cell.open && !R) this.badge(x0 + CELL / 2, y0 + CELL / 2, cell.ch);
+  }
   /** An owl: broad barred wings, ear tufts, and a round face turned to the player with big yellow eyes. */
   private drawOwl(flap: number, u: number): void {
     const g = this.ctx;
@@ -801,6 +863,22 @@ export class Renderer {
     this.burst(x, y, '#ffffff', 12, r * 31 + c, 320);
   }
 
+  /** A shrike tears a web (REQ-112): a few strands fly off. */
+  webTear(r: number, c: number): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    this.ring(x, y, 'rgba(255,255,255,0.9)', CELL * 0.15, CELL * 0.8, 0.22, px(8));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + r + c * 0.7, sp = px(190 + ((i * 53) % 120));
+      this.strands.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a, va: i % 2 ? 5 : -5, len: px(22 + (i % 3) * 8), life: 0.45 });
+    }
+  }
+  /** A cage opens (REQ-111): a ring in its channel's color, and feathers. */
+  uncage(x: number, y: number, ch: string): void {
+    this.ring(x, y, channelColor(ch), CELL * 0.4, CELL * 1.5, 0.45, px(9));
+    this.burst(x, y, '#ffffff', 12, Math.round(x + y), 240);
+    this.midnight.light(x, y, LIGHT.web, 0.5, 0.8);
+  }
+
   /** Overload (REQ-052): white flash, shock ring, "Overload!" in the MADNESS! style. */
   overloadBurst(r: number, c: number, pair: string): void {
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
@@ -986,7 +1064,7 @@ export class Renderer {
         g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
         g.filter = 'none';
       });
-      const behind = (w.birds ?? []).filter((d) => (d.plane ?? 0) !== front);
+      const behind = (w.birds ?? []).filter((d) => d.cage === undefined && (d.plane ?? 0) !== front);
       this.withBack(BACK_SCALE, 1, () => this.drawBackBalls([...w.balls.filter((b) => (b.plane ?? 0) !== front), ...behind.flatMap((d) => (d.ball ? [d.ball] : []))]));
       if (behind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of behind) this.drawBird(d, owls, w.tornado?.plane === front ? undefined : w.tornado, dt); });
       const t = w.tornado;
@@ -1017,7 +1095,7 @@ export class Renderer {
     // Midnight (REQ-070): darkness over the field, lit by balls, glows, and effects; drawn below the
     // effects, balls, text, launcher, and aim line so those stay visible.
     // Balls in a bird's claws look and light as they do in flight.
-    const birds = (w.birds ?? []).filter((d) => !w.back || (d.plane ?? 0) === front);
+    const birds = (w.birds ?? []).filter((d) => d.cage === undefined && (!w.back || (d.plane ?? 0) === front)); // a caged one is drawn in its cage
     const carried = birds.flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
@@ -1310,6 +1388,7 @@ export class Renderer {
             break;
           }
           case 'door': {
+            if (cell.cage) { this.drawCage(w, r, c, cell, x0, y0); break; }
             if (cell.pole) {
               // A filter (REQ-093): a see-through barrier in its pole's color, with the sign.
               const x = x0 + CELL_INSET, y = y0 + CELL_INSET, sz = CELL - 2 * CELL_INSET, pc = POLE_COLOR[cell.pole];

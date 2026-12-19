@@ -1,6 +1,6 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
-import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec } from './types';
+import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -17,7 +17,7 @@ export const ANGLED = ['◣', '◢', '◤', '◥'];
 /**
  * One cell token. Switch wiring (REQ-065): `S1` is a switch on channel 1; a `@1` suffix wires a gate
  * (`^@1`), well (`G@1` on, `g@1` off), rotating block (`r6@1`), or portal hub (`Pa@1`) to channel 1;
- * `D@1` / `d@1` is a closed / open door. `R` is rotating steel (REQ-069), wired as `R@1`. `T` is a tunnel between the planes, and `F` the plane switch
+ * `D@1` / `d@1` is a closed / open door, and `K@1` a bird's cage (REQ-111). `R` is rotating steel (REQ-069), wired as `R@1`. `T` is a tunnel between the planes, and `F` the plane switch
  * (REQ-067).
  */
 export function parseToken(tok: string): Token | null {
@@ -48,6 +48,8 @@ export function parseToken(tok: string): Token | null {
   if (lamp) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: lamp[1] };
   const bulb = /^B@([1-9])$/.exec(tok); // a light bulb on steel (REQ-105)
   if (bulb) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: bulb[1], bulb: true };
+  const cage = /^K@([1-9])$/.exec(tok); // a bird's cage (REQ-111)
+  if (cage) return { t: 'door', ch: cage[1], open: false, cage: true };
   const at = tok.indexOf('@');
   if (at >= 0) {
     const base = tok.slice(0, at), ch = tok.slice(at + 1);
@@ -299,7 +301,11 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     if (b.board !== undefined && (!back || (b.board !== 'A' && b.board !== 'B'))) return err(p, 'board must be "A" or "B", on a two-board level');
     if (b.reach !== undefined && !(typeof b.reach === 'number' && b.reach > 0 && b.reach <= 3)) return err(p, 'reach must be above 0 and at most 3 cells');
     if (b.kind !== undefined && !BIRD_KINDS.includes(b.kind)) return err(p, `kind must be one of ${BIRD_KINDS.join(', ')}`);
-    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}), ...(b.reach ? { reach: b.reach } : {}), ...(b.kind ? { kind: b.kind } : {}) });
+    if (b.caged !== undefined) {
+      const src = b.board === 'B' ? back : rows, t = src?.[src.length - 1 - (b.row - (lowestRow ?? 1))]?.[b.col];
+      if (b.caged !== true || t?.t !== 'door' || !t.cage) return err(p, 'a caged bird must start on a cage, K@1 to K@9');
+    }
+    birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}), ...(b.reach ? { reach: b.reach } : {}), ...(b.kind ? { kind: b.kind } : {}), ...(b.caged ? { caged: true as const } : {}) });
   });
   // Paddles (REQ-097): everything they sweep must stay empty.
   const paddles: PaddleSpec[] = [], swept = new Set<number>();
@@ -336,6 +342,21 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     spiders.push({ atShot: s.atShot, col: s.col, webHp, type });
   });
 
+  // Webs already spun when the level starts (REQ-113). At least one ball is left to shoot.
+  const webs: WebSpec[] = [];
+  (json.webs ?? []).forEach((s: any, i: number) => {
+    const p = `webs[${i}]`, type = s?.type ?? 'standard', webHp = s?.webHp ?? 8, balls = s?.balls ?? 0;
+    if (back) return err(p, 'a two-plane level cannot have webs');
+    if (!s || !isInt(s.row, 1) || s.row >= VISIBLE_ROWS || !isInt(s.col, 0) || s.col >= COLS) return err(p, 'needs a row 1..19 and a col');
+    if (!(type in SPIDER_TYPES)) return err(p, `unknown spider type ${type}`);
+    if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
+    if (!isInt(balls, 0) || balls > SPIDER_TYPES[type as keyof typeof SPIDER_TYPES].capture) return err(p, `a ${type} spider's web holds at most ${SPIDER_TYPES[type as keyof typeof SPIDER_TYPES].capture} balls`);
+    const t = rowAt(s.row)?.[s.col];
+    if ((t && t.t !== 'empty') || webs.some((q) => q.row === s.row && q.col === s.col)) return err(p, `overlaps a cell at row ${s.row} col ${s.col}`);
+    webs.push({ row: s.row, col: s.col, type, webHp, balls });
+  });
+  if (webs.reduce((n, s) => n + s.balls, 0) >= volley && webs.length) err('webs', 'must leave at least one ball to shoot');
+
   // Design notes for the chapters campaign (REQ-076, DES-035): never shown to the player.
   if (json.idea !== undefined && typeof json.idea !== 'string') err('idea', 'must be a string');
   if (json.intro !== undefined && typeof json.intro !== 'boolean') err('intro', 'must be true or false');
@@ -349,6 +370,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two }, ...(json.meter !== undefined && json.meter !== 1 ? { meter: json.meter } : {}),
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
+      ...(webs.length ? { webs } : {}),
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),
       ...(json.midnight ? { midnight: json.midnight } : {}),

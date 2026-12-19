@@ -2,10 +2,10 @@
 // is caught, carried a moment, and thrown at a block in sight, or else at the way out.
 import { PI, dir } from './math';
 import { THROW_HOMING_STEPS, fixVelocity, letPassOut, overlaps } from './physics';
-import { BALL_R, CELL, COLS, DT, PLANE_CH, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type Bird, type GameEvent, type World } from './types';
-import { hurtSpider, peckSwitch, switchReady } from './rules';
+import { BALL_R, CELL, COLS, DT, PLANE_CH, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type Bird, type GameEvent, type Spider, type World } from './types';
+import { hurtSpider, peckSwitch, switchReady, tearWeb } from './rules';
 import { trapSteps } from './tornado';
-import { frontPlane, onPlane, wallOccupies } from './world';
+import { findCell, frontPlane, onPlane, wallOccupies } from './world';
 
 export const BIRD_R = 15;
 /** Carrying time, the longest extra wait for clear air and something to throw at, and the rest before the next catch (steps). */
@@ -188,6 +188,39 @@ function flyAt(d: Bird, x: number, y: number, speed: number): boolean {
   return false;
 }
 
+/** The spiders a shrike can get at: on the blocks, on their way, or in their webs (REQ-112). */
+const spidersFor = (w: World): Spider[] => w.spiders.filter((q) => q.y > 0 && q.state !== 'hanging' && q.state !== 'leaving');
+/** The switches a magpie can still peck this shot. */
+function switchesFor(w: World): { x: number; y: number; r: number; c: number }[] {
+  const all: { x: number; y: number; r: number; c: number }[] = [];
+  for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
+    const q = w.grid[r][c];
+    if (q?.t === 'switch' && q.ch !== PLANE_CH && switchReady(w, q, 0)) all.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, r, c });
+  }
+  return all;
+}
+
+/** A shot waits for a bird let out of its cage during it (REQ-111), but no longer than this (steps). */
+export const ERRAND_STEPS = 12 * 240;
+/** Is a bird that got out this shot still on its way to a switch or a spider? Then the shot isn't over, even with every ball home. */
+export const birdsBusy = (w: World): boolean => w.haltAt === null && !!w.birds?.some((d) => d.out !== undefined && w.time - d.out < ERRAND_STEPS
+  && onPlane(w, d.plane, () => (d.kind === 'magpie' ? d.deed !== w.shot && switchesFor(w).length > 0 : d.kind === 'shrike' && spidersFor(w).length > 0)));
+/** The shot is over, or the player called it off: nothing waits for the birds any longer. */
+export function endErrands(w: World): void { for (const d of w.birds ?? []) delete d.out; }
+
+/** A caged bird sits in its cage, wherever the rows carry it. Returns false once the cage is open, or gone off the board. */
+function sit(w: World, d: Bird): boolean {
+  const at = findCell(w, d.cage!);
+  if (!at) return false;
+  d.x = cellX(at.c) + CELL / 2; d.y = cellY(at.r) + CELL / 2;
+  d.y0 = d.y;
+  return !(at.cell.t === 'door' && at.cell.open);
+}
+/** After the rows have moved between shots: caged birds ride along. One whose cage went off the board is free. */
+export function settleCages(w: World): void {
+  for (const d of w.birds ?? []) if (d.cage !== undefined) onPlane(w, d.plane, () => { if (!findCell(w, d.cage!)) delete d.cage; else sit(w, d); });
+}
+
 /** A hawk, shrike, or magpie after its prey. Returns whether it is, so that it isn't flying its lane. */
 function hunt(w: World, d: Bird, ev: GameEvent[]): boolean {
   let on = false;
@@ -201,18 +234,20 @@ function hunt(w: World, d: Bird, ev: GameEvent[]): boolean {
         on = true;
       }
     } else if (d.kind === 'shrike') {
-      const s = near(d, w.spiders.filter((q) => q.curl === 0 && q.y > 0 && (q.state === 'crawling' || q.state === 'descending' || q.state === 'seeking' || q.state === 'settling')));
+      // Each shrike picks its own spider while there are enough to go round (REQ-112).
+      const all = spidersFor(w).filter((q) => q.curl === 0);
+      const s = near(d, all.filter((q) => !w.birds!.some((o) => o !== d && o.mark === q.id))) ?? near(d, all);
       if (s) {
         on = true;
-        if (flyAt(d, s.x, s.y - BIRD_R, HUNT_SPEED.shrike)) { hurtSpider(w, s, ev); d.t = 0; on = false; }
+        d.mark = s.id;
+        if (flyAt(d, s.x, s.y - BIRD_R, HUNT_SPEED.shrike)) {
+          if (s.state === 'webbing') tearWeb(w, s.webId!, Math.floor((cellY(0) + CELL - s.y) / CELL), s.col, ev); // REQ-112
+          else hurtSpider(w, s, ev);
+          d.t = 0; on = false;
+        }
       }
     } else if (d.kind === 'magpie' && d.deed !== w.shot && w.time - w.shotStart >= MAGPIE_WAIT) {
-      const all: { x: number; y: number; r: number; c: number }[] = [];
-      for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
-        const q = w.grid[r][c];
-        if (q?.t === 'switch' && q.ch !== PLANE_CH && switchReady(w, q, 0)) all.push({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2, r, c });
-      }
-      const s = near(d, all);
+      const s = near(d, switchesFor(w));
       if (s) {
         on = true;
         if (flyAt(d, s.x, s.y - BIRD_R, HUNT_SPEED.magpie)) { peckSwitch(w, s.r, s.c, ev); d.deed = w.shot; d.t = 0; on = false; }
@@ -222,6 +257,7 @@ function hunt(w: World, d: Bird, ev: GameEvent[]): boolean {
   if (on && d.kind !== 'magpie') d.hunt = (d.hunt ?? 0) + 1; // a switch can't get away, so a magpie keeps at it
   else if (on) d.hunt = 1;
   else if (d.hunt) { if (d.hunt >= HUNT_STEPS) d.t = 0; delete d.hunt; } // it gives up, and rests
+  if (!on) delete d.mark;
   return on;
 }
 
@@ -293,6 +329,13 @@ function lane(w: World, d: Bird): void {
 
 function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
   d.t += 1;
+  if (d.cage !== undefined) {
+    if (sit(w, d)) return;
+    const cell = findCell(w, d.cage)?.cell;
+    delete d.cage;
+    d.out = w.time;
+    ev.push({ type: 'uncage', x: d.x, y: d.y, ch: cell?.t === 'door' ? cell.ch : '1' });
+  }
   if (d.trip && stepTrip(w, d, ev)) return;
   const hunting = !!d.kind && !d.ball && hunt(w, d, ev);
   if (!hunting) lane(w, d);

@@ -62,6 +62,8 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   spark: { name: 'Opposite polarities spark', visual: (r, e) => r.spark(e.x, e.y) },
   birdCatch: { name: 'Bird catches a ball', visual: (r, e) => r.ring(e.x, e.y, 'rgba(255,255,255,0.8)', CELL * 0.3, CELL * 0.8, 0.25, CELL * 0.06) },
   birdRelease: { name: 'Bird lets a ball go' },
+  uncage: { name: 'A bird gets out of its cage', visual: (r, e) => r.uncage(e.x, e.y, e.ch) },
+  webTear: { name: 'A shrike tears a web', visual: (r, e) => r.webTear(e.r, e.c) },
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },

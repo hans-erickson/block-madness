@@ -3,7 +3,7 @@
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, homeIn, homeThrown, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
-import { dropBirds, stepBirds } from './birds';
+import { birdsBusy, dropBirds, endErrands, settleCages, stepBirds } from './birds';
 import { advancePaddles, paddleAt, paddleCells, settlePaddles, stepPaddles } from './paddles';
 import { dropTornado, stepTornado, summonTornado, trapSteps } from './tornado';
 import {
@@ -178,6 +178,7 @@ export function recall(w: World): void {
   }
   dropTornado(w); // held balls fall too (REQ-079)
   dropBirds(w);
+  endErrands(w);
   w.balls = w.balls.filter(inPlay);
 }
 
@@ -621,7 +622,7 @@ export function step(w: World): GameEvent[] {
     for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
     ev.push({ type: 'allClear' });
   }
-  if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball)) resolve(w, ev);
+  if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
   return ev;
 }
 
@@ -643,6 +644,7 @@ function findPortal(w: World, id: number): { x: number; y: number; channel: bool
 
 /** End-of-shot resolution (DES-005 "resolving"). */
 function resolve(w: World, ev: GameEvent[]): void {
+  endErrands(w);
   if (w.timing) timersBack(w, ev, true);
   settlePaddles(w);
   for (const pl of planesOf(w)) onPlane(w, pl, () => forEachCell(w, (cell, r, c) => {
@@ -701,6 +703,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     if (w.grid[0].some((cell) => isBreakable(cell))) failed = true;
   });
   syncSpiders(w, true);
+  settleCages(w);
 
   if (failed) {
     w.phase = 'failed';

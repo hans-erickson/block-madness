@@ -6,7 +6,7 @@ import { BIRD_R, DIVE_DEPTH, birdTarget } from '../../src/sim/birds';
 import { cloneWorld } from '../../src/sim/clone';
 import { hashWorld } from '../../src/sim/hash';
 import { parseLevel, parseToken } from '../../src/sim/level';
-import { TIMER_STEPS, toggleChannel } from '../../src/sim/rules';
+import { TIMER_STEPS, peckSwitch, toggleChannel } from '../../src/sim/rules';
 import { fire, recall, step } from '../../src/sim/sim';
 import { BALL_R, CELL, COLS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
@@ -411,6 +411,98 @@ describe('kinds of bird (REQ-110)', () => {
   });
   it('are only ideas so far: no campaign level has one', () => {
     for (const L of CAMPAIGN_LEVELS) expect((L.birds ?? []).some((b) => b.kind), L.name).toBe(false);
+  });
+});
+
+describe('cages, torn webs, and levels that start in trouble (REQ-111..REQ-113)', () => {
+  const lvlOf = (rows: string[], o: object = {}) => parseLevel(json(rows, o));
+  const make = (rows: string[], o: object = {}) => createWorld(lvlOf(rows, o).level!);
+  const hold = (w: World) => { w.phase = 'flying'; w.balls.push(makeBall(w, 1e9)); return w; };
+  const board = ['9 9 9 9 9', '. . . K@1', '. . . . . . . . S1'];
+  const bird = (kind?: string) => ({ row: 9, col: 3, caged: true, ...(kind ? { kind } : {}) });
+
+  it('a caged bird stays put and catches nothing until its switch is hit; then it flies, and the cage stays open', () => {
+    const w = hold(make(board, { birds: [bird()] })), d = w.birds![0], at = [d.x, d.y];
+    w.balls.push({ ...makeBall(w, 1), state: 'flying', x: d.x, y: d.y + CELL, vx: 0, vy: -1500 }); // bounces off the bars
+    let caught = 0, out = 0;
+    run(w, 480, (ev) => { caught += ev.filter((e) => e.type === 'birdCatch').length; });
+    expect([d.x, d.y]).toEqual(at);
+    expect(caught).toBe(0);
+    toggleChannel(w, '1', []);
+    run(w, 60, (ev) => { out += ev.filter((e) => e.type === 'uncage').length; });
+    expect(out).toBe(1);
+    expect([d.x, d.y]).not.toEqual(at);
+    toggleChannel(w, '1', []);
+    const cage = w.grid[9][3];
+    expect(cage?.t === 'door' && cage.open).toBe(true);
+  });
+  it('a caged bird rides down with its cage, and is free once the cage leaves the board', () => {
+    const w = make(['9 9 9 9 9', '. . . . . .', '. . . . . .', '. . . K@1 . . . . S1'], { lowestRow: 2, birds: [{ row: 2, col: 3, caged: true }] }), d = w.birds![0], y = d.y;
+    const shot = () => { fire(w, UP); run(w, 240 * 20); };
+    shot();
+    expect(d.cage).toBeDefined();
+    expect(d.y).toBe(y + CELL);
+    shot();
+    expect(w.phase).toBe('aiming');
+    expect(d.cage).toBeUndefined();
+  });
+  it('a shot waits for a bird let out during it, and no longer once the player recalls', () => {
+    const rows = ['9 9 9 9 9', '# # # K@1', '# S2 # . . . . . S1', '# # # . . . . . D@2'];
+    const play = (called: boolean) => {
+      const w = make(rows, { birds: [{ row: 10, col: 3, kind: 'magpie', caged: true }] });
+      fire(w, UP);
+      peckSwitch(w, 9, 8, []); // as if the ball had hit S1
+      w.balls = []; // every ball is home
+      run(w, 120);
+      expect(w.phase).toBe('flying');
+      if (called) { w.canRecall = true; recall(w); }
+      run(w, 240 * 30);
+      expect(w.phase).toBe('aiming');
+      return !!w.channels?.['2'];
+    };
+    expect(play(false)).toBe(true);
+    expect(play(true)).toBe(false);
+  });
+  it('a shrike tears a web apart, and its balls come free', () => {
+    const w = hold(make(['9 9 9 9 9', '9 9 9 . 9'], { volley: 5, lowestRow: 12, webs: [{ row: 12, col: 3, balls: 4 }], birds: [{ row: 8, col: 7, kind: 'shrike' }] }));
+    expect(w.captured).toBe(4);
+    let tears = 0, fell = 0, freed = 0;
+    run(w, 240 * 5, (ev) => { for (const e of ev) { if (e.type === 'webTear') tears++; if (e.type === 'spiderFall') fell++; if (e.type === 'release') freed += e.n; } });
+    expect([tears, fell, freed]).toEqual([2, 1, 4]); // 8 HP, 4 a peck
+    expect(w.captured).toBe(0);
+    expect(w.webs.length).toBe(0);
+  });
+  it('shrikes go for different spiders while there are enough', () => {
+    const w = hold(make(['9 9 9 9 9 9 9 9 9 9', '9 9 9 . 9 . 9 9 9 9'], { volley: 5, lowestRow: 12, webs: [{ row: 12, col: 3 }, { row: 12, col: 5 }], birds: [{ row: 8, col: 3, kind: 'shrike' }, { row: 7, col: 3, kind: 'shrike' }] }));
+    run(w, 10);
+    expect(new Set(w.birds!.map((d) => d.mark)).size).toBe(2);
+  });
+  it('a level can start with webs that hold balls, but never all of them', () => {
+    const webs = [{ row: 8, col: 3, balls: 4 }, { row: 8, col: 5, type: 'small', balls: 2 }];
+    const w = make(['9 9 9 9 9', '9 9 9 . 9'], { volley: 7, webs });
+    fire(w, UP);
+    expect(w.balls.length).toBe(1);
+    const bad = (o: object, rows = ['9 9 9 9 9', '9 9 9 . 9']) => lvlOf(rows, o).errors[0]?.path;
+    expect(bad({ volley: 6, webs })).toBe('webs');
+    expect(bad({ volley: 9, webs: [{ row: 8, col: 3, balls: 5 }] })).toBe('webs[0]');
+    expect(bad({ volley: 9, webs: [{ row: 8, col: 2 }] })).toBe('webs[0]');
+    expect(bad({ birds: [{ row: 8, col: 3, caged: true }] })).toBe('birds[0]');
+    expect(parseToken('K@1')).toEqual({ t: 'door', ch: '1', open: false, cage: true });
+    expect(parseToken('K')).toBeNull();
+  });
+  it('Jailbreak tells its story in order, in one shot, and plays the same from a copy (REQ-036)', () => {
+    const w = VIEWER.find((v) => v.id === 'jailbreak')!.stage().world, log: string[] = [];
+    expect(w.balls.length).toBe(1);
+    const c = cloneWorld(w);
+    run(w, 240 * 16, (ev) => { for (const e of ev) if (['switch', 'uncage', 'webTear', 'release'].includes(e.type) && log[log.length - 1] !== e.type) log.push(e.type); });
+    expect(log.slice(0, 6)).toEqual(['switch', 'uncage', 'switch', 'uncage', 'webTear', 'release']);
+    expect(w.captured).toBe(0);
+    expect(w.shot).toBe(2);
+    run(c, 240 * 16);
+    expect(hashWorld(c)).toBe(hashWorld(w));
+  });
+  it('are only ideas so far: no campaign level has one', () => {
+    for (const L of CAMPAIGN_LEVELS) expect(!!L.webs || (L.birds ?? []).some((b) => b.caged), L.name).toBe(false);
   });
 });
 

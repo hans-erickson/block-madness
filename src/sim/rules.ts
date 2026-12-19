@@ -23,7 +23,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     if (cell?.t === 'door' && cell.and) { cell.open = !!ch2[cell.ch] && !!ch2[cell.and]; continue; } // REQ-098
     if (!cell || !('ch' in cell) || cell.ch !== ch) continue;
     if (cell.t === 'gate') cell.dir = REV[cell.dir];
-    else if (cell.t === 'door') cell.open = !cell.open;
+    else if (cell.t === 'door') cell.open = cell.cage ? true : !cell.open; // a cage stays open (REQ-111)
     else if (cell.t === 'well' && cell.swap) cell.pole = cell.pole === 1 ? -1 : 1; // REQ-094
     else if (cell.t === 'well' || cell.t === 'emag') cell.off = !cell.off;
     else if (cell.t === 'channel') cell.dir = (cell.dir + 1) % 8; // REQ-104
@@ -67,6 +67,15 @@ export function hurtSpider(w: World, s: Spider, ev: GameEvent[]): void {
     s.curl = SPIDER_CURL_STEPS;
     ev.push({ type: 'spiderHit', id: s.id, hp: s.hp, x: s.x, y: s.y });
   }
+}
+
+/** How much web a shrike tears in one peck (REQ-112): a small spider's web goes in one, a standard one in two. */
+export const SHRIKE_TEAR = 4;
+/** A shrike tears at a web; the last tear brings its spider down and lets its balls go. */
+export function tearWeb(w: World, webId: number, r: number, c: number, ev: GameEvent[]): void {
+  const hp = w.webs.find((x) => x.id === webId)?.hp ?? 0;
+  ev.push({ type: 'webTear', r, c }, { type: 'dmg', r, c, amount: Math.min(SHRIKE_TEAR, hp) });
+  new Rules(w, ev).damageWeb(webId, SHRIKE_TEAR);
 }
 
 /** A magpie pecks the switch at (r, c), as a ball of the shot's first volley would hit it (REQ-110). Not for the plane switch. */

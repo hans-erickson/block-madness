@@ -9,7 +9,7 @@ import {
   BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, FROZEN_SHOTS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
   type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
 } from '../sim/types';
-import { createWorld, makeBall, newId } from '../sim/world';
+import { addWeb, createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
 import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
 
@@ -63,6 +63,8 @@ const SMUGGLE_BACK = ['. . . # # # # # # # # # . . .', '. . . # 6 6 6 . 6 6 6 # 
 /** A house front with two attic windows (tunnels), and the attic under its roof on the board behind (REQ-105). */
 const ATTIC_FRONT = ['.', '. 6 6 . . . . . . . . . 6 6', '. 6 6 . . . . . . . . . 6 6', '. . . . . T . . . T', '.', '. . . . S1', '.', '. . . . . . . F'];
 const ATTIC_BACK = ['. . . . . . . #', '. . . . . . # B@1 #', '. . . . . # 5 . 5 #', '. . . . # . . . . . #', '. . . # 5 . . 5 . . 5 #', '. . # . . . . . . . . . #', '. . # # . . . . . . . # #', '.'];
+/** A small Jailbreak (IDEA-043): webs in the blocks, the shrikes' cage under them, its switch in a steel box, and the magpie's switch in reach. */
+const JAILBREAK = ['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 . 9 9 9 . 9 9 9 . 9 9 9', '.', '.', '. . . . . . K@2 K@2 K@2', '. # # #', '. # S2 #', '. # # #', '. . . . . . . S1 . . . . K@1'];
 const BASE = [
   '. . . 6 6 6 6 6 6 6 6 6 . . .',
   '. . . 4 4 4 4 4 4 4 4 4 . . .',
@@ -79,16 +81,7 @@ function toward(w: World, r: number, c: number) {
 }
 
 /** Put a web block with its spider at (r, c), holding `held` balls. */
-function stageWeb(w: World, r: number, c: number, type: SpiderType, held: number): number {
-  const webId = newId(w), spiderId = newId(w);
-  const hp = typeWebHp(type, 8);
-  w.grid[r][c] = { t: 'block', id: newId(w), kind: 'web', hp, maxHp: hp, hidesSpinner: false, webId, frozen: 0, burn: 0 };
-  w.webs.push({ id: webId, hp, maxHp: hp, capture: SPIDER_TYPES[type].capture, balls: Array.from({ length: held }, () => ({ ...makeBall(w, 0), state: 'captured' as const })), spiderId });
-  const p = at(r, c);
-  w.spiders.push({ id: spiderId, type, col: c, x: p.x, y: p.y, state: 'webbing', webHp: hp, capture: SPIDER_TYPES[type].capture, webId, lane: r + 1, dir: 1, hp: SPIDER_TYPES[type].hp, curl: 0 });
-  w.captured += held;
-  return webId;
-}
+const stageWeb = (w: World, r: number, c: number, type: SpiderType, held: number): number => addWeb(w, r, c, type, typeWebHp(type, 8), held);
 
 /** Apply damage through the real rules pipeline and return its events. */
 function damage(w: World, r: number, c: number, n: number): GameEvent[] {
@@ -506,6 +499,38 @@ export const VIEWER: ViewerEntry[] = [
     w.balls.push({ ...makeBall(w, 1e9) });
     return { world: w, events: ev, simulate: 5 };
   } },
+  // The pieces of Jailbreak (IDEA-043, REQ-111..REQ-113), one at a time and then all together.
+  { id: 'cage', event: 'uncage', name: 'A switch opens a cage, and the birds in it get out', stage: () => {
+    // No one hits S2, above the blocks, so the crow stays in.
+    const w = stage(['. . . . . . . . . . . . . . S2', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '. . K@1 K@1 K@1 . . . . . K@2', '.', '.', '. . . . . . . S1'], {
+      volley: 8, lowestRow: 10, birds: [{ row: 13, col: 2, caged: true }, { row: 13, col: 3, kind: 'hawk', caged: true }, { row: 13, col: 4, kind: 'dove', caged: true }, { row: 13, col: 10, kind: 'crow', caged: true }],
+    });
+    const ev = fire(w, toward(w, 10, 7));
+    w.balls.forEach((b, i) => { if (i) b.fireAt = w.time + 240 + i * 144; }); // the rest come one by one, once the birds are out
+    return { world: w, events: ev, simulate: 7 };
+  } },
+  { id: 'shrikeWeb', event: 'webTear', name: 'Shrikes tear webs apart: the spiders fall, and the balls in them fly free', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 . 9 9 9 . 9 9 9 . 9 9 9'], {
+      volley: 14, lowestRow: 13, webs: [{ row: 13, col: 3, type: 'small', balls: 2 }, { row: 13, col: 7, balls: 4 }, { row: 13, col: 11, type: 'large', balls: 7 }],
+      birds: [{ row: 8, col: 2, kind: 'shrike' }, { row: 7, col: 12, dir: 'left', kind: 'shrike' }],
+    });
+    const ev = fire(w, toward(w, 12, 0));
+    w.balls.push({ ...makeBall(w, 1e9) }); // keeps the shot going while they hunt
+    return { world: w, events: ev, simulate: 10 };
+  } },
+  { id: 'startWebs', name: 'A level that starts in trouble: the webs are spun, and all balls but one are caught', stage: () => {
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 . 9 9 9 . 9 9 9 . 9 9 9 . 9'], { volley: 15, lowestRow: 12, webs: [{ row: 12, col: 1, type: 'small', balls: 2 }, { row: 12, col: 5, balls: 4 }, { row: 12, col: 9, type: 'large', balls: 7 }, { row: 12, col: 13, type: 'small', balls: 1 }] });
+    const aim = toward(w, 12, 3);
+    return { world: w, events: fire(w, aim), simulate: 5, again: aim };
+  } },
+  { id: 'jailbreak', event: 'uncage', name: 'Jailbreak: the last ball frees the magpie, the magpie frees the shrikes, and the shrikes free the balls', stage: () => {
+    const w = stage(JAILBREAK, {
+      volley: 14, lowestRow: 8,
+      webs: [{ row: 15, col: 3, balls: 4 }, { row: 15, col: 7, type: 'large', balls: 6 }, { row: 15, col: 11, balls: 3 }],
+      birds: [{ row: 8, col: 12, kind: 'magpie', caged: true }, { row: 12, col: 6, kind: 'shrike', caged: true }, { row: 12, col: 7, kind: 'shrike', caged: true }, { row: 12, col: 8, kind: 'shrike', caged: true }],
+    });
+    return { world: w, events: fire(w, toward(w, 8, 7)), simulate: 16 };
+  } },
   // Birds on two boards (REQ-107): no ball can reach the walled-in tunnel, but a bird flies over the walls.
   { id: 'smuggler', event: 'birdCatch', name: 'Smuggler: a bird snatches a passing ball and flies it over the steel, down a tunnel, and into the vault on the board behind', stage: () => {
     const w = stage(SMUGGLE_FRONT, { volley: 7, lowestRow: 16, back: SMUGGLE_BACK, birds: [{ row: 9, col: 4, reach: 0.6 }, { row: 8, col: 10, dir: 'left', reach: 0.6 }] });
@@ -849,7 +874,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {
