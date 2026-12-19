@@ -591,6 +591,17 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['. . . . . 1!1 1!1 1!1 . . . . 9 9', '. . . . . . . . . . . . D@1 # #', '.', '.', '# # ^ D@1 ^ D@1 ^ ^ ^ D@1 ^ D@1 ^ # #'], { volley: 7, lowestRow: 8 });
     return { world: w, events: fire(w, toward(w, 12, 6)), simulate: 5 };
   } },
+  { id: 'keysTwoBoards', event: 'keyDone', name: 'Key blocks on two boards: each board holds the key to the other\'s door', stage: () => {
+    // At first both doors turn a ball back, the one behind by way of the tunnel. The key in front opens the door behind;
+    // the next ball through the tunnel gets in there and breaks that key, which opens the door in front for the last three.
+    const w = flying(stage(
+      ['. . . . . . . . . . # 9 9 9 #', '. . . . . . . . . . # 9 9 9 #', '. . . . . . . 1!1 . . # # D@2 # #', '.', '.', '. . . T'],
+      { volley: 1, lowestRow: 8, back: ['. . # # # # #', '. . # 1!2 . . #', '. . # D@1 # # #', '.', '.', '.'].map(padRow) },
+    ));
+    const ball = (c: number, at: number, vx = 0) => ({ ...makeBall(w, at), state: 'queued' as const, x: cellX(c) + CELL / 2, y: 1040, vx, vy: -1500 });
+    w.balls.push(ball(3, 1), ball(12, 1), ball(7, 360), ball(3, 600), ...[900, 936, 972].map((at) => ball(12, at)));
+    return { world: w, events: [], simulate: 7 };
+  } },
   // Magnets (REQ-093..REQ-095): polarity changes which way the same shot goes.
   { id: 'polarize', event: 'polarize', name: 'Polarity blocks give balls a + or − side, and magnets pull or push them', stage: () => {
     // Both volleys meet a + magnet: the + balls (left) are pushed away, the − balls (right) are pulled in.
@@ -889,7 +900,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

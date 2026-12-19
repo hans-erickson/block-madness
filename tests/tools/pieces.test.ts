@@ -31,6 +31,13 @@ describe('pieces the campaign lacks (REQ-114)', () => {
     expect(Math.max(...bend.slice(0, 3))).toBeLessThan(150);
     expect(Math.min(...bend.slice(4))).toBeGreaterThan(150);
   });
+  it('the two-board key entry: the key in front opens the door behind, and the key there opens the door in front', () => {
+    const w = VIEWER.find((v) => v.id === 'keysTwoBoards')!.stage().world, log: string[] = [];
+    for (let i = 0; i < 240 * 12 && w.phase === 'flying'; i++)
+      for (const e of step(w)) if (e.type === 'keyDone' || e.type === 'hit') { const s = `${e.type}${e.plane ? ' behind' : ''}`; if (log[log.length - 1] !== s) log.push(s); }
+    expect(log).toEqual(['hit', 'keyDone', 'hit behind', 'keyDone behind', 'hit']);
+    expect(previewOnly().filter((p) => !p.entries.length)).toEqual([]);
+  });
   it('the gate entry: a switch lets balls through the one gate and shuts the other', () => {
     const w = VIEWER.find((v) => v.id === 'gateSwitch')!.stage().world, over = new Set<string>();
     const first = new Set(w.balls.slice(0, 2).map((b) => b.id));
