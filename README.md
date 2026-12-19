@@ -30,6 +30,7 @@ The new chapters campaign (12 chapters of 10, built chapter by chapter; chapters
 
 ```bash
 ./build.sh npm run report -- campaign            # level report: aim spread, watch time, design flags
+./build.sh npm run report -- --preview-only     # pieces that only concept levels have: check before deleting one
 ./build.sh npx tsx tools/tune-set.ts 001 002     # tune HP to the clear-rate trend within the HP floors, solve, set stars; prints the meter rate
 ./build.sh npm run solve -- 010 --dir campaign   # re-solve one level (and its gem, if it has one)
 ```

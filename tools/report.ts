@@ -225,6 +225,8 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
+  // Imported only here: it loads every level set and the effects viewer's entries.
+  if (args.includes('--preview-only')) { (await import('./pieces')).printPreviewOnly(); process.exit(0); }
   const json = args.includes('--json');
   const [set = 'campaign', ...only] = args.filter((a) => !a.startsWith('--'));
   const d = join(import.meta.dirname, '../src/levels', set === '.' ? '' : set);

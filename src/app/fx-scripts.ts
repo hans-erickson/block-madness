@@ -326,10 +326,25 @@ export const VIEWER: ViewerEntry[] = [
   } },
   // Switches, doors, and planes (REQ-065..REQ-067).
   { id: 'switch', event: 'switch', name: 'Switch opens a door', stage: () => {
-    // A ball hits the switch; the door in front of the 9s opens, the gate turns around, and the well wakes up.
-    const w = stage(['. . . 9 9 9 . . . . . . . . .', '. . . . D@1 . . . . . . . . . .', '.', '. . . . . . . S1 . . . g@1 . . .', '.', '. . . . ^@1'], { volley: 4, lowestRow: 6 });
+    // A ball hits the switch, and the door in front of the 9s opens.
+    const w = stage(['. . . 9 9 9 . . . . . . . . .', '. . . . D@1 . . . . . . . . . .', '.', '. . . . . . . S1'], { volley: 4, lowestRow: 8 });
     w.launcherX = cellX(7) + CELL / 2 + 3;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
+  { id: 'gateSwitch', event: 'gate', name: 'Switch turns one-way gates around', stage: () => {
+    // The left gate lets the first ball up, and the right one turns its ball back. The switch turns both, so the next two go the other way about.
+    const w = flying(stage(['. . 9 9 9 . . . . . 9 9 9', '.', '.', '. . # ^@1 # . . S1 . . # v@1 #'], { volley: 1, lowestRow: 8 }));
+    const ball = (c: number, at: number) => ({ ...makeBall(w, at), state: 'queued' as const, x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    w.balls.push(ball(3, 1), ball(11, 1), ball(7, 300), ball(3, 480), ball(11, 480));
+    return { world: w, events: [], simulate: 4 };
+  } },
+  { id: 'wellSwitch', event: 'switch', name: 'Switch turns a gravity well on', stage: () => {
+    // Three balls pass the sleeping well in a straight line; then one hits the switch, and the next three bend.
+    const w = flying(stage(['9 . . . . . . . . . . . . . 9', '.', '.', '.', '.', '. . . . . . . g@1 . . . . . S1'], { volley: 1, lowestRow: 8 }));
+    const ball = (x: number, at: number) => ({ ...makeBall(w, at), state: 'queued' as const, x, y: 1040, vx: 0, vy: -1500 });
+    const pass = (at: number) => [4.5, 5.8, 9.2].map((c) => ball(cellX(c) + CELL / 2, at));
+    w.balls.push(...pass(1), ball(cellX(13) + CELL / 2, 360), ...pass(520));
+    return { world: w, events: [], simulate: 4 };
   } },
   { id: 'portalTrio', name: 'Switched portal trio', stage: () => {
     // The hub (bottom) leads to the left end at first. A second ball flips the switch, so the third comes out on the right.
@@ -571,9 +586,9 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.'], { volley: 10, lowestRow: 8, walls: [{ axis: 'h', row: 9, col: 0, len: 3, range: [0, 12], speed: 5 * CELL }] });
     return { world: w, events: drip(w, toward(w, 9, 7)), simulate: 9 };
   } },
-  { id: 'keyDone', event: 'keyDone', name: 'Breaking the last key block turns the gates and opens the door', stage: () => {
-    // The three outlined blocks are the key. When the last one breaks, half the gates turn and the door opens.
-    const w = stage(['. . . . . 1!1 1!1 1!1 . . . . 9 9', '. . . . . . . . . . . . D@1 # #', '.', '.', '# # ^ ^ ^@1 ^ ^@1 ^ ^@1 ^ ^@1 ^ ^ # #'], { volley: 7, lowestRow: 8 });
+  { id: 'keyDone', event: 'keyDone', name: 'Breaking the last key block opens the doors', stage: () => {
+    // The three outlined blocks are the key. When the last one breaks, the doors between the gates and the one on the right open.
+    const w = stage(['. . . . . 1!1 1!1 1!1 . . . . 9 9', '. . . . . . . . . . . . D@1 # #', '.', '.', '# # ^ D@1 ^ D@1 ^ ^ ^ D@1 ^ D@1 ^ # #'], { volley: 7, lowestRow: 8 });
     return { world: w, events: fire(w, toward(w, 12, 6)), simulate: 5 };
   } },
   // Magnets (REQ-093..REQ-095): polarity changes which way the same shot goes.
@@ -874,7 +889,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {
