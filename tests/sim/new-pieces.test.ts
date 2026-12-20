@@ -382,10 +382,11 @@ describe('kinds of bird (REQ-110)', () => {
   it('a shrike hurts spiders, and never catches a ball', () => {
     const w = world('shrike', top, { lowestRow: 10 }), d = w.birds![0], lane = 12;
     w.spiders.push({ id: 9999, type: 'small', col: 3, x: X(3), y: cellY(lane) + CELL - 15, state: 'crawling', webHp: 4, capture: 1, webId: null, lane, dir: 1, hp: 1, curl: 0 });
-    let fell = 0, caught = 0;
+    let fell = 0, caught = 0, paid = 0;
     ball(w, d.x, d.y, 0, -1500);
-    run(w, 240 * 3, (ev) => { for (const e of ev) { if (e.type === 'spiderFall') fell++; if (e.type === 'birdCatch') caught++; } });
+    run(w, 240 * 3, (ev) => { for (const e of ev) { if (e.type === 'spiderFall') { fell++; if (e.pays) paid++; } if (e.type === 'birdCatch') caught++; } });
     expect(fell).toBe(1);
+    expect(paid).toBe(0); // only a ball's knockdown pays (REQ-116)
     expect(caught).toBe(0);
   });
   it('a magpie pecks one switch a shot, even behind steel, and the door it opens stays open', () => {
@@ -421,7 +422,7 @@ describe('cages, torn webs, and levels that start in trouble (REQ-111..REQ-113)'
   const board = ['9 9 9 9 9', '. . . K@1', '. . . . . . . . S1'];
   const bird = (kind?: string) => ({ row: 9, col: 3, caged: true, ...(kind ? { kind } : {}) });
 
-  it('a caged bird stays put and catches nothing until its switch is hit; then it flies, and the cage stays open', () => {
+  it('a caged bird stays put and catches nothing until its switch is hit; then it flies, and stays out when the cage shuts again', () => {
     const w = hold(make(board, { birds: [bird()] })), d = w.birds![0], at = [d.x, d.y];
     w.balls.push({ ...makeBall(w, 1), state: 'flying', x: d.x, y: d.y + CELL, vx: 0, vy: -1500 }); // bounces off the bars
     let caught = 0, out = 0;
@@ -434,7 +435,11 @@ describe('cages, torn webs, and levels that start in trouble (REQ-111..REQ-113)'
     expect([d.x, d.y]).not.toEqual(at);
     toggleChannel(w, '1', []);
     const cage = w.grid[9][3];
-    expect(cage?.t === 'door' && cage.open).toBe(true);
+    expect(cage?.t === 'door' && cage.open).toBe(false);
+    run(w, 240, (ev) => { out += ev.filter((e) => e.type === 'uncage').length; });
+    expect(out).toBe(1);
+    expect(d.cage).toBeUndefined();
+    expect([d.x, d.y]).not.toEqual(at);
   });
   it('a caged bird rides down with its cage, and is free once the cage leaves the board', () => {
     const w = make(['9 9 9 9 9', '. . . . . .', '. . . . . .', '. . . K@1 . . . . S1'], { lowestRow: 2, birds: [{ row: 2, col: 3, caged: true }] }), d = w.birds![0], y = d.y;

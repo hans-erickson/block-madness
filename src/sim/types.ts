@@ -177,7 +177,7 @@ export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
 export interface Door { t: 'door'; id: number; ch: string; open: boolean;
   /** Two-key door (REQ-098): the second channel; it is open only while both are on. */
   and?: string;
-  /** A bird's cage (REQ-111): opens on its channel's first toggle, and stays open. */
+  /** A bird's cage (REQ-111): opens and shuts like a door; the bird leaves the first time it is open. */
   cage?: true;
   /** A filter (REQ-093): empty space for balls of this pole, solid for all others. */
   pole?: Pole }
@@ -581,7 +581,7 @@ export type GameEvent = (
   | { type: 'web'; webId: number }
   | { type: 'capture'; webId: number }
   | { type: 'webBreak'; webId: number; r: number; c: number; held: number; spider: SpiderType }
-  | { type: 'spiderFall'; x: number; y: number; spider: SpiderType }
+  | { type: 'spiderFall'; x: number; y: number; spider: SpiderType; /** A ball knocked it down before it had a web, which pays mad money (REQ-116). */ pays?: true }
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
   | { type: 'spiderHit'; id: number; hp: number; x: number; y: number }
@@ -612,7 +612,7 @@ export type GameEvent = (
   | { type: 'birdCatch'; x: number; y: number }
   | { type: 'birdRelease'; x: number; y: number }
   /** A bird gets out of its cage (REQ-111); a shrike tears a web (REQ-112). */
-  | { type: 'uncage'; x: number; y: number; ch: string }
+  | { type: 'uncage'; x: number; y: number; ch: string; kind?: BirdKind }
   | { type: 'webTear'; r: number; c: number }
   | { type: 'talon'; r: number; c: number }
   | { type: 'tunnel'; to: 0 | 1; r: number; c: number }

@@ -61,7 +61,7 @@ describe('spiders (REQ-017)', () => {
     // Aim from the left so the ball meets the descending spider (~y 150 after 0.45 s) above its target.
     fire(w, { x: 144, y: -859 });
     const ev = runShot(w);
-    expect(ev.some((e) => e.type === 'spiderFall')).toBe(true);
+    expect(ev.some((e) => e.type === 'spiderFall' && e.pays)).toBe(true); // mad money (REQ-116)
     expect(ev.some((e) => e.type === 'web')).toBe(false);
     expect(w.spiders).toHaveLength(0);
   });
@@ -220,6 +220,7 @@ describe('web blocks (REQ-018, REQ-019)', () => {
     expect(w.webs).toHaveLength(0);
     expect(w.spiders).toHaveLength(0);
     expect(ev.some((e) => e.type === 'spiderFall')).toBe(true); // it falls off its broken web (REQ-019)
+    expect(ev.some((e) => e.type === 'spiderFall' && e.pays)).toBe(false); // too late for mad money (REQ-116)
     expect(w.captured).toBe(0);
     const freed = w.balls.filter((b) => b.state === 'flying');
     expect(freed).toHaveLength(2);

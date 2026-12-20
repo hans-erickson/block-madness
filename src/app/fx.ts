@@ -1,10 +1,10 @@
 // Effect registry (DES-022): one entry per simulation event, giving its name, its sound, and its
 // visual. The game plays every event through `playEffects`, and the effects viewer (DEC-020)
 // lists the same entries, so the two can never drift apart.
-import { CELL, W, cellX, cellY, type GameEvent } from '../sim/types';
+import { CELL, W, cellX, cellY, type BirdKind, type GameEvent } from '../sim/types';
 import { EVENT_SFX, type AudioFx } from './audio';
 import { LOGICAL_H, type Renderer } from './render/renderer';
-import { BONUS_COIN, gemMoney } from './money';
+import { BONUS_COIN, SPIDER_DOWN, gemMoney } from './money';
 
 export type EventType = GameEvent['type'];
 type Ev<T extends EventType> = Extract<GameEvent, { type: T }>;
@@ -37,7 +37,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   web: { name: 'Spider spins a web' },
   capture: { name: 'Web captures a ball' },
   webBreak: { name: 'Web break', visual: (r, e) => { if (e.r >= 0) r.webBurst(e.r, e.c, e.spider); } },
-  spiderFall: { name: 'Spider falls', visual: (r, e) => r.fall(e.x, e.y, e.spider) },
+  spiderFall: { name: 'Spider falls', visual: (r, e) => { r.fall(e.x, e.y, e.spider); if (e.pays) r.smallCash(e.x, e.y, SPIDER_DOWN); } },
   spiderSpawn: null,
   spiderLand: null,
   spiderHit: { name: 'Spider hit', visual: (r, e) => r.spiderHit(e.x, e.y) },
@@ -102,8 +102,24 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   fail: { name: 'Level failed' },
 };
 
+const BIRD_NAME: Record<BirdKind, string> = { hawk: 'Hawk', crow: 'Crow', dove: 'Dove', shrike: 'Shrike', magpie: 'Magpie' };
+/**
+ * What this step's events call for in words (REQ-117): only something that changes what the player can do and is
+ * easy to miss. Switches, board changes, and tornadoes show themselves, so they get none.
+ */
+export function notices(evs: GameEvent[]): string[] {
+  const out: string[] = [], birds = new Map<string, number>();
+  for (const e of evs) {
+    if (e.type === 'uncage') { const n = e.kind ? BIRD_NAME[e.kind] : 'Bird'; birds.set(n, (birds.get(n) ?? 0) + 1); }
+    if (e.type === 'jar' && !out.length) out.push('Fireflies released');
+  }
+  for (const [n, k] of birds) out.push(`${n}${k > 1 ? 's' : ''} released`);
+  return out;
+}
+
 /** Play each event's visual and sound (DES-022). */
 export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]): void {
+  for (const t of notices(evs)) renderer.notice(t);
   for (const e of evs) {
     const fx = EFFECTS[e.type] as FxEntry | null;
     // Split planes: a back-plane event shows only a break, where the back plane is drawn (REQ-067).

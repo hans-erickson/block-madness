@@ -14,7 +14,7 @@ import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
-import { BONUS_COIN, MAD_BREAK, clearMoney, gemMoney } from './money';
+import { BONUS_COIN, MAD_BREAK, SPIDER_DOWN, clearMoney, gemMoney } from './money';
 import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
 import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
 import { DEV_TOOLS } from './devtools';
@@ -22,6 +22,8 @@ import { DEV_TOOLS } from './devtools';
 /** A level set other than the campaign, e.g. the concept preview levels (REQ-064, DEC-031). */
 export interface LevelSet {
   levels: Level[];
+  /** The number each level goes by, when they don't count up from 1 (concept levels keep theirs when others are deleted, REQ-064). */
+  numbers?: number[];
   /** Shown on the title screen and as the level select's heading. */
   title: string;
   /** Separate save key, so preview stars never mix with campaign progress. */
@@ -143,10 +145,13 @@ export class Game {
       const L = EXTRA_LEVELS[lvlParam];
       this.startLevel(0, { ...L, ...(madOverride ? { madness: madOverride } : {}) });
     }
-    else if (lvlParam && Number(lvlParam) >= 1 && Number(lvlParam) <= this.levels.length) this.startLevel(Number(lvlParam));
+    else if (lvlParam && this.levels.some((_, i) => this.num(i + 1) === Number(lvlParam))) this.startLevel(this.levels.findIndex((_, i) => this.num(i + 1) === Number(lvlParam)) + 1);
     else this.showTitle();
     requestAnimationFrame((t) => this.frame(t));
   }
+
+  /** The number shown for the set's nth level (REQ-064). */
+  private num(n: number): number { return this.set?.numbers?.[n - 1] ?? n; }
 
   private showTitle(): void {
     this.world = null;
@@ -159,7 +164,7 @@ export class Game {
         has: (n) => hasGem(this.levels[n - 1]), got: (n) => this.store.gem(this.levels[n - 1].id),
         collected: this.store.gemCount(this.levels.map((L) => L.id)), needed: GEMS_NEEDED,
         roguelike: () => comingSoon(this.overlay, this.nav),
-      } : undefined, this.store.money());
+      } : undefined, this.store.money(), (n) => this.num(n));
   }
 
   startLevel(n: number, custom?: Level): void {
@@ -209,7 +214,7 @@ export class Game {
     const w = this.world;
     if (!w) return null;
     const L = this.levelNo > 0 ? this.levels[this.levelNo - 1] : null;
-    return captureSnapshot(w, this.inputs, { set: this.set?.title ?? 'Campaign', levelNo: this.levelNo, levelId: L?.id ?? null });
+    return captureSnapshot(w, this.inputs, { set: this.set?.title ?? 'Campaign', levelNo: this.num(this.levelNo), levelId: L?.id ?? null });
   }
 
   /** Save the exact game state (REQ-078): to snapshots/ through the dev server, else as a download. */
@@ -251,7 +256,7 @@ export class Game {
       if (w.phase === 'cleared' || w.phase === 'failed') this.resume();
       else pauseScreen(this.overlay, this.nav, this.store.muted);
     };
-    const about = `${this.levelNo > 0 ? `${this.levelNo}. ` : ''}${w.level.name} · shot ${w.shot} · ${w.phase}`;
+    const about = `${this.levelNo > 0 ? `${this.num(this.levelNo)}. ` : ''}${w.level.name} · shot ${w.shot} · ${w.phase}`;
     noteScreen(this.overlay, about, (text) => {
       if (!text.trim()) { back(); return; }
       back();
@@ -322,6 +327,7 @@ export class Game {
         this.earn(gemMoney(e.hp));
       }
       if (e.type === 'bonusCoin') this.earn(BONUS_COIN);
+      if (e.type === 'spiderFall' && e.pays) this.earn(SPIDER_DOWN);
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;
         const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'myriad')));
@@ -362,7 +368,7 @@ export class Game {
         this.resultTimer += dt;
         if (this.resultTimer > 0.7) this.finish(w);
       }
-      this.hud.set(this.levelNo, this.level!.name, w.shot, availableBalls(w),
+      this.hud.set(this.num(this.levelNo), this.level!.name, w.shot, availableBalls(w),
         w.meters.map((m) => ({ fill: m.value / m.cap, ready: m.ready, color: MADNESS_COLOR[m.type], label: MADNESS_NAME[m.type] })), w.mutual.held);
       const sn = starShot(w);
       this.hud.stars.set(starFill(sn, w.level.stars), stars(sn, w.level.stars));

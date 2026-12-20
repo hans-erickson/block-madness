@@ -239,9 +239,9 @@ export const VIEWER: ViewerEntry[] = [
     const id = stageWeb(w, 7, 7, 'large', 3);
     return { world: w, events: [{ type: 'web', webId: id }], simulate: 0 };
   } },
-  { id: 'spiderFall', event: 'spiderFall', name: 'Spiders fall', stage: () => {
+  { id: 'spiderFall', event: 'spiderFall', name: 'Spiders fall, and pay mad money if they had no web yet', stage: () => {
     const w = base();
-    const ev: GameEvent[] = (['small', 'standard', 'large'] as SpiderType[]).map((s, i) => ({ type: 'spiderFall', x: cellX(4 + i * 3) + CELL / 2, y: cellY(14), spider: s }));
+    const ev: GameEvent[] = (['small', 'standard', 'large'] as SpiderType[]).map((s, i) => ({ type: 'spiderFall', x: cellX(4 + i * 3) + CELL / 2, y: cellY(14), spider: s, pays: true }));
     return { world: w, events: ev, simulate: 0 };
   } },
   { id: 'spiderHit', event: 'spiderHit', name: 'Spider hit', stage: () => {

@@ -203,7 +203,7 @@ export interface GemView {
 
 export const GEMS_NEEDED = 12;
 
-export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[], gems?: GemView, money = 0): void {
+export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[], gems?: GemView, money = 0, num: (n: number) => number = (n) => n): void {
   const scroll = el('div', { class: 'levels-scroll', 'data-testid': 'levels-scroll' });
   const sections: [string, number, number][] = [];
   if (chapters) chapters.forEach((ch, k) => { if (10 * k < levels.length) sections.push([`${k + 1} · ${ch.name}`, 10 * k + 1, Math.min(10 * k + 10, levels.length)]); });
@@ -216,8 +216,8 @@ export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n:
     const grid = el('div', { class: 'levels' });
     for (let n = from; n <= to; n++) {
       const L = levels[n - 1];
-      const b = button('', () => nav.play(n), '', `level-${n}`);
-      b.append(el('span', {}, unlocked(n) ? String(n) : '🔒'), el('small', {}, unlocked(n) ? starStr(best(n) ?? 0) : ''));
+      const b = button('', () => nav.play(n), '', `level-${num(n)}`);
+      b.append(el('span', {}, unlocked(n) ? String(num(n)) : '🔒'), el('small', {}, unlocked(n) ? starStr(best(n) ?? 0) : ''));
       if (gems?.has(n)) b.append(el('i', { class: gems.got(n) ? 'gem got' : 'gem', 'data-testid': `gem-${n}`, 'aria-label': gems.got(n) ? 'gem collected' : 'gem not collected' }, gems.got(n) ? '◆' : '◇'));
       b.title = L.name;
       b.disabled = !unlocked(n);

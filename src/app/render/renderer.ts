@@ -166,6 +166,8 @@ export class Renderer {
   private fallers: Faller[] = [];
   private blasts: Blast[] = [];
   private floaters: Floater[] = [];
+  /** The notices already shown on this level (REQ-117). */
+  private noticed = new Set<string>();
   private rings: Ring[] = [];
   private strands: Strand[] = [];
   private charges = new Map<string, number>();
@@ -235,6 +237,7 @@ export class Renderer {
     this.fallers = [];
     this.blasts = [];
     this.floaters = [];
+    this.noticed.clear();
     this.rings = [];
     this.strands = [];
     this.slides = [];
@@ -677,7 +680,17 @@ export class Renderer {
     this.burst(x, y, '#fff0a8', 10, r * 29 + c, 260);
     this.floater(moneyText(money), Math.max(CELL * 1.5, Math.min(W - CELL * 1.5, x)), y - CELL * 0.8, COIN_GOLD, CELL * 0.9, true, 1.4, true);
   }
-  /** `coin`: the text is an amount of mad money, shown as "+", the spiral coin, and the text. */
+  /** A small amount of mad money (REQ-116), where it was earned. */
+  smallCash(x: number, y: number, money: number): void {
+    this.floater(moneyText(money), Math.max(CELL * 1.2, Math.min(W - CELL * 1.2, x)), y - CELL * 0.4, COIN_GOLD, CELL * 0.6, true, 1.2, true);
+  }
+  /** A few words about something easy to miss (REQ-117): like Success!, but small, and once per level. */
+  notice(text: string): void {
+    if (this.noticed.has(text)) return;
+    this.noticed.add(text);
+    const busy = this.floaters.filter((f) => this.noticed.has(f.text)).length; // two at once go one under the other
+    this.floater(text, W / 2, LOGICAL_H * 0.5 + busy * CELL * 0.8, '#cfe6ff', CELL * 0.62, true, 2);
+  }
   /** One board of two is clear (REQ-067): smaller than Success!, and blurred on the board behind. */
   boardClear(board: 'A' | 'B', front: boolean): void {
     this.floater(`Board ${board} Cleared`, W / 2, LOGICAL_H * 0.42, '#a8ecc4', CELL * 0.85, true, 1.8);

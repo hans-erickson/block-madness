@@ -23,7 +23,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     if (cell?.t === 'door' && cell.and) { cell.open = !!ch2[cell.ch] && !!ch2[cell.and]; continue; } // REQ-098
     if (!cell || !('ch' in cell) || cell.ch !== ch) continue;
     if (cell.t === 'gate') cell.dir = REV[cell.dir];
-    else if (cell.t === 'door') cell.open = cell.cage ? true : !cell.open; // a cage stays open (REQ-111)
+    else if (cell.t === 'door') cell.open = !cell.open; // a bird that has left a cage stays out when it shuts (REQ-111)
     else if (cell.t === 'well' && cell.swap) cell.pole = cell.pole === 1 ? -1 : 1; // REQ-094
     else if (cell.t === 'well' || cell.t === 'emag') cell.off = !cell.off;
     else if (cell.t === 'channel') cell.dir = (cell.dir + 1) % 8; // REQ-104
@@ -56,13 +56,13 @@ function spendSwitch(w: World, sw: Switch, volley: number): void {
   if (volley) sw.lastVolley = volley; else delete sw.lastVolley;
 }
 
-/** A spider loses 1 HP and curls up, or falls; a curled-up one can't be hurt (REQ-017). */
-export function hurtSpider(w: World, s: Spider, ev: GameEvent[]): void {
+/** A spider loses 1 HP and curls up, or falls; a curled-up one can't be hurt (REQ-017). `ball`: a ball did it, so a fall pays (REQ-116). */
+export function hurtSpider(w: World, s: Spider, ev: GameEvent[], ball = false): void {
   if (s.curl > 0) return;
   s.hp -= 1;
   if (s.hp <= 0) {
     w.spiders = w.spiders.filter((x) => x !== s);
-    ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type });
+    ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type, ...(ball && s.state !== 'webbing' ? { pays: true as const } : {}) });
   } else {
     s.curl = SPIDER_CURL_STEPS;
     ev.push({ type: 'spiderHit', id: s.id, hp: s.hp, x: s.x, y: s.y });
@@ -552,7 +552,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       }
       if (kind === 'spider' && k.spider) {
         // A spider takes 1 HP per hit, then curls up and can't be hurt for 2 s (REQ-017).
-        if (isNew) hurtSpider(w, k.spider, ev);
+        if (isNew) hurtSpider(w, k.spider, ev, true);
         return 'reflect';
       }
       return 'reflect';

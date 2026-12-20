@@ -69,6 +69,46 @@
       "atShot": 1,
       "col": 14,
       "webHp": 10
+    },
+    {
+      "atShot": 4,
+      "col": 2,
+      "webHp": 8
+    },
+    {
+      "atShot": 5,
+      "col": 12,
+      "webHp": 8
+    },
+    {
+      "atShot": 6,
+      "col": 5,
+      "webHp": 8
+    },
+    {
+      "atShot": 7,
+      "col": 9,
+      "webHp": 8
+    },
+    {
+      "atShot": 8,
+      "col": 1,
+      "webHp": 8
+    },
+    {
+      "atShot": 9,
+      "col": 13,
+      "webHp": 8
+    },
+    {
+      "atShot": 10,
+      "col": 4,
+      "webHp": 8
+    },
+    {
+      "atShot": 11,
+      "col": 10,
+      "webHp": 8
     }
   ],
   "birds": [

@@ -334,7 +334,7 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
     const cell = findCell(w, d.cage)?.cell;
     delete d.cage;
     d.out = w.time;
-    ev.push({ type: 'uncage', x: d.x, y: d.y, ch: cell?.t === 'door' ? cell.ch : '1' });
+    ev.push({ type: 'uncage', x: d.x, y: d.y, ch: cell?.t === 'door' ? cell.ch : '1', ...(d.kind ? { kind: d.kind } : {}) });
   }
   if (d.trip && stepTrip(w, d, ev)) return;
   const hunting = !!d.kind && !d.ball && hunt(w, d, ev);
