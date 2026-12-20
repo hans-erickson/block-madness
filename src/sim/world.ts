@@ -150,8 +150,10 @@ export function spawnSpiders(w: World, events: GameEvent[]): void {
   for (const s of w.level.spiders) {
     if (s.atShot !== w.shot) continue;
     const t = SPIDER_TYPES[s.type];
+    // Spiders that come down the same column together hang one below the other, so each can be seen (REQ-017).
+    const above = w.spiders.filter((q) => q.state === 'hanging' && q.col === s.col).length;
     const sp: Spider = {
-      id: newId(w), type: s.type, col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y, state: 'hanging',
+      id: newId(w), type: s.type, col: s.col, x: s.col * CELL + CELL / 2, y: SPIDER_HANG_Y + above * 36, state: 'hanging',
       webHp: typeWebHp(s.type, s.webHp), capture: t.capture, webId: null, lane: -1, dir: 1, hp: t.hp, curl: 0,
     };
     w.spiders.push(sp);

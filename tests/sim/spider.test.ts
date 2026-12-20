@@ -42,6 +42,10 @@ describe('spiders (REQ-017)', () => {
     expect(w.spiders[0].state).toBe('descending');
     expect(w.spiders[0].y).toBeGreaterThan(SPIDER_HANG_Y);
   });
+  it('two in the same column hang one below the other', () => {
+    const w = createWorld(full({ spiders: [{ atShot: 1, col: 2 }, { atShot: 1, col: 2 }, { atShot: 1, col: 5 }] }));
+    expect(w.spiders.map((s) => s.y)).toEqual([SPIDER_HANG_Y, SPIDER_HANG_Y + 36, SPIDER_HANG_Y]);
+  });
   it('appears on its scheduled shot', () => {
     const w = createWorld(spiderLevel({ spiders: [{ atShot: 2, col: 0 }] }));
     expect(w.spiders).toHaveLength(0);
