@@ -1,5 +1,6 @@
 // DOM screens and HUD (REQ-035, DES-014).
 import type { Level } from '../../sim/types';
+import { matches, whenText, type SnapshotItem } from '../snapshot-list';
 import { COIN_GOLD, COIN_INK, COIN_RIM, COIN_SPIRAL } from '../coin';
 import { moneyText } from '../money';
 
@@ -165,6 +166,8 @@ export interface Nav {
   snapshot?(): void;
   /** Write a play-test note saved with a snapshot (REQ-080); only with the development tools on. */
   note?(): void;
+  /** Browse the saved snapshots and load one (REQ-119); only with the development tools on. */
+  browse?(): void;
 }
 
 /** The development tool buttons a screen shows: none unless `nav` has the actions (REQ-081). */
@@ -252,8 +255,41 @@ export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
       button('Retry', nav.retry, '', 'retry'),
       button('Levels', nav.levels, '', 'levels')),
     el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound'), ...devButtons(nav)),
+    ...(nav.browse ? [el('div', { class: 'row' }, button('Load snapshot', nav.browse, '', 'browse'))] : []),
     ...(nav.snapshot ? [el('p', { class: 'hint' }, 'Press S any time to save the exact game state, or N to write a note with it.')] : []),
   );
+}
+
+/**
+ * The snapshot browser (REQ-119, DES-066): saved snapshots, newest first, with a filter. `items` is null while they load,
+ * or a message when they can't be listed. Keys typed in the filter never reach the game.
+ */
+export function snapshotScreen(o: Overlay, items: SnapshotItem[] | string | null, load: (name: string) => void, back: () => void): void {
+  const list = el('div', { class: 'snap-list', 'data-testid': 'snap-list' });
+  const filter = el('input', { class: 'snap-filter', type: 'search', placeholder: 'Filter: level, note, done…', 'data-testid': 'snap-filter' });
+  const fill = () => {
+    list.replaceChildren();
+    if (items === null) { list.append(el('p', { class: 'hint' }, 'Loading…')); return; }
+    if (typeof items === 'string') { list.append(el('p', { class: 'hint', 'data-testid': 'snap-error' }, items)); return; }
+    const shown = items.filter((it) => matches(it, filter.value));
+    if (!shown.length) list.append(el('p', { class: 'hint' }, items.length ? 'No snapshot matches.' : 'No snapshots saved yet.'));
+    for (const it of shown) {
+      const b = button('', () => load(it.name), it.done ? 'snap done' : 'snap', `snap-${it.name}`);
+      b.append(
+        el('span', { class: 'snap-head' }, `${it.levelNo ? `${it.levelNo}. ` : ''}${it.level}`, el('small', {}, ` · ${it.set} · shot ${it.shot} · ${it.phase}`)),
+        el('span', { class: 'snap-when' }, `${whenText(it.created)}${it.done ? ' · done' : ''}`),
+        ...(it.note ? [el('span', { class: 'snap-note' }, it.note)] : []),
+      );
+      b.title = it.name;
+      list.append(b);
+    }
+  };
+  filter.addEventListener('input', fill);
+  filter.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); back(); } });
+  filter.addEventListener('keyup', (e) => e.stopPropagation());
+  fill();
+  o.show(el('h2', {}, 'Snapshots'), filter, list, el('div', { class: 'row' }, button('Back', back, '', 'snap-back')));
+  if (typeof items !== 'string' && items?.length) requestAnimationFrame(() => filter.focus());
 }
 
 /**

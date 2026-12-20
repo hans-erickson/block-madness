@@ -16,7 +16,8 @@ import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
 import { BONUS_COIN, MAD_BREAK, SPIDER_DOWN, clearMoney, gemMoney } from './money';
 import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
-import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+import type { SnapshotItem } from './snapshot-list';
 import { DEV_TOOLS } from './devtools';
 
 /** A level set other than the campaign, e.g. the concept preview levels (REQ-064, DEC-031). */
@@ -87,7 +88,7 @@ export class Game {
       resume: () => this.resume(),
       retry: () => this.levelNo && this.startLevel(this.levelNo),
       // Development tools (REQ-081): without them the screens show no snapshot or note buttons.
-      ...(DEV_TOOLS ? { snapshot: () => void this.saveSnapshot(), note: () => this.openNote() } : {}),
+      ...(DEV_TOOLS ? { snapshot: () => void this.saveSnapshot(), note: () => this.openNote(), browse: () => void this.browseSnapshots() } : {}),
       // Sound on/off sits on the title and pause screens (DES-014); redraw whichever is showing.
       toggleMute: () => { this.toggleMute(); if (this.world && this.stepper.paused) pauseScreen(this.overlay, this.nav, this.store.muted); else this.showTitle(); },
     };
@@ -264,6 +265,22 @@ export class Game {
         ? `Note saved: snapshots/${r.name.replace(/\.json$/, '.txt')} (with its snapshot)`
         : `Note downloaded inside ${r.name}`, true));
     }, back);
+  }
+
+  /** The pause screen's snapshot browser (REQ-119): list what the dev server holds, and load the one picked. */
+  private async browseSnapshots(): Promise<void> {
+    const back = () => (this.world ? pauseScreen(this.overlay, this.nav, this.store.muted) : this.showTitle());
+    const pick = (name: string) => { this.overlay.hide(); void this.loadSnapshot(name); };
+    snapshotScreen(this.overlay, null, pick, back);
+    let items: SnapshotItem[] | string;
+    try {
+      const r = await fetch('__snapshot');
+      const j = r.ok ? ((await r.json()) as { items?: SnapshotItem[] }) : null;
+      items = j?.items ?? 'Snapshots can be listed only through the dev server (./run.sh).';
+    } catch {
+      items = 'Snapshots can be listed only through the dev server (./run.sh).';
+    }
+    if (this.overlay.root.querySelector('[data-testid="snap-list"]')) snapshotScreen(this.overlay, items, pick, back); // still open
   }
 
   /** `?snapshot=<name>` (dev server): rebuild a saved state and open it paused (REQ-078). */

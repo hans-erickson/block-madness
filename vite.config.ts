@@ -2,11 +2,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { fxNoteText, noteText, type FxNote, type NoteSource } from './src/app/note-text';
+import { snapshotItem, sortItems, type SnapshotItem } from './src/app/snapshot-list';
 
 /**
  * Snapshots (REQ-078, DES-040), dev server only: POST /__snapshot saves the JSON body to
  * snapshots/<time>-<level>.json, plus <same name>.txt when it carries a play-test note (REQ-080, DES-042);
- * GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`). POST /__note saves a note written in the
+ * GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`); GET /__snapshot lists them, with what the
+ * pause screen's browser shows of each (REQ-119), from snapshots/ and snapshots/done/. POST /__note saves a note written in the
  * effects viewer as snapshots/<time>-fx-<entry>.txt, with no snapshot (its entries are staged the same every time).
  */
 function snapshots(): Plugin {
@@ -44,7 +46,7 @@ function snapshots(): Plugin {
         };
         const name = decodeURIComponent((req.url ?? '/').slice(1).split('?')[0]);
         if (req.method === 'GET') {
-          if (!name) return send(200, { snapshots: readdirSafe(dir) });
+          if (!name) return send(200, { snapshots: readdirSafe(dir), items: listItems(dir) });
           if (!/^[\w.-]+$/.test(name)) return send(400, { error: 'bad name' });
           // Looked up in snapshots/, then snapshots/done/ (notes already dealt with).
           const file = name.endsWith('.json') ? name : `${name}.json`;
@@ -73,6 +75,17 @@ function snapshots(): Plugin {
       });
     },
   };
+}
+
+/** Every snapshot in snapshots/ and snapshots/done/, newest first (REQ-119); a file that can't be read is left out. */
+function listItems(dir: string): SnapshotItem[] {
+  const out: SnapshotItem[] = [];
+  for (const [d, done] of [[dir, false], [join(dir, 'done'), true]] as const) {
+    for (const f of readdirSafe(d)) {
+      try { const it = snapshotItem(JSON.parse(readFileSync(join(d, f), 'utf8')), f, done); if (it) out.push(it); } catch { /* not JSON */ }
+    }
+  }
+  return sortItems(out);
 }
 
 function readdirSafe(d: string): string[] {

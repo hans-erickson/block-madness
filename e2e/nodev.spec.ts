@@ -12,6 +12,7 @@ test('with the development tools off, S, N, the buttons, and ?snapshot= do nothi
   await expect(page.getByTestId('resume')).toBeVisible();
   await expect(page.getByTestId('snapshot')).toHaveCount(0);
   await expect(page.getByTestId('note')).toHaveCount(0);
+  await expect(page.getByTestId('browse')).toHaveCount(0); // REQ-119
   await page.goto('/?snapshot=anything.json');
   await page.waitForTimeout(500);
   await expect(page.getByText(/snapshot/i)).toHaveCount(0);

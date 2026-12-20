@@ -57,6 +57,35 @@ test('the dev server saves a snapshot to snapshots/ and ?snapshot= opens it paus
   }
 });
 
+test('the pause screen browses the saved snapshots and loads the one picked (REQ-119)', async ({ page }) => {
+  await page.goto('/?level=1');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('s');
+  const toast = page.getByTestId('toast');
+  await expect(toast).toHaveText(/Snapshot saved: snapshots\/.+\.json/);
+  const name = (await toast.textContent())!.replace('Snapshot saved: snapshots/', '');
+  try {
+    await page.goto('/?level=2');
+    await page.getByTestId('pause').click();
+    await page.getByTestId('browse').click();
+    const item = page.getByTestId(`snap-${name}`);
+    await expect(item).toBeVisible();
+    await expect(item).toContainText('1. ');
+    await page.getByTestId('snap-filter').fill('no such words anywhere');
+    await expect(item).toHaveCount(0);
+    await page.getByTestId('snap-filter').fill(name.replace(/\.json$/, ''));
+    await page.getByTestId(`snap-${name}`).click();
+    await expect(toast).toHaveText(new RegExp(`Snapshot ${name.replace(/\./g, '\\.')}: shot 1, step`));
+    await expect(page.locator('.hud')).toContainText('1. ');
+    await expect(page.getByTestId('resume')).toBeVisible();
+    await page.getByTestId('browse').click();
+    await page.getByTestId('snap-back').click();
+    await expect(page.getByTestId('resume')).toBeVisible();
+  } finally {
+    unlinkSync(join('snapshots', name));
+  }
+});
+
 // Play-test notes (REQ-080) and snapshots after the level ends (REQ-078), through the dev server.
 const snapFiles = () => { try { return new Set(readdirSync('snapshots')); } catch { return new Set<string>(); } };
 const newFiles = (before: Set<string>) => [...snapFiles()].filter((f) => !before.has(f));
