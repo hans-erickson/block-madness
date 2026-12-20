@@ -2,26 +2,26 @@
   "id": "p18",
   "name": "Between the Lines",
   "seed": 2018,
-  "volley": 20,
+  "volley": 19,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 7,
   "madness": "mitosis",
-  "idea": "Walls two rows thick with a one-row corridor between them. Each has a weak spot at one end, left, right, then left again. A ball that gets in bounces between two walls in a space one block high and breaks both fast. The fire and ice blocks sit over the upper corridors, so a ball that touches one has plenty left to hit.",
-  "hint": "Concept: Between the Lines. Each wall has one weak end. Get in there, and your balls will rattle along the corridor behind it.",
+  "idea": "Walls two rows thick with a one-row corridor between them. Each has a weak spot at one end, left, right, then left again. A ball that gets in bounces between two walls in a space one block high and breaks both fast. The fire and ice blocks sit over the upper corridors, so a ball that touches one has plenty left to hit. Spinners hidden in the walls scatter balls once they are uncovered, and push blocks (the arrows) shove whole stacks up into the corridors, so the walls keep changing shape.",
+  "hint": "Concept: Between the Lines. Each wall has one weak end. Get in there, and your balls will rattle along the corridor behind it, past spinners and push blocks.",
   "rows": [
     "12 12 12 12 12 12 12 12 12 12 12 12 12 12 12",
-    "12 12 f12 12 12 12 12 i12 12 12 12 12 f12 12 12",
+    "12 12 f12 12 p12 12 12 i12 12 12 p12 12 f12 12 12",
     ". . . . . . . . . . . . . . .",
-    "1 1 12 12 12 12 12 12 12 12 12 12 12 12 12",
-    "1 1 12 12 f12 12 12 12 12 12 i12 12 12 12 12",
+    "1 1 12 12 12 12 12 12 12 u8 12 12 12 12 12",
+    "1 1 12 12 f12 u8 12 p12 12 12 i12 12 12 12 12",
     ". . . . . . . . . . . . . . .",
-    "12 12 12 12 12 12 12 12 12 12 12 12 12 c3 c3",
-    "12 12 12 12 12 12 12 12 12 12 12 12 12 c3 c3",
+    "12 12 12 12 12 12 p12 12 u8 12 12 12 12 c3 c3",
+    "12 12 12 u8 12 12 12 12 12 12 12 p12 12 c3 c3",
     ". . . . . . . . . . . . . . .",
-    "1 1 12 12 12 12 12 12 12 12 12 12 12 12 12",
-    "1 1 12 12 12 12 12 12 12 12 12 12 12 12 12"
+    "1 1 12 12 12 p12 12 12 12 12 12 12 12 12 12",
+    "1 1 12 12 12 12 12 12 12 12 p12 12 u8 12 12"
   ]
 }
