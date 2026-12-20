@@ -1,0 +1,29 @@
+{
+  "id": "p19",
+  "name": "Level Flight",
+  "seed": 2019,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 6,
+  "madness": "mirror",
+  "hint": "Concept: Level Flight (draft). The vault at the end of the gate lane takes only a ball flying dead level; any tilted ball slips out through the gates. Swing a ball around the well by the lane to make it fly flat; inside, the vault's own well bends it down onto the gem.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "^ ^ ^ ^ ^ # ^ ^ ^ ^ ^ . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . G > v v v v v . . . .",
+    ". . . . . > . . . . . . . . G",
+    ". . . . . > 4 4 4 . . . . . .",
+    ". . . . . > 4 4 4 4 . . . . .",
+    ". . *4 . . > . . . . . . . . .",
+    "v v v v v # . . . . . . . . .",
+    "3 3 3 3 . . 3 3 3 . . . . . .",
+    "3 3 3 3 . . 3 3 3 . . . 3 3 3",
+    ". . . . . . . . . . . . 3 3 3",
+    "2 2 . . 2 2 2 . . 2 2 . . 2 2",
+    "2 2 . . 2 2 2 . . 2 2 . . 2 2"
+  ]
+}

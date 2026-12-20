@@ -5,13 +5,14 @@ import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
-import { CELL, VISIBLE_ROWS } from '../src/sim/types';
+import { fire, step } from '../src/sim/sim';
+import { BALL_SPEED, CELL, VISIBLE_ROWS } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(17);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(19);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(PREVIEW_NUMBERS[i]).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
@@ -59,6 +60,41 @@ describe('concept preview levels (REQ-064)', () => {
     const strong = { ...L, rows: L.rows.map((r) => r.map((t) => (t.t === 'block' && t.hp < 12 ? { ...t, kind: 'std' as const, hp: 12 } : t))) };
     expect(shots(strong).inside).toHaveLength(0);
   }, 20_000);
+  it('Level Flight: a level ball made by the lane well, bent down by the vault well, reaches the gem (REQ-120)', () => {
+    const L = PREVIEW_LEVELS.find((l) => l.name === 'Level Flight')!;
+    const top = L.lowestRow + L.rows.length - 1;
+    const without = (r: number, c: number) => ({ ...L, rows: L.rows.map((row, i) => row.map((t, j) => (top - i === r && j === c ? { t: 'empty' as const } : t))) });
+    expect(L.rows[top - 15][14]?.t).toBe('well'); // by the lane's mouth
+    expect(L.rows[top - 16][4]?.t).toBe('well'); // inside the vault's entrance
+    const gemAims = (level: typeof L) => {
+      let n = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const a = (deg * Math.PI) / 180, w = createWorld(level);
+        const gem = w.grid.flat().find((x) => x?.t === 'block' && x.kind === 'gem')!.id;
+        let got = false;
+        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 10, true, undefined, (ev) => { got ||= ev.some((e) => e.type === 'hit' && e.id === gem); });
+        if (got) n++;
+      }
+      return n;
+    };
+    const vaultOnly = without(15, 14);
+    const both = gemAims(L), noWells = gemAims({ ...vaultOnly, rows: vaultOnly.rows.map((row) => row.map((t) => (t.t === 'well' ? { t: 'empty' as const } : t))) });
+    expect(both).toBeGreaterThan(gemAims(vaultOnly));
+    expect(both).toBeGreaterThan(gemAims(without(16, 4)));
+    expect(noWells).toBeLessThanOrEqual(1); // a ball clipping a corner can turn
+    // Level balls fired into the vault's entrance: about half reach the gem.
+    let ok = 0, n = 0;
+    for (let th = -6; th <= 6; th++) for (const dy of [-10, 0, 10]) {
+      n++;
+      const w = createWorld({ ...L, volley: 1 });
+      fire(w, { x: 0, y: -1 }); step(w);
+      const gem = w.grid.flat().find((x) => x?.t === 'block' && x.kind === 'gem')!.id;
+      const b = w.balls[0], a = (th * Math.PI) / 180;
+      Object.assign(b, { x: 6.5 * CELL, y: 2.5 * CELL + dy, vx: -BALL_SPEED * Math.cos(a), vy: -BALL_SPEED * Math.sin(a) });
+      for (let i = 0; i < 720 && b.state === 'flying'; i++) if (step(w).some((e) => e.type === 'hit' && e.id === gem)) { ok++; break; }
+    }
+    expect(ok / n).toBeGreaterThan(0.35);
+  }, 30_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
