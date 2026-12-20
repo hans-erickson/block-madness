@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
+import { CELL, VISIBLE_ROWS } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
@@ -35,6 +36,29 @@ describe('concept preview levels (REQ-064)', () => {
     expect(LEVELS.length).toBe(50);
     expect(readdirSync(join(__dirname, '../src/levels')).filter((f) => /^\d\d\.json$/.test(f))).toHaveLength(50);
   });
+  it('Between the Lines: only its weak ends let a first shot into a corridor, and there it hits far more (REQ-118)', () => {
+    const L = PREVIEW_LEVELS.find((l) => l.name === 'Between the Lines')!;
+    const shots = (level: typeof L) => {
+      const inside: number[] = [], outside: number[] = [];
+      for (let deg = 12; deg <= 168; deg += 4) {
+        const a = (deg * Math.PI) / 180, w = createWorld(level);
+        let hits = 0, got = false;
+        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, undefined, true, undefined, (ev) => {
+          hits += ev.filter((e) => e.type === 'hit').length;
+          got ||= w.balls.some((b) => b.state === 'flying' && b.y < (VISIBLE_ROWS - L.lowestRow - 2) * CELL);
+        });
+        (got ? inside : outside).push(hits);
+      }
+      return { inside, outside };
+    };
+    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    const { inside, outside } = shots(L);
+    expect(inside.length).toBeGreaterThanOrEqual(4);
+    expect(outside.length).toBeGreaterThan(inside.length); // it takes aim
+    expect(mean(inside)).toBeGreaterThan(3 * mean(outside));
+    const strong = { ...L, rows: L.rows.map((r) => r.map((t) => (t.t === 'block' && t.hp < 12 ? { ...t, kind: 'std' as const, hp: 12 } : t))) };
+    expect(shots(strong).inside).toHaveLength(0);
+  }, 20_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
