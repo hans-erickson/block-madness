@@ -4,28 +4,28 @@
   "seed": 2022,
   "volley": 12,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 7,
+    "two": 11
   },
   "lowestRow": 6,
   "rows": [
     ". . . . . . . . . . . . . . .",
-    ". . # 12 12 12 12 12 12 12 12 12 # . .",
-    ". . # 12 12 12 12 12 12 12 12 12 # . .",
-    ". . # #i 12 12 12 12 12 12 12 #i # . .",
-    ". . # . #i . . . . . #i . # . .",
-    "# # # . . . . # . . . . # # #",
+    "5 5 # 10 10 10 10 10 10 10 10 10 # 5 5",
+    "5 5 # 10 10 10 10 10 10 10 10 10 # 5 5",
+    ". . < #i 10 10 10 10 10 10 10 #i > . .",
+    ". . < . #i . . . . . #i . > . .",
+    ". . # . . . . # . . . . # . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . S1t . . . . . . .",
+    "4 4 . . . . . S1 . . . . . 4 4",
+    "4 4 4 . . . . . . . . . 4 4 4",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
+    ". . . 3 3 . . . . . 3 3 . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "A shelf of tough blocks sits over two trap doors that hang open. A timer switch shuts them for four seconds, and steel ice blocks inside turn every ball in the shelf to ice; frozen blocks take double damage and shatter into their frozen neighbors, so a volley shut inside with the ice breaks far more than one without it before the doors fall open again.",
-  "hint": "Concept: Ice Shelf (draft). Hit the timer switch while balls are inside: the trap doors shut for four seconds, and the steel ice turns the balls to ice.",
+  "idea": "A shelf of tough blocks sits over two trap doors that hang open, with more blocks outside it. The switch swings the doors shut or open. Steel ice blocks inside turn every ball in the shelf to ice; frozen blocks take double damage and shatter into their frozen neighbors. One-way gates in the shelf's side walls let balls out, so a shut-in volley breaks what it can before it leaks away, and with the ice it breaks far more.",
+  "hint": "Concept: Ice Shelf (draft). The switch shuts the trap doors. Shut balls in with the steel ice; the side gates let them out.",
   "madness": "mitosis",
   "paddles": [
     {

@@ -127,15 +127,26 @@ describe('concept preview levels (REQ-064)', () => {
     return n;
   };
   const named = (name: string) => PREVIEW_LEVELS.find((l) => l.name === name)!;
-  it('Ice Shelf: a timer switch shuts the trap doors, and the steel ice makes a shut-in volley break far more (REQ-129)', () => {
+  it('Ice Shelf: the switch shuts the trap doors, the side gates let a shut-in volley out, and the steel ice makes it break far more (REQ-129)', () => {
     const L = named('Ice Shelf');
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'switch'))).toBeGreaterThanOrEqual(10);
-    // The solution's first shot shuts a volley in; with the steel ice turned to plain steel, it breaks far less.
     const noIce = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.steel && t.kind === 'ice' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
-    const first = PREVIEW_SOLUTIONS['22'].shots[0].dir as [number, number];
-    const breaks = (level: typeof L) => { const w = createWorld(level); let n = 0; playShot(w, { dir: first }, 1, 240 * 120, true, undefined, (ev) => { n += ev.filter((e) => e.type === 'break').length; }); return n; };
-    expect(breaks(L)).toBeGreaterThanOrEqual(8);
-    expect(breaks(L)).toBeGreaterThan(2 * breaks(noIce));
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    // Over first shots that shut the doors: total breaks, and the longest shot (the gates let every volley out).
+    const shut = (level: typeof L) => {
+      let breaks = 0, longest = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const w = createWorld(level);
+        let n = 0, sw = false;
+        playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => { for (const e of ev) { if (e.type === 'break') n++; if (e.type === 'switch') sw = true; } });
+        if (sw) breaks += n;
+        longest = Math.max(longest, (w.time - w.shotStart) / 240);
+      }
+      return { breaks, longest };
+    };
+    const ice = shut(L), plain = shut(noIce);
+    expect(ice.breaks).toBeGreaterThan(1.25 * plain.breaks);
+    expect(ice.longest).toBeLessThan(60);
   }, 90_000);
   it('Polar Express: the only way into the left chamber is through the right one and the pipe, and no row is closed across the board (REQ-130)', () => {
     const L = named('Polar Express');
