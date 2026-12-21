@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../src/sim/level';
-import { LIMITS, gemInSight, madnessRate, reportLevel } from '../../tools/report';
+import { LIMITS, gemInSight, loneChains, madnessRate, reportLevel } from '../../tools/report';
+import { PREVIEW_LEVELS } from '../../src/levels/preview';
 import { lvl } from '../sim/helpers';
 
 const ROW = (t: string) => Array(15).fill(t).join(' ');
@@ -83,3 +84,13 @@ describe('gem sight (REQ-076, DEC-044)', () => {
     expect(gemInSight(lvl(['# # # # #', '# *3 . . .', '# # # # #'], { lowestRow: 10 }))).toBe(false);
   });
 });
+
+describe('lone chain blocks (REQ-077)', () => {
+  it('finds a chain block with no chain block beside it, but not one in a chain or only touching corners', () => {
+    expect(loneChains(lvl(['c3 3 c3', '3 c3 3', '. . .', 'c3 c3 3'], { lowestRow: 10 }))).toEqual(['r13c0', 'r13c2', 'r12c1']);
+  });
+  it('no concept level has one', () => {
+    for (const L of PREVIEW_LEVELS) expect(loneChains(L), L.name).toEqual([]);
+  });
+});
+

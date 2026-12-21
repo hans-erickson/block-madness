@@ -15,7 +15,7 @@ import { clearRate } from './human';
 
 /** Thresholds (DEC-040); calibrated on the pilot chapters against the user's play-test. */
 export const LIMITS = { spread: 0.25, goodAims: 0.6, watch: 8, window: 3, overload: 0.05, gemRandom: 0.1, madness: 0.6, myriad: 2 } as const;
-export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem' | 'gem-sight' | 'rare-madness';
+export type Flag = 'flat-aim' | 'long-watch' | 'plain-grid' | 'portal-loop' | 'easy-gem' | 'gem-sight' | 'rare-madness' | 'lone-chain';
 
 export interface LevelReport {
   name: string;
@@ -35,6 +35,8 @@ export interface LevelReport {
   /** Gem levels only: share of random-play games (GEM_GAMES, aims uniform 15°–165°) that take the gem. */
   gemRandom: number | null;
   mechanics: string[];
+  /** Chain blocks with no chain block beside them, as "r13c6" ("B r13c6" on the back board). */
+  loneChains: string[];
   flags: Flag[];
   waived: Flag[];
 }
@@ -55,6 +57,22 @@ const left = (w: World) => {
   for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2;
   return s;
 };
+
+/**
+ * Chain blocks with no chain block up, down, left, or right of them, as "r13c6" ("B r13c6" on the back board):
+ * breaking one passes no damage on (REQ-027), so it is only a plain block with a chain drawn on it (REQ-077).
+ */
+export function loneChains(L: Pick<Level, 'rows' | 'back' | 'lowestRow'>): string[] {
+  const out: string[] = [];
+  for (const [board, rows] of [['', L.rows], ['B ', L.back]] as const) {
+    if (!rows) continue;
+    const chain = (i: number, j: number) => { const t = rows[i]?.[j]; return t?.t === 'block' && t.kind === 'chain'; };
+    rows.forEach((row, i) => row.forEach((_, j) => {
+      if (chain(i, j) && !chain(i - 1, j) && !chain(i + 1, j) && !chain(i, j - 1) && !chain(i, j + 1)) out.push(`${board}r${L.lowestRow + rows.length - 1 - i}c${j}`);
+    }));
+  }
+  return out;
+}
 
 export function mechanicsOf(L: Level): string[] {
   const m = new Set<string>();
@@ -219,8 +237,10 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
   const gemRandom = hasGemBlock(L) ? gemRandomRate(L) : null;
   if (gemRandom !== null && gemRandom > LIMITS.gemRandom) flags.push('easy-gem');
   if (gemRandom !== null && gemInSight(L)) flags.push('gem-sight');
+  const lone = loneChains(L);
+  if (lone.length) flags.push('lone-chain');
   const waived = flags.filter((f) => L.waive?.[f]);
-  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, overload: over / n, gemRandom, mechanics, flags, waived };
+  return { name: L.name, spread, goodAims: good, watchMean, watchMax, window: hasMutual(L) ? long / n : null, overload: over / n, gemRandom, mechanics, loneChains: lone, flags, waived };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -254,7 +274,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         `watch ${r.watchMean.toFixed(1)}s (max ${r.watchMax.toFixed(1)}s)` + (r.window === null ? '' : `  window ${(100 * r.window).toFixed(0)}%`) +
         (r.overload ? `  overload ${(100 * r.overload).toFixed(0)}%` : '') +
         (r.gemRandom === null ? '' : `  gem by chance ${(100 * r.gemRandom).toFixed(0)}%`) +
-        `  [${fl}]  ${r.mechanics.join(' ')}`);
+        `  [${fl}]  ${r.mechanics.join(' ')}` + (r.loneChains.length ? `  lone chain blocks: ${r.loneChains.join(' ')}` : ''));
     }
   }
   if (json) console.log(JSON.stringify(all, null, 1));

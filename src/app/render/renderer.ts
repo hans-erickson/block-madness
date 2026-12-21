@@ -1680,7 +1680,7 @@ export class Renderer {
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     if (b.slope !== undefined) { this.drawSteel(b, x, y, s); return; } // angled steel: only its half (REQ-084)
     if (b.steel && b.kind === 'push') { this.drawSteel(b, x, y, s); this.pushArrow(x, y, s, 'rgba(30,36,48,0.5)'); return; } // steel push block (REQ-050)
-    if (b.steel && b.kind === 'fire') { this.drawSteel(b, x, y, s); this.elementIcon('fire', x0 + CELL / 2, y0 + CELL / 2, s * 0.7); return; } // steel fire block (REQ-126)
+    if (b.steel && b.kind === 'fire') { this.drawSteel(b, x, y, s); this.elementIcon('fire', x0 + CELL / 2, y0 + CELL / 2, s * 0.24, '#d8281c'); return; } // steel fire block (REQ-126): a small red flame on steel
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
     g.roundRect(x, y, s, s, px(10));
@@ -2041,13 +2041,13 @@ export class Renderer {
   }
 
   /** Element symbols: flame, snowflake, weight (REQ-030). */
-  private elementIcon(kind: 'fire' | 'ice' | 'heavy', cx: number, cy: number, r: number): void {
+  private elementIcon(kind: 'fire' | 'ice' | 'heavy', cx: number, cy: number, r: number, color?: string): void {
     const g = this.ctx;
     g.save();
-    g.globalAlpha = 0.55;
+    g.globalAlpha = color ? 1 : 0.55;
     g.translate(cx, cy);
     if (kind === 'fire') {
-      g.fillStyle = '#ffe08a';
+      g.fillStyle = color ?? '#ffe08a';
       g.beginPath();
       g.moveTo(0, -r);
       g.bezierCurveTo(r * 0.9, -r * 0.2, r * 0.8, r * 0.9, 0, r);

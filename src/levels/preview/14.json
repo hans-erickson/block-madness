@@ -15,7 +15,7 @@
   "idea": "Fireworks: two boards full of bombs, spinners, and elements that set each other off, and four tunnels that throw balls from one show into the other. Each low wormhole leads into the middle of a packed group, to blow it up from the inside.",
   "hint": "Concept: Fireworks. Everything here sets something else off, on both boards. Aim almost anywhere, and watch.",
   "rows": [
-    "25 b1 25 c25 25 . . m25 . . 25 c25 25 b1 25",
+    "25 b1 c25 c25 25 . . m25 . . 25 c25 c25 b1 25",
     "f25 25 p18 Pa 25 . . . . . 25 Pb p18 25 f25",
     ". . 25 b1 . . p18 b1 p18 . . b1 25 . .",
     ". . . O . T . . . T . O . . .",
@@ -25,7 +25,7 @@
     ". . T . . . . . . . . . T . ."
   ],
   "back": [
-    ". b1 25 c25 f25 . . . . . i25 c25 25 b1 .",
+    ". b1 c25 c25 f25 . . . . . i25 c25 c25 b1 .",
     ". 25 25 b1 25 . . m25 . . 25 b1 25 25 .",
     ". . . . . . p18 25 p18 . . . . . .",
     ". O . . . . . . . . . . . O .",

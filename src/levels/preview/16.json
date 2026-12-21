@@ -4,8 +4,8 @@
   "seed": 2016,
   "volley": 16,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 6,
   "madness": "mitosis",
@@ -13,7 +13,7 @@
   "hint": "Concept: Smugglers. No shot can reach the vault behind, but a bird that catches a ball will fly it in through the tunnel.",
   "rows": [
     "6 c6 6 6 . . . . . . . 6 6 c6 6",
-    "6 6 c6 6 . . . . . . . 6 c6 6 6",
+    "6 c6 c6 6 . . . . . . . 6 c6 c6 6",
     "6 c6 6 . . . # ^ # . . . 6 c6 6",
     ". 6 6 . . . # T # . . . 6 6 .",
     ". . . . . . # # # . . . . . .",
@@ -21,8 +21,8 @@
   ],
   "back": [
     ". # # # # # # # # # # # # # .",
-    ". # 18 18 c18 18 18 p18 18 18 c18 18 18 # .",
-    ". # 18 p18 . . . . . . . p18 18 # .",
+    ". # 18 c18 c18 18 18 p18 18 18 c18 c18 18 # .",
+    ". # c18 p18 . . . . . . . p18 c18 # .",
     ". # c18 . . . . . . . . . c18 # .",
     ". # 18 18 18 . . # . . 18 18 18 # .",
     ". # # # # # # # # # # # # # ."
