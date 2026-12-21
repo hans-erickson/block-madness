@@ -550,6 +550,16 @@ describe('channels (REQ-104)', () => {
     expect(parseToken('Cne@2')).toEqual({ t: 'channel', dir: 1, ch: '2' });
     expect(parseToken('Cx')).toBeNull();
   });
+  it('a splitter channel sends balls its two ways by turns (REQ-135)', () => {
+    expect(parseToken('Cn/e')).toEqual({ t: 'channel', dir: 0, alt: 2 });
+    expect(parseToken('Cn/n')).toBeNull();
+    const w = board('Cn/e');
+    const balls = [0, 1, 2, 3].map((i) => ({ ...makeBall(w, 0), state: 'flying' as const, x: cx, y: cy + CELL * (1 + 1.4 * i), vx: 0, vy: -1500 }));
+    w.balls.push(...balls);
+    const out = new Map<number, string>();
+    run(w, 240 * 0.8, () => { for (const b of balls) if (!out.has(b.id) && Math.hypot(b.x - cx, b.y - cy) > CELL * 0.8 && b.y < cy + CELL * 0.4) out.set(b.id, b.vx > 0 && Math.abs(b.vy) < Math.abs(b.vx) ? 'right' : b.vy < 0 ? 'up' : '?'); });
+    expect(balls.map((b) => out.get(b.id))).toEqual(['up', 'right', 'up', 'right']);
+  });
   it('balls coming in three different ways all leave an up-right channel the same way, on its center line, once each', () => {
     const runs = [through('Cne', cx - CELL, cy + 6, 1, -0.2), through('Cne', cx + 10, cy + CELL, -0.2, -1), through('Cne', cx + CELL, cy - 9, -1, 0.15)];
     for (const { at, n } of runs) {

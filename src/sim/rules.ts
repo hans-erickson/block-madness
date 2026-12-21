@@ -26,7 +26,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     else if (cell.t === 'door') cell.open = !cell.open; // a bird that has left a cage stays out when it shuts (REQ-111)
     else if (cell.t === 'well' && cell.swap) cell.pole = cell.pole === 1 ? -1 : 1; // REQ-094
     else if (cell.t === 'well' || cell.t === 'emag') cell.off = !cell.off;
-    else if (cell.t === 'channel') cell.dir = (cell.dir + 1) % 8; // REQ-104
+    else if (cell.t === 'channel') { cell.dir = (cell.dir + 1) % 8; if (cell.alt !== undefined) cell.alt = (cell.alt + 1) % 8; } // REQ-104, REQ-135
     else if (cell.t === 'block' && cell.kind === 'rotor') { cell.turn = (cell.turn ?? 0) + 1; ev.push({ type: 'rotor', id: cell.id, turn: cell.turn }); }
   }
   // Walls (REQ-087): a switched wall reverses, or trades speeds (0 stops it).
@@ -663,6 +663,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         fixVelocity(ball);
         ball.portalLock = cell.id;
         ev.push({ type: 'channel', r: k.r, c: k.c, dir: cell.dir });
+        if (cell.alt !== undefined) [cell.dir, cell.alt] = [cell.alt, cell.dir]; // a splitter takes turns (REQ-135)
       } else if (kind === 'portal' && cell.t === 'portal' && ball.portalLock !== cell.id) {
         const partner = findPortalPartner(w, cell.id, cell.pair, cell.end === undefined && !cell.hub ? undefined : (w.channels?.[cell.ch!] ? 1 : 0));
         if (!partner) return;

@@ -525,6 +525,15 @@ export const VIEWER: ViewerEntry[] = [
     ], { volley: 1, lowestRow: 8, midnight: true });
     return { world: w, events: [], simulate: 12 };
   } },
+  { id: 'splitter', event: 'channel', name: 'A splitter channel takes turns: the first ball goes up, the next right, then up again', stage: () => {
+    // Four balls in a row fly up into a splitter (REQ-135): the 1st and 3rd leave up, toward the blocks above, and the 2nd and 4th leave right.
+    const w = flying(stage([
+      '. . . . . . 6 6 6 . . . . . .', '.', '.', '. . . . . . . . . . . . . 6 .', '. . . . . . . Cn/e . . . . . 6 .', '. . . . . . . . . . . . . 6 .', '.', '.', '.', '.',
+    ], { volley: 1, lowestRow: 8 }));
+    for (let i = 0; i < 4; i++) w.balls.push({ ...makeBall(w, i), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(12) + CELL / 2 + i * CELL * 1.4, vx: 0, vy: -1500 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: [], simulate: 5 };
+  } },
   // Pieces built ahead of their levels (REQ-086..REQ-097); AHEAD below names those that no level uses yet.
   { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and throws it at a block', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
@@ -961,7 +970,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  fuseLine: 12, portalFlare: 11, spiderCrush: 11, steelIce: 11, steelHeavy: 'idea', steelFlare: 'idea', beacon: 11, birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fuseLine: 12, portalFlare: 11, spiderCrush: 11, steelIce: 11, steelHeavy: 'idea', steelFlare: 'idea', beacon: 11, splitter: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

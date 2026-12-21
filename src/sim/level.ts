@@ -87,8 +87,12 @@ export function parseToken(tok: string): Token | null {
   if (tok === 'O') return { t: 'bumper' };
   if (tok === 'A') return { t: 'accel' };
   if (tok === 'G') return { t: 'well' };
-  const chn = /^C(n|ne|e|se|s|sw|w|nw)$/.exec(tok); // a channel (REQ-104)
-  if (chn) return { t: 'channel', dir: (CHANNEL_DIRS as readonly string[]).indexOf(chn[1]) };
+  const chn = /^C(n|ne|e|se|s|sw|w|nw)(?:\/(n|ne|e|se|s|sw|w|nw))?$/.exec(tok); // a channel (REQ-104), or a splitter `Cn/e` (REQ-135)
+  if (chn) {
+    const dir = (CHANNEL_DIRS as readonly string[]).indexOf(chn[1]), alt = chn[2] ? (CHANNEL_DIRS as readonly string[]).indexOf(chn[2]) : -1;
+    if (alt === dir) return null;
+    return alt >= 0 ? { t: 'channel', dir, alt } : { t: 'channel', dir };
+  }
   if (tok in GATE_BY_TOKEN) return { t: 'gate', dir: GATE_BY_TOKEN[tok] };
   let m = /^P([a-z])$/.exec(tok);
   if (m) return { t: 'portal', pair: m[1] };

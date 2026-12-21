@@ -156,7 +156,8 @@ export type GateDir = 'up' | 'down' | 'left' | 'right';
  * Channel (REQ-104): not solid; a ball whose center enters the cell leaves along its center line in direction `dir`
  * (0 = up, each step 45° clockwise). A switch on channel `ch` turns it one step.
  */
-export interface Channel { t: 'channel'; id: number; dir: number; ch?: string }
+/** A channel (REQ-104); a splitter (REQ-135) also has `alt`, the way the next ball goes, and swaps the two after each ball. */
+export interface Channel { t: 'channel'; id: number; dir: number; alt?: number; ch?: string }
 /** Channel directions in token order (`Cn`, `Cne`, …), clockwise from up. */
 export const CHANNEL_DIRS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 const D = 0.7071067811865476; // √½, written out: the sim uses no transcendental functions (REQ-036)
@@ -407,7 +408,7 @@ export type Token =
   | { t: 'well'; ch?: string; off?: boolean; pole?: Pole; swap?: true }
   | { t: 'emag'; ch?: string; off?: boolean }
   | { t: 'gate'; dir: GateDir; ch?: string }
-  | { t: 'channel'; dir: number; ch?: string }
+  | { t: 'channel'; dir: number; alt?: number; ch?: string }
   | { t: 'switch'; ch: string; timer?: true; fuse?: true }
   | { t: 'door'; ch: string; open: boolean; pole?: Pole; and?: string; cage?: true }
   | { t: 'tunnel' }

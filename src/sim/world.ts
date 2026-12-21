@@ -46,7 +46,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
     case 'emag': return { t: 'emag', id: newId(w), ...(tok.ch ? { ch: tok.ch, off: !!tok.off } : {}) };
     case 'well': return tok.pole ? { t: 'well', id: newId(w), pole: tok.pole, ...(tok.ch ? { ch: tok.ch, off: !!tok.off } : {}), ...(tok.swap ? { swap: true as const } : {}) } : tok.ch ? { t: 'well', id: newId(w), ch: tok.ch, off: !!tok.off } : { t: 'well', id: newId(w) };
     case 'fuseLine': return { t: 'fuseLine', id: newId(w) };
-    case 'channel': return tok.ch ? { t: 'channel', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'channel', id: newId(w), dir: tok.dir };
+    case 'channel': return { t: 'channel', id: newId(w), dir: tok.dir, ...(tok.alt !== undefined ? { alt: tok.alt } : {}), ...(tok.ch ? { ch: tok.ch } : {}) };
     case 'gate': return tok.ch ? { t: 'gate', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'gate', id: newId(w), dir: tok.dir };
     case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0, ...(tok.timer ? { timer: true as const } : {}), ...(tok.fuse ? { fuse: true as const } : {}) };
     case 'door': return { t: 'door', id: newId(w), ch: tok.ch, open: tok.open, ...(tok.pole ? { pole: tok.pole } : {}), ...(tok.and ? { and: tok.and } : {}), ...(tok.cage ? { cage: true as const } : {}) };

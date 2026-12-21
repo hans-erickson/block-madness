@@ -2034,6 +2034,15 @@ export class Renderer {
       g.beginPath(); g.moveTo(-px(7), y + px(8)); g.lineTo(0, y - px(4)); g.lineTo(px(7), y + px(8)); g.stroke();
     }
     g.restore();
+    if (cell.alt !== undefined) {
+      // A splitter (REQ-135): a small hollow arrowhead at the edge where the ball after next goes.
+      const a = (cell.alt * Math.PI) / 4, ux = Math.sin(a), uy = -Math.cos(a), r = h * 0.72, tx = cx + ux * r, ty = cy + uy * r;
+      g.save();
+      g.strokeStyle = 'rgba(170,255,238,0.7)'; g.lineWidth = px(4); g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(tx + ux * px(7), ty + uy * px(7)); g.lineTo(tx - ux * px(5) - uy * px(9), ty - uy * px(5) + ux * px(9));
+      g.lineTo(tx - ux * px(5) + uy * px(9), ty - uy * px(5) - ux * px(9)); g.closePath(); g.stroke();
+      g.restore();
+    }
     if (cell.ch) this.badge(cx, cy, cell.ch);
   }
 
