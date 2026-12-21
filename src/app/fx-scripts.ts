@@ -495,6 +495,29 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: [], simulate: 4 };
   } },
+  { id: 'steelIce', event: 'hit', name: 'A steel ice block turns every ball that hits it to ice and never breaks', stage: () => {
+    // The ball takes ice from the steel ice block (REQ-133) and freezes the first block it meets (REQ-030).
+    const w = flying(stage(['.', '#i . . . . . 4 4 4 4 4 . . .', '.', '.'], { volley: 1, lowestRow: 14 }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(3) + CELL / 2, y: cellY(16) + CELL / 2, vx: -1450, vy: 45 });
+    w.launcherX = cellX(3) + CELL / 2;
+    return { world: w, events: [], simulate: 4 };
+  } },
+  { id: 'steelHeavy', event: 'crumble', name: 'A steel heavy block makes every ball that hits it heavy and never breaks', stage: () => {
+    // The ball turns heavy on the steel heavy block (REQ-133) and smashes down through the blocks under it (REQ-030).
+    const w = flying(stage(['. . . . . . . #w . . . . . . .', '.', '. . . . . . 3 3 3 . . . . . .', '. . . . . . 3 3 3 . . . . . .', '.'], { volley: 1, lowestRow: 13 }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(16) + CELL / 2, vx: 0, vy: -1500 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: [], simulate: 4 };
+  } },
+  { id: 'steelFlare', event: 'flare', name: 'A steel flare block flares on every hit and never breaks', stage: () => {
+    // Midnight (REQ-070): a ball bounces between two steel flare blocks (REQ-133), and each hit lights the board around it.
+    const w = flying(stage([
+      '. . 4 . . . 5 . . . 4 . . . .', '.', '#l . . . . . . . . . . . . #l', '.', '. . . 3 . . . . . 3 . . . . .', '.',
+    ], { volley: 1, lowestRow: 12, midnight: true }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(15) + CELL / 2, vx: -1500, vy: 110 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: [], simulate: 6 };
+  } },
   // Pieces built ahead of their levels (REQ-086..REQ-097); AHEAD below names those that no level uses yet.
   { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and throws it at a block', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
@@ -931,7 +954,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  fuseLine: 12, portalFlare: 11, spiderCrush: 11, birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fuseLine: 12, portalFlare: 11, spiderCrush: 11, steelIce: 11, steelHeavy: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

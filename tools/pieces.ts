@@ -11,7 +11,7 @@ function tokenPieces(t: Token): string[] {
     case 'empty': return [];
     case 'block': {
       // A steel push block is the same piece whether it is there from the start or found inside another block.
-      const out = [t.kind === 'push' && t.steel ? 'steel push block' : t.kind === 'fire' && t.steel ? 'steel fire block' : t.kind === 'rotor' && t.steel ? 'rotating steel' : t.slope !== undefined ? 'angled steel' : `${t.kind} block`];
+      const out = [t.kind === 'push' && t.steel ? 'steel push block' : t.steel && (t.kind === 'fire' || t.kind === 'ice' || t.kind === 'heavy' || t.kind === 'flare') ? `steel ${t.kind} block` : t.kind === 'rotor' && t.steel ? 'rotating steel' : t.slope !== undefined ? 'angled steel' : `${t.kind} block`];
       if (t.hidesPush) out.push('steel push block');
       if (t.hidesSpinner) out.push('spinner');
       if (t.kind === 'rotor' && t.ch) out.push('switched rotating block');

@@ -699,6 +699,32 @@ describe('fuse lines (REQ-124)', () => {
     expect(cell).toBeDefined();
     expect((w.grid[cell[0]][cell[1]] as { hp: number }).hp).toBe(1);
   });
+  it('steel ice, heavy, and flare blocks give their effect on every hit and never break (REQ-133)', () => {
+    expect(parseToken('#i')).toEqual({ t: 'block', kind: 'ice', hp: 1, hidesSpinner: false, steel: true });
+    expect(parseToken('#w')).toEqual({ t: 'block', kind: 'heavy', hp: 1, hidesSpinner: false, steel: true });
+    expect(parseToken('#l')).toEqual({ t: 'block', kind: 'flare', hp: 1, hidesSpinner: false, steel: true });
+    const play = (tok: string) => {
+      const w = make(['9', '.', tok], { volley: 3 });
+      w.launcherX = X(0);
+      fire(w, UP);
+      const muts = new Set<string>();
+      let flares = 0, lanterns = 0, frozen = 0;
+      run(w, 240 * 5, (ev) => {
+        flares += ev.filter((e) => e.type === 'flare').length;
+        for (const b of w.balls) { if (b.mutation) muts.add(b.mutation); if (b.lantern) lanterns = 1; }
+        for (const [r, c] of cells(w, 'block')) if ((w.grid[r][c] as { frozen: number }).frozen > 0) frozen = 1;
+      });
+      const steel = cells(w, 'block').filter(([r, c]) => (w.grid[r][c] as { steel?: boolean }).steel);
+      return { muts: [...muts], flares, lanterns, frozen, steel: steel.length };
+    };
+    const ice = play('#i');
+    expect(ice).toMatchObject({ muts: ['ice'], steel: 1 });
+    expect(play('#w')).toMatchObject({ muts: ['heavy'], steel: 1 });
+    const flare = play('#l');
+    expect(flare.steel).toBe(1);
+    expect(flare.flares).toBeGreaterThanOrEqual(3); // one per ball of the volley, at least
+    expect(flare.lanterns).toBe(1);
+  });
   it('a burning block lights the line beside it', () => {
     const w = hold(make(['5 . .', '~ ~ ~']));
     const [r, c] = cells(w, 'fuseLine')[0];

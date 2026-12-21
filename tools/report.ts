@@ -78,7 +78,7 @@ export function mechanicsOf(L: Level): string[] {
   const m = new Set<string>();
   for (const row of [...L.rows, ...(L.back ?? [])]) for (const t of row) {
     if (t.t === 'empty') continue;
-    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel && t.kind === 'fire' ? 'steelFire' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); }
+    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel && t.kind === 'fire' ? 'steelFire' : t.steel && t.kind === 'ice' ? 'steelIce' : t.steel && t.kind === 'heavy' ? 'steelHeavy' : t.steel && t.kind === 'flare' ? 'steelFlare' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); }
     else if (t.t === 'door' && t.pole) m.add('filter');
     else if (t.t === 'door' && t.and) m.add('twoKeyDoor');
     else if (t.t === 'well' && t.pole) m.add('magnet');

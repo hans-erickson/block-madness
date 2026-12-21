@@ -70,6 +70,9 @@ export function parseToken(tok: string): Token | null {
   if (tok === '.') return { t: 'empty' };
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };
   if (tok === '#f') return { t: 'block', kind: 'fire', hp: 1, hidesSpinner: false, steel: true }; // steel fire block (REQ-126)
+  if (tok === '#i') return { t: 'block', kind: 'ice', hp: 1, hidesSpinner: false, steel: true }; // steel ice block (REQ-133)
+  if (tok === '#w') return { t: 'block', kind: 'heavy', hp: 1, hidesSpinner: false, steel: true }; // steel heavy block (REQ-133)
+  if (tok === '#l') return { t: 'block', kind: 'flare', hp: 1, hidesSpinner: false, steel: true }; // steel flare block (REQ-133)
   const slope = ANGLED.indexOf(tok); // angled steel, drawn as it looks (REQ-084)
   if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
   if (tok === 'U') return { t: 'block', kind: 'push', hp: 1, hidesSpinner: false, steel: true }; // steel push block (REQ-050)

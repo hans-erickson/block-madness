@@ -477,10 +477,17 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'hit', id: b.id });
           return 'reflect';
         }
-        if (b.steel && b.kind === 'fire') {
-          // A steel fire block makes the ball a fire ball and never breaks (REQ-126).
-          if (ball.mutation !== 'fire') { ball.mutation = 'fire'; progress(ball); }
+        if (b.steel && (b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy')) {
+          // A steel fire, ice, or heavy block gives the ball its element and never breaks (REQ-126, REQ-133).
+          // Only a change of element is progress, so a ball bouncing on it alone still meets the tornado.
+          if (ball.mutation !== b.kind) { ball.mutation = b.kind; progress(ball); }
+          if (b.kind === 'heavy') ball.pierce = HEAVY_PIERCE;
           ev.push({ type: 'hit', id: b.id });
+          return 'reflect';
+        }
+        if (b.steel && b.kind === 'flare') {
+          // A steel flare block flares on every hit and never breaks (REQ-133); the ball carries its light (REQ-128).
+          ev.push({ type: 'hit', id: b.id }, { type: 'flare', r: k.r, c: k.c, broke: false });
           return 'reflect';
         }
         if (b.steel) {

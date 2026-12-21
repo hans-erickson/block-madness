@@ -136,6 +136,8 @@ const colorOf = (b: BallT): string =>
   b.mutation ? ELEMENT_COLOR[b.mutation] : b.mad.length ? madColor(b, b.mad[0]) : b.mutual ? MADNESS_COLOR.mutual : PAL.ball;
 const hotMeteor = (b: BallT) => b.meteor > 0 && b.mad.includes('meteor');
 const ELEMENT_COLOR = { fire: '#ff6a2b', ice: '#8fe3ff', heavy: '#b9a48c' } as const;
+/** The icon colors of steel fire, ice, and heavy blocks (REQ-126, REQ-133): dark enough to read on steel. */
+const STEEL_ICON = { fire: '#d8281c', ice: '#1e78c8', heavy: '#2b241d' } as const;
 
 const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 85%, 62%)`;
 
@@ -1681,7 +1683,13 @@ export class Renderer {
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     if (b.slope !== undefined) { this.drawSteel(b, x, y, s); return; } // angled steel: only its half (REQ-084)
     if (b.steel && b.kind === 'push') { this.drawSteel(b, x, y, s); this.pushArrow(x, y, s, 'rgba(30,36,48,0.5)'); return; } // steel push block (REQ-050)
-    if (b.steel && b.kind === 'fire') { this.drawSteel(b, x, y, s); this.elementIcon('fire', x0 + CELL / 2, y0 + CELL / 2, s * 0.24, '#d8281c'); return; } // steel fire block (REQ-126): a small red flame on steel
+    if (b.steel && (b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy')) {
+      // Steel fire, ice, and heavy blocks (REQ-126, REQ-133): a small colored icon on steel.
+      this.drawSteel(b, x, y, s);
+      this.elementIcon(b.kind, x0 + CELL / 2, y0 + CELL / 2, s * 0.24, STEEL_ICON[b.kind]);
+      return;
+    }
+    if (b.steel && b.kind === 'flare') { this.drawSteel(b, x, y, s); this.steelFlare(b, x0 + CELL / 2, y0 + CELL / 2, s); return; } // steel flare block (REQ-133)
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
     g.roundRect(x, y, s, s, px(10));
@@ -2057,8 +2065,8 @@ export class Renderer {
       g.bezierCurveTo(-r * 0.1, -r * 0.1, 0, -r * 0.5, 0, -r);
       g.fill();
     } else if (kind === 'ice') {
-      g.strokeStyle = '#ffffff';
-      g.lineWidth = r * 0.16;
+      g.strokeStyle = color ?? '#ffffff';
+      g.lineWidth = r * (color ? 0.22 : 0.16);
       g.lineCap = 'round';
       g.beginPath();
       for (let k = 0; k < 3; k++) {
@@ -2073,15 +2081,26 @@ export class Renderer {
       }
       g.stroke();
     } else {
-      g.fillStyle = '#2b241d';
+      g.fillStyle = color ?? '#2b241d';
       g.beginPath();
       g.moveTo(-r * 0.55, -r * 0.35); g.lineTo(r * 0.55, -r * 0.35); g.lineTo(r * 0.85, r * 0.8); g.lineTo(-r * 0.85, r * 0.8);
       g.closePath(); g.fill();
-      g.strokeStyle = '#2b241d';
+      g.strokeStyle = color ?? '#2b241d';
       g.lineWidth = r * 0.18;
       g.beginPath(); g.arc(0, -r * 0.55, r * 0.3, Math.PI, 0); g.stroke();
     }
     g.restore();
+  }
+
+  /** A steel flare block (REQ-133): a small golden core that slowly pulses on the steel. */
+  private steelFlare(b: Block, cx: number, cy: number, s: number): void {
+    const g = this.ctx;
+    const pulse = 0.75 + 0.25 * Math.sin(this.time * 3 + b.id);
+    const r = s * 0.3;
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    core.addColorStop(0, `rgba(255,250,215,${pulse})`); core.addColorStop(0.5, `rgba(255,196,60,${0.85 * pulse})`); core.addColorStop(1, 'rgba(230,150,20,0)');
+    g.fillStyle = core;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
   }
 
   /** Animated flames over a burning block (REQ-044). */
