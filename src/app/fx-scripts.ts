@@ -478,6 +478,23 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(12) + CELL / 2;
     return { world: w, events: [], simulate: 6 };
   } },
+  { id: 'portalFlare', event: 'portalFlare', name: 'A ball carries a flare\'s light through a portal and lights the dark room at its far end', stage: () => {
+    // Midnight (REQ-070): the ball hits the flare, falls into the portal below it, and the light bursts out of the other end, in the room on the right (REQ-128).
+    const w = flying(stage([
+      '. . . . . . l3 . . . 5 5 5 5 5', '. . . . . . . . . . 5 4 4 4 5', '. . . . . . . . . . 5 4 . 4 5', '. . . . . . . . . . 5 5 Pa 5 5', '. . . . . . Pa . . . . . . . .', '.',
+    ], { volley: 1, lowestRow: 12, midnight: true }));
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(6) + CELL / 2, y: cellY(15) + CELL / 2, vx: 0, vy: -1500 });
+    w.launcherX = cellX(6) + CELL / 2;
+    return { world: w, events: [], simulate: 5 };
+  } },
+  { id: 'spiderCrush', event: 'spiderFall', name: 'A push lifts a spider into steel, which crushes it and pays', stage: () => {
+    // A charged ball (REQ-050) pushes the block under the spider up; the steel above leaves no room, so the spider falls and pays (REQ-127).
+    const w = flying(stage(['# # # # # # # # # # # # # # #', '.', '. . . . . . 4 4 4 . . . . . .', '.'], { volley: 1, lowestRow: 12 }));
+    w.spiders.push({ id: 9001, type: 'standard', col: 7, x: cellX(7) + CELL / 2, y: cellY(14) + CELL - 15, state: 'crawling', webHp: 8, capture: 4, webId: null, lane: 14, dir: 1, hp: 3, curl: 1e6 });
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(11) + CELL / 2, vx: 0, vy: -1500, charged: true });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: [], simulate: 4 };
+  } },
   // Pieces built ahead of their levels (REQ-086..REQ-097); AHEAD below names those that no level uses yet.
   { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and throws it at a block', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
@@ -914,7 +931,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  fuseLine: 12, birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fuseLine: 12, portalFlare: 11, spiderCrush: 11, birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

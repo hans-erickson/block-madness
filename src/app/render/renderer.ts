@@ -606,6 +606,7 @@ export class Renderer {
     if (e.type === 'hit') this.midnight.blockHit(e.id);
     else if (e.type === 'moonlit') this.midnight.moonHit(e.id);
     else if (e.type === 'jar') this.jarBreak(e.r, e.c, p);
+    else if (e.type === 'portalFlare') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, LIGHT.flareBreak, 4, 1, 0.45, p);
     else if (e.type === 'flare') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, e.broke ? LIGHT.flareBreak : LIGHT.flare, e.broke ? 2.6 : 2.0, 1, 0.45, p);
     else if (e.type === 'bomb') this.midnight.light(cellX(e.c) + CELL / 2, cellY(e.r) + CELL / 2, LIGHT.bomb, 0.9, 1, 0.6, p);
   }

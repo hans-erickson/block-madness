@@ -6,13 +6,13 @@ import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
 import { fire, step } from '../src/sim/sim';
-import { BALL_SPEED, CELL, VISIBLE_ROWS } from '../src/sim/types';
+import { BALL_SPEED, CELL, VISIBLE_ROWS, type GameEvent, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(21);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(25);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(PREVIEW_NUMBERS[i]).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
@@ -112,6 +112,48 @@ describe('concept preview levels (REQ-064)', () => {
     const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'heavy' ? { ...t, kind: 'std' as const } : t))) };
     expect(tearAims(plain)).toBe(0);
   }, 30_000);
+  /** How many first-shot aims (10° to 170° by 2°) pass `test`; `before` plays a fixed first shot, and the sweep is of the second. */
+  const sweep = (L: (typeof PREVIEW_LEVELS)[number], test: (ev: GameEvent[]) => boolean, prep?: (w: World) => void, before?: number) => {
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    let n = 0;
+    for (let deg = 10; deg <= 170; deg += 2) {
+      const w = createWorld(L);
+      prep?.(w);
+      if (before !== undefined) playShot(w, { dir: dir(before) }, 1, 240 * 15, true);
+      const all: GameEvent[] = [];
+      playShot(w, { dir: dir(deg) }, 1, 240 * 15, true, undefined, (ev) => all.push(...ev));
+      if (test(all)) n++;
+    }
+    return n;
+  };
+  const named = (name: string) => PREVIEW_LEVELS.find((l) => l.name === name)!;
+  it('Ice Shelf: the switch swings the trap doors, and with them open, ice balls shatter the shelf (REQ-129)', () => {
+    const L = named('Ice Shelf');
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'switch'))).toBeGreaterThanOrEqual(10);
+    const open = (w: World) => { w.channels = { ...(w.channels ?? {}), '1': true }; for (const p of w.paddles ?? []) { p.on = true; p.k = 1; } };
+    const shatter = (ev: GameEvent[]) => ev.some((e) => e.type === 'shatter');
+    expect(sweep(L, shatter, open)).toBeGreaterThan(2 * sweep(L, shatter));
+  }, 90_000);
+  it('Polar Express: plus balls reach the left vault only by the car\'s plus signs (REQ-130)', () => {
+    const L = named('Polar Express');
+    const vault = (level: typeof L) => {
+      const w0 = createWorld(level), ids = new Set<number>();
+      for (let r = 15; r <= 18; r++) for (let c = 0; c <= 3; c++) { const x = w0.grid[r][c]; if (x) ids.add(x.id); }
+      return sweep(level, (ev) => ev.some((e) => e.type === 'hit' && ids.has(e.id)));
+    };
+    expect(vault(L)).toBeGreaterThanOrEqual(6);
+    const noCar = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'pickup' && t.pole === 1 ? { t: 'empty' as const } : t))) };
+    expect(vault(noCar)).toBe(0);
+  }, 90_000);
+  it('Lighthouse: balls carry a flare\'s light through the portals into the dark rooms (REQ-131)', () => {
+    const L = named('Lighthouse');
+    expect(L.midnight).toBeTruthy();
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'portalFlare'))).toBeGreaterThanOrEqual(6);
+  }, 60_000);
+  it('Crusher: pushes crush spiders against the gallery ceiling (REQ-132)', () => {
+    // The first spider lands during the first shot; second shots then crush it.
+    expect(sweep(named('Crusher'), (ev) => ev.some((e) => e.type === 'spiderFall' && e.crushed), undefined, 90)).toBeGreaterThanOrEqual(6);
+  }, 90_000);
   it('Slow Fuse: the vault opens only when a fire ball lights the fuse (REQ-125)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Slow Fuse')!;
     const aims = (level: typeof L) => {

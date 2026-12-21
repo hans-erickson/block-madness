@@ -68,6 +68,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },
+  portalFlare: { name: 'A flare\'s light comes out of a portal', visual: (r, e) => r.flare(e.r, e.c, true) },
   moon: { name: 'Ball takes moonlight', visual: (r, e) => r.moonTouch(e.r, e.c) },
   moonlit: { name: 'Moonlit ball lights a block', visual: (r, e) => r.moonHit(e.id) },
   jar: { name: 'Firefly jar breaks', visual: (r, e) => r.jarBreak(e.r, e.c) },

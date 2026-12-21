@@ -378,9 +378,16 @@ function push(w: World, p: PushReq, ev: GameEvent[]): void {
   }
   for (let r = r1; r >= r0; r--) w.grid[r + 1][c] = w.grid[r][c];
   w.grid[r0][c] = null;
-  // Spiders standing on top of the stack ride up with it; webbed ones follow their block.
-  for (const s of w.spiders)
-    if ((s.state === 'crawling' || s.state === 'settling') && s.lane === t && colOf(s.x) === c) { s.lane += 1; s.y -= CELL; }
+  // Spiders standing on top of the stack ride up with it; webbed ones follow their block. One pressed into
+  // something solid (or the ceiling) is crushed and falls, which pays like any spider knocked down (REQ-127).
+  for (const s of [...w.spiders])
+    if ((s.state === 'crawling' || s.state === 'settling') && s.lane === t && colOf(s.x) === c) {
+      const up = t + 1;
+      if (up >= VISIBLE_ROWS || getCell(w, up, c) || wallOccupies(w, up, c)) {
+        w.spiders = w.spiders.filter((x) => x !== s);
+        ev.push({ type: 'spiderFall', x: s.x, y: s.y, spider: s.type, pays: true, crushed: true });
+      } else { s.lane += 1; s.y -= CELL; }
+    }
   syncSpiders(w, false);
   ev.push({ type: 'push', c, r0, r1 });
 }

@@ -83,6 +83,29 @@ describe('push blocks (REQ-050, DES-019)', () => {
     expect(e).toMatchObject({ c, r0: 10, r1: 10 });
     expect(s.lane).toBe(12);
   });
+
+  it('a spider pushed up against steel is crushed and falls, and the fall pays (REQ-127)', () => {
+    // The spider stands in row 11 on the blocks; steel set in row 12 above it once it has landed.
+    const w = createWorld(lvl(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { lowestRow: 10, volley: 1, spiders: [{ atShot: 1, col: 7 }] }));
+    const steel = createWorld(lvl(['# 1'], { lowestRow: 10 })).grid[10][0];
+    w.phase = 'flying';
+    w.spiders[0].state = 'descending';
+    const idle = makeBall(w, 1e9);
+    w.balls = [idle];
+    for (let i = 0; i < 3000 && (w.spiders[0].state as string) !== 'crawling'; i++) step(w);
+    const s = w.spiders[0];
+    expect(s.lane).toBe(11);
+    const c = Math.floor(s.x / CELL);
+    s.curl = 1e6; // keep it in place
+    w.grid[12][c] = steel;
+    const b = makeBall(w, 0);
+    Object.assign(b, { state: 'flying', x: c * CELL + CELL / 2, y: cellY(9) + CELL / 2, vx: 0, vy: -BALL_SPEED, charged: true });
+    w.balls = [idle, b];
+    const all: GameEvent[] = [];
+    for (let i = 0; i < 2000 && !all.some((e) => e.type === 'push'); i++) all.push(...step(w));
+    expect(all.find((e) => e.type === 'spiderFall')).toMatchObject({ pays: true, crushed: true });
+    expect(w.spiders).not.toContain(s);
+  });
 });
 
 describe('steel push blocks (REQ-050)', () => {

@@ -343,6 +343,8 @@ export interface Ball {
   thrown?: boolean;
   /** It touched a moon block: until it comes home, what it hits stays lit in the dark (REQ-106). Drawing only. */
   moon?: true;
+  /** It touched a flare block: the next portal it passes lights up around its far end, and the light is spent (REQ-128). */
+  lantern?: true;
   /** Talon strike (REQ-103): the next block it damages takes double. */
   talon?: boolean;
   /** Steps left in which a thrown ball curves toward nearby blocks (REQ-103). */
@@ -592,7 +594,7 @@ export type GameEvent = (
   | { type: 'web'; webId: number }
   | { type: 'capture'; webId: number }
   | { type: 'webBreak'; webId: number; r: number; c: number; held: number; spider: SpiderType }
-  | { type: 'spiderFall'; x: number; y: number; spider: SpiderType; /** A ball knocked it down before it had a web, which pays mad money (REQ-116). */ pays?: true }
+  | { type: 'spiderFall'; x: number; y: number; spider: SpiderType; /** A ball knocked it down before it had a web, which pays mad money (REQ-116). */ pays?: true; /** A push pressed it into something solid (REQ-127). */ crushed?: true }
   | { type: 'spiderSpawn'; id: number }
   | { type: 'spiderLand'; id: number }
   | { type: 'spiderHit'; id: number; hp: number; x: number; y: number }
@@ -631,6 +633,8 @@ export type GameEvent = (
   | { type: 'melt'; id: number; r: number; c: number }
   /** A flare block was hit (REQ-070); `broke` when the hit broke it. */
   | { type: 'flare'; r: number; c: number; broke: boolean }
+  /** A ball carrying a flare's light came out of the portal at (r, c), which lights up around it (REQ-128). */
+  | { type: 'portalFlare'; r: number; c: number }
   /** A firefly jar broke (REQ-100). */
   | { type: 'jar'; r: number; c: number }
   /** A ball takes moonlight from a moon block; a ball that carries it hits block `id` (REQ-106). */

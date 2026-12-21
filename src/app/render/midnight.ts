@@ -143,6 +143,7 @@ export class Midnight {
       else cut(b.x, b.y, LIGHT.ball * CELL, 0.95);
       // Owl's eye (REQ-103): a ball a bird has thrown lights a wide circle until it comes home.
       if (b.thrown) { cut(b.x, b.y, LIGHT.owl * CELL, 0.9); warmGlows.push({ x: b.x, y: b.y, r: CELL * 0.9, a: 0.2 }); }
+      if (b.lantern) cut(b.x, b.y, LIGHT.hot * CELL, 1);
       if (b.moon || b.mad.includes('moonlight')) { cut(b.x, b.y, LIGHT.moonBall * CELL, 0.9); coolGlows.push({ x: b.x, y: b.y, r: CELL, a: 0.3 }); }
     }
     for (const b of back) {

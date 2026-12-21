@@ -8,7 +8,7 @@ import { hashWorld } from '../../src/sim/hash';
 import { parseLevel, parseToken } from '../../src/sim/level';
 import { Rules, TIMER_STEPS, peckSwitch, toggleChannel } from '../../src/sim/rules';
 import { fire, recall, step } from '../../src/sim/sim';
-import { BALL_R, CELL, COLS, SPARK_STEPS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_R, BALL_SPEED, CELL, COLS, SPARK_STEPS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { scaleLevelJson } from '../../tools/human';
 import { UP, X, lvl } from './helpers';
@@ -720,3 +720,30 @@ describe('fuse lines (REQ-124)', () => {
   });
 });
 
+describe('a flare\'s light through a portal (REQ-128)', () => {
+  it('a ball that touched a flare block lights the far end of the next portal it passes, once', () => {
+    // A flare block over column 7; portal pair a in column 7 below it and at column 1; the ball goes up column 7, hits the flare, and comes down through the portal.
+    const w = createWorld(lvl(['. . . . . . . l9', '.', '. . . . . . . .', '. Pa . . . . . Pa', '.', '.'], { lowestRow: 6 }));
+    const b = makeBall(w, 0);
+    Object.assign(b, { state: 'flying', x: X(7), y: cellY(9) + CELL / 2, vx: 0, vy: -BALL_SPEED });
+    w.phase = 'flying';
+    w.balls = [b];
+    const ev: GameEvent[] = [];
+    for (let i = 0; i < 400; i++) ev.push(...step(w));
+    const hits = ev.filter((e) => e.type === 'flare').length;
+    const lit = ev.filter((e) => e.type === 'portalFlare');
+    expect(hits).toBeGreaterThan(0);
+    expect(lit.length).toBe(1);
+    expect(lit[0]).toMatchObject({ r: 8 });
+  });
+  it('a ball that never touched a flare lights nothing', () => {
+    const w = createWorld(lvl(['. . . . . . . 9', '.', '. . . . . . . .', '. Pa . . . . . Pa', '.', '.'], { lowestRow: 6 }));
+    const b = makeBall(w, 0);
+    Object.assign(b, { state: 'flying', x: X(7), y: cellY(9) + CELL / 2, vx: 0, vy: -BALL_SPEED });
+    w.phase = 'flying';
+    w.balls = [b];
+    const ev: GameEvent[] = [];
+    for (let i = 0; i < 400; i++) ev.push(...step(w));
+    expect(ev.some((e) => e.type === 'portalFlare')).toBe(false);
+  });
+});

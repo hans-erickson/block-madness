@@ -1,0 +1,29 @@
+{
+  "id": "p23",
+  "name": "Polar Express",
+  "seed": 2023,
+  "volley": 14,
+  "stars": {
+    "three": 8,
+    "two": 12
+  },
+  "lowestRow": 6,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "5 6 5 6 # # # # # # # 6 5 6 5",
+    "6 *3 6 5 # . . Pb . . # 5 6 5 6",
+    "5 6 5 6 # . (+) (+) (+) . # 6 5 6 5",
+    "6 5 6 5 # . . Pa . . # 5 6 5 6",
+    "[+] [+] [+] [+] # # # # # # # [-] [-] [-] [-]",
+    ". . . . . . . . . . . . . . .",
+    ". Pb . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . (-) . (-)",
+    ". . . . . . . . . . . . . . .",
+    "4 4 . . . . . Pa . . . . . 4 4",
+    ". . 3 3 . . . . . . . 3 3 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "idea": "Two vaults: only minus balls pass the right one's doorway, and the minus pickups lie in the open; only plus balls pass the left one's, and the plus pickups wait in a sealed car that only the portal reaches. A ball that rides the portal straight up through the car picks up a plus sign and leaves by the car's ceiling portal, still climbing, right under the left doorway.",
+  "hint": "Concept: Polar Express (draft). Plus balls get into the left vault. The only plus signs are in the car the portal goes to."
+}

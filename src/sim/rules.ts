@@ -433,6 +433,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         if (!isNew) return 'reflect';
         if (b.kind === 'moon' && !ball.moon) { ball.moon = true; ev.push({ type: 'moon', r: k.r, c: k.c }); } // REQ-106
         if (ball.moon) ev.push({ type: 'moonlit', id: b.id });
+        if (b.kind === 'flare') ball.lantern = true; // REQ-128
         if (ball.charged && !(b.steel && b.kind === 'push')) {
           // A charged ball pushes the block it hits (and the stack above it) up after this step (DES-019);
           // a steel push block only charges it again.
@@ -663,6 +664,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         ball.x = px + (ball.vx / BALL_SPEED) * off;
         ball.y = py + (ball.vy / BALL_SPEED) * off;
         ball.portalLock = partner.id;
+        if (ball.lantern) { delete ball.lantern; ev.push({ type: 'portalFlare', r: partner.r, c: partner.c }); } // REQ-128
         chargePortal(w, ball, cell.pair, { r: k.r, c: k.c }, partner, spawned, ev);
       }
     },
