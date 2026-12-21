@@ -80,6 +80,18 @@ describe('the tornado (REQ-079)', () => {
     expect(b.state).toBe('falling');
   });
 
+  it('sees through an open door: a block behind one still brings the tornado (snapshot 20261221-024656-p21)', () => {
+    // The 9 is walled in steel but for an open door below it; with the door shut, the ball would drop "stuck".
+    const play = (door: string) => {
+      const w = board(['# # # . . . . #', '# 9 # . . . . .', `# ${door} # . . . . .`, '.', 'S1 . . . . . . #']);
+      trap(w, [RELEASE_STEPS - 5]);
+      const r = runUntil(w, 'tornado', 240);
+      return r.at > 0;
+    };
+    expect(play('d@1')).toBe(true);
+    expect(play('D@1')).toBe(false);
+  });
+
   it('no trapped ball drops "stuck" once the last block is gone: they halt (snapshot 20261208-050632-switchback)', () => {
     const w = board();
     trap(w, [RELEASE_STEPS - 5, RELEASE_STEPS - 5]);

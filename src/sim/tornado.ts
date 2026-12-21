@@ -122,7 +122,8 @@ function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
     if (rr === r && cc === c) return true;
     if (rr < 0 || rr >= w.grid.length || cc < 0 || cc >= COLS) return false;
     if (rr === r0 && cc === c0) continue; // its own cell (a tunnel's end) doesn't block it
-    if (w.grid[rr][cc] || wallOccupies(w, rr, cc)) return false;
+    const g = w.grid[rr][cc];
+    if ((g && !(g.t === 'door' && g.open)) || wallOccupies(w, rr, cc)) return false; // an open door is empty space (REQ-065)
   }
   return true;
 }
