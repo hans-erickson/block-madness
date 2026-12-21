@@ -205,7 +205,7 @@ export interface GemView {
   roguelike(): void;
 }
 
-export const GEMS_NEEDED = 12;
+export const GEMS_NEEDED = 15;
 
 export function levelSelect(o: Overlay, nav: Nav, levels: Level[], unlocked: (n: number) => boolean, best: (n: number) => number | undefined, firstTitle = 'Basics', chapters?: { name: string }[], gems?: GemView, money = 0, num: (n: number) => number = (n) => n): void {
   const scroll = el('div', { class: 'levels-scroll', 'data-testid': 'levels-scroll' });

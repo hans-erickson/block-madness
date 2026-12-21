@@ -10,26 +10,26 @@ test('lists the built chapters with gem markers and a locked roguelike', async (
   const scroll = page.getByTestId('levels-scroll');
   await expect(scroll.locator('h3').first()).toHaveText('1 · Basics');
   await expect(scroll.locator('h3').nth(1)).toHaveText('2 · Routing');
-  await expect(page.getByTestId('gem-count')).toHaveText(/Gems 0\/12/);
+  await expect(page.getByTestId('gem-count')).toHaveText(/Gems 0\/15/);
   await expect(page.getByTestId('gem-10')).toHaveText('◇');
   await expect(page.getByTestId('roguelike')).toBeDisabled();
-  await expect(page.getByTestId('roguelike')).toContainText('needs 12 more gems');
+  await expect(page.getByTestId('roguelike')).toContainText('needs 15 more gems');
 });
 
-test('eleven gems keep the lock; twelve open it; a collected gem shows filled', async ({ page }) => {
+test('fourteen gems keep the lock; fifteen open it; a collected gem shows filled', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__game);
   const ids: string[] = await page.evaluate(() => (window as any).__game.levels.map((l: { id: string }) => l.id));
   const seed = (n: number) => page.evaluate((list) => {
     localStorage.setItem('block-madness.campaign.v1', JSON.stringify({ best: {}, gems: Object.fromEntries(list.map((i) => [i, true])), muted: true }));
   }, ids.slice(9, 9 + n));
-  await seed(11);
+  await seed(14);
   await page.reload();
   await page.getByTestId('play').click();
-  await expect(page.getByTestId('gem-count')).toHaveText(/Gems 11\/12/);
+  await expect(page.getByTestId('gem-count')).toHaveText(/Gems 14\/15/);
   await expect(page.getByTestId('roguelike')).toContainText('needs 1 more gem');
   await expect(page.getByTestId('gem-10')).toHaveText('◆');
-  await seed(12);
+  await seed(15);
   await page.reload();
   await page.getByTestId('play').click();
   await page.getByTestId('roguelike').click();

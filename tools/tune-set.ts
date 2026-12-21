@@ -21,11 +21,11 @@ export function tunedJson(base: any, m: number, n: number): any {
 }
 
 /**
- * The trend: about 90% at level 1 down to about 30% at level 100, then easing to 25% at level 120 (DEC-045);
+ * The trend: about 90% at level 1 down to about 30% at level 100, then easing to 25% at level 150 (DEC-045);
  * +10 points for a level that introduces a mechanic.
  */
 export function target(n: number, intro = false): number {
-  const t = n <= 100 ? 0.9 - (0.6 * (n - 1)) / 99 : 0.3 - (0.05 * (n - 100)) / 20;
+  const t = n <= 100 ? 0.9 - (0.6 * (n - 1)) / 99 : 0.3 - (0.05 * (n - 100)) / 50;
   return Math.min(0.92, t + (intro ? 0.1 : 0));
 }
 

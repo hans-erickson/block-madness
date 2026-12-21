@@ -16,10 +16,11 @@ const L = CAMPAIGN_LEVELS;
 const key = (i: number) => String(i + 1).padStart(3, '0');
 
 describe('chapters campaign (REQ-072)', () => {
-  it('has numbered files in order, twelve chapters, and stable unique slug ids (REQ-073)', () => {
+  it('has numbered files in order, fifteen chapters, and stable unique slug ids (REQ-073)', () => {
     const files = readdirSync(join(__dirname, '../../src/levels/campaign')).filter((f) => /^\d{3}\.json$/.test(f)).sort();
     expect(files.map((f) => f.slice(0, 3))).toEqual(L.map((_, i) => key(i)));
-    expect(CHAPTERS).toHaveLength(12);
+    expect(CHAPTERS).toHaveLength(15);
+    expect(CHAPTERS.map((c) => c.name).slice(10)).toEqual(['Crossovers', 'Switchwork', 'Two Worlds', 'Wildlife', 'Total Madness']);
     expect(new Set(L.map((x) => x.id)).size).toBe(L.length);
     for (const x of L) expect(String(x.id)).toMatch(/^[a-z][a-z0-9-]+$/);
     expect(CAMPAIGN_SET.storeKey).toBe('block-madness.campaign.v1');
