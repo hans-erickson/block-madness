@@ -10,12 +10,12 @@
   "lowestRow": 13,
   "rows": [
     "# # # # # # # . # # # # # # #",
-    "c6 7 c7 . c7 6 # . # 6 c7 . c7 7 c6",
+    "c6 c7 c7 . c7 c6 # . # c6 c7 . c7 c7 c6",
     "7 c6 . . . 7 # . # 7 . . . c6 7",
     "# # # # # # # . # # # # # # #",
     ". . . . . . . . . . . . . . .",
     "6 7 U7 . U7 6 . . . 6 U7 . U7 7 6",
-    "6 . . . . . . c7 . . . . . . 6"
+    "6 . . . . . . 7 . . . . . . 6"
   ],
   "idea": "Steel corks plug two steel bottles, and only a ball that touched a push block can shove them up out of the necks; each push block leaves a steel one behind when it breaks, so the corks can always be reached.",
   "hint": "Arrow blocks let a ball push steel up, too. A broken one leaves a steel arrow block that never wears out.",

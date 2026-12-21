@@ -14,12 +14,12 @@
     "◢ . . . . . G . . # . . . # Pa",
     ". . . . . . . . . # . *30 . # .",
     ". O . . Pa . . . . # . . . # .",
-    "i15 f15 . u5 . . . . . # # # # # #",
-    "15 15 15 . . . . . . # # # # # #",
-    "15 c3 15 . . . . . . . . . . . .",
-    "15 c3 b9 . . . . A . . 15 15 c3 15 15",
-    "L- . . . . . . . . . 15 c3 i15 c3 15",
-    "15 15 . . . . . 15 . . f15 . . 15 15"
+    "i19 f19 . u6 . . . . . # # # # # #",
+    "19 19 19 . . . . . . # # # # # #",
+    "19 c4 19 . . . . . . . . . . . .",
+    "19 c4 b9 . . . . A . . 19 c19 c4 19 19",
+    "L- . . . . . . . . . 19 c4 i19 c4 c19",
+    "19 19 . . . . . 19 . . f19 . . 19 19"
   ],
   "idea": "Gem: the vault is sealed steel, and in the narrow chamber the portal leads to, a ball charged by the arrow block shoves a piece of its wall up, or a Meteor volley melts it.",
   "madness": "myriad",

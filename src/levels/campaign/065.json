@@ -9,12 +9,12 @@
   },
   "lowestRow": 13,
   "rows": [
-    "9 8 9 8 # . . . . . # 8 9 8 9",
-    "8 9 8 9 # 8 c9 9 c9 8 # 9 8 9 8",
+    "11 10 11 10 # . . . . . # 10 11 10 11",
+    "10 11 10 11 # 10 c11 c11 c11 10 # 11 10 11 10",
     "[+] [+] [+] [+] # . . . . . # [-] [-] [-] [-]",
     ". . . . . . . . . . . . . . .",
     ". . . . . ◢ . . . ◣ . . . . .",
-    "(-) . (-) . . . 8 8 8 . . . (+) . (+)"
+    "(-) . (-) . . . 10 10 10 . . . (+) . (+)"
   ],
   "idea": "Only + balls pass the left doorway and only − balls the right one, and each sign is handed out on the other side of the board.",
   "hint": "A signed doorway lets in only balls with the same sign.",

@@ -14,7 +14,7 @@
     ". . . . . . . A . . . . . . .",
     "# . . A . . . . . . . A . . #",
     ". . . . . . . . . . . . . . .",
-    "7 8 7 . 7 c8 7 . 7 c8 7 . 7 8 7"
+    "7 8 7 . 7 c8 c7 . c7 c8 7 . 7 8 7"
   ],
   "idea": "Plated blocks shrug off normal balls, so every shot has to pick up speed at an accelerator on its way up.",
   "hint": "Only fast balls hurt plated blocks. Bounce off an accelerator first.",

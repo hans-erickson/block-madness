@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../src/sim/level';
 import { LIMITS, gemInSight, loneChains, madnessRate, reportLevel } from '../../tools/report';
+import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
 import { PREVIEW_LEVELS } from '../../src/levels/preview';
 import { lvl } from '../sim/helpers';
 
@@ -89,8 +90,8 @@ describe('lone chain blocks (REQ-077)', () => {
   it('finds a chain block with no chain block beside it, but not one in a chain or only touching corners', () => {
     expect(loneChains(lvl(['c3 3 c3', '3 c3 3', '. . .', 'c3 c3 3'], { lowestRow: 10 }))).toEqual(['r13c0', 'r13c2', 'r12c1']);
   });
-  it('no concept level has one', () => {
-    for (const L of PREVIEW_LEVELS) expect(loneChains(L), L.name).toEqual([]);
+  it('no concept or chapter level has one', () => {
+    for (const L of [...PREVIEW_LEVELS, ...CAMPAIGN_LEVELS]) expect(loneChains(L), L.name).toEqual([]);
   });
 });
 

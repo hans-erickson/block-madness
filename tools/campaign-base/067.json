@@ -11,12 +11,12 @@
   "rows": [
     "# # # # # # # e@1 # # # # # # #",
     "# # # # . . . . . . . # # # #",
-    "# 6 c7 6 . . . . . . . 6 c7 6 #",
+    "# 6 c7 c6 . . . . . . . c6 c7 6 #",
     "# 7 6 c7 . . . . . . . c7 6 7 #",
     "# # # # . . . . . . . # # # #",
     ". . . . # . . . . . # . . . .",
     ". . . . . . . . . . . . . . .",
-    "S1 5 c6 5 . . . 6 . . . 5 c6 5 ."
+    "S1 5 c6 c5 . . . 6 . . . c5 c6 5 ."
   ],
   "idea": "A switch turns on the electromagnet that lifts the steel gate, and the next hit drops it again.",
   "hint": "The switch turns the magnet on, and it lifts the gate.",

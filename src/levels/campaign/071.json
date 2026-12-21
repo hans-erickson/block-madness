@@ -9,20 +9,20 @@
   },
   "lowestRow": 13,
   "rows": [
-    ". 8 7 8 . . . . . . . . . . .",
-    "7 c8 . c8 7 # . . . . . . . . .",
+    ". 9 8 9 . . . . . . . . . . .",
+    "c8 c9 . c9 c8 # . . . . . . . . .",
     "# . . . . # . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . F . . . . . . .",
-    ". . . + . . . . . . . . . 8 ."
+    ". . . + . . . . . . . . . 9 ."
   ],
   "back": [
-    ". . . . . . . . . . . 8 7 8 .",
-    ". . . . . . . . . # 7 c8 . c8 7",
+    ". . . . . . . . . . . 9 8 9 .",
+    ". . . . . . . . . # c8 c9 . c9 c8",
     ". . . . . . . . . # . . . . #",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". 8 . . . . . . . . . + . . ."
+    ". 9 . . . . . . . . . + . . ."
   ],
   "idea": "Each board has its vault on a different side, and the plane switch decides which board the next shot goes to.",
   "hint": "Two boards to clear. The white switch brings the other one to the front, and new shots go there.",
