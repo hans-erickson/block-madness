@@ -38,6 +38,39 @@ function snapshots(): Plugin {
           send(200, { name: file });
         });
       });
+      // Level editor drafts (REQ-136, DES-073): GET /__level lists snapshots/levels/, GET /__level/<name> returns one, and
+      // POST /__level saves the body as snapshots/levels/<time>-<name>.json, plus a .txt with its note when it has one.
+      server.middlewares.use('/__level', (req, res) => {
+        const send = (code: number, body: unknown) => {
+          res.statusCode = code;
+          res.setHeader('content-type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        const ldir = join(dir, 'levels');
+        const name = decodeURIComponent((req.url ?? '/').slice(1).split('?')[0]);
+        if (req.method === 'GET') {
+          if (!name) return send(200, { drafts: readdirSafe(ldir).reverse() });
+          if (!/^[\w.-]+\.json$/.test(name) || !existsSync(join(ldir, name))) return send(404, { error: 'no such draft' });
+          res.setHeader('content-type', 'application/json');
+          res.end(readFileSync(join(ldir, name)));
+          return;
+        }
+        if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
+        let body = '';
+        req.on('data', (c: Buffer) => { body += c; });
+        req.on('end', () => {
+          let lv: { name?: unknown; rows?: unknown; note?: unknown };
+          try { lv = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
+          if (!Array.isArray(lv.rows)) return send(400, { error: 'not a level' });
+          const when = new Date().toISOString().replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
+          const slug = String(lv.name ?? 'draft').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'draft';
+          mkdirSync(ldir, { recursive: true });
+          const file = `${when}-${slug}.json`;
+          writeFileSync(join(ldir, file), JSON.stringify(lv, null, 2) + '\n');
+          if (typeof lv.note === 'string' && lv.note.trim()) writeFileSync(join(ldir, file.replace(/\.json$/, '.txt')), `${String(lv.name ?? 'Draft')} (level editor draft)\nDraft ${file}\n\n${lv.note.trim()}\n`);
+          send(200, { name: file });
+        });
+      });
       server.middlewares.use('/__snapshot', (req, res) => {
         const send = (code: number, body: unknown) => {
           res.statusCode = code;

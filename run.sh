@@ -14,6 +14,7 @@ Modes:
   campaign          the game, with the new chapters campaign (separate save, all levels unlocked)
   preview           the concept levels (separate save, all levels unlocked)
   fx                the effects viewer
+  edit              the level editor: paint a level, play it, save it as a draft in snapshots/levels/
   shell             an interactive shell in the container
   <command...>      any other command, run in the container
 
@@ -74,6 +75,10 @@ elif [[ "${1:-}" == "fx" ]]; then
   [[ -d "$ROOT/node_modules" ]] || run npm install
   echo ">> Effects viewer on http://localhost:$PORT"
   run env VITE_FX=1 npm run dev -- --host 0.0.0.0 --port "$PORT"
+elif [[ "${1:-}" == "edit" ]]; then
+  [[ -d "$ROOT/node_modules" ]] || run npm install
+  echo ">> Level editor on http://localhost:$PORT"
+  run env VITE_EDIT=1 npm run dev -- --host 0.0.0.0 --port "$PORT"
 elif [[ "${1:-}" == "preview" ]]; then
   [[ -d "$ROOT/node_modules" ]] || run npm install
   echo ">> Concept preview levels on http://localhost:$PORT"

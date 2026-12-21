@@ -9,6 +9,18 @@ if (root) {
     void import('./app/fx-viewer').then(({ FxViewer }) => {
       (window as unknown as { __fx: unknown }).__fx = new FxViewer(root);
     });
+  } else if (import.meta.env.VITE_EDIT === '1') {
+    // The level editor (REQ-136), from `./run.sh edit`; `?play` plays the draft it keeps in local storage.
+    void Promise.all([import('./app/editor'), import('./sim/level')]).then(([{ Editor, DRAFT_KEY }, { loadLevel }]) => {
+      if (!new URLSearchParams(location.search).has('play')) { new Editor(root); return; }
+      const level = loadLevel(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null'));
+      const game = new Game(root, { levels: [level], title: 'Level editor', storeKey: 'block-madness.editor.v1', allUnlocked: true });
+      (window as unknown as { __game: Game }).__game = game;
+      game.startLevel(1);
+      const back = document.createElement('a');
+      back.href = '?'; back.className = 'ed-back'; back.textContent = 'Back to editor'; back.dataset.testid = 'ed-back';
+      document.body.append(back);
+    });
   } else if (import.meta.env.VITE_PREVIEW === '1') {
     // Concept preview levels (REQ-064), from `./run.sh preview`; a normal build leaves them out.
     void import('./levels/preview').then(({ PREVIEW_SET }) => {
