@@ -4,26 +4,26 @@
   "seed": 2023,
   "volley": 14,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 6,
   "rows": [
-    "# # # # # . . . . . # # # # #",
-    "5 6 5 6 # 4 4 4 4 4 # 6 5 6 5",
-    "6 *3 6 5 # 4 . . . 4 # 5 6 5 6",
-    "5 6 5 6 # 4 4 4 4 4 # 6 5 6 5",
-    "6 5 6 5 # . . . . . # 5 6 5 6",
+    "# # # # # # # # # # # # # # #",
+    "3 4 3 4 Csw Cw Cw Cw Cw (+) (+) Cw 3 4 3",
+    "4 *3 4 3 # # # # # # # . 4 3 4",
+    "3 4 3 4 # 2 2 2 2 2 # . 3 4 3",
+    "4 3 4 3 # 2 2 2 2 2 # Cn 4 3 4",
     "[+] [+] [+] [+] # . . . . . # [-] [-] [-] [-]",
-    ". . . (+) . . . . . . . (-) . . .",
-    ". . . . Cnw (+) Cw . Ce (-) Cne . . . .",
-    ". . . . . . Cn . Cn . . . . . .",
-    ". . . . . . Cn . Cn . . . . . .",
+    ". . . . . . . . . . . (-) (-) (-) (-)",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "Two vaults with doorways that only plus or only minus balls pass. Under each, a track of channels picks up balls in the middle and carries them past the matching signs, then turns them up through the doorway, so a ball that catches the track is delivered into the vault already charged. Nothing else on the board carries a sign.",
-  "hint": "Concept: Polar Express (draft). Ride the tracks: the arrows carry a ball past the signs and up into the vault that matches."
+  "idea": "Two chambers. Minus balls get into the right one through its minus gates. A channel at its side carries them up to a gap at the top, where two plus pieces take away the minus and make them plus, and an enclosed pipe of channels carries them across into the left chamber, which holds the gem. That pipe is the only way in; the plus gates under the left chamber only let the plus balls back out.",
+  "hint": "Concept: Polar Express (draft). The way into the left chamber starts in the right one: get a minus ball in, and the pipe at the top does the rest."
 }

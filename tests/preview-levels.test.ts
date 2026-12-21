@@ -137,18 +137,20 @@ describe('concept preview levels (REQ-064)', () => {
     expect(breaks(L)).toBeGreaterThanOrEqual(8);
     expect(breaks(L)).toBeGreaterThan(2 * breaks(noIce));
   }, 90_000);
-  it('Polar Express: the tracks carry balls past the signs into the vaults, and no row is closed across the board (REQ-130)', () => {
+  it('Polar Express: the only way into the left chamber is through the right one and the pipe, and no row is closed across the board (REQ-130)', () => {
     const L = named('Polar Express');
-    const vault = (level: typeof L) => {
+    const left = (level: typeof L) => {
       const w0 = createWorld(level), ids = new Set<number>();
       for (let r = 15; r <= 18; r++) for (let c = 0; c <= 3; c++) { const x = w0.grid[r][c]; if (x) ids.add(x.id); }
       return sweep(level, (ev) => ev.some((e) => e.type === 'hit' && ids.has(e.id)));
     };
-    expect(vault(L)).toBeGreaterThanOrEqual(6);
-    const unsigned = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'pickup' && t.pole === 1 ? { t: 'empty' as const } : t))) };
-    expect(vault(unsigned)).toBe(0);
-    // The old car closed a row with doors and steel and could leave no way up once the rows came down.
-    for (const row of L.rows) expect(row.some((t) => !(t.t === 'door' || (t.t === 'block' && (t.kind === 'steel' || t.steel))))).toBe(true);
+    expect(left(L)).toBeGreaterThanOrEqual(10);
+    // Steel where the plus pieces are seals the gap at the top of the right chamber, and then nothing gets in.
+    const sealed = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'pickup' && t.pole === 1 ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
+    expect(left(sealed)).toBe(0);
+    // The old car closed a row with doors and steel and could leave no way up once the rows came down. (The top row is the
+    // chambers' roof, with nothing above it.)
+    for (const row of L.rows.slice(1)) expect(row.some((t) => !(t.t === 'door' || (t.t === 'block' && (t.kind === 'steel' || t.steel))))).toBe(true);
   }, 90_000);
   it('Lighthouse: a beacon turns over a dark board, and the cove\'s gem can be reached (REQ-131)', () => {
     const L = named('Lighthouse');
