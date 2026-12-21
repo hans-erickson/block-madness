@@ -5,11 +5,16 @@ import { fire, fireMutual, recall, step } from '../sim/sim';
 import type { Snapshot, SnapshotInput } from '../sim/snapshot';
 import type { GameEvent, World } from '../sim/types';
 import { createWorld } from '../sim/world';
+import { cloneWorld } from '../sim/clone';
 
 /** Ticks the coming aim is shown before each shot fires (0.6 s at normal speed). */
 export const AIM_HOLD = 144;
 /** A replay never runs longer than this many steps past the snapshot's own (a safety net for a changed game). */
 const SLACK = 240 * 60;
+/** A copy of the world is kept every this many positions, for going backward. */
+export const KEEP = 120;
+
+interface Kept { world: World; next: number }
 
 export class Replay {
   world: World;
@@ -20,10 +25,51 @@ export class Replay {
   diverged: string | null = null;
   /** Indices of the recorded shots (fire inputs), in order. */
   readonly shots: number[];
+  /** Position: how many ticks so far changed the state. */
+  pos = 0;
+  /** A copy every KEEP positions (`kept[k]` at position k·KEEP), and the stretch being played backward. */
+  private kept: Kept[] = [];
+  private stretch: { base: number; states: Kept[] } | null = null;
+  private backHold = 0;
 
   constructor(readonly snap: Snapshot) {
     this.shots = snap.inputs.flatMap((i, k) => (i.kind === 'fire' ? [k] : []));
     this.world = createWorld(snap.level);
+    this.keep();
+  }
+
+  private keep(): void {
+    if (this.pos % KEEP === 0 && !this.kept[this.pos / KEEP]) this.kept[this.pos / KEEP] = { world: cloneWorld(this.world), next: this.next };
+  }
+
+  /**
+   * One position backward (REQ-121): the stretch before it is rebuilt from the nearest kept copy, once, and
+   * handed out a copy at a time. Before a shot's aim the replay holds as it does going forward. False at the start.
+   */
+  back(): boolean {
+    if (this.aim && this.backHold < AIM_HOLD) { this.backHold++; return true; }
+    if (this.pos === 0) return false;
+    this.backHold = 0;
+    const target = this.pos - 1, base = target - (target % KEEP);
+    if (this.stretch?.base !== base) {
+      const from = this.kept[base / KEEP];
+      const r = Object.create(Replay.prototype) as Replay;
+      Object.assign(r, this, { world: cloneWorld(from.world), next: from.next, pos: base, hold: 0, diverged: null, kept: [], stretch: null });
+      const states: Kept[] = [];
+      while (states.length < KEEP && r.pos === base + states.length) {
+        states.push({ world: cloneWorld(r.world), next: r.next });
+        if (r.done) break;
+        r.tick(true);
+      }
+      this.stretch = { base, states };
+    }
+    const s = this.stretch.states[target - base];
+    this.world = cloneWorld(s.world);
+    this.next = s.next;
+    this.pos = target;
+    this.hold = 0;
+    this.diverged = null;
+    return true;
   }
 
   /** The replay has reached the snapshot's moment, or left the recording. */
@@ -56,6 +102,17 @@ export class Replay {
 
   /** One step of the replay; `fast` skips the pause before each shot. Returns the step's events. */
   tick(fast = false): GameEvent[] {
+    const w = this.world, t = w.time, ph = w.phase, n = this.next;
+    const ev = this.advance(fast);
+    if (this.world.time !== t || this.world.phase !== ph || this.next !== n) {
+      this.pos++;
+      this.backHold = 0;
+      this.keep();
+    }
+    return ev;
+  }
+
+  private advance(fast: boolean): GameEvent[] {
     if (this.done) return [];
     const w = this.world, inputs = this.snap.inputs;
     const i = inputs[this.next];
@@ -95,6 +152,8 @@ export class Replay {
     this.world = createWorld(this.snap.level);
     this.next = 0;
     this.hold = 0;
+    this.pos = 0;
+    this.backHold = 0;
     this.diverged = null;
     const target = k >= 1 && k <= this.shots.length ? this.shots[k - 1] : Infinity;
     while (!this.done && !(this.next === target && this.world.phase === 'aiming')) this.tick(true);

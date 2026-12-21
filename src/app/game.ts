@@ -16,7 +16,7 @@ import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
 import { BONUS_COIN, MAD_BREAK, SPIDER_DOWN, clearMoney, gemMoney } from './money';
 import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
-import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, WatchBar, type Nav } from './ui/screens';
+import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, WatchBar, watchRate, watchRateLabel, type Nav } from './ui/screens';
 import type { SnapshotItem } from './snapshot-list';
 import { DEV_TOOLS } from './devtools';
 import { Replay } from './replay';
@@ -75,8 +75,8 @@ export class Game {
   private noteOpen = false;
   /** A snapshot being watched (REQ-121, DES-068): the player can't aim, and nothing is paid or recorded. */
   private replay: Replay | null = null;
-  /** Log2 of the watching speed (the effects viewer's slider). */
-  private watchSpeed = 0;
+  /** The watching speed's slider stop, −7..7 (`watchRate`); negative plays backward. */
+  private watchSpeed = 7;
   /** How the replay ended, once it has. */
   private watchEnd: string | null = null;
   private watchBar: WatchBar | null = null;
@@ -374,7 +374,9 @@ export class Game {
   private watchPlayPause(): void {
     const r = this.replay;
     if (!r) return;
-    if (r.done) { this.watchSeek(1, false); return; }
+    const rate = watchRate(this.watchSpeed);
+    if (this.stepper.paused && rate > 0 && r.done) { this.watchSeek(1, false); return; }
+    if (this.stepper.paused && rate < 0 && r.pos === 0) return;
     this.stepper.paused = !this.stepper.paused;
     this.overlay.hide();
     this.updateWatchBar();
@@ -393,9 +395,8 @@ export class Game {
   }
 
   private setWatchSpeed(v: number): void {
-    this.watchSpeed = Math.min(0, Math.max(-3, v));
-    const x = 2 ** this.watchSpeed;
-    this.watchBar?.setSpeed(this.watchSpeed, x === 1 ? '×1' : `×${Number(x.toFixed(x < 0.2 ? 3 : 2))}`);
+    this.watchSpeed = Math.min(7, Math.max(-7, Math.round(v)));
+    this.watchBar?.setSpeed(this.watchSpeed, watchRateLabel(watchRate(this.watchSpeed)));
   }
 
   /** Play on from the replay's moment (REQ-121): the inputs so far are kept, the later ones dropped. */
@@ -415,12 +416,13 @@ export class Game {
   private updateWatchBar(): void {
     const r = this.replay;
     if (!r || !this.watchBar) return;
-    if (r.done && this.watchEnd === null) {
+    if (!r.done) this.watchEnd = null;
+    else if (this.watchEnd === null) {
       this.watchEnd = r.diverged ? `Replay stopped: ${r.diverged}`
         : `End of the snapshot (shot ${r.snap.shot}, ${r.snap.phase})${hashWorld(r.world) === r.snap.hash ? '' : ', but the state differs: the game changed since'}`;
     }
     const status = this.watchEnd ?? `Watching · shot ${r.shot} of ${r.shots.length} · step ${r.world.time}`;
-    this.watchBar.set(status, !this.stepper.paused && !r.done, r.snap.note ?? '');
+    this.watchBar.set(status, !this.stepper.paused, r.snap.note ?? '');
   }
 
   /** Opens in any phase (REQ-078): on a finished level the results screen waits until Resume. */
@@ -477,17 +479,24 @@ export class Game {
       if (this.frames.length > 60) this.frames.shift();
       this.fps = this.frames.length / this.frames.reduce((a, b) => a + b, 0);
     }
-    const w = this.world;
+    let w = this.world;
     if (w) {
       const wasFlying = w.phase === 'flying';
       const r = this.replay;
       // Watching a snapshot (REQ-121): the replay feeds the recorded inputs, at the chosen speed.
-      const sdt = r ? dt * 2 ** this.watchSpeed : dt;
+      const rate = r ? watchRate(this.watchSpeed) : 1;
+      const sdt = dt * Math.abs(rate);
       const ev: GameEvent[] = [];
       if (r) {
         const n = this.stepper.steps(sdt);
-        for (let i = 0; i < n && !r.done; i++) ev.push(...r.tick());
-        if (r.done) this.stepper.paused = true;
+        if (rate > 0) {
+          for (let i = 0; i < n && !r.done; i++) ev.push(...r.tick());
+          if (r.done) this.stepper.paused = true;
+        } else if (rate < 0) {
+          // Backward (REQ-121): earlier states, rebuilt from kept copies; no effects play.
+          for (let i = 0; i < n; i++) if (!r.back()) { this.stepper.paused = true; break; }
+          if (r.world !== w) w = this.world = r.world;
+        }
         this.updateWatchBar();
       } else {
         const n = w.phase === 'flying' ? this.stepper.steps(dt) : 0;
@@ -519,7 +528,8 @@ export class Game {
       this.lastPreviewLength = preview?.length ?? 0;
       // One faint line per twin volley the next shot will fire (Mirror, Top Mirror, Side Mirror).
       const twins = preview && aimDir ? twinAims(w, aimDir) : [];
-      const mirrorPreview = twins.length ? twins.map((t) => previewPath(t.behind ? { ...w, flipped: !w.flipped } : w, t.dir, 2, 900, t.start)) : null;
+      const cw = w; // narrowed, for the closure
+      const mirrorPreview = twins.length ? twins.map((t) => previewPath(t.behind ? { ...cw, flipped: !cw.flipped } : cw, t.dir, 2, 900, t.start)) : null;
       this.renderer.draw(w, {
         preview, mirrorPreview, aiming: r ? !!preview : this.aim !== null, cancel: !r && this.aim !== null && !this.aim.dir, aimingMutual: !r && mutual && this.aim !== null,
         mutualHeld: w.mutual.held, showFps: this.fps,

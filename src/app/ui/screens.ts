@@ -365,8 +365,8 @@ export interface WatchControls {
   restart(): void;
   prev(): void;
   next(): void;
-  /** The slider's value: log2 of the speed. */
-  speed(log2: number): void;
+  /** The slider's stop, −7..7 (see `watchRate`). */
+  speed(stop: number): void;
   takeOver(): void;
   exit(): void;
 }
@@ -377,7 +377,8 @@ export class WatchBar {
   private play: HTMLButtonElement;
   private status = el('div', { class: 'watch-status', 'data-testid': 'watch-status' });
   private note = el('div', { class: 'watch-note', 'data-testid': 'watch-note' });
-  readonly speedInput = el('input', { type: 'range', min: '-3', max: '0', step: '0.5', value: '0', class: 'fx-speed', title: 'Playback speed', 'aria-label': 'Playback speed', 'data-testid': 'watch-speed' }) as HTMLInputElement;
+  /** 15 stops: ×−1 at the left, ×0 (still) in the middle, ×1 at the right (REQ-121). */
+  readonly speedInput = el('input', { type: 'range', min: '-7', max: '7', step: '1', value: '7', class: 'fx-speed', title: 'Playback speed: left of the middle plays backward', 'aria-label': 'Playback speed', 'data-testid': 'watch-speed' }) as HTMLInputElement;
   private speedText = el('span', { class: 'fx-speed-text', 'data-testid': 'watch-speed-text' });
 
   constructor(c: WatchControls) {
@@ -409,8 +410,16 @@ export class WatchBar {
     this.note.hidden = !note;
   }
 
-  setSpeed(log2: number, label: string): void {
-    this.speedInput.value = String(log2);
+  setSpeed(stop: number, label: string): void {
+    this.speedInput.value = String(stop);
     this.speedText.textContent = label;
   }
 }
+
+/** The watching speed at a slider stop (REQ-121): ×1 at ±7, halving every two stops toward 0, negative backward. */
+export const watchRate = (stop: number): number => (stop === 0 ? 0 : Math.sign(stop) * 2 ** ((Math.min(7, Math.abs(stop)) - 7) / 2));
+/** "×1", "×0.71", "×−0.5", "×0". */
+export const watchRateLabel = (v: number): string => {
+  const a = Math.abs(v);
+  return `×${v < 0 ? '−' : ''}${a === 1 || a === 0 ? a : Number(a.toFixed(a < 0.2 ? 3 : 2))}`;
+};

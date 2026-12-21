@@ -123,7 +123,27 @@ test('a snapshot can be watched from the start, stepped by shot, and taken over 
     await expect.poll(() => page.evaluate(() => (window as any).__game.lastPreviewLength)).toBeGreaterThan(0); // the coming aim shows
     await page.getByTestId('watch-play').click();
     await expect(status).toHaveText(/End of the snapshot \(shot 2, flying\)$/, { timeout: 15_000 });
+    // Backward (REQ-121): left of the slider's middle.
+    const time = () => page.evaluate(() => (window as any).__game.world.time as number);
+    const t0 = await time();
+    await page.getByTestId('watch-speed').fill('-7');
+    await expect(page.getByTestId('watch-speed-text')).toHaveText('×−1');
+    await page.getByTestId('watch-play').click();
+    await expect(status).toHaveText(/shot 2 of 2/);
+    await expect.poll(time).toBeLessThan(t0 - 30);
+    await page.getByTestId('watch-play').click();
+    await page.getByTestId('watch-speed').fill('-3');
+    await expect(page.getByTestId('watch-speed-text')).toHaveText('×−0.25');
+    await page.getByTestId('watch-speed').fill('0');
+    await expect(page.getByTestId('watch-speed-text')).toHaveText('×0');
+    await page.getByTestId('watch-speed').fill('7');
+    await page.getByTestId('watch-restart').click();
+    await expect(status).toHaveText(/shot 1 of 2/);
+    await page.keyboard.press('ArrowRight');
+    await expect(status).toHaveText(/shot 2 of 2/);
     await page.getByTestId('watch-prev').click();
+    await expect(status).toHaveText(/shot 1 of 2/);
+    await page.keyboard.press('ArrowRight');
     await expect(status).toHaveText(/shot 2 of 2/);
     await page.getByTestId('watch-takeover').click();
     await expect(page.getByTestId('watch-bar')).toBeHidden();

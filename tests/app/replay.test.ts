@@ -1,7 +1,7 @@
 // Watching a snapshot (REQ-121, DES-068).
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/levels';
-import { AIM_HOLD, Replay } from '../../src/app/replay';
+import { AIM_HOLD, KEEP, Replay } from '../../src/app/replay';
 import { hashWorld } from '../../src/sim/hash';
 import { fire, step } from '../../src/sim/sim';
 import { captureSnapshot, restoreSnapshot, type Snapshot, type SnapshotInput } from '../../src/sim/snapshot';
@@ -70,5 +70,28 @@ describe('watching a snapshot (REQ-121)', () => {
     r.seek(99);
     expect(r.done).toBe(true);
     expect(r.diverged).toMatch(/step/);
+  });
+
+  it('plays backward through the same states it passed forward, to the level\'s start', () => {
+    const { snap } = record();
+    const r = new Replay(snap);
+    const seen = new Map<number, string>();
+    while (!r.done) { r.tick(true); if (r.pos % 37 === 0) seen.set(r.pos, hashWorld(r.world)); }
+    const end = r.pos;
+    expect(end).toBeGreaterThan(3 * KEEP);
+    let checked = 0, guard = 0;
+    while (r.back() && guard++ < 100_000) {
+      const h = seen.get(r.pos);
+      if (h) { expect(hashWorld(r.world)).toBe(h); checked++; }
+    }
+    expect(r.pos).toBe(0);
+    expect(checked).toBe(seen.size);
+    expect(r.back()).toBe(false);
+    expect(r.world.phase).toBe('aiming');
+    expect(r.shot).toBe(1);
+    // Forward again from the start reaches the same end.
+    while (!r.done) r.tick(true);
+    expect(r.pos).toBe(end);
+    expect(hashWorld(r.world)).toBe(snap.hash);
   });
 });
