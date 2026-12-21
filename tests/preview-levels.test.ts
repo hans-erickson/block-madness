@@ -128,7 +128,7 @@ describe('concept preview levels (REQ-064)', () => {
     const r = aims(L);
     expect(r.lit).toBeGreaterThanOrEqual(5);
     expect(r.both).toBe(r.opened);
-    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'fire' ? { ...t, kind: 'std' as const } : t))) };
+    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'fire' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
     expect(aims(plain).opened).toBe(0);
   }, 60_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {

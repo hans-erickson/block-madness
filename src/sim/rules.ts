@@ -476,6 +476,12 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'hit', id: b.id });
           return 'reflect';
         }
+        if (b.steel && b.kind === 'fire') {
+          // A steel fire block makes the ball a fire ball and never breaks (REQ-126).
+          if (ball.mutation !== 'fire') { ball.mutation = 'fire'; progress(ball); }
+          ev.push({ type: 'hit', id: b.id });
+          return 'reflect';
+        }
         if (b.steel) {
           // Rotating steel turns 45° on every hit but never takes damage (REQ-069); not progress.
           b.turn = (b.turn ?? 0) + 1;

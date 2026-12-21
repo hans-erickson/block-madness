@@ -464,17 +464,17 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(9) + CELL / 2;
     return { world: w, events: [], simulate: 5 };
   } },
-  { id: 'fuseLine', event: 'fuseLit', name: 'A fire ball lights a fuse line; the spark creeps along it, lighting the blocks beside it, and burns out the key', stage: () => {
-    // A fire ball hits the loose end (REQ-124). The spark runs left along the line at 4 cells a second, sets the row
+  { id: 'fuseLine', event: 'fuseLit', name: 'A ball takes fire from a steel fire block and lights a fuse line; the spark creeps along it, lighting the blocks beside it, and burns out the key', stage: () => {
+    // A ball bounces off a steel fire block (REQ-126) and hits the loose end as a fire ball (REQ-124). The spark runs left along the line at 4 cells a second, sets the row
     // of blocks under it burning, and burns out the key at the far end, which opens the doors below.
     const w = flying(stage([
-      '.', '# # # # # # # # # # # # . . .', '# 3!1 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . .', '# # 3 3 3 3 3 3 3 3 3 # . . .', '.', '.',
+      '.', '# # # # # # # # # # # # . . .', '# 3!1 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . #f', '# # 3 3 3 3 3 3 3 3 3 # . . .', '.', '.',
       'D@1 D@1 D@1 . . . . . . . . . . . .', '. 5 5 . . . . . . . . . . . .',
     ], { volley: 1, lowestRow: 8 }));
     let end: [number, number] = [0, 0];
     w.grid.forEach((row, r) => row.forEach((x, c) => { if (x?.t === 'fuseLine' && c > end[1]) end = [r, c]; }));
     const y = cellY(end[0]) + CELL / 2;
-    w.balls.push({ ...makeBall(w, 0), state: 'flying', mutation: 'fire', x: cellX(end[1] + 3) + CELL / 2, y, vx: -1500, vy: 0 });
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(end[1] + 1) + CELL / 2, y, vx: 1500, vy: 0 });
     w.launcherX = cellX(12) + CELL / 2;
     return { world: w, events: [], simulate: 6 };
   } },

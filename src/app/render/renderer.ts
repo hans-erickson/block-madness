@@ -1680,6 +1680,7 @@ export class Renderer {
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     if (b.slope !== undefined) { this.drawSteel(b, x, y, s); return; } // angled steel: only its half (REQ-084)
     if (b.steel && b.kind === 'push') { this.drawSteel(b, x, y, s); this.pushArrow(x, y, s, 'rgba(30,36,48,0.5)'); return; } // steel push block (REQ-050)
+    if (b.steel && b.kind === 'fire') { this.drawSteel(b, x, y, s); this.elementIcon('fire', x0 + CELL / 2, y0 + CELL / 2, s * 0.7); return; } // steel fire block (REQ-126)
     g.fillStyle = blockColor(b, this.maxHp);
     g.beginPath();
     g.roundRect(x, y, s, s, px(10));

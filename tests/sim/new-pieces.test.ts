@@ -687,6 +687,18 @@ describe('fuse lines (REQ-124)', () => {
     expect(play(false)).toBe(0);
     expect(play(true)).toBe(1);
   });
+  it('a steel fire block makes fire balls and never breaks (REQ-126)', () => {
+    expect(parseToken('#f')).toEqual({ t: 'block', kind: 'fire', hp: 1, hidesSpinner: false, steel: true });
+    const w = make(['9', '.', '#f'], { volley: 3 });
+    w.launcherX = X(0);
+    fire(w, UP);
+    let fireBalls = 0;
+    run(w, 240 * 5, () => { for (const b of w.balls) if (b.mutation === 'fire') fireBalls = Math.max(fireBalls, 1); });
+    expect(fireBalls).toBe(1);
+    const cell = cells(w, 'block').find(([r, c]) => (w.grid[r][c] as { steel?: boolean }).steel)!;
+    expect(cell).toBeDefined();
+    expect((w.grid[cell[0]][cell[1]] as { hp: number }).hp).toBe(1);
+  });
   it('a burning block lights the line beside it', () => {
     const w = hold(make(['5 . .', '~ ~ ~']));
     const [r, c] = cells(w, 'fuseLine')[0];
