@@ -107,7 +107,7 @@ describe('push blocks (REQ-050, DES-019)', () => {
     expect(w.spiders).not.toContain(s);
   });
   it('a push presses the blocks under a web into it: the web stays, its spider is crushed, and its balls fly out of the cell the column left (REQ-127)', () => {
-    // Rows 10 and 11 hold blocks; the web is in row 12 with steel above it in row 13.
+    // Rows 10 and 11 hold blocks; the web is in row 12 with steel right above it in row 13.
     const w = createWorld(lvl(col7(['#', '.', '9', '9']), { lowestRow: 10 }));
     addWeb(w, 12, 7, 'standard', 5, 2);
     const steelId = w.grid[13][7]!.id, top = w.grid[11][7]!.id, bottom = w.grid[10][7]!.id;
@@ -131,6 +131,21 @@ describe('push blocks (REQ-050, DES-019)', () => {
       expect(Math.floor(o.x / CELL)).toBe(7);
       expect(o.y).toBeCloseTo(cellY(10) + CELL / 2);
     }
+  });
+  it('a web on top of the stack with room above rides up with it, and its spider is not crushed (REQ-127)', () => {
+    const w = createWorld(lvl(col7(['#', '.', '.', '9', '9']), { lowestRow: 10 })); // steel in row 14, room in 12 and 13
+    addWeb(w, 12, 7, 'standard', 5, 2);
+    const web = w.grid[12][7]!.id;
+    w.phase = 'flying';
+    const b = makeBall(w, 0);
+    Object.assign(b, { state: 'flying', x: X(7), y: cellY(9) + CELL / 2, vx: 0, vy: -BALL_SPEED, charged: true });
+    w.balls = [b];
+    const all: GameEvent[] = [];
+    for (let i = 0; i < 2000 && !all.some((e) => e.type === 'push'); i++) all.push(...step(w));
+    expect(all.some((e) => e.type === 'spiderFall' || e.type === 'webBreak')).toBe(false);
+    expect(w.grid[13][7]?.id).toBe(web);
+    expect(w.webs).toHaveLength(1);
+    expect(w.spiders[0].y).toBeCloseTo(cellY(13) + CELL / 2);
   });
 });
 

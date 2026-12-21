@@ -368,11 +368,13 @@ function push(w: World, p: PushReq, ev: GameEvent[]): void {
   if (!getCell(w, r0, c)) return;
   let r1 = r0;
   while (r1 + 1 < w.grid.length && getCell(w, r1 + 1, c)) r1++;
-  // A web in the stack stays put: the blocks under it press into its cell and crush its spider, and its balls
-  // fly out of the cell the column left (REQ-127).
+  // A web in the stack with something solid right above it stays put: the blocks under it press into its cell
+  // and crush its spider, and its balls fly out of the cell the column left (REQ-127). A web on top with room
+  // above rides up like any block.
   for (let k = r0 + 1; k <= r1; k++) {
     const cell = getCell(w, k, c);
     if (cell?.t !== 'block' || cell.kind !== 'web') continue;
+    if (k === r1 && r1 + 1 < VISIBLE_ROWS && !wallOccupies(w, r1 + 1, c)) break;
     const web = w.webs.find((x) => x.id === cell.webId);
     if (!web) break;
     new Rules(w, ev).breakWeb(web, { out: { r: r0, c } });

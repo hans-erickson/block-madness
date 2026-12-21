@@ -158,7 +158,7 @@ describe('concept preview levels (REQ-064)', () => {
     expect(L.rows.flat().filter((t) => t.t === 'block' && t.beacon)).toHaveLength(1);
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'gem'))).toBeGreaterThanOrEqual(4);
   }, 60_000);
-  it('Crusher: the first spider webs over a steel piston, and second shots drive the piston up and crush it (REQ-132)', () => {
+  it('Crusher: the first spider webs over a steel piston, and second shots press it into the ceiling and crush it (REQ-132)', () => {
     const L = named('Crusher');
     // The first spider webs in a gap of the steel gallery floor during the first shot.
     const w = createWorld(L);
@@ -170,7 +170,7 @@ describe('concept preview levels (REQ-064)', () => {
     expect(w.grid[r - 1][c]).toMatchObject({ kind: 'steel' });
     expect(w.grid[r + 2][c]).toMatchObject({ kind: 'steel' });
     // Second shots crush it, breaking the web.
-    expect(sweep(L, (ev) => ev.some((e) => e.type === 'spiderFall' && e.crushed) && ev.some((e) => e.type === 'webBreak'), undefined, 90)).toBeGreaterThanOrEqual(10);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'spiderFall' && e.crushed) && ev.some((e) => e.type === 'webBreak'), undefined, 90)).toBeGreaterThanOrEqual(8);
   }, 90_000);
   it('Slow Fuse: the vault opens only when a fire ball lights the fuse (REQ-125)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Slow Fuse')!;

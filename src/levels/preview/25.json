@@ -4,8 +4,8 @@
   "seed": 2025,
   "volley": 12,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 6,
   "rows": [
@@ -16,7 +16,7 @@
     ". . . # # 6 # 6 # 6 # # . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". . . . . U . U . U . . . . .",
+    ". . . . U . U . U . U . . . .",
     ". . . . . . . . . . . . . . .",
     "4 4 . . . . . . . . . . . 4 4",
     ". . . . . . . . . . . . . . .",
@@ -24,28 +24,28 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "Spiders drop through two holes in a low steel ceiling and crawl along a steel gallery floor to its gaps, where each spins a tough web over a steel piston. A ball charged by a push block that hits a piston from below drives it up into the web: the web stays put, the spider is crushed and pays the spider bounty, and the balls it held fly out below. Shooting a web down takes far longer.",
-  "hint": "Concept: Crusher (draft). A push block charges a ball; the next block it hits moves up. Drive the steel under a web up into it to crush the spider.",
+  "idea": "Spiders drop through two holes in a low steel ceiling and crawl along a steel gallery floor to its gaps, where each spins a tough web over a steel piston. A ball charged by a push block that hits a piston from below drives it up: the first push lifts the web into the gallery, and the next presses it into the ceiling, which crushes the spider (it pays the spider bounty) and lets the balls it held fly out below. Shooting a web down takes far longer.",
+  "hint": "Concept: Crusher (draft). A push block charges a ball; the next block it hits moves up. Drive the steel under a web up until the web meets the ceiling.",
   "spiders": [
     {
       "atShot": 1,
       "col": 5,
-      "webHp": 16
+      "webHp": 12
     },
     {
       "atShot": 2,
       "col": 9,
-      "webHp": 16
+      "webHp": 12
     },
     {
       "atShot": 4,
       "col": 5,
-      "webHp": 16
+      "webHp": 12
     },
     {
       "atShot": 6,
       "col": 9,
-      "webHp": 16
+      "webHp": 12
     }
   ]
 }
