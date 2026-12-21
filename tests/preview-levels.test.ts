@@ -127,14 +127,17 @@ describe('concept preview levels (REQ-064)', () => {
     return n;
   };
   const named = (name: string) => PREVIEW_LEVELS.find((l) => l.name === name)!;
-  it('Ice Shelf: the switch swings the trap doors, and with them open, ice balls shatter the shelf (REQ-129)', () => {
+  it('Ice Shelf: a timer switch shuts the trap doors, and the steel ice makes a shut-in volley break far more (REQ-129)', () => {
     const L = named('Ice Shelf');
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'switch'))).toBeGreaterThanOrEqual(10);
-    const open = (w: World) => { w.channels = { ...(w.channels ?? {}), '1': true }; for (const p of w.paddles ?? []) { p.on = true; p.k = 1; } };
-    const shatter = (ev: GameEvent[]) => ev.some((e) => e.type === 'shatter');
-    expect(sweep(L, shatter, open)).toBeGreaterThan(2 * sweep(L, shatter));
+    // The solution's first shot shuts a volley in; with the steel ice turned to plain steel, it breaks far less.
+    const noIce = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.steel && t.kind === 'ice' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
+    const first = PREVIEW_SOLUTIONS['22'].shots[0].dir as [number, number];
+    const breaks = (level: typeof L) => { const w = createWorld(level); let n = 0; playShot(w, { dir: first }, 1, 240 * 120, true, undefined, (ev) => { n += ev.filter((e) => e.type === 'break').length; }); return n; };
+    expect(breaks(L)).toBeGreaterThanOrEqual(8);
+    expect(breaks(L)).toBeGreaterThan(2 * breaks(noIce));
   }, 90_000);
-  it('Polar Express: plus balls reach the left vault only by the car\'s plus signs (REQ-130)', () => {
+  it('Polar Express: the tracks carry balls past the signs into the vaults, and no row is closed across the board (REQ-130)', () => {
     const L = named('Polar Express');
     const vault = (level: typeof L) => {
       const w0 = createWorld(level), ids = new Set<number>();
@@ -142,13 +145,16 @@ describe('concept preview levels (REQ-064)', () => {
       return sweep(level, (ev) => ev.some((e) => e.type === 'hit' && ids.has(e.id)));
     };
     expect(vault(L)).toBeGreaterThanOrEqual(6);
-    const noCar = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'pickup' && t.pole === 1 ? { t: 'empty' as const } : t))) };
-    expect(vault(noCar)).toBe(0);
+    const unsigned = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'pickup' && t.pole === 1 ? { t: 'empty' as const } : t))) };
+    expect(vault(unsigned)).toBe(0);
+    // The old car closed a row with doors and steel and could leave no way up once the rows came down.
+    for (const row of L.rows) expect(row.some((t) => !(t.t === 'door' || (t.t === 'block' && (t.kind === 'steel' || t.steel))))).toBe(true);
   }, 90_000);
-  it('Lighthouse: balls carry a flare\'s light through the portals into the dark rooms (REQ-131)', () => {
+  it('Lighthouse: a beacon turns over a dark board, and the cove\'s gem can be reached (REQ-131)', () => {
     const L = named('Lighthouse');
     expect(L.midnight).toBeTruthy();
-    expect(sweep(L, (ev) => ev.some((e) => e.type === 'portalFlare'))).toBeGreaterThanOrEqual(6);
+    expect(L.rows.flat().filter((t) => t.t === 'block' && t.beacon)).toHaveLength(1);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'gem'))).toBeGreaterThanOrEqual(4);
   }, 60_000);
   it('Crusher: pushes crush spiders against the gallery ceiling (REQ-132)', () => {
     // The first spider lands during the first shot; second shots then crush it.

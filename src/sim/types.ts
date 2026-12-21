@@ -123,6 +123,8 @@ export interface Block {
   pole?: Pole;
   /** A spotlight on steel (REQ-101): it sweeps for a while each time this channel switches. */
   lamp?: string;
+  /** A beacon (REQ-134): a lamp whose beam turns all the time. Drawing only. */
+  beacon?: true;
   /** The lamp is a light bulb: steady while its channel is on (REQ-105). */
   bulb?: true;
   /** Rubble the tornado drops into an emptied room's gates (REQ-091); steel otherwise. */
@@ -396,7 +398,7 @@ export interface WebSpec { row: number; col: number; type: SpiderType; webHp: nu
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: 'h' | 'v' }
   | { t: 'bumper' }

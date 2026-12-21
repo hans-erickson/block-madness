@@ -143,6 +143,8 @@ const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 8
 
 /** Fireflies per jar, and how long a spotlight sweeps (s). */
 const FIREFLIES = 9, SPOT_S = 5;
+/** How long a beacon's beam takes to turn once (s, REQ-134). */
+const BEACON_S = 6;
 /** A firefly's blink, 0..1: mostly bright, now and then dimming nearly out. */
 const fireflyGlow = (ph: number): number => { const v = Math.sin(ph * 2.3) * 0.5 + Math.sin(ph * 0.9 + 1.3) * 0.5; return 0.15 + 0.85 * Math.max(0, Math.min(1, 0.6 + v)); };
 
@@ -434,7 +436,7 @@ export class Renderer {
   }
   /** Switch channels that are on, for the bulbs. */
   private lit = new Set<string>();
-  private beams: { x0: number; y0: number; dx: number; dy: number; len: number; k: number; color: string }[] = [];
+  private beams: { x0: number; y0: number; dx: number; dy: number; len: number; k: number }[] = [];
   /** A spotlight under a steel block: a housing, and a lens in its channel's color, bright while it sweeps. */
   /** A light bulb under a steel block (REQ-105), glowing while its channel is on. */
   private drawBulb(ch: string, on: boolean, cx: number, y: number, s: number, q: (n: number) => number): void {
@@ -445,6 +447,16 @@ export class Renderer {
     g.fillStyle = on ? '#fff3c4' : '#59627a';
     g.beginPath(); g.arc(cx, by, q(25), 0, Math.PI * 2); g.fill();
     g.strokeStyle = channelColor(ch); g.lineWidth = q(6); g.stroke();
+  }
+  /** A beacon (REQ-134): a round lamp on the steel, with a bright lens facing the way its beam points. */
+  private drawBeacon(id: number, cx: number, cy: number, q: (n: number) => number): void {
+    const g = this.ctx, a = this.beaconAngle(id);
+    g.fillStyle = '#2a2f3e';
+    g.beginPath(); g.arc(cx, cy, q(30), 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffe9a8';
+    g.beginPath(); g.arc(cx, cy, q(14), 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff8e0';
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, q(28), a - 0.45, a + 0.45); g.closePath(); g.fill();
   }
   private drawLamp(ch: string, cx: number, y: number, s: number, q: (n: number) => number): void {
     const g = this.ctx, on = this.spots.has(ch);
@@ -636,18 +648,32 @@ export class Renderer {
       for (const [grid, plane] of [[w.grid, 0], [w.back?.grid ?? [], 1]] as const) grid.forEach((row, r) => row.forEach((cell, c) => {
         if (cell?.t !== 'block' || cell.lamp !== ch || cell.bulb) return;
         // Straight down, sweeping 55° each way, until the beam meets something.
-        const a = Math.PI / 2 + 0.96 * Math.sin((n / 2.6) * Math.PI * 2), dx = Math.cos(a), dy = Math.sin(a);
-        const x0 = cellX(c) + CELL / 2, y0 = cellY(r) + CELL * 0.85;
-        let len = CELL * 0.2;
-        for (; len < CELL * 13; len += CELL / 6) {
-          const x = x0 + dx * len, y = y0 + dy * len, rr = Math.floor((cellY(0) + CELL - y) / CELL), cc = Math.floor(x / CELL);
-          if (x < 0 || x >= W || rr < 0 || rr >= grid.length || (grid[rr][cc] && !(rr === r && cc === c))) break;
-        }
-        if (plane === this.midnight.plane) this.beams.push({ x0, y0, dx, dy, len, k, color: channelColor(ch) });
-        for (let d = CELL * 0.8; d < len; d += CELL * 0.9) this.midnight.glowAt(x0 + dx * d, y0 + dy * d, 0.5 + (d / CELL) * 0.24, 0.85 * k, 0.12 * k, plane);
-        this.midnight.glowAt(x0 + dx * len, y0 + dy * len, 1.3, 0.95 * k, 0.3 * k, plane);
+        this.castBeam(grid, plane, r, c, cellX(c) + CELL / 2, cellY(r) + CELL * 0.85, Math.PI / 2 + 0.96 * Math.sin((n / 2.6) * Math.PI * 2), k, 13);
       }));
     }
+    // A beacon's beam turns all the time, once every BEACON_S seconds (REQ-134).
+    for (const [grid, plane] of [[w.grid, 0], [w.back?.grid ?? [], 1]] as const) grid.forEach((row, r) => row.forEach((cell, c) => {
+      if (cell?.t !== 'block' || !cell.beacon) return;
+      this.castBeam(grid, plane, r, c, cellX(c) + CELL / 2, cellY(r) + CELL / 2, this.beaconAngle(cell.id), 1, 22);
+    }));
+  }
+
+  /** A beacon's beam direction now: clockwise on screen, each beacon starting at its own angle (REQ-134). */
+  private beaconAngle(id: number): number {
+    return ((this.time / BEACON_S) * Math.PI * 2 + id * 2.4) % (Math.PI * 2);
+  }
+
+  /** A beam from (x0, y0) at angle a that ends at the first thing it meets, at most max cells long, lighting the dark along it. */
+  private castBeam(grid: World['grid'], plane: 0 | 1, r: number, c: number, x0: number, y0: number, a: number, k: number, max: number): void {
+    const dx = Math.cos(a), dy = Math.sin(a);
+    let len = CELL * 0.2;
+    for (; len < CELL * max; len += CELL / 6) {
+      const x = x0 + dx * len, y = y0 + dy * len, rr = Math.floor((cellY(0) + CELL - y) / CELL), cc = Math.floor(x / CELL);
+      if (x < 0 || x >= W || rr < 0 || rr >= grid.length || (grid[rr][cc] && !(rr === r && cc === c))) break;
+    }
+    if (plane === this.midnight.plane) this.beams.push({ x0, y0, dx, dy, len, k });
+    for (let d = CELL * 0.8; d < len; d += CELL * 0.9) this.midnight.glowAt(x0 + dx * d, y0 + dy * d, 0.5 + (d / CELL) * 0.24, 0.85 * k, 0.12 * k, plane);
+    this.midnight.glowAt(x0 + dx * len, y0 + dy * len, 1.3, 0.95 * k, 0.3 * k, plane);
   }
 
   /** The beams and the fireflies themselves, over the darkness. */
@@ -1754,6 +1780,7 @@ export class Renderer {
         this.drawSteel(b, x, y, s);
         if (b.bulb) this.drawBulb(b.lamp!, this.lit.has(b.lamp!), cx, y, s, q);
         else if (b.lamp) this.drawLamp(b.lamp, cx, y, s, q);
+        else if (b.beacon) this.drawBeacon(b.id, cx, y + s / 2, q);
         return;
       case 'bomb':
         g.strokeStyle = '#3b1d00';

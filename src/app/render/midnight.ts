@@ -170,6 +170,7 @@ export class Midnight {
           cut(cx, cy, (on ? LIGHT.bulb : LIGHT.faint) * CELL, on ? 1 : 0.12);
           if (on) { cut(cx, cy, LIGHT.bulb * CELL * 0.8, 0.9); warmGlows.push({ x: cx, y: cy, r: CELL * 2.2, a: 0.22 }); }
         }
+        if (cell.beacon) cut(cx, cy, LIGHT.glow * CELL, 0.6); // a beacon's lamp (REQ-134)
         if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar' || cell.kind === 'moon') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
       } else if (cell.t === 'spinner' && this.spins.has(cell.id)) {
         // A spinning spinner lights the blocks around it, and fades as it slows (REQ-108).

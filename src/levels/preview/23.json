@@ -4,26 +4,26 @@
   "seed": 2023,
   "volley": 14,
   "stars": {
-    "three": 8,
-    "two": 12
+    "three": 7,
+    "two": 11
   },
   "lowestRow": 6,
   "rows": [
+    "# # # # # . . . . . # # # # #",
+    "5 6 5 6 # 4 4 4 4 4 # 6 5 6 5",
+    "6 *3 6 5 # 4 . . . 4 # 5 6 5 6",
+    "5 6 5 6 # 4 4 4 4 4 # 6 5 6 5",
+    "6 5 6 5 # . . . . . # 5 6 5 6",
+    "[+] [+] [+] [+] # . . . . . # [-] [-] [-] [-]",
+    ". . . (+) . . . . . . . (-) . . .",
+    ". . . . Cnw (+) Cw . Ce (-) Cne . . . .",
+    ". . . . . . Cn . Cn . . . . . .",
+    ". . . . . . Cn . Cn . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "5 6 5 6 # # # # # # # 6 5 6 5",
-    "6 *3 6 5 # . . Pb . . # 5 6 5 6",
-    "5 6 5 6 # . (+) (+) (+) . # 6 5 6 5",
-    "6 5 6 5 # . . Pa . . # 5 6 5 6",
-    "[+] [+] [+] [+] # # # # # # # [-] [-] [-] [-]",
     ". . . . . . . . . . . . . . .",
-    ". Pb . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . (-) . (-)",
-    ". . . . . . . . . . . . . . .",
-    "4 4 . . . . . Pa . . . . . 4 4",
-    ". . 3 3 . . . . . . . 3 3 . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "Two vaults: only minus balls pass the right one's doorway, and the minus pickups lie in the open; only plus balls pass the left one's, and the plus pickups wait in a sealed car that only the portal reaches. A ball that rides the portal straight up through the car picks up a plus sign and leaves by the car's ceiling portal, still climbing, right under the left doorway.",
-  "hint": "Concept: Polar Express (draft). Plus balls get into the left vault. The only plus signs are in the car the portal goes to."
+  "idea": "Two vaults with doorways that only plus or only minus balls pass. Under each, a track of channels picks up balls in the middle and carries them past the matching signs, then turns them up through the doorway, so a ball that catches the track is delivered into the vault already charged. Nothing else on the board carries a sign.",
+  "hint": "Concept: Polar Express (draft). Ride the tracks: the arrows carry a ball past the signs and up into the vault that matches."
 }

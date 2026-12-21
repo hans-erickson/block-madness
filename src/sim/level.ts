@@ -46,6 +46,7 @@ export function parseToken(tok: string): Token | null {
   if (both) return both[1] === both[2] ? null : { t: 'door', ch: both[1], and: both[2], open: false };
   const lamp = /^L@([1-9])$/.exec(tok); // a spotlight on steel (REQ-101)
   if (lamp) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: lamp[1] };
+  if (tok === 'L*') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, beacon: true }; // a beacon on steel (REQ-134)
   const bulb = /^B@([1-9])$/.exec(tok); // a light bulb on steel (REQ-105)
   if (bulb) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, lamp: bulb[1], bulb: true };
   const cage = /^K@([1-9])$/.exec(tok); // a bird's cage (REQ-111)

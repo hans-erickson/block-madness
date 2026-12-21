@@ -17,6 +17,7 @@ function tokenPieces(t: Token): string[] {
       if (t.kind === 'rotor' && t.ch) out.push('switched rotating block');
       if (t.key) out.push('key block');
       if (t.lamp) out.push(t.bulb ? 'light bulb' : 'spotlight');
+      if (t.beacon) out.push('beacon');
       if (t.tough) out.push('plated block');
       if (t.pole) out.push('polarity block');
       return out;

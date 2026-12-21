@@ -4,27 +4,27 @@
   "seed": 2024,
   "volley": 12,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 6,
   "rows": [
     ". . . . . . . . . . . . . . .",
-    "# # # # # # . . . # # # # # #",
-    "# 6 6 6 7 # . . . # 7 6 6 6 #",
-    "# 6 Pa 6 6 # . 5 . # 6 6 Pb 6 #",
-    "# 7 6 6 6 # . 5 . # 6 6 6 7 #",
-    "# # . # # # . . . # # # . # #",
+    "*3 5 # . . 5 6 6 6 5 . . # 5 6",
+    "5 6 ◢ . . . 5 5 5 . . . ◣ 6 5",
+    "# ◢ . . 4 . . . . . 4 . . ◣ #",
     ". . . . . . . . . . . . . . .",
+    ". . 5 . . ◥ . . . ◤ . . 5 . .",
     ". . . . . . . . . . . . . . .",
-    ". . . 5 5 . . . . . 5 5 . . .",
+    ". 4 . . . . . L* . . . . . 4 .",
+    ". . . . ◢ . . . . . ◣ . . . .",
+    ". . . 4 . . . . . . . 4 . . .",
     ". . . . . . . . . . . . . . .",
-    ". Pa . l3 . . . . . . . l3 . Pb .",
-    ". 4 4 4 . . . . . . . 4 4 4 .",
+    ". . . . . 3 . . . 3 . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "At midnight, two dark rooms each hold the far end of a portal. A ball that has touched a flare block carries its light, and the next portal it goes through lights up the room at its far end, so the flares beside the portals decide which room the player gets to see.",
-  "hint": "Concept: Lighthouse (draft). A ball that hits a flare carries its light. Send it through a portal to light the room at the other end.",
+  "idea": "At midnight, a beacon stands in the middle of the board, and its beam turns all the time, lighting a strip of the dark as it passes. Reefs of angled steel lie around it, and a gem waits in a walled cove; the player reads the board one sweep at a time.",
+  "hint": "Concept: Lighthouse (draft). Watch the beacon's beam to see what lies in the dark, and find the way into the cove.",
   "midnight": true
 }
