@@ -57,7 +57,7 @@ test('the dev server saves a snapshot to snapshots/ and ?snapshot= opens it paus
   }
 });
 
-test('the pause screen browses the saved snapshots and loads the one picked (REQ-119)', async ({ page }) => {
+test('the pause screen browses the saved snapshots and resumes the one picked (REQ-119)', async ({ page }) => {
   await page.goto('/?level=1');
   await page.waitForTimeout(300);
   await page.keyboard.press('s');
@@ -68,8 +68,9 @@ test('the pause screen browses the saved snapshots and loads the one picked (REQ
     await page.goto('/?level=2');
     await page.getByTestId('pause').click();
     await page.getByTestId('browse').click();
-    const item = page.getByTestId(`snap-${name}`);
+    const item = page.getByTestId(`snap-item-${name}`);
     await expect(item).toBeVisible();
+    await expect(page.getByTestId(`snap-watch-${name}`)).toBeVisible();
     await expect(item).toContainText('1. ');
     await page.getByTestId('snap-filter').fill('no such words anywhere');
     await expect(item).toHaveCount(0);
@@ -81,6 +82,54 @@ test('the pause screen browses the saved snapshots and loads the one picked (REQ
     await page.getByTestId('browse').click();
     await page.getByTestId('snap-back').click();
     await expect(page.getByTestId('resume')).toBeVisible();
+  } finally {
+    unlinkSync(join('snapshots', name));
+  }
+});
+
+test('a snapshot can be watched from the start, stepped by shot, and taken over (REQ-121)', async ({ page }) => {
+  test.setTimeout(60_000); // the recorded first shot plays out before the snapshot is saved
+  await page.goto('/?level=2');
+  await page.waitForFunction(() => (window as any).__game?.world);
+  const box = (await page.locator('canvas').boundingBox())!;
+  const shoot = async (x: number) => {
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * x, box.y + box.height * 0.3, { steps: 8 });
+    await page.mouse.up();
+  };
+  const phase = () => page.evaluate(() => (window as any).__game.world.phase as string);
+  await shoot(0.35);
+  await page.getByTestId('ff').click(); await page.getByTestId('ff').click();
+  await page.waitForFunction(() => (window as any).__game.world.phase !== 'flying', undefined, { timeout: 20_000 });
+  test.skip(await phase() !== 'aiming', 'level 2 ended in one shot');
+  await shoot(0.65);
+  await page.waitForTimeout(400);
+  await page.keyboard.press('s');
+  const toast = page.getByTestId('toast');
+  await expect(toast).toHaveText(/Snapshot saved: snapshots\/.+\.json/);
+  const name = (await toast.textContent())!.replace('Snapshot saved: snapshots/', '');
+  try {
+    await page.getByTestId('pause').click();
+    await page.getByTestId('browse').click();
+    await page.getByTestId('snap-filter').fill(name.replace(/\.json$/, ''));
+    await page.getByTestId(`snap-watch-${name}`).click();
+    const status = page.getByTestId('watch-status');
+    await expect(page.getByTestId('watch-bar')).toBeVisible();
+    await expect(status).toHaveText(/shot 1 of 2/);
+    await page.keyboard.press('ArrowRight');
+    await expect(status).toHaveText(/shot 2 of 2/);
+    expect(await phase()).toBe('aiming');
+    await expect.poll(() => page.evaluate(() => (window as any).__game.lastPreviewLength)).toBeGreaterThan(0); // the coming aim shows
+    await page.getByTestId('watch-play').click();
+    await expect(status).toHaveText(/End of the snapshot \(shot 2, flying\)$/, { timeout: 15_000 });
+    await page.getByTestId('watch-prev').click();
+    await expect(status).toHaveText(/shot 2 of 2/);
+    await page.getByTestId('watch-takeover').click();
+    await expect(page.getByTestId('watch-bar')).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__game.inputs.length)).toBe(1);
+    expect(await page.evaluate(() => (window as any).__game.replay)).toBeNull();
+    await expect(toast).toHaveText('Your shot: shot 2');
   } finally {
     unlinkSync(join('snapshots', name));
   }
@@ -132,7 +181,7 @@ test('Escape in the note box discards the note (REQ-080)', async ({ page }) => {
   expect(newFiles(before)).toEqual([]);
 });
 
-test('after a clear: results have Save snapshot and Note, the pause screen opens, and the snapshot opens paused (REQ-078, REQ-080)', async ({ page }) => {
+test('after a clear: results have Save snapshot, Note, and Snapshots, the pause screen opens, and the snapshot opens paused (REQ-078, REQ-080)', async ({ page }) => {
   await page.goto('/?level=e2e');
   const box = (await page.locator('canvas').boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
@@ -140,6 +189,7 @@ test('after a clear: results have Save snapshot and Note, the pause screen opens
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5 + 150, { steps: 8 });
   await page.mouse.up();
   await expect(page.getByText('Level cleared!')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('browse')).toBeVisible(); // REQ-121
   const before = snapFiles();
   await page.getByTestId('note').click();
   await page.getByTestId('note-text').fill('layout: the block is too easy');

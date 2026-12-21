@@ -166,7 +166,7 @@ export interface Nav {
   snapshot?(): void;
   /** Write a play-test note saved with a snapshot (REQ-080); only with the development tools on. */
   note?(): void;
-  /** Browse the saved snapshots and load one (REQ-119); only with the development tools on. */
+  /** Browse the saved snapshots, to watch one or resume it (REQ-119, REQ-121); only with the development tools on. */
   browse?(): void;
 }
 
@@ -175,6 +175,7 @@ function devButtons(nav: Nav): HTMLElement[] {
   return [
     ...(nav.snapshot ? [button('Save snapshot', nav.snapshot, '', 'snapshot')] : []),
     ...(nav.note ? [button('Note', nav.note, '', 'note')] : []),
+    ...(nav.browse ? [button('Snapshots', nav.browse, '', 'browse')] : []),
   ];
 }
 
@@ -255,16 +256,15 @@ export function pauseScreen(o: Overlay, nav: Nav, muted: boolean): void {
       button('Retry', nav.retry, '', 'retry'),
       button('Levels', nav.levels, '', 'levels')),
     el('div', { class: 'row' }, button(muted ? 'Sound: off' : 'Sound: on', nav.toggleMute, '', 'sound'), ...devButtons(nav)),
-    ...(nav.browse ? [el('div', { class: 'row' }, button('Load snapshot', nav.browse, '', 'browse'))] : []),
     ...(nav.snapshot ? [el('p', { class: 'hint' }, 'Press S any time to save the exact game state, or N to write a note with it.')] : []),
   );
 }
 
 /**
- * The snapshot browser (REQ-119, DES-066): saved snapshots, newest first, with a filter. `items` is null while they load,
+ * The snapshot browser (REQ-119, REQ-121, DES-066): saved snapshots, newest first, with a filter; each can be watched or resumed. `items` is null while they load,
  * or a message when they can't be listed. Keys typed in the filter never reach the game.
  */
-export function snapshotScreen(o: Overlay, items: SnapshotItem[] | string | null, load: (name: string) => void, back: () => void): void {
+export function snapshotScreen(o: Overlay, items: SnapshotItem[] | string | null, open: (name: string, how: 'watch' | 'resume') => void, back: () => void): void {
   const list = el('div', { class: 'snap-list', 'data-testid': 'snap-list' });
   const filter = el('input', { class: 'snap-filter', type: 'search', placeholder: 'Filter: level, note, done…', 'data-testid': 'snap-filter' });
   const fill = () => {
@@ -274,14 +274,17 @@ export function snapshotScreen(o: Overlay, items: SnapshotItem[] | string | null
     const shown = items.filter((it) => matches(it, filter.value));
     if (!shown.length) list.append(el('p', { class: 'hint' }, items.length ? 'No snapshot matches.' : 'No snapshots saved yet.'));
     for (const it of shown) {
-      const b = button('', () => load(it.name), it.done ? 'snap done' : 'snap', `snap-${it.name}`);
-      b.append(
+      const info = el('div', { class: 'snap-info' },
         el('span', { class: 'snap-head' }, `${it.levelNo ? `${it.levelNo}. ` : ''}${it.level}`, el('small', {}, ` · ${it.set} · shot ${it.shot} · ${it.phase}`)),
         el('span', { class: 'snap-when' }, `${whenText(it.created)}${it.done ? ' · done' : ''}`),
         ...(it.note ? [el('span', { class: 'snap-note' }, it.note)] : []),
       );
-      b.title = it.name;
-      list.append(b);
+      const card = el('div', { class: it.done ? 'snap done' : 'snap', 'data-testid': `snap-item-${it.name}` }, info,
+        el('div', { class: 'snap-actions' },
+          button('Watch', () => open(it.name, 'watch'), 'primary', `snap-watch-${it.name}`),
+          button('Resume', () => open(it.name, 'resume'), '', `snap-${it.name}`)));
+      card.title = it.name;
+      list.append(card);
     }
   };
   filter.addEventListener('input', fill);
@@ -353,5 +356,61 @@ export function resultScreen(o: Overlay, nav: Nav, r: { cleared: boolean; levelN
         button('Levels', nav.levels, '', 'levels')),
       ...(nav.snapshot ? [el('div', { class: 'row' }, ...devButtons(nav))] : []),
     );
+  }
+}
+
+/** Controls while a snapshot is watched (REQ-121, DES-068). */
+export interface WatchControls {
+  playPause(): void;
+  restart(): void;
+  prev(): void;
+  next(): void;
+  /** The slider's value: log2 of the speed. */
+  speed(log2: number): void;
+  takeOver(): void;
+  exit(): void;
+}
+
+/** The bar under the board while a snapshot is watched (REQ-121, DES-068). */
+export class WatchBar {
+  readonly root: HTMLElement;
+  private play: HTMLButtonElement;
+  private status = el('div', { class: 'watch-status', 'data-testid': 'watch-status' });
+  private note = el('div', { class: 'watch-note', 'data-testid': 'watch-note' });
+  readonly speedInput = el('input', { type: 'range', min: '-3', max: '0', step: '0.5', value: '0', class: 'fx-speed', title: 'Playback speed', 'aria-label': 'Playback speed', 'data-testid': 'watch-speed' }) as HTMLInputElement;
+  private speedText = el('span', { class: 'fx-speed-text', 'data-testid': 'watch-speed-text' });
+
+  constructor(c: WatchControls) {
+    const b = (label: string, tip: string, id: string, f: () => void) => {
+      const x = button(label, f, 'watch-btn', id);
+      x.title = tip;
+      return x;
+    };
+    this.play = b('Pause', 'Play or pause (Space)', 'watch-play', c.playPause);
+    this.speedInput.addEventListener('input', () => c.speed(Number(this.speedInput.value)));
+    this.speedInput.addEventListener('keydown', (e) => e.stopPropagation());
+    this.root = el('div', { class: 'watch-bar', 'data-testid': 'watch-bar' },
+      el('div', { class: 'watch-row' }, this.status),
+      el('div', { class: 'watch-row' },
+        this.play,
+        b('⟲', 'Restart from shot 1', 'watch-restart', c.restart),
+        b('◀', 'Previous shot (←)', 'watch-prev', c.prev),
+        b('▶', 'Next shot (→)', 'watch-next', c.next),
+        el('label', { class: 'fx-speed-box' }, this.speedInput, this.speedText)),
+      el('div', { class: 'watch-row' }, b('Take over', 'Play on from here yourself', 'watch-takeover', c.takeOver), b('Exit', 'Back to the snapshots', 'watch-exit', c.exit)),
+      this.note);
+    this.root.hidden = true;
+  }
+
+  set(status: string, playing: boolean, note: string): void {
+    this.status.textContent = status;
+    this.play.textContent = playing ? 'Pause' : 'Play';
+    this.note.textContent = note;
+    this.note.hidden = !note;
+  }
+
+  setSpeed(log2: number, label: string): void {
+    this.speedInput.value = String(log2);
+    this.speedText.textContent = label;
   }
 }

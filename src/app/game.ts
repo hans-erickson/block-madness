@@ -16,9 +16,11 @@ import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
 import { BONUS_COIN, MAD_BREAK, SPIDER_DOWN, clearMoney, gemMoney } from './money';
 import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
-import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, type Nav } from './ui/screens';
+import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, WatchBar, type Nav } from './ui/screens';
 import type { SnapshotItem } from './snapshot-list';
 import { DEV_TOOLS } from './devtools';
+import { Replay } from './replay';
+import { hashWorld } from '../sim/hash';
 
 /** A level set other than the campaign, e.g. the concept preview levels (REQ-064, DEC-031). */
 export interface LevelSet {
@@ -71,6 +73,13 @@ export class Game {
   private inputs: SnapshotInput[] = [];
   /** The note box is open (REQ-080): game keys wait. */
   private noteOpen = false;
+  /** A snapshot being watched (REQ-121, DES-068): the player can't aim, and nothing is paid or recorded. */
+  private replay: Replay | null = null;
+  /** Log2 of the watching speed (the effects viewer's slider). */
+  private watchSpeed = 0;
+  /** How the replay ended, once it has. */
+  private watchEnd: string | null = null;
+  private watchBar: WatchBar | null = null;
 
   constructor(root: HTMLElement, set?: LevelSet) {
     this.set = set;
@@ -103,7 +112,16 @@ export class Game {
     this.audio.muted = this.store.muted;
     this.toast.hidden = true;
     const stage = el('div', { class: 'stage' }, this.canvas);
-    root.append(el('div', { class: 'game' }, this.hud.root, stage, this.toast, this.overlay.root));
+    if (DEV_TOOLS) this.watchBar = new WatchBar({
+      playPause: () => this.watchPlayPause(),
+      restart: () => this.watchSeek(1, false),
+      prev: () => { const r = this.replay; if (r) this.watchSeek(Math.max(1, r.world.phase === 'aiming' && !r.done ? r.shot - 1 : r.shot)); },
+      next: () => { const r = this.replay; if (r && !r.done) this.watchSeek(r.shot + 1); },
+      speed: (v) => this.setWatchSpeed(v),
+      takeOver: () => this.takeOver(),
+      exit: () => { this.endReplay(); this.world = null; void this.browseSnapshots(); },
+    });
+    root.append(el('div', { class: 'game' }, this.hud.root, stage, ...(this.watchBar ? [this.watchBar.root] : []), this.toast, this.overlay.root));
     this.renderer = new Renderer(this.canvas);
     const onResize = () => this.renderer.resize();
     window.addEventListener('resize', onResize);
@@ -116,12 +134,17 @@ export class Game {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this.world || this.noteOpen) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
-      if (e.code === 'KeyS') { e.preventDefault(); void this.saveSnapshot(); }
+      if (this.replay && !this.overlay.visible && (e.code === 'Space' || e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+        e.preventDefault();
+        const bar = this.watchBar!.root;
+        (bar.querySelector(`[data-testid="${e.code === 'Space' ? 'watch-play' : e.code === 'ArrowLeft' ? 'watch-prev' : 'watch-next'}"]`) as HTMLButtonElement).click();
+      }
+      else if (e.code === 'KeyS') { e.preventDefault(); void this.saveSnapshot(); }
       else if (e.code === 'KeyN') { e.preventDefault(); this.openNote(); }
     });
 
     attachAimInput(this.canvas, {
-      canAim: () => !!this.world && !this.overlay.visible && !this.stepper.paused &&
+      canAim: () => !!this.world && !this.replay && !this.overlay.visible && !this.stepper.paused &&
         (this.world.phase === 'aiming' || canFireMutual(this.world)),
       origin: () => {
         const w = this.world!;
@@ -155,10 +178,12 @@ export class Game {
   private num(n: number): number { return this.set?.numbers?.[n - 1] ?? n; }
 
   private showTitle(): void {
+    this.endReplay();
     this.world = null;
     titleScreen(this.overlay, this.nav, this.store.muted, this.set?.title, this.store.money());
   }
   private showLevels(): void {
+    this.endReplay();
     this.stepper.paused = false;
     levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set?.allUnlocked || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title, this.set?.chapters,
       this.set?.gems ? {
@@ -174,6 +199,7 @@ export class Game {
     // A gem collected before shows as a coin (REQ-074); a snapshot brings its own level.
     const base = !custom && n > 0 && this.store.gem(base0.id) ? { ...base0, coin: true } : base0;
     const L = this.midnightOverride === null ? base : { ...base, midnight: this.midnightOverride };
+    this.endReplay();
     this.levelNo = n;
     this.level = L;
     this.world = createWorld(L);
@@ -215,7 +241,7 @@ export class Game {
     const w = this.world;
     if (!w) return null;
     const L = this.levelNo > 0 ? this.levels[this.levelNo - 1] : null;
-    return captureSnapshot(w, this.inputs, { set: this.set?.title ?? 'Campaign', levelNo: this.num(this.levelNo), levelId: L?.id ?? null });
+    return captureSnapshot(w, this.replay ? this.replay.played() : this.inputs, { set: this.set?.title ?? 'Campaign', levelNo: this.num(this.levelNo), levelId: L?.id ?? null });
   }
 
   /** Save the exact game state (REQ-078): to snapshots/ through the dev server, else as a download. */
@@ -270,7 +296,7 @@ export class Game {
   /** The pause screen's snapshot browser (REQ-119): list what the dev server holds, and load the one picked. */
   private async browseSnapshots(): Promise<void> {
     const back = () => (this.world ? pauseScreen(this.overlay, this.nav, this.store.muted) : this.showTitle());
-    const pick = (name: string) => { this.overlay.hide(); void this.loadSnapshot(name); };
+    const pick = (name: string, how: 'watch' | 'resume') => { this.overlay.hide(); void (how === 'watch' ? this.watch(name) : this.loadSnapshot(name)); };
     snapshotScreen(this.overlay, null, pick, back);
     let items: SnapshotItem[] | string;
     try {
@@ -285,17 +311,8 @@ export class Game {
 
   /** `?snapshot=<name>` (dev server): rebuild a saved state and open it paused (REQ-078). */
   private async loadSnapshot(name: string): Promise<void> {
-    let snap: Snapshot;
-    try {
-      const r = await fetch(`__snapshot/${encodeURIComponent(name)}`);
-      const j: unknown = r.ok ? await r.json() : null;
-      if (!isSnapshot(j)) throw new Error(r.ok ? 'not a snapshot file' : `HTTP ${r.status}`);
-      snap = j;
-    } catch (e) {
-      this.showTitle();
-      this.showToast(`Can't load snapshot ${name}: ${(e as Error).message}`, true);
-      return;
-    }
+    const snap = await this.fetchSnapshot(name);
+    if (!snap) return;
     const n = this.levels.findIndex((L) => L.id === snap.levelId) + 1;
     this.startLevel(n, snap.level);
     try {
@@ -310,6 +327,100 @@ export class Game {
     } catch (e) {
       this.showToast(`Can't replay snapshot ${name}: ${(e as Error).message}`, true);
     }
+  }
+
+  /** A saved snapshot from the dev server, or null (with a message on the title screen). */
+  private async fetchSnapshot(name: string): Promise<Snapshot | null> {
+    try {
+      const r = await fetch(`__snapshot/${encodeURIComponent(name)}`);
+      const j: unknown = r.ok ? await r.json() : null;
+      if (!isSnapshot(j)) throw new Error(r.ok ? 'not a snapshot file' : `HTTP ${r.status}`);
+      return j;
+    } catch (e) {
+      this.showTitle();
+      this.showToast(`Can't load snapshot ${name}: ${(e as Error).message}`, true);
+      return null;
+    }
+  }
+
+  /** Watch a snapshot from the level's start (REQ-121, DES-068). */
+  private async watch(name: string): Promise<void> {
+    const snap = await this.fetchSnapshot(name);
+    if (!snap) return;
+    const n = this.levels.findIndex((L) => L.id === snap.levelId) + 1;
+    this.startLevel(n, snap.level);
+    this.showToast('');
+    this.replay = new Replay(snap);
+    this.watchEnd = null;
+    this.useWorld(this.replay.world);
+    this.watchBar!.root.hidden = false;
+    this.setWatchSpeed(this.watchSpeed);
+    this.updateWatchBar();
+  }
+
+  private useWorld(w: World): void {
+    this.world = w;
+    this.renderer.setLevel(w);
+    this.stepper.reset();
+    this.resultTimer = 0;
+    this.aim = null;
+  }
+
+  private endReplay(): void {
+    this.replay = null;
+    if (this.watchBar) this.watchBar.root.hidden = true;
+  }
+
+  private watchPlayPause(): void {
+    const r = this.replay;
+    if (!r) return;
+    if (r.done) { this.watchSeek(1, false); return; }
+    this.stepper.paused = !this.stepper.paused;
+    this.overlay.hide();
+    this.updateWatchBar();
+  }
+
+  /** Jump to just before shot `k`; it waits there, paused, unless `pause` is false. */
+  private watchSeek(k: number, pause = true): void {
+    const r = this.replay;
+    if (!r) return;
+    r.seek(k);
+    this.watchEnd = null;
+    this.useWorld(r.world);
+    this.stepper.paused = pause;
+    this.overlay.hide();
+    this.updateWatchBar();
+  }
+
+  private setWatchSpeed(v: number): void {
+    this.watchSpeed = Math.min(0, Math.max(-3, v));
+    const x = 2 ** this.watchSpeed;
+    this.watchBar?.setSpeed(this.watchSpeed, x === 1 ? '×1' : `×${Number(x.toFixed(x < 0.2 ? 3 : 2))}`);
+  }
+
+  /** Play on from the replay's moment (REQ-121): the inputs so far are kept, the later ones dropped. */
+  private takeOver(): void {
+    const r = this.replay, w = this.world;
+    if (!r || !w) return;
+    this.inputs = r.played();
+    this.paidMadBreaks = w.madBreaks ?? 0;
+    this.paidClear = w.phase === 'cleared';
+    this.earned = 0;
+    this.endReplay();
+    this.stepper.paused = false;
+    this.overlay.hide();
+    this.showToast(w.phase === 'aiming' ? `Your shot: shot ${w.shot}` : '');
+  }
+
+  private updateWatchBar(): void {
+    const r = this.replay;
+    if (!r || !this.watchBar) return;
+    if (r.done && this.watchEnd === null) {
+      this.watchEnd = r.diverged ? `Replay stopped: ${r.diverged}`
+        : `End of the snapshot (shot ${r.snap.shot}, ${r.snap.phase})${hashWorld(r.world) === r.snap.hash ? '' : ', but the state differs: the game changed since'}`;
+    }
+    const status = this.watchEnd ?? `Watching · shot ${r.shot} of ${r.shots.length} · step ${r.world.time}`;
+    this.watchBar.set(status, !this.stepper.paused && !r.done, r.snap.note ?? '');
   }
 
   /** Opens in any phase (REQ-078): on a finished level the results screen waits until Resume. */
@@ -338,7 +449,7 @@ export class Game {
     if (!ev.length) return;
     playEffects(this.renderer, this.audio, ev);
     for (const e of ev) {
-      if (e.type === 'gem' && this.levelNo > 0) {
+      if (e.type === 'gem' && this.levelNo > 0 && !this.replay) {
         // A gem is collected at once (REQ-074); a gem or a coin pays mad money at once (REQ-082).
         if (!e.coin) this.store.collectGem(this.levels[this.levelNo - 1].id);
         this.earn(gemMoney(e.hp));
@@ -369,9 +480,19 @@ export class Game {
     const w = this.world;
     if (w) {
       const wasFlying = w.phase === 'flying';
-      const n = w.phase === 'flying' ? this.stepper.steps(dt) : 0;
+      const r = this.replay;
+      // Watching a snapshot (REQ-121): the replay feeds the recorded inputs, at the chosen speed.
+      const sdt = r ? dt * 2 ** this.watchSpeed : dt;
       const ev: GameEvent[] = [];
-      for (let i = 0; i < n && w.phase === 'flying'; i++) ev.push(...step(w));
+      if (r) {
+        const n = this.stepper.steps(sdt);
+        for (let i = 0; i < n && !r.done; i++) ev.push(...r.tick());
+        if (r.done) this.stepper.paused = true;
+        this.updateWatchBar();
+      } else {
+        const n = w.phase === 'flying' ? this.stepper.steps(dt) : 0;
+        for (let i = 0; i < n && w.phase === 'flying'; i++) ev.push(...step(w));
+      }
       this.handle(ev);
       if (wasFlying && w.phase !== 'flying') {
         // Blocks broken in madness volleys are paid at the end of each shot (REQ-082).
@@ -381,7 +502,7 @@ export class Game {
         this.setSpeed(1);
         this.aim = null;
       }
-      if ((w.phase === 'cleared' || w.phase === 'failed') && !this.overlay.visible) {
+      if (!r && (w.phase === 'cleared' || w.phase === 'failed') && !this.overlay.visible) {
         this.resultTimer += dt;
         if (this.resultTimer > 0.7) this.finish(w);
       }
@@ -391,24 +512,25 @@ export class Game {
       this.hud.stars.set(starFill(sn, w.level.stars), stars(sn, w.level.stars));
       this.hud.recallBtn.hidden = !(w.phase === 'flying' && w.canRecall);
       const mutual = canFireMutual(w);
-      const preview = this.aim?.dir && (w.phase === 'aiming' || mutual)
-        ? previewPath(mutual ? { ...w, launcherX: mutualOrigin(w) } : w, this.aim.dir)
+      const aimDir = r ? r.aim : this.aim?.dir;
+      const preview = aimDir && (w.phase === 'aiming' || (mutual && !r))
+        ? previewPath(mutual && !r ? { ...w, launcherX: mutualOrigin(w) } : w, aimDir)
         : null;
       this.lastPreviewLength = preview?.length ?? 0;
       // One faint line per twin volley the next shot will fire (Mirror, Top Mirror, Side Mirror).
-      const twins = preview && this.aim?.dir ? twinAims(w, this.aim.dir) : [];
+      const twins = preview && aimDir ? twinAims(w, aimDir) : [];
       const mirrorPreview = twins.length ? twins.map((t) => previewPath(t.behind ? { ...w, flipped: !w.flipped } : w, t.dir, 2, 900, t.start)) : null;
       this.renderer.draw(w, {
-        preview, mirrorPreview, aiming: this.aim !== null, cancel: this.aim !== null && !this.aim.dir, aimingMutual: mutual && this.aim !== null,
+        preview, mirrorPreview, aiming: r ? !!preview : this.aim !== null, cancel: !r && this.aim !== null && !this.aim.dir, aimingMutual: !r && mutual && this.aim !== null,
         mutualHeld: w.mutual.held, showFps: this.fps,
-      }, dt);
+      }, sdt);
     }
     requestAnimationFrame((tt) => this.frame(tt));
   }
 
   /** Mad money is saved as it is earned, so a failed attempt keeps it (REQ-082); only set levels pay. */
   private earn(n: number): void {
-    if (n <= 0 || this.levelNo <= 0) return;
+    if (n <= 0 || this.levelNo <= 0 || this.replay) return;
     this.earned += n;
     this.store.addMoney(n);
   }

@@ -168,6 +168,10 @@ button[hidden] { display: none; }
   .game:not(.fx) .hud [data-testid=pause] { grid-row: 3; grid-column: 1; }
   .game:not(.fx) .hud [data-testid=ff] { grid-row: 3; grid-column: 2; }
   .game:not(.fx) .hud [data-testid=recall] { grid-row: 3; grid-column: 3; }
+  /* Watching a snapshot (REQ-121): the bar fills the side column's empty foot. */
+  .game:not(.fx) .watch-bar { position: absolute; left: 0; bottom: 0; width: var(--side-w); box-sizing: border-box; background: transparent; gap: 10px; padding: 14px; }
+  .game:not(.fx) .watch-bar .watch-row { gap: 8px; }
+  .game:not(.fx) .watch-bar .fx-speed { width: 110px; }
   .game:not(.fx) .toast { left: calc(var(--side-w) + (100% - var(--side-w)) / 2); max-width: calc((100% - var(--side-w)) * 0.9); }
 }
 
@@ -198,12 +202,24 @@ button[hidden] { display: none; }
 .fx-thumb { flex: none; width: 52px; height: 76px; border-radius: 4px; background: #0c0f1e; object-fit: cover; }
 .fx-thumb-stage { position: fixed; left: -10000px; top: 0; width: 104px; height: 153px; }
 
-/* The snapshot browser (REQ-119): a filter, then one button per snapshot, newest first. */
+/* The snapshot browser (REQ-119, REQ-121): a filter, then one card per snapshot, newest first, to watch or resume. */
 .snap-filter { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: inherit; font: inherit; }
 .overlay .card:has(.snap-list) { width: min(620px, 92vw); max-width: none; box-sizing: border-box; }
 .snap-list { max-height: min(58vh, 520px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; padding-right: 4px; }
-.snap-list button.snap { flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; }
-.snap-list button.snap.done { opacity: 0.6; }
+.snap-list .snap { flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); }
+.snap-list .snap.done { opacity: 0.6; }
+.snap-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.snap-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.snap-actions button { padding: 6px 12px; min-width: 5.5em; }
 .snap-head small { opacity: 0.7; font-size: 12px; }
 .snap-when { font-size: 12px; color: var(--accent); }
 .snap-note { font-size: 12px; opacity: 0.85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+
+/* Watching a snapshot (REQ-121, DES-068): controls under the board, like the effects viewer's bar. */
+.watch-bar { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel); }
+.watch-bar[hidden] { display: none; }
+.watch-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.watch-btn { min-width: 3em; padding: 6px 12px; }
+.watch-status { font: 600 13px/1.3 system-ui, sans-serif; color: var(--accent); text-align: center; font-variant-numeric: tabular-nums; }
+.watch-note { font-size: 12px; opacity: 0.85; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.watch-note[hidden] { display: none; }
