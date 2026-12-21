@@ -12,7 +12,7 @@ import { createWorld } from '../src/sim/world';
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(19);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(20);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(PREVIEW_NUMBERS[i]).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
@@ -94,6 +94,23 @@ describe('concept preview levels (REQ-064)', () => {
       for (let i = 0; i < 720 && b.state === 'flying'; i++) if (step(w).some((e) => e.type === 'hit' && e.id === gem)) { ok++; break; }
     }
     expect(ok / n).toBeGreaterThan(0.35);
+  }, 30_000);
+  it('Web Breaker: balls turned heavy in the chimneys tear the webs over the gaps (REQ-123)', () => {
+    const L = PREVIEW_LEVELS.find((l) => l.name === 'Web Breaker')!;
+    expect(L.webs?.map((x) => x.webHp)).toEqual([12, 12, 12]);
+    const tearAims = (level: typeof L) => {
+      let n = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const a = (deg * Math.PI) / 180, w = createWorld(level);
+        let torn = false;
+        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 12, true, undefined, (ev) => { torn ||= ev.some((e) => e.type === 'webTear'); });
+        if (torn) n++;
+      }
+      return n;
+    };
+    expect(tearAims(L)).toBeGreaterThanOrEqual(6);
+    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'heavy' ? { ...t, kind: 'std' as const } : t))) };
+    expect(tearAims(plain)).toBe(0);
   }, 30_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;

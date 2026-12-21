@@ -416,6 +416,14 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.webId !== null) {
           const web = w.webs.find((x) => x.id === b.webId);
+          if (web && ball.mutation === 'heavy' && ball.pierce > 0) {
+            // A heavy ball with smashing power left tears the web as a shrike does and keeps going (REQ-122).
+            ball.pierce -= 1;
+            progress(ball);
+            tearWeb(w, web.id, k.r, k.c, ev);
+            rules.drain();
+            return 'pass';
+          }
           if (web && web.balls.length < web.capture && web.hp > 1) {
             web.balls.push(ball);
             w.captured += 1;

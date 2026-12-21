@@ -1,0 +1,64 @@
+{
+  "id": "p20",
+  "name": "Web Breaker",
+  "seed": 2020,
+  "volley": 14,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 6,
+  "madness": "mitosis",
+  "idea": "Webs plug the gaps in the steel shelf and swallow ordinary balls, but a ball that has hit a heavy block tears through them, so the two heavy blocks are the key to the room upstairs.",
+  "hint": "Concept: Web Breaker (draft). Webs catch ordinary balls. A heavy ball tears right through them.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
+    "4 4 4 4 4 4 4 *4 4 4 4 4 4 4 4",
+    ". . . . . . . . . . . . . . .",
+    "# # . # # # # . # # # # . # #",
+    ". w4 . w4 . . w4 . w4 . . w4 . w4 .",
+    ". w4 . w4 . . w4 . w4 . . w4 . w4 .",
+    "3 3 . . . 3 . . . 3 . . . 3 3",
+    "3 3 . . . 3 . . . 3 . . . 3 3",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "2 2 2 . . 2 2 . 2 2 . . 2 2 2",
+    "2 2 2 . . 2 2 . 2 2 . . 2 2 2",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "webs": [
+    {
+      "row": 15,
+      "col": 2,
+      "webHp": 12,
+      "balls": 2
+    },
+    {
+      "row": 15,
+      "col": 7,
+      "webHp": 12,
+      "balls": 2
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "webHp": 12,
+      "balls": 2
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 7
+    },
+    {
+      "atShot": 5,
+      "col": 2
+    },
+    {
+      "atShot": 7,
+      "col": 12
+    }
+  ]
+}

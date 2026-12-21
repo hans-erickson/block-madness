@@ -477,6 +477,21 @@ describe('cages, torn webs, and levels that start in trouble (REQ-111..REQ-113)'
     expect(w.captured).toBe(0);
     expect(w.webs.length).toBe(0);
   });
+  it('a heavy ball tears through a web instead of being caught (REQ-122)', () => {
+    const play = (heavy: boolean) => {
+      const w = make(['# # # # #', '9 9 9 . 9'], { volley: 1, lowestRow: 12, webs: [{ row: 12, col: 3 }] });
+      w.launcherX = X(3);
+      fire(w, UP);
+      while (w.balls[0].state !== 'flying') step(w);
+      if (heavy) { w.balls[0].mutation = 'heavy'; w.balls[0].pierce = 3; }
+      let tears = 0, caught = 0;
+      run(w, 240 * 2, (ev) => { for (const e of ev) { if (e.type === 'webTear') tears++; if (e.type === 'capture') caught++; } });
+      return { tears, caught, hp: w.webs[0]?.hp };
+    };
+    expect(play(false)).toEqual({ tears: 0, caught: 1, hp: 7 });
+    // Up through the web, off the steel just above, and back out: one pass, one tear of 4.
+    expect(play(true)).toEqual({ tears: 1, caught: 0, hp: 4 });
+  });
   it('shrikes go for different spiders while there are enough', () => {
     const w = hold(make(['9 9 9 9 9 9 9 9 9 9', '9 9 9 . 9 . 9 9 9 9'], { volley: 5, lowestRow: 12, webs: [{ row: 12, col: 3 }, { row: 12, col: 5 }], birds: [{ row: 8, col: 3, kind: 'shrike' }, { row: 7, col: 3, kind: 'shrike' }] }));
     run(w, 10);
