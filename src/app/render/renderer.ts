@@ -1928,7 +1928,8 @@ export class Renderer {
     plate.addColorStop(0, '#8a919f'); plate.addColorStop(1, '#5c6370');
     g.fillStyle = plate;
     g.beginPath(); g.roundRect(x0 + CELL_INSET, y0 + CELL_INSET, CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET, px(4)); g.fill();
-    const dirs = ([[0, -1, r - 1, c], [0, 1, r + 1, c], [-1, 0, r, c - 1], [1, 0, r, c + 1]] as const)
+    // Row numbers grow upward and screen y downward: the cell drawn above is row r + 1.
+    const dirs = ([[0, -1, r + 1, c], [0, 1, r - 1, c], [-1, 0, r, c - 1], [1, 0, r, c + 1]] as const)
       .filter(([, , nr, nc]) => grid[nr]?.[nc]?.t === 'fuseLine');
     const arms = dirs.length ? dirs.map(([dx, dy]) => [dx, dy] as const) : [[-1, 0], [1, 0]] as const;
     const reach = dirs.length ? CELL / 2 : CELL * 0.3;

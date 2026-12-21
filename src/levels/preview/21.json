@@ -4,12 +4,12 @@
   "seed": 2021,
   "volley": 10,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 6,
   "madness": "mitosis",
-  "idea": "The vault's only key is sealed in steel at the end of a long fuse line, so a ball must pick up fire from the steel fire blocks and hit the fuse's loose end, and then the spark creeps all the way along the tube to the key while you play on.",
+  "idea": "The vault's only key is sealed in steel at the end of a long fuse line, so a ball must pick up fire and hit the fuse's loose end, and then the spark creeps all the way along the tube to the key while you play on; once the fire block in the middle is gone, only a careful bank off the steel fire block on the right still lights it.",
   "hint": "Concept: Slow Fuse (draft). A fire ball lights the fuse's loose end. Give the spark time to reach the key.",
   "rows": [
     ". . . . . . . . . . . . . . .",
@@ -20,11 +20,11 @@
     "# # D@1 D@1 D@1 # # . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     "# # # # # # # # # # # # # . .",
-    "# 3!1 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ # . .",
+    "# 3!1 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ # #f .",
     "# # # # # # # # # # # ~ # . .",
     ". . . . . . . . . . # ~ # . .",
     ". 2 2 . . 2 2 . . . . ~ . . .",
-    ". 2 2 . . 2 2 . . . . . . #f #f",
+    ". 2 2 . . 2 2 f6 . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ]
 }
