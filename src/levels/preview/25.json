@@ -12,8 +12,8 @@
     ". . . . . . . . . . . . . . .",
     "6 6 6 # # . # # # . # # 6 6 6",
     "6 6 6 # . . . . . . . # 6 6 6",
-    "5 5 5 # 7 7 7 7 7 7 7 # 5 5 5",
-    ". . . # 6 6 6 6 6 6 6 # . . .",
+    "5 5 5 # . # . # . # . # 5 5 5",
+    ". . . # # 6 # 6 # 6 # # . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . U . U . U . . . . .",
@@ -24,24 +24,28 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "Spiders drop through two holes in a low steel ceiling and crawl along a short gallery over the blocks. A ball charged by a push block lifts a column into the gallery, and a spider standing on it is crushed against the steel, which pays the spider bounty.",
-  "hint": "Concept: Crusher (draft). A push block charges a ball; the next block it hits moves up. A spider pushed into the steel is crushed.",
+  "idea": "Spiders drop through two holes in a low steel ceiling and crawl along a steel gallery floor to its gaps, where each spins a tough web over a steel piston. A ball charged by a push block that hits a piston from below drives it up into the web: the web stays put, the spider is crushed and pays the spider bounty, and the balls it held fly out below. Shooting a web down takes far longer.",
+  "hint": "Concept: Crusher (draft). A push block charges a ball; the next block it hits moves up. Drive the steel under a web up into it to crush the spider.",
   "spiders": [
     {
       "atShot": 1,
-      "col": 5
+      "col": 5,
+      "webHp": 16
     },
     {
       "atShot": 2,
-      "col": 9
+      "col": 9,
+      "webHp": 16
     },
     {
       "atShot": 4,
-      "col": 5
+      "col": 5,
+      "webHp": 16
     },
     {
       "atShot": 6,
-      "col": 9
+      "col": 9,
+      "webHp": 16
     }
   ]
 }

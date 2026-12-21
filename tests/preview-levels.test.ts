@@ -158,9 +158,19 @@ describe('concept preview levels (REQ-064)', () => {
     expect(L.rows.flat().filter((t) => t.t === 'block' && t.beacon)).toHaveLength(1);
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'gem'))).toBeGreaterThanOrEqual(4);
   }, 60_000);
-  it('Crusher: pushes crush spiders against the gallery ceiling (REQ-132)', () => {
-    // The first spider lands during the first shot; second shots then crush it.
-    expect(sweep(named('Crusher'), (ev) => ev.some((e) => e.type === 'spiderFall' && e.crushed), undefined, 90)).toBeGreaterThanOrEqual(6);
+  it('Crusher: the first spider webs over a steel piston, and second shots drive the piston up and crush it (REQ-132)', () => {
+    const L = named('Crusher');
+    // The first spider webs in a gap of the steel gallery floor during the first shot.
+    const w = createWorld(L);
+    playShot(w, { dir: [0, -1] }, 1, 240 * 15, true);
+    const web = w.spiders.find((s) => s.state === 'webbing')!;
+    expect(web).toBeDefined();
+    const c = web.col, r = w.grid.findIndex((row) => row[c]?.t === 'block' && row[c]?.kind === 'web');
+    expect(w.grid[r][c]).toMatchObject({ kind: 'web' });
+    expect(w.grid[r - 1][c]).toMatchObject({ kind: 'steel' });
+    expect(w.grid[r + 2][c]).toMatchObject({ kind: 'steel' });
+    // Second shots crush it, breaking the web.
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'spiderFall' && e.crushed) && ev.some((e) => e.type === 'webBreak'), undefined, 90)).toBeGreaterThanOrEqual(10);
   }, 90_000);
   it('Slow Fuse: the vault opens only when a fire ball lights the fuse (REQ-125)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Slow Fuse')!;

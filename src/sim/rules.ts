@@ -364,8 +364,12 @@ export class Rules {
     if (web.hp <= 0) this.breakWeb(web);
   }
 
-  /** A broken web block disappears with its spider, and its captured balls fly out of it (REQ-019). */
-  breakWeb(web: Web): void {
+  /**
+   * A broken web block disappears with its spider, and its captured balls fly out of it (REQ-019). A web
+   * crushed by a push (REQ-127) passes `crush`: its spider's fall pays, and the balls fly out of `crush.out`,
+   * the cell the pushed column left, since the web's own cell is filled.
+   */
+  breakWeb(web: Web, crush?: { out: { r: number; c: number } }): void {
     const w = this.w;
     w.webs = w.webs.filter((x) => x !== web);
     let at: { r: number; c: number } | null = null;
@@ -379,13 +383,13 @@ export class Rules {
     }));
     // The spider falls off its broken web, as when it loses its last HP (REQ-019).
     const sp = w.spiders.find((s) => s.id === web.spiderId);
-    if (sp) this.ev.push({ type: 'spiderFall', x: sp.x, y: sp.y, spider: sp.type });
+    if (sp) this.ev.push(crush ? { type: 'spiderFall', x: sp.x, y: sp.y, spider: sp.type, pays: true, crushed: true } : { type: 'spiderFall', x: sp.x, y: sp.y, spider: sp.type });
     w.spiders = w.spiders.filter((s) => s.id !== web.spiderId);
     const held = web.balls.length;
     w.captured -= held;
     const pos = at as { r: number; c: number } | null;
     this.ev.push({ type: 'webBreak', webId: web.id, r: pos ? pos.r : -1, c: pos ? pos.c : -1, held, spider: sp ? sp.type : 'standard' });
-    if (at && held > 0) this.release(web, at);
+    if (at && held > 0) this.release(web, crush ? crush.out : at);
   }
 
   private release(web: Web, { r, c }: { r: number; c: number }): void {

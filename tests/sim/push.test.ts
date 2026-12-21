@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fire, step } from '../../src/sim/sim';
 import { BALL_SPEED, CELL, cellY, type GameEvent, type World } from '../../src/sim/types';
-import { createWorld, makeBall } from '../../src/sim/world';
+import { addWeb, createWorld, makeBall } from '../../src/sim/world';
 import { lvl, X } from './helpers';
 
 /** Rows (top→bottom) padded to 15 columns; column 7 is the test column. */
@@ -105,6 +105,32 @@ describe('push blocks (REQ-050, DES-019)', () => {
     for (let i = 0; i < 2000 && !all.some((e) => e.type === 'push'); i++) all.push(...step(w));
     expect(all.find((e) => e.type === 'spiderFall')).toMatchObject({ pays: true, crushed: true });
     expect(w.spiders).not.toContain(s);
+  });
+  it('a push presses the blocks under a web into it: the web stays, its spider is crushed, and its balls fly out of the cell the column left (REQ-127)', () => {
+    // Rows 10 and 11 hold blocks; the web is in row 12 with steel above it in row 13.
+    const w = createWorld(lvl(col7(['#', '.', '9', '9']), { lowestRow: 10 }));
+    addWeb(w, 12, 7, 'standard', 5, 2);
+    const steelId = w.grid[13][7]!.id, top = w.grid[11][7]!.id, bottom = w.grid[10][7]!.id;
+    const spider = w.spiders[0];
+    w.phase = 'flying';
+    const b = makeBall(w, 0);
+    Object.assign(b, { state: 'flying', x: X(7), y: cellY(9) + CELL / 2, vx: 0, vy: -BALL_SPEED, charged: true });
+    w.balls = [b];
+    const all: GameEvent[] = [];
+    for (let i = 0; i < 2000 && !all.some((e) => e.type === 'push'); i++) all.push(...step(w));
+    expect(all.find((e) => e.type === 'spiderFall')).toMatchObject({ pays: true, crushed: true });
+    expect(all.find((e) => e.type === 'webBreak')).toMatchObject({ r: 12, c: 7, held: 2 });
+    expect(w.spiders).not.toContain(spider);
+    expect(w.webs).toHaveLength(0);
+    expect(w.captured).toBe(0);
+    expect(ids(w, [10, 11, 12, 13])).toEqual([null, bottom, top, steelId]);
+    const out = w.balls.filter((x) => x !== b);
+    expect(out).toHaveLength(2);
+    for (const o of out) {
+      expect(o.state).toBe('flying');
+      expect(Math.floor(o.x / CELL)).toBe(7);
+      expect(o.y).toBeCloseTo(cellY(10) + CELL / 2);
+    }
   });
 });
 
