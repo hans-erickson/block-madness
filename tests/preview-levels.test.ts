@@ -12,7 +12,7 @@ import { createWorld } from '../src/sim/world';
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(20);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(21);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(PREVIEW_NUMBERS[i]).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
@@ -112,6 +112,25 @@ describe('concept preview levels (REQ-064)', () => {
     const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'heavy' ? { ...t, kind: 'std' as const } : t))) };
     expect(tearAims(plain)).toBe(0);
   }, 30_000);
+  it('Slow Fuse: the vault opens only when a fire ball lights the fuse (REQ-125)', () => {
+    const L = PREVIEW_LEVELS.find((l) => l.name === 'Slow Fuse')!;
+    const aims = (level: typeof L) => {
+      let lit = 0, opened = 0, both = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const a = (deg * Math.PI) / 180, w = createWorld(level);
+        let l = false;
+        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 15, true, undefined, (ev) => { l ||= ev.some((e) => e.type === 'fuseLit'); });
+        const o = !!w.channels?.['1'];
+        if (l) lit++; if (o) opened++; if (l && o) both++;
+      }
+      return { lit, opened, both };
+    };
+    const r = aims(L);
+    expect(r.lit).toBeGreaterThanOrEqual(5);
+    expect(r.both).toBe(r.opened);
+    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'fire' ? { ...t, kind: 'std' as const } : t))) };
+    expect(aims(plain).opened).toBe(0);
+  }, 60_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {

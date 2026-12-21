@@ -26,6 +26,7 @@ function tokenPieces(t: Token): string[] {
     case 'gate': return t.ch ? ['gate', 'switched gate'] : ['gate'];
     case 'channel': return t.ch ? ['channel', 'switched channel'] : ['channel'];
     case 'emag': return ['electromagnet'];
+    case 'fuseLine': return ['fuse line'];
     case 'well': return [t.pole ? (t.swap ? 'pole-swapping magnet' : 'magnet') : 'gravity well', ...(t.ch ? [t.pole ? 'switched magnet' : 'switched gravity well'] : [])];
     case 'switch': return [t.ch === PLANE_CH ? 'board switch' : t.timer ? 'timer switch' : t.fuse ? 'fuse switch' : 'switch'];
     case 'door': return [t.pole ? 'filter' : t.cage ? 'cage' : t.and ? 'two-key door' : 'door'];

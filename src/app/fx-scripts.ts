@@ -464,6 +464,20 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(9) + CELL / 2;
     return { world: w, events: [], simulate: 5 };
   } },
+  { id: 'fuseLine', event: 'fuseLit', name: 'A fire ball lights a fuse line; the spark creeps along it, lighting the blocks beside it, and burns out the key', stage: () => {
+    // A fire ball hits the loose end (REQ-124). The spark runs left along the line at 4 cells a second, sets the row
+    // of blocks under it burning, and burns out the key at the far end, which opens the doors below.
+    const w = flying(stage([
+      '.', '# # # # # # # # # # # # . . .', '# 3!1 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ . . .', '# # 3 3 3 3 3 3 3 3 3 # . . .', '.', '.',
+      'D@1 D@1 D@1 . . . . . . . . . . . .', '. 5 5 . . . . . . . . . . . .',
+    ], { volley: 1, lowestRow: 8 }));
+    let end: [number, number] = [0, 0];
+    w.grid.forEach((row, r) => row.forEach((x, c) => { if (x?.t === 'fuseLine' && c > end[1]) end = [r, c]; }));
+    const y = cellY(end[0]) + CELL / 2;
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', mutation: 'fire', x: cellX(end[1] + 3) + CELL / 2, y, vx: -1500, vy: 0 });
+    w.launcherX = cellX(12) + CELL / 2;
+    return { world: w, events: [], simulate: 6 };
+  } },
   // Pieces built ahead of their levels (REQ-086..REQ-097); AHEAD below names those that no level uses yet.
   { id: 'birdCatch', event: 'birdCatch', name: 'A bird catches a ball and throws it at a block', stage: () => {
     const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9'], { volley: 6, lowestRow: 14, birds: [{ row: 9, col: 4 }, { row: 11, col: 11, dir: 'left', speed: 200 }] });
@@ -900,7 +914,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fuseLine: 12, birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

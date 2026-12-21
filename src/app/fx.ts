@@ -64,6 +64,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   birdRelease: { name: 'Bird lets a ball go' },
   uncage: { name: 'A bird gets out of its cage', visual: (r, e) => r.uncage(e.x, e.y, e.ch) },
   webTear: { name: 'A shrike tears a web', visual: (r, e) => r.webTear(e.r, e.c) },
+  fuseLit: { name: 'A fuse line burns', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#ffd27a', 6, e.r * 17 + e.c * 5, 220); } },
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },

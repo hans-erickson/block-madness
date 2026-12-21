@@ -181,9 +181,17 @@ export interface Door { t: 'door'; id: number; ch: string; open: boolean;
   cage?: true;
   /** A filter (REQ-093): empty space for balls of this pole, solid for all others. */
   pole?: Pole }
+/**
+ * Fuse line (REQ-124): not solid; a fire or Magma ball crossing it, or a burning block next to it, lights it. The spark
+ * burns for `SPARK_STEPS`, lights the blocks beside the cell, then the cell is gone and the spark moves to the next
+ * cells of the line. `lit` counts the steps left; absent while unlit.
+ */
+export interface FuseLine { t: 'fuseLine'; id: number; lit?: number }
+/** Steps a fuse-line cell burns before its spark moves on (REQ-124): 4 cells a second. */
+export const SPARK_STEPS = 60;
 /** Tunnel between the planes (REQ-067): one at the same cell on both planes. */
 export interface Tunnel { t: 'tunnel'; id: number; lastShot: number }
-export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Emag | Gate | Channel | Switch | Door | Tunnel;
+export type Cell = Block | Pickup | Laser | Spinner | Bumper | Portal | Accel | Well | Emag | Gate | Channel | Switch | Door | Tunnel | FuseLine;
 /** Channel color by switch channel (REQ-065). */
 export const CHANNEL_COLOR: Record<string, string> = { '1': '#ff6bd6', '2': '#6bc8ff', '3': '#ffb347', '4': '#9dff6b' };
 export const channelColor = (ch: string): string => CHANNEL_COLOR[ch] ?? '#ffffff';
@@ -398,7 +406,8 @@ export type Token =
   | { t: 'channel'; dir: number; ch?: string }
   | { t: 'switch'; ch: string; timer?: true; fuse?: true }
   | { t: 'door'; ch: string; open: boolean; pole?: Pole; and?: string; cage?: true }
-  | { t: 'tunnel' };
+  | { t: 'tunnel' }
+  | { t: 'fuseLine' };
 
 /** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */
 export interface PlaneState { grid: (Cell | null)[][]; walls: MovingWall[]; spiders: Spider[]; webs: Web[] }
@@ -495,6 +504,8 @@ export interface World {
   flipped?: boolean;
   /** Some steel is warm (REQ-068): the sim heats or cools it each step until none is. */
   heating?: boolean;
+  /** The level has fuse lines (REQ-124), so the sim runs their sparks. */
+  fuses?: true;
   /** The tornado rescuing trapped balls (REQ-079, DES-041), while one is on the board. */
   tornado?: Tornado;
   /** Tornadoes summoned in this attempt; later ones come sooner (REQ-079). Unset until the first. */
@@ -596,6 +607,7 @@ export type GameEvent = (
   | { type: 'rotor'; id: number; turn: number }
   | { type: 'gate'; id: number }
   | { type: 'channel'; r: number; c: number; dir: number }
+  | { type: 'fuseLit'; r: number; c: number }
   | { type: 'switch'; id: number; ch: string; on: boolean }
   /** A paddle starts to swing (REQ-097). */
   | { type: 'paddle'; id: number; on: boolean }

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { VIEWER, speedAt, speedLabel, uncoveredEffects } from '../../src/app/fx-scripts';
+import { step } from '../../src/sim/sim';
 
 describe('effects viewer list (REQ-053)', () => {
+  it('the fuse-line entry burns its whole line and opens the doors (REQ-124)', () => {
+    const w = VIEWER.find((v) => v.id === 'fuseLine')!.stage().world;
+    let lit = 0;
+    for (let i = 0; i < 240 * 6; i++) lit += step(w).filter((e) => e.type === 'fuseLit').length;
+    expect(lit).toBe(10);
+    expect(w.channels?.['1']).toBe(true);
+  });
   it('shows every registry effect', () => expect(uncoveredEffects()).toEqual([]));
   it('stages every entry', () => {
     for (const v of VIEWER) {

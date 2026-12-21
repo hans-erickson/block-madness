@@ -6,9 +6,9 @@ import {
   cellX, cellY,
   type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, isBreakable,
 } from './types';
-import { blockAt, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
+import { blockAt, forEachCell, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, CHANNEL_VEC, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
-import { BURN_STEPS, BURN_TICK, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
+import { SPARK_STEPS, BURN_STEPS, BURN_TICK, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
 /**
  * Toggle a switch channel (REQ-065, DES-028) on both planes: gates reverse, doors open or close, wells
@@ -202,6 +202,31 @@ export class Rules {
     if (b.kind === 'flare') this.ev.push({ type: 'flare', r: d.r, c: d.c, broke: b.hp <= 0 }); // REQ-070
     if (b.kind === 'jar' && b.hp <= 0) this.ev.push({ type: 'jar', r: d.r, c: d.c }); // REQ-100
     if (b.hp <= 0) this.breakBlock(b, d.r, d.c, d.source);
+  }
+
+  /** Light the fuse line at (r, c) if it is unlit (REQ-124): its spark sets the blocks beside it burning. */
+  lightFuse(r: number, c: number): void {
+    const cell = this.w.grid[r]?.[c];
+    if (!cell || cell.t !== 'fuseLine' || cell.lit !== undefined) return;
+    cell.lit = SPARK_STEPS;
+    this.ev.push({ type: 'fuseLit', r, c });
+    for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) this.ignite(nr, nc);
+  }
+
+  /** Every lit fuse line burns one step; a burnt-out cell is gone and its spark lights the line's next cells (REQ-124). */
+  burnFuses(all = false): void {
+    const w = this.w;
+    for (;;) {
+      const out: [number, number][] = [];
+      forEachCell(w, (cell, r, c) => {
+        if (cell.t !== 'fuseLine' || cell.lit === undefined) return;
+        cell.lit = all ? 0 : cell.lit - 1;
+        if (cell.lit <= 0) out.push([r, c]);
+      });
+      for (const [r, c] of out) w.grid[r][c] = null;
+      for (const [r, c] of out) for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) this.lightFuse(nr, nc);
+      if (!all || !out.length) return;
+    }
   }
 
   /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
@@ -508,6 +533,11 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
           ev.push({ type: 'crumble', r: k.r, c: k.c, broke: !left || left.id !== b.id });
           return 'pass';
         }
+        return 'reflect';
+      }
+      if (kind === 'fuseLine') {
+        // A fire or Magma ball lights the fuse line it hits; otherwise it is steel (REQ-124).
+        if (isNew && (ball.mutation === 'fire' || ball.mad.includes('magma'))) { rules.lightFuse(k.r, k.c); rules.drain(); }
         return 'reflect';
       }
       if (kind === 'accel' && isNew) {

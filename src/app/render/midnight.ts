@@ -179,6 +179,10 @@ export class Midnight {
         // Light from the bright board falls through the tunnel (REQ-105).
         cut(cx, cy, LIGHT.tunnel * CELL, 0.55);
         coolGlows.push({ x: cx, y: cy, r: CELL * 0.7, a: 0.1 });
+      } else if (cell.t === 'fuseLine' && cell.lit !== undefined) {
+        // A burning fuse line lights its way (REQ-124).
+        cut(cx, cy, LIGHT.spinner * CELL, 0.8);
+        warmGlows.push({ x: cx, y: cy, r: CELL, a: 0.3 });
       } else if (cell.t === 'portal' || cell.t === 'channel' || cell.t === 'pickup' || cell.t === 'switch' || cell.t === 'tunnel') {
         cut(cx, cy, LIGHT.faint * CELL, 0.35);
       }

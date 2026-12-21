@@ -44,6 +44,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
     case 'accel': return { t: 'accel', id: newId(w) };
     case 'emag': return { t: 'emag', id: newId(w), ...(tok.ch ? { ch: tok.ch, off: !!tok.off } : {}) };
     case 'well': return tok.pole ? { t: 'well', id: newId(w), pole: tok.pole, ...(tok.ch ? { ch: tok.ch, off: !!tok.off } : {}), ...(tok.swap ? { swap: true as const } : {}) } : tok.ch ? { t: 'well', id: newId(w), ch: tok.ch, off: !!tok.off } : { t: 'well', id: newId(w) };
+    case 'fuseLine': return { t: 'fuseLine', id: newId(w) };
     case 'channel': return tok.ch ? { t: 'channel', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'channel', id: newId(w), dir: tok.dir };
     case 'gate': return tok.ch ? { t: 'gate', id: newId(w), dir: tok.dir, ch: tok.ch } : { t: 'gate', id: newId(w), dir: tok.dir };
     case 'switch': return { t: 'switch', id: newId(w), ch: tok.ch, lastShot: 0, ...(tok.timer ? { timer: true as const } : {}), ...(tok.fuse ? { fuse: true as const } : {}) };
@@ -131,6 +132,7 @@ export function createWorld(level: Level): World {
     onPlane(w, b.board === 'B' ? 1 : 0, () => { w.birds![i].cage = w.grid[b.row][b.col]!.id; });
   });
   for (const s of level.webs ?? []) addWeb(w, s.row, s.col, s.type, typeWebHp(s.type, s.webHp), s.balls);
+  if ([...level.rows, ...(level.back ?? [])].some((row) => row.some((t) => t.t === 'fuseLine'))) w.fuses = true;
   spawnSpiders(w, []);
   return w;
 }

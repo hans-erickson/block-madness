@@ -2,7 +2,7 @@
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, type BirdKind, type Block, type Channel, type Door, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, SPARK_STEPS, type BirdKind, type Block, type Cell, type Channel, type Door, type FuseLine, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -1338,6 +1338,7 @@ export class Renderer {
             break;
           }
           case 'channel': this.drawChannel(cell, x0, y0); break;
+          case 'fuseLine': this.drawFuseLine(cell, w.grid, r, c, x0, y0); break;
           case 'gate': {
             // One-way gate (REQ-060): a bar with chevrons pointing the way balls may cross.
             const v = cell.dir === 'up' || cell.dir === 'down';
@@ -1919,6 +1920,48 @@ export class Renderer {
    * A channel (REQ-104): a teal tile with chevrons running its way, eased toward its direction the short way round
    * when a switch turns it.
    */
+  /** A fuse line (REQ-124): a steel plate with a cord in a groove, joined to its neighbors; a lit cell shows the spark eating along it. */
+  private drawFuseLine(cell: FuseLine, grid: (Cell | null)[][], r: number, c: number, x0: number, y0: number): void {
+    const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+    const plate = g.createLinearGradient(x0, y0, x0, y0 + CELL);
+    plate.addColorStop(0, '#8a919f'); plate.addColorStop(1, '#5c6370');
+    g.fillStyle = plate;
+    g.beginPath(); g.roundRect(x0 + CELL_INSET, y0 + CELL_INSET, CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET, px(4)); g.fill();
+    const dirs = ([[0, -1, r - 1, c], [0, 1, r + 1, c], [-1, 0, r, c - 1], [1, 0, r, c + 1]] as const)
+      .filter(([, , nr, nc]) => grid[nr]?.[nc]?.t === 'fuseLine');
+    const arms = dirs.length ? dirs.map(([dx, dy]) => [dx, dy] as const) : [[-1, 0], [1, 0]] as const;
+    const reach = dirs.length ? CELL / 2 : CELL * 0.3;
+    // How much of the cell is left: a lit cell burns down from full to nothing over SPARK_STEPS.
+    const left = cell.lit === undefined ? 1 : cell.lit / SPARK_STEPS;
+    g.save();
+    g.lineCap = 'round';
+    for (const [w, col] of [[px(11), 'rgba(20,12,6,0.85)'], [px(7), cell.lit === undefined ? '#b98a4e' : '#6b4a2a']] as const) {
+      g.strokeStyle = col; g.lineWidth = w;
+      g.beginPath();
+      for (const [dx, dy] of arms) { g.moveTo(cx, cy); g.lineTo(cx + dx * reach * left, cy + dy * reach * left); }
+      g.stroke();
+    }
+    if (cell.lit === undefined) {
+      // Twist marks, so it reads as a cord.
+      g.strokeStyle = 'rgba(70,45,20,0.8)'; g.lineWidth = px(1.5);
+      for (const [dx, dy] of arms) for (const t of [0.3, 0.7]) {
+        const x = cx + dx * reach * t, y = cy + dy * reach * t;
+        g.beginPath(); g.moveTo(x - dy * px(3) - dx * px(2), y - dx * px(3) - dy * px(2)); g.lineTo(x + dy * px(3) + dx * px(2), y + dx * px(3) + dy * px(2)); g.stroke();
+      }
+    } else {
+      const flick = 0.75 + 0.25 * Math.sin(this.time * 40 + r * 3 + c);
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.45);
+      glow.addColorStop(0, `rgba(255,240,180,${0.95 * flick})`);
+      glow.addColorStop(0.35, `rgba(255,170,60,${0.6 * flick})`);
+      glow.addColorStop(1, 'rgba(255,120,30,0)');
+      g.fillStyle = glow;
+      g.beginPath(); g.arc(cx, cy, CELL * 0.45, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff6d8';
+      g.beginPath(); g.arc(cx, cy, px(4), 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+
   private drawChannel(cell: Channel, x0: number, y0: number): void {
     const g = this.ctx;
     const target = (cell.dir * Math.PI) / 4;

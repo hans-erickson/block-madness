@@ -65,6 +65,7 @@ export function parseToken(tok: string): Token | null {
   const sw = /^S([1-9])([tx]?)$/.exec(tok); // `t` flips back after a while, `x` burns out (REQ-089)
   if (sw) return { t: 'switch', ch: sw[1], ...(sw[2] === 't' ? { timer: true as const } : sw[2] === 'x' ? { fuse: true as const } : {}) };
   if (tok === 'T') return { t: 'tunnel' };
+  if (tok === '~') return { t: 'fuseLine' }; // REQ-124
   if (tok === 'F') return { t: 'switch', ch: PLANE_CH };
   if (tok === '.') return { t: 'empty' };
   if (tok === '#') return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false };

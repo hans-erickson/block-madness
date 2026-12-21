@@ -6,9 +6,9 @@ import { BIRD_R, DIVE_DEPTH, birdTarget } from '../../src/sim/birds';
 import { cloneWorld } from '../../src/sim/clone';
 import { hashWorld } from '../../src/sim/hash';
 import { parseLevel, parseToken } from '../../src/sim/level';
-import { TIMER_STEPS, peckSwitch, toggleChannel } from '../../src/sim/rules';
+import { Rules, TIMER_STEPS, peckSwitch, toggleChannel } from '../../src/sim/rules';
 import { fire, recall, step } from '../../src/sim/sim';
-import { BALL_R, CELL, COLS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_R, CELL, COLS, SPARK_STEPS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { scaleLevelJson } from '../../tools/human';
 import { UP, X, lvl } from './helpers';
@@ -646,3 +646,65 @@ describe('Moonlight madness (REQ-102)', () => {
     expect(a.grid.map((r) => r.map((c) => (c?.t === 'block' ? c.hp : 0)))).toEqual(b.grid.map((r) => r.map((c) => (c?.t === 'block' ? c.hp : 0))));
   });
 });
+
+describe('fuse lines (REQ-124)', () => {
+  const make = (rows: string[], o: object = {}) => createWorld(parseLevel(json(rows, { lowestRow: 10, ...o })).level!);
+  const hold = (w: World) => { w.phase = 'flying'; w.balls.push(makeBall(w, 1e9)); return w; };
+  const cells = (w: World, t: string) => { const o: [number, number][] = []; w.grid.forEach((row, r) => row.forEach((x, c) => { if (x?.t === t) o.push([r, c]); })); return o; };
+  it('parses as a cord laid in steel', () => {
+    expect(parseToken('~')).toEqual({ t: 'fuseLine' });
+    expect(make(['9 9', '~ ~']).fuses).toBe(true);
+    expect(make(['9 9', '. .']).fuses).toBeUndefined();
+  });
+  it('a spark creeps along the line at 4 cells a second, lighting the blocks beside it', () => {
+    const w = hold(make(['5 5 5 5 5', '~ ~ ~ ~ ~']));
+    const [r, c] = cells(w, 'fuseLine')[0];
+    new Rules(w, []).lightFuse(r, c);
+    const lit = () => cells(w, 'fuseLine').filter(([a, b]) => (w.grid[a][b] as { lit?: number }).lit !== undefined).map(([, b]) => b);
+    expect(lit()).toEqual([0]);
+    run(w, SPARK_STEPS);
+    expect(lit()).toEqual([1]);
+    expect(cells(w, 'fuseLine')).toHaveLength(4);
+    run(w, 3 * SPARK_STEPS);
+    expect(lit()).toEqual([4]);
+    run(w, SPARK_STEPS);
+    expect(cells(w, 'fuseLine')).toHaveLength(0);
+    // Each block above the line was set burning as the spark passed it.
+    const burning = w.grid[r + 1].slice(0, 5).map((x) => (x?.t === 'block' ? x.burn > 0 : null));
+    expect(burning).toEqual([true, true, true, true, true]);
+  });
+  it('a fire ball hitting it lights it; a plain ball just bounces off', () => {
+    const play = (fireBall: boolean) => {
+      const w = make(['# # # # #', '. . . 9 .', '. . . ~ .'], { volley: 1 });
+      w.launcherX = X(3);
+      fire(w, UP);
+      while (w.balls[0].state !== 'flying') step(w);
+      if (fireBall) w.balls[0].mutation = 'fire';
+      let lit = 0;
+      run(w, 120, (ev) => { lit += ev.filter((e) => e.type === 'fuseLit').length; });
+      return lit;
+    };
+    expect(play(false)).toBe(0);
+    expect(play(true)).toBe(1);
+  });
+  it('a burning block lights the line beside it', () => {
+    const w = hold(make(['5 . .', '~ ~ ~']));
+    const [r, c] = cells(w, 'fuseLine')[0];
+    new Rules(w, []).ignite(r + 1, c);
+    let lit = 0;
+    run(w, 2, (ev) => { lit += ev.filter((e) => e.type === 'fuseLit').length; });
+    expect(lit).toBe(1);
+  });
+  it('a line still burning when the shot ends burns through at once, and its blocks take their burn', () => {
+    const w = make(['3 3 3 3 3 3', '~ ~ ~ ~ ~ ~', '9'], { volley: 1 });
+    w.launcherX = X(10);
+    fire(w, UP);
+    const [r, c] = cells(w, 'fuseLine')[0];
+    new Rules(w, []).lightFuse(r, c);
+    run(w, 240 * 30);
+    expect(w.phase).toBe('aiming');
+    expect(cells(w, 'fuseLine')).toHaveLength(0);
+    expect(w.grid[r + 1].slice(0, 6).every((x) => x === null)).toBe(true);
+  });
+});
+

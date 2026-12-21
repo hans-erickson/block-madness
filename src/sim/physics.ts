@@ -9,7 +9,7 @@ import {
   type Ball, type Cell, type MovingWall, type Pole, type Spider, type World, isBreakable, wallRect,
 } from './types';
 
-export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door' | 'paddle';
+export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door' | 'paddle' | 'fuseLine';
 export type TriggerKind = 'pickup' | 'laser' | 'portal' | 'tunnel' | 'channel';
 
 export interface Contact {
@@ -175,6 +175,8 @@ export function overlaps(w: World, ball: Ball): Found[] {
           if (Math.abs(ball.x - cx) < CELL / 2 && Math.abs(ball.y - cy) < CELL / 2) hit = { nx: 0, ny: 0, depth: 0 };
           break;
         }
+        // A fuse line (REQ-124) is laid in steel: solid, like a steel block.
+        case 'fuseLine': kind = 'fuseLine'; hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET); break;
         case 'portal': {
           kind = 'portal';
           // Teleport only when the ball centre is inside the portal.
@@ -205,7 +207,7 @@ export function overlaps(w: World, ball: Ball): Found[] {
 }
 
 const isSolid = (k: Found['kind']): k is SolidKind =>
-  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate' || k === 'switch' || k === 'door' || k === 'paddle';
+  k === 'block' || k === 'wall' || k === 'spinner' || k === 'bumper' || k === 'spider' || k === 'accel' || k === 'gate' || k === 'switch' || k === 'door' || k === 'paddle' || k === 'fuseLine';
 
 export interface Pull { x: number; y: number; pole?: Pole }
 /** Centers of the gravity wells (REQ-057) and magnets (REQ-094) on the field. */
