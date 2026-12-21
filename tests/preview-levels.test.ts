@@ -130,7 +130,12 @@ describe('concept preview levels (REQ-064)', () => {
     expect(r.both).toBe(r.opened);
     const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'fire' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
     expect(aims(plain).opened).toBe(0);
-  }, 60_000);
+    // No soft lock: with the fire block gone and only the vault left, a bank off the steel fire block still lights it.
+    const top = L.lowestRow + L.rows.length - 1;
+    const endgame = { ...L, rows: L.rows.map((row, i) => row.map((t) => (t.t === 'block' && !t.steel && t.kind !== 'gem' && !t.key && t.kind !== 'steel' && !(top - i >= 15) ? { t: 'empty' as const } : t))) };
+    endgame.rows[0][14] = { t: 'block', kind: 'std', hp: 1, hidesSpinner: false }; // a level needs a breakable block
+    expect(aims(endgame).lit).toBeGreaterThanOrEqual(2);
+  }, 90_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
