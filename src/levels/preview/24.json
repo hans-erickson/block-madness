@@ -16,7 +16,7 @@
     ". . . . . . . . . . . . . . .",
     ". . 5 . . ◥ . . . ◤ . . 5 . .",
     ". . . . . . . . . . . . . . .",
-    ". 4 . . . . . L* . . . . . 4 .",
+    ". j3 . . . . . L* . . . . . j3 .",
     ". . . . ◢ . . . . . ◣ . . . .",
     ". . . 4 . . . . . . . 4 . . .",
     ". . . . . . . . . . . . . . .",
@@ -24,7 +24,7 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "At midnight, a beacon stands in the middle of the board, and its beam turns all the time, lighting a strip of the dark as it passes. Reefs of angled steel lie around it, and a gem waits in a walled cove; the player reads the board one sweep at a time.",
-  "hint": "Concept: Lighthouse (draft). Watch the beacon's beam to see what lies in the dark, and find the way into the cove.",
+  "idea": "At midnight, a beacon stands in the middle of the board, and its beam turns all the time, lighting a strip of the dark as it passes; blocks cast shadows in it, and where it reaches the red line it comes back in at the top. Two firefly jars, once broken, set fireflies wandering as a second light. Reefs of angled steel lie around it, and a gem waits in a walled cove; the player reads the board one sweep at a time.",
+  "hint": "Concept: Lighthouse (draft). Watch the beacon's beam to see what lies in the dark, break the jars for fireflies, and find the way into the cove.",
   "midnight": true
 }

@@ -145,6 +145,12 @@ const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 8
 const FIREFLIES = 9, SPOT_S = 5;
 /** How long a beacon's beam takes to turn once (s, REQ-134). */
 const BEACON_S = 6;
+/** Rays across a beam, and its half-width as an angle (REQ-134). */
+const BEAM_RAYS = 19, BEAM_HALF = Math.atan(0.26);
+/** Whether a point at (u, v) in a cell (0..1, v down) is inside an angled block's triangle, whose right angle is at corner `slope`. */
+const inSlope = (slope: number, u: number, v: number): boolean => ((slope & 1) ? 1 - u : u) + (slope < 2 ? 1 - v : v) <= 1;
+/** A straight piece of one beam ray, with its distance from the lamp at each end. */
+interface BeamSeg { x0: number; y0: number; x1: number; y1: number; d0: number; d1: number; wrapped?: true }
 /** A firefly's blink, 0..1: mostly bright, now and then dimming nearly out. */
 const fireflyGlow = (ph: number): number => { const v = Math.sin(ph * 2.3) * 0.5 + Math.sin(ph * 0.9 + 1.3) * 0.5; return 0.15 + 0.85 * Math.max(0, Math.min(1, 0.6 + v)); };
 
@@ -436,7 +442,7 @@ export class Renderer {
   }
   /** Switch channels that are on, for the bulbs. */
   private lit = new Set<string>();
-  private beams: { x0: number; y0: number; dx: number; dy: number; len: number; k: number }[] = [];
+  private beams: { rays: BeamSeg[][]; k: number; max: number }[] = [];
   /** A spotlight under a steel block: a housing, and a lens in its channel's color, bright while it sweeps. */
   /** A light bulb under a steel block (REQ-105), glowing while its channel is on. */
   private drawBulb(ch: string, on: boolean, cx: number, y: number, s: number, q: (n: number) => number): void {
@@ -654,7 +660,7 @@ export class Renderer {
     // A beacon's beam turns all the time, once every BEACON_S seconds (REQ-134).
     for (const [grid, plane] of [[w.grid, 0], [w.back?.grid ?? [], 1]] as const) grid.forEach((row, r) => row.forEach((cell, c) => {
       if (cell?.t !== 'block' || !cell.beacon) return;
-      this.castBeam(grid, plane, r, c, cellX(c) + CELL / 2, cellY(r) + CELL / 2, this.beaconAngle(cell.id), 1, 22);
+      this.castBeam(grid, plane, r, c, cellX(c) + CELL / 2, cellY(r) + CELL / 2, this.beaconAngle(cell.id), 1, 22, true);
     }));
   }
 
@@ -663,17 +669,44 @@ export class Renderer {
     return ((this.time / BEACON_S) * Math.PI * 2 + id * 2.4) % (Math.PI * 2);
   }
 
-  /** A beam from (x0, y0) at angle a that ends at the first thing it meets, at most max cells long, lighting the dark along it. */
-  private castBeam(grid: World['grid'], plane: 0 | 1, r: number, c: number, x0: number, y0: number, a: number, k: number, max: number): void {
-    const dx = Math.cos(a), dy = Math.sin(a);
-    let len = CELL * 0.2;
-    for (; len < CELL * max; len += CELL / 6) {
-      const x = x0 + dx * len, y = y0 + dy * len, rr = Math.floor((cellY(0) + CELL - y) / CELL), cc = Math.floor(x / CELL);
-      if (x < 0 || x >= W || rr < 0 || rr >= grid.length || (grid[rr][cc] && !(rr === r && cc === c))) break;
+  /**
+   * A beam from (x0, y0) at angle a, at most max cells long, lighting the dark along it. It is a fan of rays across its width, each ending
+   * at the first thing it meets, so a block in part of the beam shades only that part (REQ-134). With `wrap`, a ray that reaches the
+   * red line at the bottom of the dark comes back in at the top.
+   */
+  private castBeam(grid: World['grid'], plane: 0 | 1, r: number, c: number, x0: number, y0: number, a: number, k: number, max: number, wrap = false): void {
+    const bottom = cellY(0) + CELL, edge = cellY(0), height = (VISIBLE_ROWS - 1) * CELL, step = CELL / 8, base = CELL * 0.12;
+    const rays: BeamSeg[][] = [];
+    for (let i = 0; i < BEAM_RAYS; i++) {
+      const t = (i / (BEAM_RAYS - 1)) * 2 - 1, ra = a + t * BEAM_HALF, dx = Math.cos(ra), dy = Math.sin(ra);
+      // Each ray starts across the lamp's lens, so the beam has a little width where it leaves.
+      let sx = x0 - Math.sin(a) * base * t, sy = y0 + Math.cos(a) * base * t, d = 0, d0 = 0, x = sx, y = sy;
+      const segs: BeamSeg[] = [];
+      for (; d < CELL * max; d += step) {
+        let nx = x + dx * step, ny = y + dy * step;
+        if (wrap && ny >= edge) { // the red line, where the dark ends
+          segs.push({ x0: sx, y0: sy, x1: x, y1: y, d0, d1: d, wrapped: true });
+          ny -= height; sx = nx; sy = ny; d0 = d; // back in at the top
+        }
+        const rr = Math.floor((bottom - ny) / CELL), cc = Math.floor(nx / CELL);
+        if (nx < 0 || nx >= W || rr < 0 || rr >= grid.length) break;
+        const hit = grid[rr][cc];
+        if (hit && !(rr === r && cc === c) && !(hit.t === 'block' && hit.slope !== undefined && !inSlope(hit.slope, nx / CELL - cc, (ny - cellY(rr)) / CELL))) break;
+        x = nx; y = ny;
+      }
+      segs.push({ x0: sx, y0: sy, x1: x, y1: y, d0, d1: d });
+      rays.push(segs);
     }
-    if (plane === this.midnight.plane) this.beams.push({ x0, y0, dx, dy, len, k });
-    for (let d = CELL * 0.8; d < len; d += CELL * 0.9) this.midnight.glowAt(x0 + dx * d, y0 + dy * d, 0.5 + (d / CELL) * 0.24, 0.85 * k, 0.12 * k, plane);
-    this.midnight.glowAt(x0 + dx * len, y0 + dy * len, 1.3, 0.95 * k, 0.3 * k, plane);
+    if (plane === this.midnight.plane) this.beams.push({ rays, k, max: CELL * max });
+    // The dark is cut along the lit area, slice by slice, with soft glows where the rays land.
+    for (let i = 0; i + 1 < rays.length; i++) for (let s = 0; s < Math.min(rays[i].length, rays[i + 1].length); s++) {
+      const p = rays[i][s], q = rays[i + 1][s];
+      this.midnight.glowPoly([p.x0, p.y0, p.x1, p.y1, q.x1, q.y1, q.x0, q.y0], 0.7 * k, plane);
+    }
+    for (let i = 0; i < rays.length; i += 3) for (const sg of rays[i]) {
+      if (sg.wrapped || sg.d1 - sg.d0 < CELL * 0.5) continue;
+      this.midnight.glowAt(sg.x1, sg.y1, 0.7, 0.8 * k, 0.12 * k, plane);
+    }
   }
 
   /** The beams and the fireflies themselves, over the darkness. */
@@ -682,15 +715,25 @@ export class Renderer {
     g.save();
     g.globalCompositeOperation = 'lighter';
     for (const b of this.beams) {
-      const spread = 0.26, ex = b.x0 + b.dx * b.len, ey = b.y0 + b.dy * b.len, nx = -b.dy, ny = b.dx, half = b.len * spread;
-      const grad = g.createLinearGradient(b.x0, b.y0, ex, ey);
-      grad.addColorStop(0, `rgba(255,250,225,${0.5 * b.k})`); grad.addColorStop(1, `rgba(255,240,200,${0.12 * b.k})`);
-      g.fillStyle = grad;
-      g.beginPath(); g.moveTo(b.x0 + nx * CELL * 0.12, b.y0 + ny * CELL * 0.12); g.lineTo(ex + nx * half, ey + ny * half);
-      g.lineTo(ex - nx * half, ey - ny * half); g.lineTo(b.x0 - nx * CELL * 0.12, b.y0 - ny * CELL * 0.12); g.closePath(); g.fill();
-      const spot = g.createRadialGradient(ex, ey, 0, ex, ey, half * 1.1);
-      spot.addColorStop(0, `rgba(255,248,220,${0.35 * b.k})`); spot.addColorStop(1, 'rgba(255,248,220,0)');
-      g.fillStyle = spot; g.beginPath(); g.arc(ex, ey, half * 1.1, 0, Math.PI * 2); g.fill();
+      // Slice by slice between neighboring rays, fading with distance from the lamp.
+      for (let i = 0; i + 1 < b.rays.length; i++) for (let s = 0; s < Math.min(b.rays[i].length, b.rays[i + 1].length); s++) {
+        const p = b.rays[i][s], q = b.rays[i + 1][s];
+        const mx0 = (p.x0 + q.x0) / 2, my0 = (p.y0 + q.y0) / 2, mx1 = (p.x1 + q.x1) / 2, my1 = (p.y1 + q.y1) / 2;
+        if (Math.hypot(mx1 - mx0, my1 - my0) < 1) continue;
+        const alpha = (d: number) => b.k * (0.5 - 0.38 * Math.min(1, d / b.max));
+        const grad = g.createLinearGradient(mx0, my0, mx1, my1);
+        grad.addColorStop(0, `rgba(255,250,225,${alpha(Math.min(p.d0, q.d0))})`); grad.addColorStop(1, `rgba(255,240,200,${alpha(Math.max(p.d1, q.d1))})`);
+        g.fillStyle = grad;
+        g.beginPath(); g.moveTo(p.x0, p.y0); g.lineTo(p.x1, p.y1); g.lineTo(q.x1, q.y1); g.lineTo(q.x0, q.y0); g.closePath(); g.fill();
+      }
+      // A soft spot where each third ray lands.
+      for (let i = 0; i < b.rays.length; i += 3) for (const sg of b.rays[i]) {
+        if (sg.wrapped || sg.d1 - sg.d0 < CELL * 0.5) continue;
+        const rad = CELL * (0.35 + 0.5 * Math.min(1, sg.d1 / b.max));
+        const spot = g.createRadialGradient(sg.x1, sg.y1, 0, sg.x1, sg.y1, rad);
+        spot.addColorStop(0, `rgba(255,248,220,${0.22 * b.k})`); spot.addColorStop(1, 'rgba(255,248,220,0)');
+        g.fillStyle = spot; g.beginPath(); g.arc(sg.x1, sg.y1, rad, 0, Math.PI * 2); g.fill();
+      }
     }
     for (const f of this.fireflies) {
       if (f.plane !== this.midnight.plane) continue;

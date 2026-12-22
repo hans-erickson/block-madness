@@ -50,6 +50,8 @@ export class Midnight {
 
   /** Lights for this frame only (fireflies, spotlights), cleared after each draw. */
   private steady: { x: number; y: number; r: number; a: number; warm: number; plane: 0 | 1 }[] = [];
+  /** Polygons of light for this frame only (a beam's lit area, REQ-134): x, y pairs. */
+  private polys: { pts: number[]; a: number; plane: 0 | 1 }[] = [];
   /** The only dark board of two (REQ-105), or null when every board is dark. */
   only: 0 | 1 | null = null;
   /** Spinners that glow, by id, 0..1 (REQ-108). */
@@ -63,6 +65,7 @@ export class Midnight {
     this.plane = 0;
     this.lights = [];
     this.steady = [];
+    this.polys = [];
     this.glow.clear();
     this.moonlit.clear();
     this.fresh = [];
@@ -77,6 +80,11 @@ export class Midnight {
   /** A light for this frame only, `cells` in radius. */
   glowAt(x: number, y: number, cells: number, a: number, warm = 0, plane = this.plane): void {
     if (this.on && this.steady.length < 200) this.steady.push({ x, y, r: cells * CELL, a, warm, plane });
+  }
+
+  /** A polygon of light for this frame only, given as x, y pairs. */
+  glowPoly(pts: number[], a: number, plane = this.plane): void {
+    if (this.on && this.polys.length < 400 && pts.length >= 6) this.polys.push({ pts, a, plane });
   }
 
   /** A ball carrying moonlight hit a block (REQ-106): it stays lit as after a Moonlight volley. */
@@ -199,6 +207,15 @@ export class Midnight {
     }
     for (const l of this.steady.filter(here)) { cut(l.x, l.y, l.r, l.a); if (l.warm) warmGlows.push({ x: l.x, y: l.y, r: l.r * 0.5, a: l.warm }); }
     this.steady = [];
+    for (const p of this.polys.filter(here)) {
+      m.globalAlpha = Math.min(1, p.a);
+      m.beginPath();
+      m.moveTo(p.pts[0], p.pts[1]);
+      for (let i = 2; i < p.pts.length; i += 2) m.lineTo(p.pts[i], p.pts[i + 1]);
+      m.closePath();
+      m.fill();
+    }
+    this.polys = [];
     for (const l of this.lights.filter(here)) {
       const k = 1 - l.t / l.life;
       const a = l.a * Math.sqrt(k); // holds bright, then fades
