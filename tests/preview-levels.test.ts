@@ -204,6 +204,38 @@ describe('concept preview levels (REQ-064)', () => {
     endgame.rows[0][14] = { t: 'block', kind: 'std', hp: 1, hidesSpinner: false }; // a level needs a breakable block
     expect(aims(endgame).lit).toBeGreaterThanOrEqual(2);
   }, 90_000);
+  it('Burn Through: only the burnt fuse lets balls into the vault, and once it has burned, many shots get in (REQ-137)', () => {
+    const L = named('Burn Through');
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    const vault = (w: World) => { const s = new Set<number>(); for (let r = 15; r <= 16; r++) for (let c = 2; c <= 8; c++) { const x = w.grid[r][c]; if (x) s.add(x.id); } return s; };
+    const first = (level: typeof L) => {
+      const lit: number[] = [], inside: number[] = [];
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const w = createWorld(level), ids = vault(w);
+        let l = false, v = false;
+        playShot(w, { dir: dir(deg) }, 1, 240 * 30, true, undefined, (ev) => { for (const e of ev) { if (e.type === 'fuseLit') l = true; if (e.type === 'hit' && ids.has(e.id)) v = true; } });
+        if (l) lit.push(deg); if (v) inside.push(deg);
+      }
+      return { lit, inside };
+    };
+    const f = first(L);
+    expect(f.lit.length).toBeGreaterThanOrEqual(5);
+    expect(f.inside.every((d) => f.lit.includes(d))).toBe(true);
+    // With the fuse laid as plain steel, nothing gets in.
+    const sealed = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'fuseLine' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
+    expect(first(sealed).inside).toHaveLength(0);
+    // After a first shot that lights it, many second shots reach the vault through the tube.
+    let enter = 0;
+    for (let deg = 10; deg <= 170; deg += 2) {
+      const w = createWorld(L);
+      playShot(w, { dir: dir(f.lit[0]) }, 1, 240 * 30, true);
+      const ids = vault(w);
+      let v = false;
+      playShot(w, { dir: dir(deg) }, 1, 240 * 30, true, undefined, (ev) => { v ||= ev.some((e) => e.type === 'hit' && ids.has(e.id)); });
+      if (v) enter++;
+    }
+    expect(enter).toBeGreaterThanOrEqual(10);
+  }, 90_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
