@@ -35,6 +35,8 @@ The new chapters campaign (12 chapters of 10, built chapter by chapter; chapters
 ./build.sh npm run solve -- 010 --dir campaign   # re-solve one level (and its gem, if it has one)
 ```
 
+Helpers for looking closely at one level (events, trapped balls, closed rooms, screenshots) are in [`tools/lab/`](tools/lab/README.md).
+
 Every level meets the HP floors in `src/levels/floors.ts` (mean HP, share of 1-HP blocks, and element and mega
 blocks of at least max(3, chapter) HP; both floors stop rising at 9). A `floor-bound` level from `tune-set` needs more headroom (`lowestRow`,
 `volley`). Gems must pass `easy-gem` (random play takes them in at most 10% of games) and `gem-sight` (no straight

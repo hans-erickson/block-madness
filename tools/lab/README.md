@@ -1,0 +1,27 @@
+# Lab: helpers for drafting and tuning levels
+
+Small tools for looking closely at one level. They change nothing: they only read levels and snapshots, and screenshots go to `.shots/`
+(gitignored). Solving, stars, HP tuning, and the level report are in `tools/` itself.
+
+Run them in the container from the repo root. `<level>` is a concept level (`23`), a campaign level (`091`), or a path to a level file.
+
+| Command (`./build.sh npx tsx tools/lab/…`) | Shows |
+|---|---|
+| `events.ts <level> [--games 6] [--seed 7]` | The player model's games: clears, each game's longest shot, and events per game |
+| `endboard.ts <level> [--seed 7] [--after 6]` | One model game's board after N shots and at the end |
+| `sweep.ts <level>... [--before 90,110] [--show push]` | All aims from 10° to 170°: how many set off each event, and the breaks per aim |
+| `loops.ts <level> [--before 100,80,110]` | How long shots last, and where balls were trapped when a tornado came |
+| `rooms.ts <level>` | The board and its closed rooms, to check that walls have no gaps |
+| `grid.ts <snapshot or level>` | A saved snapshot's board, or a level's start |
+
+| Command (`./build.sh node tools/lab/…`) | Shows |
+|---|---|
+| `shots.mjs <NN or NNN> <name> [ms,ms] [--fire deg]` | Screenshots of a level over time |
+| `fxshots.mjs <name> "<part of the label>;ms,ms" ...` | Screenshots of effects viewer entries |
+
+- `--before` plays those aims first, so you can look at a later shot.
+- Clear counts over 12 to 20 games swing widely with the seed. Compare on two seeds, or use `sweep.ts`, which has no randomness of its own.
+- The board is printed close to the level file's tokens (`src/sim/level.ts`), top row first.
+- `lib.ts` and `server.mjs` are shared parts. Screenshots use port 4191, so they don't meet a dev server on 5173.
+
+`.tune-base/` stays gitignored for one-off scripts and output. A script that is needed a second time belongs here.
