@@ -145,6 +145,8 @@ const portalColor = (pair: string) => `hsl(${(pair.charCodeAt(0) * 47) % 360}, 8
 const FIREFLIES = 9, SPOT_S = 5;
 /** How long a beacon's beam takes to turn once (s, REQ-134). */
 const BEACON_S = 6;
+/** Wing beats a second on a ball a bird has thrown, and the homing steps over which its wings fade out (REQ-103). */
+const WING_HZ = 9, WING_FADE = 48;
 /** Rays across a beam, and its half-width as an angle (REQ-134). */
 const BEAM_RAYS = 19, BEAM_HALF = Math.atan(0.26);
 /** Whether a point at (u, v) in a cell (0..1, v down) is inside an angled block's triangle, whose right angle is at corner `slope`. */
@@ -2591,6 +2593,7 @@ export class Renderer {
       g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(tx, ty); g.stroke();
     }
     g.globalAlpha = 1;
+    this.drawWings(w.balls);
     // Batched fill per color.
     const groups = new Map<string, World['balls']>();
     for (const b of w.balls) {
@@ -2665,6 +2668,50 @@ export class Renderer {
       g.moveTo(b.x - rr * 0.7, b.y - rr * 0.2); g.lineTo(b.x, b.y - rr); g.lineTo(b.x + rr * 0.7, b.y - rr * 0.2);
     }
     g.stroke();
+  }
+
+  /**
+   * A ball a bird has thrown has wings while it homes (REQ-103): two thin, pale, gold-edged wings that beat fast on either side, swept
+   * back from the way it flies, fading out as the homing ends.
+   */
+  private drawWings(balls: World['balls']): void {
+    const g = this.ctx;
+    for (const b of balls) {
+      if (b.state !== 'flying' || !b.homing || b.homing <= 0) continue;
+      const a = Math.min(1, b.homing / WING_FADE), beat = Math.sin(this.time * Math.PI * 2 * WING_HZ + b.id);
+      const r = b.r, L = r * 3.6, H = r * 1.3;
+      g.save();
+      g.translate(b.x, b.y);
+      g.rotate(Math.atan2(b.vy, b.vx));
+      for (const s of [-1, 1]) {
+        g.save();
+        g.translate(-r * 0.15, s * r * 0.55);
+        g.rotate(s * (Math.PI / 2 + 0.45 + 0.5 * beat)); // swept back, beating
+        g.scale(0.7 + 0.3 * Math.abs(Math.cos(this.time * Math.PI * 2 * WING_HZ + b.id)), 1);
+        // A feather-shaped wing along +x: a rounded leading edge, a scalloped trailing edge.
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.bezierCurveTo(L * 0.3, -s * H * 1.1, L * 0.8, -s * H * 0.9, L, -s * H * 0.15);
+        g.quadraticCurveTo(L * 0.82, s * H * 0.25, L * 0.66, s * H * 0.05);
+        g.quadraticCurveTo(L * 0.5, s * H * 0.35, L * 0.36, s * H * 0.1);
+        g.quadraticCurveTo(L * 0.2, s * H * 0.3, 0, 0);
+        g.closePath();
+        g.globalAlpha = 0.85 * a;
+        g.fillStyle = 'rgba(248,244,228,0.9)';
+        g.fill();
+        g.globalAlpha = a;
+        g.strokeStyle = '#ffcf4a';
+        g.lineWidth = Math.max(1, r * 0.16);
+        g.stroke();
+        // Two veins from the root.
+        g.lineWidth = Math.max(0.6, r * 0.09);
+        g.strokeStyle = 'rgba(230,180,60,0.8)';
+        g.beginPath(); g.moveTo(r * 0.2, 0); g.lineTo(L * 0.85, -s * H * 0.3); g.moveTo(r * 0.2, 0); g.lineTo(L * 0.55, s * H * 0.02); g.stroke();
+        g.restore();
+      }
+      g.restore();
+    }
+    g.globalAlpha = 1;
   }
 
   /**
