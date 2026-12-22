@@ -4,17 +4,17 @@
   "seed": 2022,
   "volley": 12,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 8,
+    "two": 12
   },
   "lowestRow": 6,
   "rows": [
     ". . . . . . . . . . . . . . .",
-    "5 5 # 10 10 10 10 10 10 10 10 10 # 5 5",
-    "5 5 # 10 10 10 10 10 10 10 10 10 # 5 5",
-    ". . < #i 10 10 10 10 10 10 10 #i > . .",
-    ". . < . #i . . . . . #i . > . .",
-    ". . # . . . . # . . . . # . .",
+    "5 5 # 9 9 9 9 9 9 9 9 9 # 5 5",
+    "5 5 # 9 9 9 9 9 9 9 9 9 # 5 5",
+    ". . # 9 9 9 9 9 9 9 9 9 # . .",
+    ". . # . #i . . . . . #i . # . .",
+    "# # # . . . . # . . . . # # #",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
@@ -24,24 +24,24 @@
     ". . . 3 3 . . . . . 3 3 . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "A shelf of tough blocks sits over two trap doors that hang open, with more blocks outside it. The switch swings the doors shut or open. Steel ice blocks inside turn every ball in the shelf to ice; frozen blocks take double damage and shatter into their frozen neighbors. One-way gates in the shelf's side walls let balls out, so a shut-in volley breaks what it can before it leaks away, and with the ice it breaks far more.",
-  "hint": "Concept: Ice Shelf (draft). The switch shuts the trap doors. Shut balls in with the steel ice; the side gates let them out.",
+  "idea": "A shelf of tough blocks sits over two trap doors. Inside, two steel ice blocks, which never break, turn the balls that get in to ice, and frozen blocks take double damage and shatter into their frozen neighbors, so a few ice balls shut in the shelf break it fast.",
+  "hint": "Concept: Ice Shelf (draft). The switch swings both trap doors. Shut balls inside with the ice.",
   "madness": "mitosis",
   "paddles": [
     {
       "row": 14,
       "col": 3,
       "len": 4,
-      "from": "down",
-      "to": "right",
+      "from": "right",
+      "to": "down",
       "ch": "1"
     },
     {
       "row": 14,
       "col": 11,
       "len": 4,
-      "from": "down",
-      "to": "left",
+      "from": "left",
+      "to": "down",
       "ch": "1"
     }
   ]
