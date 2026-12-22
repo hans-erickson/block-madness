@@ -4,13 +4,13 @@
   "seed": 2017,
   "volley": 19,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 3,
+    "two": 5
   },
   "lowestRow": 9,
   "madness": "mitosis",
   "meter": 0.3,
-  "idea": "Spiders drop into the holes in the roof and web up the balls, and breaking eight webs one by one takes more balls and shots than there are before the bars at the bottom come down. The way out is over the spiders' heads: break through the roof and hit the switch up there. That lets the magpie out, the magpie pecks the boxed-in switch, and the shrikes fly out and eat the spiders, so every ball comes free.",
+  "idea": "Spiders drop into the holes in the roof and web up the balls, and breaking eight webs one by one takes more balls and shots than there are before the bars at the bottom come down. The way out is over the spiders' heads: break through the roof and hit the switch up there. That lets the magpie out, the magpie flies across the board and pecks the boxed-in switch under the shrikes' cages, and the shrikes fly out and eat the spiders, so every ball comes free.",
   "hint": "Concept: Jailbreak. The spiders are after your balls, and the birds that hunt spiders are locked up. Something above the spiders could change that.",
   "rows": [
     ". . . . . . 7 S1 7 . . . . . .",
@@ -18,9 +18,9 @@
     "5 . . 5 . . 5 5 5 . . 5 . . 5",
     "5 2 2 5 2 2 # # # 2 2 5 2 2 5",
     ". . . . . . . . . . K@2 K@2 K@2 . .",
-    "# # # K@1 . . . . . . . . . . .",
-    "# S2 # . . . . . . . . . . . .",
-    "# # # . . . . . . . . . . . .",
+    ". . . K@1 . . . . . . . . # # #",
+    ". . . . . . . . . . . . # S2 #",
+    ". . . . . . . . . . . . # # #",
     "5 . 5 5 . 5 . . . 5 . 5 5 . 5",
     "5 . 5 5 . 5 . . . 5 . 5 5 . 5",
     "5 . 5 5 . 5 . . . 5 . 5 5 . 5"
