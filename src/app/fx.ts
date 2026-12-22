@@ -100,6 +100,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   boardClear: { name: 'One board of two is clear', visual: (r, e) => r.boardClear(e.board, e.front) },
   switchWrap: { name: 'Switch comes back at the top', visual: (r, e) => r.switchArrive(e.c) },
   portalWrap: { name: 'Portal comes back at the top', visual: (r, e) => r.portalArrive(e.c) },
+  beaconWrap: { name: 'Beacon comes back at the top', visual: (r, e) => r.switchArrive(e.c) },
   clear: { name: 'Level clear' },
   fail: { name: 'Level failed' },
 };

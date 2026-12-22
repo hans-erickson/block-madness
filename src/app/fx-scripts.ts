@@ -429,6 +429,11 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(10) + CELL / 2;
     return { world: w, events: fire(w, UP), simulate: 5, again: UP };
   } },
+  { id: 'beaconWrap', event: 'beaconWrap', name: 'A beacon that rides off the bottom comes back at the top', stage: () => {
+    const w = stage(['9 9 9 . . . . . . . . . 9 9 9', '.', '.', '.', '.', '.', '.', '.', '. . . . L*'], { volley: 1, lowestRow: 1, midnight: true });
+    w.launcherX = cellX(10) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 5, again: UP };
+  } },
   { id: 'oneWayPortal', name: 'One-way wormhole: a portal behind a one-way gate', stage: () => {
     // The left portal sits in a steel pocket with an up gate: balls enter and leave on the right, but a
     // ball that comes in on the right can't get back out through the gate.
@@ -970,7 +975,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  fuseLine: 12, portalFlare: 11, spiderCrush: 11, steelIce: 11, steelHeavy: 'idea', steelFlare: 'idea', beacon: 11, splitter: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fuseLine: 12, portalFlare: 11, spiderCrush: 11, steelIce: 11, steelHeavy: 'idea', steelFlare: 'idea', beacon: 11, beaconWrap: 11, splitter: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', startWebs: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', gateSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', channel: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

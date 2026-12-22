@@ -672,6 +672,7 @@ export type GameEvent = (
   | { type: 'portalWrap'; id: number; c: number }
   /** A switch that rode off the bottom comes back at the top (REQ-065). */
   | { type: 'switchWrap'; id: number; c: number }
+  | { type: 'beaconWrap'; id: number; c: number }
   | { type: 'clear' }
   | { type: 'fail' }
 ) & {

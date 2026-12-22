@@ -791,12 +791,13 @@ function nearestFree(c: number, free: (cc: number) => boolean): number | undefin
 function wrapPortals(w: World, ev: GameEvent[]): void {
   for (let c = 0; c < COLS; c++) {
     const cell = w.grid[0][c];
-    if (!cell || (cell.t !== 'portal' && (cell.t !== 'switch' || cell.ch === PLANE_CH))) continue;
+    const beacon = cell?.t === 'block' && !!cell.beacon; // a beacon comes back at the top too (REQ-134)
+    if (!cell || (cell.t !== 'portal' && !beacon && (cell.t !== 'switch' || cell.ch === PLANE_CH))) continue;
     w.grid[0][c] = null;
     const to = nearestFree(c, (cc) => !w.grid[TOP][cc] && !wallOccupies(w, TOP, cc));
     if (to === undefined) continue;
     w.grid[TOP][to] = cell;
-    ev.push(cell.t === 'portal' ? { type: 'portalWrap', id: cell.id, c: to } : { type: 'switchWrap', id: cell.id, c: to });
+    ev.push(cell.t === 'portal' ? { type: 'portalWrap', id: cell.id, c: to } : beacon ? { type: 'beaconWrap', id: cell.id, c: to } : { type: 'switchWrap', id: cell.id, c: to });
   }
 }
 

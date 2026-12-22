@@ -163,6 +163,15 @@ describe('portal wrap (REQ-028)', () => {
     expect(w.grid[19][12]).toMatchObject({ t: 'switch', ch: '3', fuse: true });
     expect(ev.filter((e) => e.type === 'switchWrap')).toHaveLength(3);
   });
+  it('a beacon advancing into the bottom row reappears in the top row (REQ-134)', () => {
+    const w = createWorld(lvl(['. . 9 . . . . . . . . . . . 9', '. . . . L* . . . . . . . . . .'], { lowestRow: 1, volley: 1, midnight: true }));
+    w.launcherX = X(7);
+    fire(w, { x: 0.0001, y: -1 });
+    const ev = runShot(w);
+    expect(w.grid[0][4]).toBeNull();
+    expect(w.grid[19][4]).toMatchObject({ t: 'block', kind: 'steel', beacon: true });
+    expect(ev.filter((e) => e.type === 'beaconWrap')).toHaveLength(1);
+  });
 });
 
 describe('mid-shot clear (REQ-010, REQ-013)', () => {
