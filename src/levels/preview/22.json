@@ -4,24 +4,24 @@
   "seed": 2022,
   "volley": 12,
   "stars": {
-    "three": 8,
-    "two": 12
+    "three": 3,
+    "two": 5
   },
   "lowestRow": 6,
   "rows": [
     ". . . . . . . . . . . . . . .",
-    "5 5 # 9 9 9 9 9 9 9 9 9 # 5 5",
-    "5 5 # 9 9 9 9 9 9 9 9 9 # 5 5",
-    ". . # 9 9 9 9 9 9 9 9 9 # . .",
+    "6 6 # 11 11 11 11 11 11 11 11 11 # 6 6",
+    "6 6 # 11 11 11 11 11 11 11 11 11 # 6 6",
+    ". . # 11 11 11 11 11 11 11 11 11 # . .",
     ". . # . #i . . . . . #i . # . .",
     "# # # . . . . # . . . . # # #",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "4 4 . . . . . S1 . . . . . 4 4",
-    "4 4 4 . . . . . . . . . 4 4 4",
+    "5 5 . . . . . S1 . . . . . 5 5",
+    "5 5 5 . . . . . . . . . 5 5 5",
     ". . . . . . . . . . . . . . .",
-    ". . . 3 3 . . . . . 3 3 . . .",
+    ". . . 4 4 . . . . . 4 4 . . .",
     ". . . . . . . . . . . . . . ."
   ],
   "idea": "A shelf of tough blocks sits over two trap doors. Inside, two steel ice blocks, which never break, turn the balls that get in to ice, and frozen blocks take double damage and shatter into their frozen neighbors, so a few ice balls shut in the shelf break it fast.",
