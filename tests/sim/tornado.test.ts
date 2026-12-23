@@ -32,6 +32,19 @@ function runUntil(w: World, type: GameEvent['type'], max = 30 * 240): { at: numb
 }
 
 describe('the tornado (REQ-079)', () => {
+  it('comes for a ball bouncing between a steel fire block and a steel ice block: changing element back and forth is no progress', () => {
+    const w = board(['9 . . . . . . #f', '.', '.', '.', '. . . . . . . #i']);
+    const [b] = trap(w, [0]);
+    b.idleHits = 0;
+    let changes = 0, at = -1;
+    for (let i = 1, last = b.mutation; i <= 20 * 240 && at < 0; i++) {
+      if (step(w).some((e) => e.type === 'tornado')) at = i;
+      if (b.mutation !== last) { changes += 1; last = b.mutation; }
+    }
+    expect(changes).toBeGreaterThan(4); // it kept changing element
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(12 * 240);
+  });
   it('comes for a ball trapped 8 s, carries it away from the trap, and flings it back into play', () => {
     const w = board();
     const [b] = trap(w, [0]);

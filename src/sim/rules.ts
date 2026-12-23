@@ -112,6 +112,7 @@ export function timersBack(w: World, ev: GameEvent[], all = false): void {
 /** The ball made progress: it is not trapped (REQ-079). */
 export function progress(b: Ball): void {
   if (b.idle !== undefined) { b.idle = 0; b.idleHits = 0; }
+  delete b.stamped;
 }
 
 /**
@@ -483,8 +484,12 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         }
         if (b.steel && (b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy')) {
           // A steel fire, ice, or heavy block gives the ball its element and never breaks (REQ-126, REQ-133).
-          // Only a change of element is progress, so a ball bouncing on it alone still meets the tornado.
-          if (ball.mutation !== b.kind) { ball.mutation = b.kind; progress(ball); }
+          // Only a change of element is progress, and only the first since the ball last did something else, so a ball
+          // bouncing on one alone, or between a fire and an ice block, still meets the tornado.
+          if (ball.mutation !== b.kind) {
+            ball.mutation = b.kind;
+            if (!ball.stamped) { progress(ball); ball.stamped = true; }
+          }
           if (b.kind === 'heavy') ball.pierce = HEAVY_PIERCE;
           ev.push({ type: 'hit', id: b.id });
           return 'reflect';
