@@ -11,9 +11,10 @@ Run them in the container from the repo root. `<level>` is a concept level (`23`
 | `endboard.ts <level> [--seed 7] [--after 6]` | One model game's board after N shots and at the end |
 | `sweep.ts <level>... [--before 90,110] [--show push]` | All aims from 10° to 170°: how many set off each event, and the breaks per aim |
 | `loops.ts <level> [--before 100,80,110]` | How long shots last, and where balls were trapped when a tornado came |
+| `traps.ts <level> [--games 8]` | Where balls were when tornadoes came in model games, by the level file's row and column |
 | `rooms.ts <level>` | The board and its closed rooms, to check that walls have no gaps |
 | `grid.ts <snapshot or level>` | A saved snapshot's board, or a level's start |
-| `tune.ts <level> [--m 0.6,0.8,1] [--trials 40] [--write M]` | The model's clear rate at each HP multiplier on two seeds; `--write` scales the level's HP (then solve and sturdy) |
+| `tune.ts <level> [--m 0.6,0.8,1] [--trials 40] [--write M]` | The model's clear rate, and the share of shots that needed a tornado, at each HP multiplier on two seeds; `--write` scales the level's HP (then solve and sturdy) |
 
 | Command (`./build.sh node tools/lab/…`) | Shows |
 |---|---|

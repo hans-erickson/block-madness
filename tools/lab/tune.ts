@@ -22,6 +22,7 @@ if (opt.write) {
   for (const m of (opt.m ?? '1').split(',').map(Number)) {
     const rates = seeds.map((seed) => clearRate(loadLevel(scaleLevelJson(json, m)), { trials, seed }));
     const mean = rates.reduce((s, r) => s + r.rate, 0) / rates.length;
-    console.log(`×${m}: ${rates.map((r) => `${Math.round(r.rate * 100)}%`).join(' ')} (mean ${Math.round(mean * 100)}%), ${rates.map((r) => r.shots.toFixed(1)).join(' ')} shots`);
+    const torn = rates.reduce((s, r) => s + r.tornado, 0) / rates.length;
+    console.log(`×${m}: ${rates.map((r) => `${Math.round(r.rate * 100)}%`).join(' ')} (mean ${Math.round(mean * 100)}%), ${rates.map((r) => r.shots.toFixed(1)).join(' ')} shots, tornado in ${Math.round(torn * 100)}% of shots`);
   }
 }

@@ -9,21 +9,21 @@
   },
   "lowestRow": 7,
   "rows": [
-    "6 6 6 6 6 6 6 6 6 6 6 6 6 6 6",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
     ". . # # # # # # # # # # # . .",
-    ". . # k10 b3 k10 . S1t . k10 b3 k10 # . .",
-    ". . # k10 k10 k10 . ◥ . k10 k10 k10 # . .",
-    "6 . . ◣ A . p8 . p8 . A ◢ . . 6",
-    "6 6 . . ◣ . . . . . ◢ . . 6 6",
-    "6 . . . . ◣ . . . ◢ . . . . 6",
+    ". . # k6!2 b3 k6!2 . S1t . k6!2 b3 k6!2 # . .",
+    ". . # k6!2 k6!2 k6!2 . ◥ . k6!2 k6!2 k6!2 # . .",
+    "4 . ◥ ◣ A . p5!2 . p5!2 . A ◢ ◤ . 4",
+    "4 4 . ◥ ◣ . . . . . ◢ ◤ . 4 4",
+    "4 . . . D@2 D@2 . . . D@2 D@2 . . . 4",
     ". . . . . . # d@1 # . . . . . .",
-    "8 . . . . . # . # . . . . . 8",
-    "8 8 . Ce Ce Ce Ce Cn/s Cw Cw Cw Cw . 8 8",
+    "5 . . . . . # . # . . . . . 5",
+    "5 5 . Ce Ce Ce Ce Cn/s Cw Cw Cw Cw . 5 5",
     ". . . . . . . . . . . . . . .",
-    ". . . 6 . . . . . . . 6 . . .",
-    "5 . . . . . . . . . . . . . 5"
+    ". . . 4 . . . . . . . 4 . . .",
+    "3 . . . . . . . . . . . . . 3"
   ],
   "madness": "mutual",
-  "idea": "An hourglass: an intake of channels under the neck carries balls up through it into the upper bulb, a funnel of half blocks, where accelerators speed them up until they can break the plated blocks over two bombs. A timer switch high in the upper bulb shuts the neck for four seconds, trapping the storm inside; hit it too early and half the volley is shut out. The splitter under the neck sends balls up and down by turns, so the bulb empties again.",
-  "hint": "Concept: Hourglass (draft). The switch at the top shuts the neck for four seconds. Let the volley in first."
+  "idea": "An hourglass: an intake of channels under the neck carries balls up through it into the upper bulb, where accelerators speed them up until they can break the plated blocks over two bombs. A timer switch high in the bulb shuts the neck for four seconds, trapping the storm inside; hit it too early and half the volley is shut out. The plated blocks and spinners are keys: when the last of them breaks, doors in the bulb's lower walls open and let the balls out.",
+  "hint": "Concept: Hourglass (draft). The switch at the top shuts the neck for four seconds: let the volley in first. Clear the bulb and its doors open."
 }

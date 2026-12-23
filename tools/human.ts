@@ -19,13 +19,14 @@ const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180
 /**
  * Fraction of attempts the model clears, the mean shots of the cleared ones, and the mean number of
  * normal shots per madness volley or mutual volley (REQ-046; Infinity if none happened), and the meter
- * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039); `mads` is their mean number a game.
+ * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039); `mads` is their mean number a game;
+ * `tornado` is the share of played shots that needed a tornado to free trapped balls (REQ-079).
  */
-export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number; mads: number } {
+export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number; mads: number; tornado: number } {
   const { trials = 30, k = 4, noise = 3, seed = 12345, recall = false } = o;
   const until = recall ? 0 : PATIENT;
   const rng = new Rng(seed);
-  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0, meterGames = 0;
+  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0, meterGames = 0, tornadoShots = 0;
   for (let t = 0; t < trials; t++) {
     const w = createWorld(level);
     const madBefore = madVolleys;
@@ -41,9 +42,11 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       }
       const shot: ShotInput = { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) };
       const before = w.madnessVolleys;
-      playShot(w, shot, 1, undefined, true, undefined, undefined, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
+      let tornado = false;
+      playShot(w, shot, 1, undefined, true, undefined, (ev) => { tornado ||= ev.some((e) => e.type === 'tornado'); }, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
       n++;
       allShots++;
+      if (tornado) tornadoShots++;
       madVolleys += (w.madnessVolleys - before) + (shot.mutual ? 1 : 0);
     }
     if (w.phase === 'cleared') { wins++; shotsSum += n; }
@@ -52,6 +55,7 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
   return {
     rate: wins / trials, shots: wins ? shotsSum / wins : 0,
     gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity, meter: meterGames / trials, mads: madVolleys / trials,
+    tornado: allShots ? tornadoShots / allShots : 0,
   };
 }
 
