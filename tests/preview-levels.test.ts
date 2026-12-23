@@ -12,7 +12,7 @@ import { createWorld } from '../src/sim/world';
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
     expect(PREVIEW_LEVELS.length).toBeGreaterThanOrEqual(3);
-    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(25);
+    expect(PREVIEW_LEVELS.length).toBeLessThanOrEqual(32);
     PREVIEW_LEVELS.forEach((L, i) => {
       const sol = PREVIEW_SOLUTIONS[String(PREVIEW_NUMBERS[i]).padStart(2, '0')];
       expect(sol, `preview ${L.name} has a solution`).toBeDefined();
@@ -145,8 +145,8 @@ describe('concept preview levels (REQ-064)', () => {
     };
     expect(breaks(L)).toBeGreaterThan(breaks(noIce));
   }, 90_000);
-  it('Polar Express: the only way into the left chamber is through the right one and the pipe, and no row is closed across the board (REQ-130)', () => {
-    const L = named('Polar Express');
+  it('Positive Thinking: the only way into the left chamber is through the right one and the pipe, and no row is closed across the board (REQ-130)', () => {
+    const L = named('Positive Thinking');
     const left = (level: typeof L) => {
       const w0 = createWorld(level), ids = new Set<number>();
       for (let r = 15; r <= 18; r++) for (let c = 0; c <= 3; c++) { const x = w0.grid[r][c]; if (x) ids.add(x.id); }
@@ -235,6 +235,23 @@ describe('concept preview levels (REQ-064)', () => {
       if (v) enter++;
     }
     expect(enter).toBeGreaterThanOrEqual(10);
+  }, 90_000);
+  it('Geode: balls iced by the steel heart freeze the armored crystals, which nothing else freezes (DES-039, REQ-133)', () => {
+    const L = named('Geode');
+    const noIce = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.steel && t.kind === 'ice' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    // Over first shots: how many aims leave armored crystals frozen.
+    const freezing = (level: typeof L) => {
+      let aims = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const w = createWorld(level);
+        playShot(w, { dir: dir(deg) }, 1, 240 * 60, true);
+        if (w.grid.some((row) => row.some((c) => c?.t === 'block' && c.kind === 'harden' && c.frozen > 0))) aims++;
+      }
+      return aims;
+    };
+    expect(freezing(L)).toBeGreaterThanOrEqual(5);
+    expect(freezing(noIce)).toBe(0);
   }, 90_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;

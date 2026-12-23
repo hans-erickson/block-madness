@@ -1,6 +1,6 @@
 {
   "id": "p23",
-  "name": "Polar Express",
+  "name": "Positive Thinking",
   "seed": 2023,
   "volley": 14,
   "stars": {
@@ -25,5 +25,5 @@
     ". . . . . . . . . . . . . . ."
   ],
   "idea": "Two chambers. Minus balls get into the right one through its minus gates. A channel at its side carries them up to a gap at the top, where two plus pieces take away the minus and make them plus, and an enclosed pipe of channels carries them across into the left chamber, which holds the gem. That pipe is the only way in; the plus gates under the left chamber only let the plus balls back out.",
-  "hint": "Concept: Polar Express (draft). The way into the left chamber starts in the right one: get a minus ball in, and the pipe at the top does the rest."
+  "hint": "Concept: Positive Thinking (draft). The way into the left chamber starts in the right one: get a minus ball in, and the pipe at the top does the rest."
 }

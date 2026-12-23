@@ -13,6 +13,7 @@ Run them in the container from the repo root. `<level>` is a concept level (`23`
 | `loops.ts <level> [--before 100,80,110]` | How long shots last, and where balls were trapped when a tornado came |
 | `rooms.ts <level>` | The board and its closed rooms, to check that walls have no gaps |
 | `grid.ts <snapshot or level>` | A saved snapshot's board, or a level's start |
+| `tune.ts <level> [--m 0.6,0.8,1] [--trials 40] [--write M]` | The model's clear rate at each HP multiplier on two seeds; `--write` scales the level's HP (then solve and sturdy) |
 
 | Command (`./build.sh node tools/lab/…`) | Shows |
 |---|---|

@@ -1,0 +1,32 @@
+{
+  "id": "p27",
+  "name": "Geode",
+  "seed": 2027,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 7,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "4 4 . . . . . # . . . . . 4 4",
+    "4 . . . . . ◤ h6 ◥ . . . . . 4",
+    ". . . . . ◤ h6 h6 h6 ◥ . . . . .",
+    "3 . . . ◤ h6 h6 h6 h6 h6 ◥ . . . 3",
+    "3 3 . ◤ h6 h6 h6 h6 h6 h6 h6 ◥ . 3 3",
+    "3 3 . ◣ h6 h6 h6 #i h6 h6 h6 ◢ . 3 3",
+    "3 . . . ◣ h6 h6 . h6 h6 ◢ . . . 3",
+    ". . . . . ◣ h6 . h6 ◢ . . . . .",
+    ". . . . . . ◣ . ◢ . . . . . .",
+    ". 2 2 . . . . . . . . . 2 2 .",
+    ". . . 2 2 . . . . . 2 2 . . .",
+    "2 . . . . . . . . . . . . . 2"
+  ],
+  "madness": [
+    "magma",
+    "mitosis"
+  ],
+  "idea": "A geode of armored crystals, open only at its lowest point, with a steel ice heart. Balls shot up through the opening hit the heart and come back as ice balls that freeze the crystals around it, so they stop hardening; a Magma volley on frozen crystals cracks them with thermal shock, and the shatter runs around the ring.",
+  "hint": "Concept: Geode (draft). Freeze first, then burn: ice balls from the heart stop the crystals hardening, and fire on frozen crystals cracks them."
+}
