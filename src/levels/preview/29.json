@@ -4,26 +4,27 @@
   "seed": 2029,
   "volley": 12,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 3,
+    "two": 5
   },
-  "lowestRow": 7,
+  "lowestRow": 6,
   "rows": [
-    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
-    ". . # # # # # # # # # # # . .",
-    ". . # k6!2 b3 k6!2 . S1t . k6!2 b3 k6!2 # . .",
-    ". . # k6!2 k6!2 k6!2 . ◥ . k6!2 k6!2 k6!2 # . .",
-    "4 . ◥ ◣ A . p5!2 . p5!2 . A ◢ ◤ . 4",
-    "4 4 . ◥ ◣ . . . . . ◢ ◤ . 4 4",
-    "4 . . . D@2 D@2 . . . D@2 D@2 . . . 4",
-    ". . . . . . # d@1 # . . . . . .",
-    "5 . . . . . # . # . . . . . 5",
-    "5 5 . Ce Ce Ce Ce Cn/s Cw Cw Cw Cw . 5 5",
+    "Ce Ce Ce Ce Cse . . . . . Csw Cw Cw Cw Cw",
     ". . . . . . . . . . . . . . .",
-    ". . . 4 . . . . . . . 4 . . .",
-    "3 . . . . . . . . . . . . . 3"
+    ". . . # v v v v v v v # . . .",
+    ". . . # 7!1 7!1 7!1 p3 7!1 7!1 7!1 # . . .",
+    "2 . . ◥ ◣ 7!1 7!1 A 7!1 7!1 ◢ ◤ . . 2",
+    "2 2 . . ◥ ◣ 7!1 7!1 7!1 ◢ ◤ . . 2 2",
+    "2 . . . . ◥ ◣ 7!1 ◢ ◤ . . . . 2",
+    "p3 . . r5 . . # D@1 # . . r5 . . p3",
+    "3 . . S2t . ◢ ◤ v ◥ ◣ . S3t . . 3",
+    "3 3 . . D@2 D@2 A k5 A D@3 D@3 . . 3 3",
+    ". . . ◢ ◤ 7 7 7 7 7 ◥ ◣ . . .",
+    ". . . # k5 p5 k5 p5 k5 p5 k5 # . . .",
+    "r5 . . # k5 k5 k5 k5 k5 k5 k5 # . . r5",
+    ". . . . . . . . . . . . . . ."
   ],
   "madness": "mutual",
-  "idea": "An hourglass: an intake of channels under the neck carries balls up through it into the upper bulb, where accelerators speed them up until they can break the plated blocks over two bombs. A timer switch high in the bulb shuts the neck for four seconds, trapping the storm inside; hit it too early and half the volley is shut out. The plated blocks and spinners are keys: when the last of them breaks, doors in the bulb's lower walls open and let the balls out.",
-  "hint": "Concept: Hourglass (draft). The switch at the top shuts the neck for four seconds: let the volley in first. Clear the bulb and its doors open."
+  "idea": "An hourglass that runs from the top: channels along the top of the board carry balls inward and throw them down through one-way gates into the upper bulb, a sealed room of key blocks. When the last key breaks, the neck opens and the balls drain through it into the lower bulb, where accelerators speed them up for the plated blocks. A timer switch under each side of the waist opens doors in the lower bulb's wall for four seconds: hit it while the volley is passing, and balls take the shortcut to the accelerators before the upper bulb is clear.",
+  "hint": "Concept: Hourglass (draft). Balls go in at the top and come out at the neck. The timer under each side of the waist opens a shortcut into the lower bulb for four seconds."
 }
