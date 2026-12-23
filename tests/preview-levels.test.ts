@@ -268,6 +268,27 @@ describe('concept preview levels (REQ-064)', () => {
     for (const k of ['ignite', 'thermalShock', 'crumble', 'accel', 'switch']) expect(aims[k] ?? 0, k).toBeGreaterThanOrEqual(5);
     expect(longest / 240, 'longest first shot, s').toBeLessThan(40);
   }, 120_000);
+  it('Hourglass: the intake carries first shots into the upper bulb, where the accelerators let balls break the plated blocks (DES-039)', () => {
+    const L = named('Hourglass');
+    const noAccel = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'accel' ? { t: 'empty' as const } : t))) };
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    const first = (level: typeof L) => {
+      let sw = 0, plated = 0, longest = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const w = createWorld(level), tough = new Set<number>();
+        for (const row of w.grid) for (const c of row) if (c?.t === 'block' && c.tough) tough.add(c.id);
+        let s = false;
+        playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => { for (const e of ev) { if (e.type === 'switch') s = true; if (e.type === 'break' && tough.has(e.id)) plated++; } });
+        if (s) sw++;
+        longest = Math.max(longest, (w.time - w.shotStart) / 240);
+      }
+      return { sw, plated, longest };
+    };
+    const f = first(L);
+    expect(f.sw).toBeGreaterThanOrEqual(20);
+    expect(f.plated).toBeGreaterThan(first(noAccel).plated);
+    expect(f.longest, 'longest first shot, s').toBeLessThan(40);
+  }, 120_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
