@@ -253,6 +253,21 @@ describe('concept preview levels (REQ-064)', () => {
     expect(freezing(L)).toBeGreaterThanOrEqual(5);
     expect(freezing(noIce)).toBe(0);
   }, 90_000);
+  it('Sorting Office: first shots reach every stamp and the switch, and none of them traps balls (DES-039, REQ-135)', () => {
+    const L = named('Sorting Office');
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    const aims: Record<string, number> = {};
+    let longest = 0;
+    for (let deg = 10; deg <= 170; deg += 2) {
+      const w = createWorld(L), seen = new Set<string>();
+      playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => { for (const e of ev) seen.add(e.type); });
+      longest = Math.max(longest, w.time - w.shotStart);
+      for (const k of seen) aims[k] = (aims[k] ?? 0) + 1;
+    }
+    // Fire and ice meet as thermal shock; heavy balls crumble blocks; the speed stamp is an accelerator.
+    for (const k of ['ignite', 'thermalShock', 'crumble', 'accel', 'switch']) expect(aims[k] ?? 0, k).toBeGreaterThanOrEqual(5);
+    expect(longest / 240, 'longest first shot, s').toBeLessThan(40);
+  }, 120_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {

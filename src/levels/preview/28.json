@@ -1,0 +1,50 @@
+{
+  "id": "p28",
+  "name": "Sorting Office",
+  "seed": 2028,
+  "volley": 12,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 5,
+  "rows": [
+    "# # . Csw/se Cw Cw Cw Cw/e Ce Ce Ce Cse/sw . # #",
+    "# . . . . . # Cn # . d@1 . D@1 . #",
+    "#f . . . . . #i Cn #w . . . . . A",
+    "#f . . . . . #i Cn #w . . . . . A",
+    ". . . . . . # Cn # . . . . . .",
+    ". h6 h6 h6 h6 h6 # Cn # k6 k6 k6 k6 k6 .",
+    ". h6 . h6 . h6 # Cn # k6 . k6 . k6 .",
+    ". h6 h6 h6 h6 h6 # Cn # . . . . . .",
+    ". . . . . . # Cn # 6 6 6 6 6 .",
+    ". . . . . . # Cn # . . . . . .",
+    ". . . S1 . . # Cn # . . . . . .",
+    "4 4 . . . . # Cn # . . . . 4 4",
+    ". . . . . . # Cn # . . . . . .",
+    ". . . . . . ◤ Cn ◥ . . . . . .",
+    ". . . . . ◤ . . . ◥ . . . . ."
+  ],
+  "webs": [
+    {
+      "row": 10,
+      "col": 10,
+      "type": "standard",
+      "webHp": 6,
+      "balls": 2
+    },
+    {
+      "row": 10,
+      "col": 12,
+      "type": "standard",
+      "webHp": 6,
+      "balls": 2
+    }
+  ],
+  "madness": [
+    "mitosis",
+    "mega"
+  ],
+  "idea": "Every ball is mail. The funnel feeds a pipe up the middle of the board to a tree of splitters along the top, which deal the balls in turn to four chutes, and each chute throws them down off a stamp: fire and ice on the left, where they meet in the armored parcels as thermal shock, heavy for the webbed parcels on the right and speed for the plated ones. The right splitter's two chutes have doors on the switch, one open and one shut, so each flip changes which stamp the right side gets.",
+  "hint": "Concept: Sorting Office (draft). Every ball you send up the middle comes down stamped. The switch swaps the doors under the right splitter."
+}
