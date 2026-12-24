@@ -13,6 +13,7 @@ Run them in the container from the repo root. `<level>` is a concept level (`23`
 | `loops.ts <level> [--before 100,80,110]` | How long shots last, and where balls were trapped when a tornado came |
 | `traps.ts <level> [--games 8]` | Where balls were when tornadoes came in model games, by the level file's row and column |
 | `rooms.ts <level>` | The board and its closed rooms, to check that walls have no gaps |
+| `slots.ts <level> --cols 1,7,13 [--shots 10] [--beam 12]` | For a level with several ways in: plays the same target column every shot, then searches for the best order of targets |
 | `grid.ts <snapshot or level>` | A saved snapshot's board, or a level's start |
 | `tune.ts <level> [--m 0.6,0.8,1] [--trials 40] [--write M]` | The model's clear rate, and the share of shots that needed a tornado, at each HP multiplier on two seeds; `--write` scales the level's HP (then solve and sturdy) |
 

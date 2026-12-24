@@ -2,43 +2,53 @@
   "id": "p28",
   "name": "Sorting Office",
   "seed": 2028,
-  "volley": 12,
+  "volley": 10,
   "stars": {
     "three": 2,
     "two": 3
   },
-  "lowestRow": 4,
+  "lowestRow": 6,
   "rows": [
     "# # # # # # # # # # # # # # #",
-    "# # . Csw/se Cw Cw Cw Cw/e Ce Ce Ce Cse/sw . # #",
-    "# . . . . . # Cn # . d@1 . D@1 . #",
-    "#f . . . . . #i Cn #w . . . . . #",
-    "#f . . . . . #i Cn #w . . . . . #",
-    ". . . . . . # Cn # . . . . . .",
-    ". h6 h6 . h6 h6 # Cn # . k6 k6 . k6 k6",
-    ". . . . . . # Cn # A . . A . .",
-    ". h6 h6 . h6 h6 # Cn # k6 k6 . k6 k6 .",
-    ". . . . . . # Cn # 6 6 . 6 6 .",
-    ". . . . . . # Cn # . . . . . .",
-    ". . . S1 . . # Cn # . . . . . .",
-    "4 4 . . . . # Cn # . . . . 4 4",
-    ". . . . p6 . # Cn # . . . . . .",
-    ". . . . . ◢ ◤ Cn ◥ ◣ . . . . .",
-    ". . . . ◢ ◤ . . . ◥ ◣ . . . ."
+    "Ce Ce Ce Cse/sw . . Csw Cw/e Cse . . Csw Cw Cw Cw",
+    "Cn #i . . . . # Cn # . . . . # Cn",
+    "Cn #i . . . . #f Cn # . . . . # Cn",
+    "Cn # . . . . #f Cn # . . . . # Cn",
+    "Cn #w . . . . # Cn # . A . . #w Cn",
+    "Cn #w . . . . # Cn # . . . A #w Cn",
+    "Cn # . h16 h16 h16 # Cn # k12 k12 k12 . # Cn",
+    "Cn # . . . . # Cn # . . . . # Cn",
+    "Cn # h16 h16 h16 . # Cn # . k12 k12 k12 # Cn",
+    "Cn # . . . . # Cn # . . . . # Cn",
+    "Cn # . 12 . 12 # Cn # 12 . 12 . # Cn",
+    "Cn # ◣ . . . # Cn # . . . ◢ # Cn",
+    "Cn Cw Cw . . . Ce Cn Cw . . . Ce Ce Cn"
+  ],
+  "walls": [
+    {
+      "row": 5,
+      "col": 5,
+      "len": 5,
+      "range": [
+        0,
+        10
+      ],
+      "speed": 72
+    }
   ],
   "webs": [
     {
-      "row": 10,
-      "col": 11,
+      "row": 8,
+      "col": 4,
       "type": "standard",
-      "webHp": 6,
+      "webHp": 12,
       "balls": 2
     },
     {
-      "row": 10,
-      "col": 14,
+      "row": 8,
+      "col": 10,
       "type": "standard",
-      "webHp": 6,
+      "webHp": 12,
       "balls": 2
     }
   ],
@@ -46,6 +56,6 @@
     "mitosis",
     "mega"
   ],
-  "idea": "Every ball is mail. The funnel feeds a pipe up the middle of the board to a tree of splitters along the top, which deal the balls in turn to four chutes, and each chute throws them down off a stamp: fire and ice on the left, where they meet in the armored parcels as thermal shock, heavy for the webbed parcels on the right and speed for the plated ones. The right splitter's two chutes have doors on the switch, one open and one shut, so each flip changes which stamp the right side gets.",
-  "hint": "Concept: Sorting Office (draft). Every ball you send up the middle comes down stamped. The switch swaps the doors under the right splitter."
+  "idea": "You do the sorting. Three slots lead up to three stamps: the left one deals fire and ice, which meet as thermal shock in the armored parcels, the middle one makes balls heavy for the webs on both sides, and the right one speeds them up for the plated parcels, which nothing else can hurt. A wall slides along under the slots and stops somewhere new after every shot, so what is open changes, and the plan with it.",
+  "hint": "Concept: Sorting Office (draft). Each slot stamps your mail differently, and the sliding wall stops somewhere new after every shot. Use what's open."
 }

@@ -253,7 +253,7 @@ describe('concept preview levels (REQ-064)', () => {
     expect(freezing(L)).toBeGreaterThanOrEqual(5);
     expect(freezing(noIce)).toBe(0);
   }, 90_000);
-  it('Sorting Office: first shots reach every stamp and the switch, and none of them traps balls (DES-039, REQ-135)', () => {
+  it('Sorting Office: each slot has its own stamp, only the right one breaks plated parcels, and no aim traps balls (DES-039, REQ-135)', () => {
     const L = named('Sorting Office');
     const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
     const aims: Record<string, number> = {};
@@ -261,13 +261,40 @@ describe('concept preview levels (REQ-064)', () => {
     for (let deg = 10; deg <= 170; deg += 2) {
       const w = createWorld(L), seen = new Set<string>();
       playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => { for (const e of ev) seen.add(e.type); });
+      expect(w.phase, `first shot at ${deg}°`).toBe('aiming'); // no single shot clears it
       longest = Math.max(longest, w.time - w.shotStart);
       for (const k of seen) aims[k] = (aims[k] ?? 0) + 1;
     }
-    // Fire and ice meet as thermal shock; heavy balls crumble blocks; the speed stamp is an accelerator.
-    for (const k of ['ignite', 'thermalShock', 'crumble', 'accel', 'switch']) expect(aims[k] ?? 0, k).toBeGreaterThanOrEqual(5);
+    // Fire and ice meet as thermal shock; heavy balls crumble blocks and tear webs; the speed stamp is an accelerator.
+    for (const k of ['ignite', 'thermalShock', 'crumble', 'webTear', 'accel']) expect(aims[k] ?? 0, k).toBeGreaterThanOrEqual(5);
     expect(longest / 240, 'longest first shot, s').toBeLessThan(40);
+    // Without the speed stamp the plated parcels never break, whatever the aim.
+    const noAccel = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'accel' ? { t: 'empty' as const } : t))) };
+    const plated = (w: ReturnType<typeof createWorld>) => w.grid.flat().filter((c) => c?.t === 'block' && c.tough).length;
+    const all = plated(createWorld(L));
+    for (let deg = 10; deg <= 170; deg += 4) {
+      const w = createWorld(noAccel);
+      playShot(w, { dir: dir(deg) }, 1, 240 * 120, true);
+      expect(plated(w), `plated left at ${deg}°`).toBe(all);
+    }
   }, 120_000);
+  it('Sorting Office: the same outer slot every shot never clears it, and the wall stops in different places (DES-039, REQ-029)', () => {
+    const L = named('Sorting Office');
+    const always = (col: number) => {
+      const w = createWorld(L), stops = new Set<number>();
+      while (w.phase === 'aiming') {
+        if (w.walls[0]) stops.add(Math.round(w.walls[0].x / 48));
+        const dx = (col + 0.5) * 48 - w.launcherX, dy = (19 - Math.max(1, L.lowestRow - w.shotsUsed)) * 48 + 24 - 1056, n = Math.hypot(dx, dy);
+        playShot(w, { dir: [dx / n, dy / n] }, 1, 240 * 120, true);
+      }
+      return { phase: w.phase, stops: stops.size };
+    };
+    for (const col of [1, 13]) {
+      const g = always(col);
+      expect(g.phase, `always column ${col}`).toBe('failed');
+      expect(g.stops, 'places the wall stopped').toBeGreaterThanOrEqual(3);
+    }
+  }, 60_000);
   it('Hourglass: balls go in at the top, the keys open the neck, and rotating blocks line the sides (DES-039)', () => {
     const L = named('Hourglass');
     const noAccel = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'accel' ? { t: 'empty' as const } : t))) };
