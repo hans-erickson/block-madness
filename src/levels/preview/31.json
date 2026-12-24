@@ -1,0 +1,30 @@
+{
+  "id": "p31",
+  "name": "Combination Lock",
+  "seed": 2031,
+  "volley": 12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "rows": [
+    ". . . . # # # # # # # . . . .",
+    ". . . ◢ ◤ 10!3 . ◥ . 10!3 ◥ ◣ . . .",
+    ". . ◢ ◤ 10!3 10!3 . . . 10!3 10!3 ◥ ◣ . .",
+    ". ◢ ◤ . . . . . . . . . ◥ ◣ .",
+    "◢ ◤ v v v # ^ ^ # # # # # ◥ ◣",
+    "# 7!2 . 7!2 . # . . . > 8 . 8 # #",
+    "# 7!2 . . . < . Cw@1 . > . . D@2&3 *10 #",
+    "# 7!2 . 7!2 . < ^ . . > 8 . 8 # #",
+    "# # v v # Cne . . # # v v v # #",
+    "# # . . # Cn # v # . . . . # #",
+    "S1 . . . Ce Cn Cw . . . . . . . S1"
+  ],
+  "madness": [
+    "mirror",
+    "mega"
+  ],
+  "idea": "A safecracker works a dial. Every ball sent up the feed passes through the dial in the middle, which throws it into the left room, the top room, or the right one. The two switches in the bottom corners each turn the dial one click a shot. The left and top rooms hold the keys, and only when both sets are gone does the door in the right room open to the gem. Too many clicks cost shots, but the dial always comes round again.",
+  "hint": "Concept: Combination Lock (draft). The feed leads to the dial, and each corner switch turns it one click. Empty the left and top rooms to open the gem's door."
+}

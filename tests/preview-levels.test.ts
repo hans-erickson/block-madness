@@ -321,6 +321,79 @@ describe('concept preview levels (REQ-064)', () => {
     expect(f.plated).toBeGreaterThan(first(noAccel).plated);
     expect(f.longest, 'longest first shot, s').toBeLessThan(40);
   }, 120_000);
+  it('Honeycomb: only balls that change sign get into the hive, and emptying the lower left cell swaps the magnet (DES-039, REQ-093, REQ-094)', () => {
+    const L = named('Honeycomb');
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    const first = (level: typeof L) => {
+      const broke = new Set<string>();
+      let inside = 0, keys = 0, cleared = 0;
+      for (let deg = 10; deg <= 170; deg += 2) {
+        const w = createWorld(level), at = new Map<number, string>();
+        w.grid.forEach((row, r) => row.forEach((c, k) => { if (c?.t === 'block') at.set(c.id, `${19 - r},${k}`); }));
+        let hive = false;
+        playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => {
+          for (const e of ev) {
+            if (e.type === 'keyDone') keys++;
+            // File row 10 is under the hive; everything else that breaks is in a cell or in the bowl on top.
+            if (e.type === 'break') { const q = at.get(e.id)!; broke.add(q); if (!q.startsWith('10,')) hive = true; }
+          }
+        });
+        if (hive) inside++;
+        if (w.phase === 'cleared') cleared++;
+      }
+      return { inside, keys, cleared, broke };
+    };
+    const f = first(L);
+    expect(f.inside).toBeGreaterThanOrEqual(15);
+    expect(f.keys).toBeGreaterThanOrEqual(3);
+    expect(f.cleared).toBe(0);
+    for (const cell of ['7,0', '7,14', '5,5', '3,1', '3,13', '1,7']) expect(f.broke.has(cell), `the block at ${cell} breaks`).toBe(true);
+    // Without the gates that give balls a sign, no door opens.
+    const noGates = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'pickup' && t.pole ? { t: 'empty' as const } : t))) };
+    expect(first(noGates).inside).toBe(0);
+  }, 120_000);
+  it('Combination Lock: the dial sends balls to the room it points at, and each room lets them out (DES-039, REQ-104)', () => {
+    const L = named('Combination Lock');
+    // The dial fixed at one setting, with no switches: in which rooms the feed breaks blocks, and whether a tornado has to come.
+    const feed = (dial: number) => {
+      const rows = L.rows.map((row) => row.map((t) => (t.t === 'switch' ? { t: 'empty' as const } : t.t === 'channel' && t.ch ? { t: 'channel' as const, dir: dial } : t)));
+      const w = createWorld({ ...L, rows }), at = new Map<number, string>(), rooms = new Set<string>();
+      w.grid.forEach((row, r) => row.forEach((c, k) => { if (c?.t === 'block') at.set(c.id, 19 - r < 4 ? 'top' : k < 5 ? 'left' : 'right'); }));
+      const dx = 5.5 * 48 - w.launcherX, dy = 10.5 * 48 - 1056, n = Math.hypot(dx, dy);
+      let tornado = false;
+      playShot(w, { dir: [dx / n, dy / n] }, 1, 240 * 120, true, undefined, (ev) => {
+        for (const e of ev) { if (e.type === 'break') { const q = at.get(e.id); if (q) rooms.add(q); } if (e.type === 'tornado') tornado = true; }
+      });
+      return { rooms, tornado };
+    };
+    // Directions run clockwise from up: 0 n, 1 ne, 2 e, 3 se, 4 s, 5 sw, 6 w, 7 nw.
+    for (const [dial, room] of [[6, 'left'], [7, 'top'], [0, 'top'], [1, 'right'], [2, 'right']] as const) expect(feed(dial).rooms.has(room), `dial ${dial} reaches the ${room} room`).toBe(true);
+    for (const dial of [5, 6, 7]) expect(feed(dial).rooms.has('right'), `dial ${dial} misses the right room`).toBe(false);
+    for (let dial = 0; dial < 8; dial++) expect(feed(dial).tornado, `dial ${dial} needs a tornado`).toBe(false);
+  }, 60_000);
+  it('Combination Lock: the feed is easy to find, but the same shot never opens the safe (DES-039)', () => {
+    const L = named('Combination Lock');
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    let fed = 0, turned = 0;
+    for (let deg = 10; deg <= 170; deg += 2) {
+      const w = createWorld(L), seen = new Set<string>();
+      playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => { for (const e of ev) seen.add(e.type); });
+      if (seen.has('channel')) fed++;
+      if (seen.has('switch')) turned++;
+      expect(w.phase, `first shot at ${deg}°`).toBe('aiming');
+    }
+    expect(fed).toBeGreaterThanOrEqual(15);
+    expect(turned).toBeGreaterThanOrEqual(15);
+    // Falling balls must not turn the dial for the player: the switches have steel over them.
+    for (const x of [5.2, 5.5, 5.8, 6.2]) {
+      const w = createWorld(L);
+      while (w.phase === 'aiming' && w.shotsUsed < 20) {
+        const dx = x * 48 - w.launcherX, dy = (19 - Math.max(1, L.lowestRow - w.shotsUsed)) * 48 + 24 - 1056, n = Math.hypot(dx, dy);
+        playShot(w, { dir: [dx / n, dy / n] }, 1, 240 * 120, true);
+      }
+      expect(w.phase, `always column ${x}`).not.toBe('cleared');
+    }
+  }, 60_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
