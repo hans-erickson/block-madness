@@ -268,35 +268,29 @@ describe('concept preview levels (REQ-064)', () => {
     for (const k of ['ignite', 'thermalShock', 'crumble', 'accel', 'switch']) expect(aims[k] ?? 0, k).toBeGreaterThanOrEqual(5);
     expect(longest / 240, 'longest first shot, s').toBeLessThan(40);
   }, 120_000);
-  it('Hourglass: balls go in at the top, the keys open the neck, and the timers open a shortcut to the accelerators (DES-039)', () => {
+  it('Hourglass: balls go in at the top, the keys open the neck, and rotating blocks line the sides (DES-039)', () => {
     const L = named('Hourglass');
     const noAccel = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'accel' ? { t: 'empty' as const } : t))) };
     const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
     const first = (level: typeof L) => {
-      let top = 0, neck = 0, sw = 0, shortcut = 0, plated = 0, longest = 0;
+      let top = 0, neck = 0, rotor = 0, plated = 0, longest = 0;
       for (let deg = 10; deg <= 170; deg += 2) {
         const w = createWorld(level), tough = new Set<number>(), seen = new Set<string>();
         for (const row of w.grid) for (const c of row) if (c?.t === 'block' && c.tough) tough.add(c.id);
         playShot(w, { dir: dir(deg) }, 1, 240 * 120, true, undefined, (ev) => {
-          for (const e of ev) { seen.add(e.type === 'switch' ? `switch${e.ch}` : e.type); if (e.type === 'break' && tough.has(e.id)) plated++; }
-          for (const b of w.balls) {
-            const k = w.grid[VISIBLE_ROWS - 1 - Math.floor(b.y / CELL)]?.[Math.floor(b.x / CELL)];
-            if (b.state === 'flying' && k?.t === 'door' && k.ch !== '1' && k.open) seen.add('shortcut');
-          }
+          for (const e of ev) { seen.add(e.type); if (e.type === 'break' && tough.has(e.id)) plated++; }
         });
         if (seen.has('channel')) top++;
         if (seen.has('keyDone')) neck++;
-        if (seen.has('switch2') || seen.has('switch3')) sw++;
-        if (seen.has('shortcut')) shortcut++;
+        if (seen.has('rotor')) rotor++;
         longest = Math.max(longest, (w.time - w.shotStart) / 240);
       }
-      return { top, neck, sw, shortcut, plated, longest };
+      return { top, neck, rotor, plated, longest };
     };
     const f = first(L);
     expect(f.top).toBeGreaterThanOrEqual(15);
     expect(f.neck).toBeGreaterThanOrEqual(15); // a ball in the sealed bulb stays until the keys are gone
-    expect(f.sw).toBeGreaterThanOrEqual(15);
-    expect(f.shortcut).toBeGreaterThanOrEqual(5);
+    expect(f.rotor).toBeGreaterThanOrEqual(30);
     expect(f.plated).toBeGreaterThan(first(noAccel).plated);
     expect(f.longest, 'longest first shot, s').toBeLessThan(40);
   }, 120_000);

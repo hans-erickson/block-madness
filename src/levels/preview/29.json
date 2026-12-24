@@ -4,27 +4,27 @@
   "seed": 2029,
   "volley": 12,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 6,
   "rows": [
     "Ce Ce Ce Ce Cse . . . . . Csw Cw Cw Cw Cw",
     ". . . . . . . . . . . . . . .",
-    ". . . # v v v v v v v # . . .",
-    ". . . # 7!1 7!1 7!1 p3 7!1 7!1 7!1 # . . .",
-    "2 . . ◥ ◣ 7!1 7!1 A 7!1 7!1 ◢ ◤ . . 2",
-    "2 2 . . ◥ ◣ 7!1 7!1 7!1 ◢ ◤ . . 2 2",
-    "2 . . . . ◥ ◣ 7!1 ◢ ◤ . . . . 2",
-    "p3 . . r5 . . # D@1 # . . r5 . . p3",
-    "3 . . S2t . ◢ ◤ v ◥ ◣ . S3t . . 3",
-    "3 3 . . D@2 D@2 A k5 A D@3 D@3 . . 3 3",
-    ". . . ◢ ◤ 7 7 7 7 7 ◥ ◣ . . .",
-    ". . . # k5 p5 k5 p5 k5 p5 k5 # . . .",
-    "r5 . . # k5 k5 k5 k5 k5 k5 k5 # . . r5",
+    ". r6 . # v v v v v v v # . r6 .",
+    ". . . # 10!1 10!1 10!1 p4 10!1 10!1 10!1 # . . .",
+    ". . . ◥ ◣ 10!1 10!1 A 10!1 10!1 ◢ ◤ . . .",
+    ". r6 . . ◥ ◣ 10!1 10!1 10!1 ◢ ◤ . . r6 .",
+    ". . . . . ◥ ◣ 10!1 ◢ ◤ . . . . .",
+    "p4 . . r6 . . # D@1 # . . r6 . . p4",
+    ". . . . . ◢ ◤ v ◥ ◣ . . . . .",
+    ". r6 . . ◢ ◤ A k6 A ◥ ◣ . . r6 .",
+    ". . . ◢ ◤ 10 10 10 10 10 ◥ ◣ . . .",
+    ". . . # k6 p6 k6 p6 k6 p6 k6 # . . .",
+    "r6 . . # k6 k6 k6 k6 k6 k6 k6 # . . r6",
     ". . . . . . . . . . . . . . ."
   ],
   "madness": "mutual",
-  "idea": "An hourglass that runs from the top: channels along the top of the board carry balls inward and throw them down through one-way gates into the upper bulb, a sealed room of key blocks. When the last key breaks, the neck opens and the balls drain through it into the lower bulb, where accelerators speed them up for the plated blocks. A timer switch under each side of the waist opens doors in the lower bulb's wall for four seconds: hit it while the volley is passing, and balls take the shortcut to the accelerators before the upper bulb is clear.",
-  "hint": "Concept: Hourglass (draft). Balls go in at the top and come out at the neck. The timer under each side of the waist opens a shortcut into the lower bulb for four seconds."
+  "idea": "An hourglass that runs from the top: channels along the top of the board carry balls inward and throw them down through one-way gates into the upper bulb, a sealed room of key blocks. When the last key breaks, the neck opens and the balls drain through it into the lower bulb, where accelerators speed them up for the plated blocks. Rotating blocks down both sides turn balls on their way up.",
+  "hint": "Concept: Hourglass (draft). Balls go in at the top and come out at the neck: send them up the sides."
 }
