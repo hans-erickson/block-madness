@@ -4,9 +4,10 @@
   "seed": 2028,
   "volley": 10,
   "stars": {
-    "three": 2,
-    "two": 3
+    "three": 3,
+    "two": 5
   },
+  "handStars": "The user chose 3 and 5 (2026-12-24): the two-shot clear the solver repeats is too much to ask.",
   "lowestRow": 6,
   "rows": [
     "# # # # # # # # # # # # # # #",
