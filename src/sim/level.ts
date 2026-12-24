@@ -135,8 +135,18 @@ export function madnessFromParam(s: string): MadnessSpec | null {
 const isInt = (v: unknown, min = -Infinity): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min;
 
+/** A level, or what is wrong with it. */
+export function parseLevel(json: unknown): { level: Level; errors: [] } | { level: null; errors: LevelError[] } {
+  const r = readLevel(json);
+  return r.level && !r.errors.length ? { level: r.level, errors: [] } : { level: null, errors: r.errors };
+}
+
+/**
+ * What can be read of a level, together with its errors: a cell or object with an error is empty or left out. Only for
+ * showing an unfinished level in the level editor; a level to play goes through `parseLevel`.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function parseLevel(json: any): { level: Level; errors: [] } | { level: null; errors: LevelError[] } {
+export function readLevel(json: any): { level: Level | null; errors: LevelError[] } {
   const errors: LevelError[] = [];
   const err = (path: string, message: string) => errors.push({ path, message });
   if (typeof json !== 'object' || json === null) return { level: null, errors: [{ path: '', message: 'not an object' }] };
@@ -375,10 +385,9 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
     err('waive', 'must map report flags to reasons');
   if (json.handStars !== undefined && (typeof json.handStars !== 'string' || !json.handStars)) err('handStars', 'must give the reason');
 
-  if (errors.length) return { level: null, errors };
   return {
     level: {
-      id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars.three, two: stars.two }, ...(json.meter !== undefined && json.meter !== 1 ? { meter: json.meter } : {}),
+      id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars?.three, two: stars?.two }, ...(json.meter !== undefined && json.meter !== 1 ? { meter: json.meter } : {}),
       rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
       ...(webs.length ? { webs } : {}),
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
@@ -391,7 +400,7 @@ export function parseLevel(json: any): { level: Level; errors: [] } | { level: n
       ...(typeof json.handStars === 'string' ? { handStars: json.handStars } : {}),
       ...(waive ? { waive: waive as Record<string, string> } : {}),
     },
-    errors: [],
+    errors,
   };
 }
 
