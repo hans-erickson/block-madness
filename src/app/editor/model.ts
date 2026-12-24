@@ -238,6 +238,8 @@ export class History {
   private past: string[] = [];
   private future: string[] = [];
   private tag = '';
+  /** What could be redone before the last step, in case that step changes nothing. */
+  private spare: string[] = [];
   constructor(private max = 300) {}
   get canUndo(): boolean { return this.past.length > 0; }
   get canRedo(): boolean { return this.future.length > 0; }
@@ -246,19 +248,31 @@ export class History {
     if (tag && tag === this.tag) return;
     this.past.push(JSON.stringify(d));
     if (this.past.length > this.max) this.past.shift();
+    this.spare = this.future;
     this.future = [];
     this.tag = tag;
   }
   /** The next change starts a new step, whatever its tag. */
   seal(): void { this.tag = ''; }
-  /** Forgets the last step when it changed nothing. */
-  dropIfSame(d: Draft): void { if (this.past.length && this.past[this.past.length - 1] === JSON.stringify(d)) this.past.pop(); this.seal(); }
+  /** Forgets the step just made when it changed nothing. */
+  settle(d: Draft): void {
+    if (!this.past.length || this.past[this.past.length - 1] !== JSON.stringify(d)) return;
+    this.past.pop();
+    if (!this.future.length) this.future = this.spare;
+    this.tag = '';
+  }
+  /** The same at the end of a drag, which is then a step of its own. */
+  dropIfSame(d: Draft): void { this.settle(d); this.seal(); }
+  /** The last `n` steps, to keep over a reload. */
+  dump(n: number): { past: string[]; future: string[] } { return { past: this.past.slice(-n), future: this.future.slice(-n) }; }
+  load(h: { past: string[]; future: string[] }): void { this.past = h.past; this.future = h.future; }
   undo(d: Draft): Draft | null { return this.step(d, this.past, this.future); }
   redo(d: Draft): Draft | null { return this.step(d, this.future, this.past); }
   private step(d: Draft, from: string[], to: string[]): Draft | null {
     const s = from.pop();
     if (s === undefined) return null;
     to.push(JSON.stringify(d));
+    this.spare = [];
     this.tag = '';
     return JSON.parse(s) as Draft;
   }

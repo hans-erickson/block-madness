@@ -10,8 +10,8 @@ if (root) {
       (window as unknown as { __fx: unknown }).__fx = new FxViewer(root);
     });
   } else if (import.meta.env.VITE_EDIT === '1') {
-    // The level editor (REQ-136), from `./run.sh edit`; `?play` plays the draft it keeps in local storage.
-    void Promise.all([import('./app/editor'), import('./sim/level')]).then(([{ Editor, DRAFT_KEY }, { loadLevel }]) => {
+    // The level editor (REQ-136; block-madness/level-editor), from `./run.sh edit`; `?play` plays the draft it keeps in local storage.
+    void Promise.all([import('./app/editor/editor'), import('./sim/level')]).then(([{ Editor, DRAFT_KEY }, { loadLevel }]) => {
       if (!new URLSearchParams(location.search).has('play')) { new Editor(root); return; }
       const level = loadLevel(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null'));
       const game = new Game(root, { levels: [level], title: 'Level editor', storeKey: 'block-madness.editor.v1', allUnlocked: true });

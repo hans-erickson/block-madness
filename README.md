@@ -49,6 +49,7 @@ line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid
 ./run.sh campaign      # the new chapters campaign instead (separate save, all built levels open)
 ./run.sh preview       # the concept preview levels instead
 ./run.sh fx            # the effects viewer instead (←/→ step, Space replays, L lists every effect (filter by "planned", "idea", or "chapter 7"), P ball paths)
+./run.sh edit          # the level editor (see below)
 ./run.sh shell         # interactive shell in the container
 ./run.sh --no-reload campaign      # any mode without live reload: play while files change, and refresh by hand
 ./run.sh --no-dev-tools campaign   # any mode without snapshots and notes (they are on by default)
@@ -59,6 +60,17 @@ line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid
 Open these on the dev server: `?level=showcase` and `?level=showcase2` (every mechanic),
 `?level=tornado` (shoot up the gates into the empty room: balls trapped there for 8 s call the
 tornado). Add `&midnight=1` to any of them for Midnight.
+
+### Level editor
+
+```sh
+./run.sh edit          # the level editor on http://localhost:5173
+```
+
+Choose a piece on the left and paint it on the board; click anything on the board to edit it on the right. With nothing selected, the right side has
+the level's own settings. Only what matters for the piece at hand is shown, and switches and portals are picked from lists that say what is on them.
+Problems are listed at the bottom right; click one to go to it. **Play** tries the level, and **Save** writes a draft to `snapshots/levels/` (never to
+`src/levels/`). **Open** has the concept levels, the campaign, and saved drafts. Press `?` for the keys. It isn't part of the production build.
 
 ### Snapshots and play-test notes
 

@@ -7,6 +7,7 @@ import { CHANNEL_DIRS, PLANE_CH, type BlockKind, type Token } from '../../sim/ty
 export type Value = string | number | boolean;
 export type Props = Record<string, Value>;
 
+/** `hint`: more about the choice: a tip on a button, and a line under a list while it is chosen. */
 export interface Option { value: string; label: string; hint?: string }
 /** Where a field is shown, for conditions that depend on more than the thing's own properties. */
 export interface Ctx { twoBoards: boolean; midnight: boolean; onCage: boolean }
@@ -158,8 +159,8 @@ export const PIECES: Piece[] = [
   {
     id: 'steelElement', name: 'Steel with an effect', group: 'steel', about: 'Never breaks, and gives every ball that hits it the effect of the matching block.',
     fields: [{ key: 'element', label: 'Effect', type: 'choice', options: [
-      { value: 'fire', label: 'Fire: blocks the ball hits burn' }, { value: 'ice', label: 'Ice: blocks the ball hits freeze' },
-      { value: 'heavy', label: 'Heavy: the ball smashes through blocks' }, { value: 'flare', label: 'Flare: a wide light in the dark' }] }],
+      { value: 'fire', label: 'Fire', hint: 'Blocks the ball hits burn.' }, { value: 'ice', label: 'Ice', hint: 'Blocks the ball hits freeze and take double damage.' },
+      { value: 'heavy', label: 'Heavy', hint: 'The ball smashes through the next few blocks.' }, { value: 'flare', label: 'Flare', hint: 'Lights a wide area on each hit.' }] }],
     defaults: { element: 'fire' },
     read: (t) => { if (t.t !== 'block' || !t.steel) return null; const e = Object.keys(ELEMENT).find((k) => ELEMENT[k].kind === t.kind); return e ? { element: e } : null; },
     write: (p) => ELEMENT[String(p.element)].tok,
@@ -174,7 +175,7 @@ export const PIECES: Piece[] = [
   {
     id: 'switch', name: 'Switch', group: 'doors', about: 'The first ball of each volley that hits it changes everything with the same switch number.',
     fields: [{ key: 'ch', label: 'Switch number', type: 'switch' }, { key: 'mode', label: 'After a hit', type: 'choice', options: [
-      { value: '', label: 'Stays until the next volley hits it' }, { value: 't', label: 'Flips back by itself after 4 seconds' }, { value: 'x', label: 'Burns out: it works once' }] }],
+      { value: '', label: 'Stays flipped', hint: 'Until the next volley hits it.' }, { value: 't', label: 'Flips back (timer)', hint: 'By itself, after 4 seconds or at the end of the shot.' }, { value: 'x', label: 'Burns out (fuse)', hint: 'It works once, and is gone.' }] }],
     defaults: { ch: '1', mode: '' },
     read: (t) => (t.t === 'switch' && t.ch !== PLANE_CH ? { ch: t.ch, mode: t.timer ? 't' : t.fuse ? 'x' : '' } : null), write: (p) => `S${p.ch}${p.mode}`,
   },
@@ -235,8 +236,8 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'magnet', name: 'Magnet', group: 'movers', about: 'Pulls balls of the opposite side, pushes balls of its own side, and leaves balls with no side alone.',
-    fields: [POLE, wired('What the switch does is the next choice.'), { key: 'start', label: 'The switch', type: 'choice', when: (p) => !!p.ch, options: [
-      { value: 'on', label: 'Turns it off and on (starts on)' }, { value: 'off', label: 'Turns it on and off (starts off)' }, { value: 'swap', label: 'Swaps its side' }] }],
+    fields: [POLE, wired('What it does to the magnet is the next choice.'), { key: 'start', label: 'The switch', type: 'choice', when: (p) => !!p.ch, options: [
+      { value: 'on', label: 'Turns it off', hint: 'It starts on; the next flip turns it on again.' }, { value: 'off', label: 'Turns it on', hint: 'It starts off; the next flip turns it off again.' }, { value: 'swap', label: 'Swaps its side', hint: 'Plus becomes minus, and back.' }] }],
     defaults: { pole: '+', ch: '', start: 'on' },
     read: (t) => (t.t === 'well' && t.pole ? { pole: poleOf(t.pole), ch: t.ch ?? '', start: t.swap ? 'swap' : t.off ? 'off' : 'on' } : null),
     write: (p) => (p.ch ? `${p.start === 'swap' ? 'X' : p.start === 'off' ? 'm' : 'M'}${p.pole}@${p.ch}` : `M${p.pole}`), fix: (p) => (p.ch ? p : { ...p, start: 'on' }),

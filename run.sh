@@ -14,7 +14,7 @@ Modes:
   campaign          the game, with the new chapters campaign (separate save, all levels unlocked)
   preview           the concept levels (separate save, all levels unlocked)
   fx                the effects viewer
-  edit              the level editor: paint a level, play it, save it as a draft in snapshots/levels/
+  edit              the level editor: make or change any level, play it, save it as a draft in snapshots/levels/
   shell             an interactive shell in the container
   <command...>      any other command, run in the container
 

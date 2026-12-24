@@ -24,7 +24,7 @@ function translate(d: Draft, e: LevelError): Problem {
     if (e.message.startsWith('a rotating block')) {
       // The game names a rotating block's row the same way on both boards.
       if (!/otat/.test(describe(getTok(d, 'A', r, c))?.piece.name ?? '')) board = 'B';
-      return { text: 'A rotating block needs the eight cells around it free of blocks.', at: { cell: { board, r, c } } };
+      return { text: `The rotating block at ${placeText(r, c)} needs the eight cells around it free of blocks.`, at: { cell: { board, r, c } } };
     }
     if (e.message.startsWith('unknown token')) return { text: 'The game doesn’t know this piece. Replace it or erase it.', at: { cell: { board, r, c } } };
     return { text: `The piece at ${placeText(r, c)}: ${e.message}.`, at: { cell: { board, r, c } } };
@@ -57,6 +57,7 @@ function translate(d: Draft, e: LevelError): Problem {
   if (e.path === 'webs') return { text: 'The webs hold every ball. Leave at least one to shoot.', at: { obj: { list: 'webs', i: 0 } } };
   if (e.path === 'stars' && /three must/.test(e.message)) return { text: 'Stars: three stars must take no more shots than two.', at: LEVEL };
   if (e.path === 'refill') return { text: 'The refill row may hold only steel, bumpers, and gates without a switch.', at: LEVEL };
+  if (e.path === 'waive') return { text: 'Give a reason for each accepted report flag.', at: LEVEL };
   if (e.message === 'moonlight needs midnight') return { text: 'Moonlight madness needs a dark level.', at: LEVEL };
   if (/^mirrorBack needs/.test(e.message)) return { text: 'Mirror World madness needs a second board.', at: LEVEL };
   return { text: `${SETTING[e.path] ?? (e.path || 'Level')}: ${e.message}.`, at: LEVEL };

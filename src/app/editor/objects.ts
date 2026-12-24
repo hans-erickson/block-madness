@@ -176,9 +176,9 @@ const paddle: ObjDef = {
 
 // Birds -------------------------------------------------------------------------------------------------------------------
 const BIRDS: Option[] = [
-  { value: '', label: 'Plain: catches balls and throws them at blocks' }, { value: 'hawk', label: 'Hawk: leaves its lane to chase balls' },
-  { value: 'crow', label: 'Crow: flings its ball anywhere' }, { value: 'dove', label: 'Dove: keeps away from balls' },
-  { value: 'shrike', label: 'Shrike: hunts spiders and tears webs' }, { value: 'magpie', label: 'Magpie: pecks switches' },
+  { value: '', label: 'Plain', hint: 'Catches balls that touch it, and throws them at blocks.' }, { value: 'hawk', label: 'Hawk', hint: 'Leaves its lane to chase balls.' },
+  { value: 'crow', label: 'Crow', hint: 'Flings its ball in any direction, without aim.' }, { value: 'dove', label: 'Dove', hint: 'Keeps away from balls, and catches one a shot at most.' },
+  { value: 'shrike', label: 'Shrike', hint: 'Hunts spiders and tears webs. Leaves balls alone.' }, { value: 'magpie', label: 'Magpie', hint: 'Pecks the nearest switch once a shot. Leaves balls alone.' },
 ];
 const bird: ObjDef = {
   id: 'bird', name: 'Bird', list: 'birds', twoBoards: true,
@@ -210,7 +210,7 @@ const TYPES = Object.keys(SPIDER_TYPES) as SpiderType[];
 const typeOf = (o: Obj): SpiderType => (TYPES.includes(o.type) ? o.type : 'standard');
 const spiderType: Field = {
   key: 'type', label: 'Spider', type: 'choice',
-  options: TYPES.map((t) => { const s = SPIDER_TYPES[t]; return { value: t, label: `${t[0].toUpperCase()}${t.slice(1)}: ${s.hp} hit points, web holds ${s.capture} balls` }; }),
+  options: TYPES.map((t) => { const s = SPIDER_TYPES[t]; return { value: t, label: `${t[0].toUpperCase()}${t.slice(1)}`, hint: `${s.hp} hit points. Its web holds up to ${s.capture} balls.` }; }),
 };
 const webField = (o: Obj): Field => {
   const base = o.webHp ?? 8, real = typeWebHp(typeOf(o), base);
