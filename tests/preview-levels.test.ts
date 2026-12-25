@@ -394,6 +394,39 @@ describe('concept preview levels (REQ-064)', () => {
       expect(w.phase, `always column ${x}`).not.toBe('cleared');
     }
   }, 60_000);
+  it('Volcano: only sped-up balls crack the plug, and nothing gets into the flanks before that (DES-039, REQ-089, REQ-090)', () => {
+    const L = named('Volcano');
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    // First shots up the throat: how many of the seven burn the fuse, with the chamber's accelerators and without.
+    const blows = (l: typeof L) => [84, 86, 88, 90, 92, 94, 96].filter((deg) => {
+      let fuse = false;
+      playShot(createWorld(l), { dir: dir(deg) }, 1, 240 * 60, true, undefined, (ev) => { fuse ||= ev.some((e) => e.type === 'fuse'); });
+      return fuse;
+    }).length;
+    expect(blows(L)).toBeGreaterThanOrEqual(6);
+    expect(blows({ ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'accel' ? { t: 'empty' as const } : t))) })).toBe(0);
+    // With a steel plug the mountain never blows, and the blocks in the flanks keep all their HP whatever the aim.
+    const steel = L.rows.map((row) => row.map((t) => (t.t === 'block' && t.tough ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t)));
+    const flanks = (w: ReturnType<typeof createWorld>) => { let hp = 0; for (let r = L.lowestRow; r < L.lowestRow + 4; r++) for (const c of [3, 4, 10, 11]) { const b = w.grid[r - w.shotsUsed]?.[c]; if (b?.t === 'block' && b.kind !== 'steel') hp += b.hp; } return hp; };
+    const full = flanks(createWorld({ ...L, rows: steel }));
+    expect(full).toBeGreaterThan(50);
+    for (let deg = 12; deg <= 168; deg += 6) {
+      const w = createWorld({ ...L, rows: steel });
+      playShot(w, { dir: dir(deg) }, 1, 240 * 20, true);
+      expect(flanks(w), `${deg}°`).toBe(full);
+    }
+  }, 120_000);
+  it('Volcano: the same shot every time never clears it, since the throat turns around when it blows (DES-039)', () => {
+    const L = named('Volcano');
+    for (const col of [1, 6, 7, 8, 13]) {
+      const w = createWorld(L);
+      while (w.phase === 'aiming' && w.shotsUsed < 7) {
+        const dx = (col + 0.5) * 48 - w.launcherX, dy = (19 - Math.max(1, L.lowestRow - w.shotsUsed)) * 48 + 24 - 1056, n = Math.hypot(dx, dy);
+        playShot(w, { dir: [dx / n, dy / n] }, 1, 240 * 120, true);
+      }
+      expect(w.phase, `always column ${col}`).not.toBe('cleared');
+    }
+  }, 120_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;
     const into = (birds: typeof L.birds) => {
