@@ -1,0 +1,33 @@
+{
+  "id": "positive-thinking",
+  "name": "Positive Thinking",
+  "seed": 3102,
+  "volley": 15,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 6,
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "9 12 9 12 Csw Cw Cw Cw Cw (+) (+) Cw 9 12 9",
+    "12 M 12 9 # # # # # # # . 12 9 12",
+    "9 12 9 12 # 6 6 6 6 6 # . 9 12 9",
+    "12 9 12 9 # 6 6 6 6 6 # Cn 12 9 12",
+    "[+] [+] [+] [+] # . . . . . # [-] [-] [-] [-]",
+    ". . . . . . . . . . . (-) (-) (-) (-)",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "idea": "The way into the left chamber starts in the right one: a minus ball gets in through the minus gates, a channel lifts it past two plus pieces that change its sign, and a pipe of channels carries it across.",
+  "hint": "A channel carries balls the way it points; get a minus ball into the right chamber, and the pipe at the top does the rest.",
+  "madness": [
+    "mitosis",
+    "magnet"
+  ]
+}

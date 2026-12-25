@@ -1,0 +1,33 @@
+{
+  "id": "geode",
+  "name": "Geode",
+  "seed": 3103,
+  "volley": 15,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 7,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "7 7 . . . . ◢ # ◣ . . . . 7 7",
+    "7 . . . . ◢ ◤ h12 ◥ ◣ . . . . 7",
+    ". . . . ◢ ◤ h12 h12 h12 ◥ ◣ . . . .",
+    "7 . . ◢ ◤ h12 h12 h12 h12 h12 ◥ ◣ . . 7",
+    "7 7 ◢ ◤ h12 h12 h12 h12 h12 h12 h12 ◥ ◣ 7 7",
+    "7 7 ◥ ◣ h12 h12 h12 #i h12 h12 h12 ◢ ◤ 7 7",
+    "7 . . ◥ ◣ h12 h12 . h12 h12 ◢ ◤ . . 7",
+    ". . . . ◥ ◣ h12 . h12 ◢ ◤ . . . .",
+    ". . . . . ◥ ◣ . ◢ ◤ . . . . .",
+    ". 5 5 . . . . . . . . . 5 5 .",
+    ". . . 5 5 . . . . . 5 5 . . .",
+    "5 . . . . . . . . . . . . . 5"
+  ],
+  "madness": [
+    "magma",
+    "mitosis"
+  ],
+  "idea": "A geode of armored crystals is open only at its lowest point, and its steel ice heart turns balls to ice that stops the crystals hardening, so a Magma volley can crack them with thermal shock.",
+  "hint": "Freeze first, then burn: ice balls from the heart stop the crystals hardening, and fire on frozen crystals cracks them.",
+  "meter": 0.5
+}

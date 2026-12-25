@@ -1,0 +1,61 @@
+{
+  "id": "lighthouse",
+  "name": "Lighthouse",
+  "seed": 3107,
+  "volley": 15,
+  "stars": {
+    "three": 6,
+    "two": 9
+  },
+  "lowestRow": 6,
+  "midnight": true,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "M 10 # . . 10 12 12 12 10 . . # 10 12",
+    "10 12 ◢ . . . 10 10 10 . . . ◣ 12 10",
+    "# ◢ . . . . . L* . . . . . ◣ #",
+    ". ◣ . . . ◢ . . . ◣ . . . ◢ .",
+    ". ◥ 12 12 12 ◤ . . . ◥ 12 12 12 ◤ .",
+    ". . . . . . . . . . . . . . .",
+    ". j6 . . . . 8 . 8 . . . . j6 .",
+    ". . . . ◢ . . . . . ◣ . . . .",
+    ". . . 8 . . . . . . . 8 . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . 6 . . . 6 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 3,
+      "webHp": 8,
+      "type": "standard"
+    },
+    {
+      "atShot": 2,
+      "col": 11,
+      "webHp": 8,
+      "type": "standard"
+    },
+    {
+      "atShot": 5,
+      "col": 3,
+      "webHp": 8,
+      "type": "standard"
+    },
+    {
+      "atShot": 6,
+      "col": 11,
+      "webHp": 8,
+      "type": "standard"
+    }
+  ],
+  "madness": [
+    "moonlight",
+    "mirror"
+  ],
+  "meter": 0.13,
+  "idea": "In the dark, spiders prowl two reefs and are seen only when the beacon's light passes, and each webs the first hole a ball breaks under it, so knock it down first or leave its reef alone.",
+  "hint": "Watch the reefs when the beam passes: whatever crawls there webs any hole you break under it, so knock it down first."
+}

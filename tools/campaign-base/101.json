@@ -1,26 +1,26 @@
 {
-  "id": "p20",
+  "id": "web-breaker",
   "name": "Web Breaker",
-  "seed": 2020,
+  "seed": 3101,
   "volley": 15,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 3,
+    "two": 5
   },
   "lowestRow": 8,
   "rows": [
     ". . . . . . . . . . . . . . .",
-    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",
-    "4 4 4 4 4 4 4 M 4 4 4 4 4 4 4",
+    "12 12 12 12 12 12 12 12 12 12 12 12 12 12 12",
+    "12 12 12 12 12 12 12 M 12 12 12 12 12 12 12",
     ". . . . . . . . . . . . . . .",
     ". ◢ . ◣ . . ◢ . ◣ . . ◢ . ◣ .",
     "◢ ◤ . ◥ ◣ ◢ ◤ . ◥ ◣ ◢ ◤ . ◥ ◣",
     ". #w . #w . . #w . #w . . #w . #w .",
-    ". w3 . w3 . . w3 . w3 . . w3 . w3 .",
-    "3 3 . . . 3 . . . 3 . . . 3 3",
+    ". w9 . w9 . . w9 . w9 . . w9 . w9 .",
+    "9 9 . . . 9 . . . 9 . . . 9 9",
     ". . . . . . . . . . . . . . .",
-    "2 2 2 . . 2 2 . 2 2 . . 2 2 2",
-    "2 2 2 . . 2 2 . 2 2 . . 2 2 2"
+    "6 6 6 . . 6 6 . 6 6 . . 6 6 6",
+    "6 6 6 . . 6 6 . 6 6 . . 6 6 6"
   ],
   "webs": [
     {
@@ -60,6 +60,8 @@
     "mitosis",
     "mega"
   ],
-  "idea": "Spiders have sealed the attic: a web plugs the peak of each tooth in a sawtooth steel roof and swallows ordinary balls. The steel heavy blocks at the foot of each notch turn balls heavy, and a heavy ball that bounces up into the peak tears through the web, frees the balls held in it, and gets into the attic. More spiders come to plug the holes.",
-  "hint": "Concept: Web Breaker (draft). Webs catch ordinary balls. A heavy ball tears right through them."
+  "idea": "Webs plug the peaks of a sawtooth steel roof and swallow ordinary balls, but steel heavy blocks at the foot of each notch turn balls heavy, and a heavy ball that bounces up into a peak tears through into the attic.",
+  "hint": "Webs catch ordinary balls, but a heavy ball tears right through them.",
+  "intro": true,
+  "meter": 0.8
 }

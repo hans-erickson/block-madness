@@ -1,13 +1,12 @@
 {
-  "id": "p28",
+  "id": "sorting-office",
   "name": "Sorting Office",
-  "seed": 2028,
-  "volley": 10,
+  "seed": 3104,
+  "volley": 8,
   "stars": {
     "three": 3,
     "two": 5
   },
-  "handStars": "The user chose 3 and 5 (2026-12-24): the two-shot clear the solver repeats is too much to ask.",
   "lowestRow": 6,
   "rows": [
     "# # # # # # # # # # # # # # #",
@@ -17,11 +16,11 @@
     "Cn # . . . . #f Cn # . . . . # Cn",
     "Cn #w . . . . # Cn # . A . . #w Cn",
     "Cn #w . . . . # Cn # . . . A #w Cn",
-    "Cn # . h16 h16 h16 # Cn # k12 k12 k12 . # Cn",
+    "Cn # . h18 h18 h18 # Cn # k13 k13 k13 . # Cn",
     "Cn # . . . . # Cn # . . . . # Cn",
-    "Cn # h16 h16 h16 . # Cn # . k12 k12 k12 # Cn",
+    "Cn # h18 h18 h18 . # Cn # . k13 k13 k13 # Cn",
     "Cn # . . . . # Cn # . . . . # Cn",
-    "Cn # . 12 . 12 # Cn # 12 . 12 . # Cn",
+    "Cn # . 13 . 13 # Cn # 13 . 13 . # Cn",
     "Cn # ◣ . . . # Cn # . . . ◢ # Cn",
     "Cn Cw Cw . . . Ce Cn Cw . . . Ce Ce Cn"
   ],
@@ -57,6 +56,11 @@
     "mitosis",
     "mega"
   ],
-  "idea": "You do the sorting. Three slots lead up to three stamps: the left one deals fire and ice, which meet as thermal shock in the armored parcels, the middle one makes balls heavy for the webs on both sides, and the right one speeds them up for the plated parcels, which nothing else can hurt. A wall slides along under the slots and stops somewhere new after every shot, so what is open changes, and the plan with it.",
-  "hint": "Concept: Sorting Office (draft). Each slot stamps your mail differently, and the sliding wall stops somewhere new after every shot. Use what's open."
+  "idea": "Three slots lead to three stamps (fire and ice for the armored parcels, heavy for the webs, and speed for the plated parcels), and a wall sliding under them stops somewhere new after every shot, so the plan keeps changing.",
+  "hint": "Each slot stamps your mail differently, and the sliding wall stops somewhere new after every shot, so use what's open.",
+  "handStars": "The user chose 3 and 5 (2026-12-24): the two-shot clear the solver repeats is too much to ask.",
+  "meter": 0.3,
+  "waive": {
+    "rare-madness": "The stamps are the show: few blocks and few shots, so quick combos are rare even with the smallest meter."
+  }
 }

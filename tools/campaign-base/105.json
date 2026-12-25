@@ -1,0 +1,56 @@
+{
+  "id": "crusher",
+  "name": "Crusher",
+  "seed": 3105,
+  "volley": 11,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 6,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "13 13 13 # # . # # # . # # 13 13 13",
+    "13 13 13 # . . . . . . . # 13 13 13",
+    "11 11 11 # . # . # . # . # 11 11 11",
+    ". . . # # 13 # 13 # 13 # # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . U . U . U . U . . . .",
+    ". . . . . . . . . . . . . . .",
+    "3 3 3 . . . . . . . . . 3 3 3",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 5,
+      "webHp": 12
+    },
+    {
+      "atShot": 2,
+      "col": 9,
+      "webHp": 12
+    },
+    {
+      "atShot": 4,
+      "col": 5,
+      "webHp": 12
+    },
+    {
+      "atShot": 6,
+      "col": 9,
+      "webHp": 12
+    }
+  ],
+  "madness": [
+    "mirror",
+    "mitosis"
+  ],
+  "meter": 0.06,
+  "idea": "Spiders web the gaps in a gallery floor over steel pistons, and a ball charged by a push block drives a piston up until it presses the web into the ceiling and crushes the spider, on both sides at once with Mirror.",
+  "hint": "A push block charges a ball, and the next block it hits moves up: drive the steel under a web up until the web meets the ceiling."
+}

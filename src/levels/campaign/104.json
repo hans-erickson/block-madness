@@ -1,0 +1,66 @@
+{
+  "id": "sorting-office",
+  "name": "Sorting Office",
+  "seed": 3104,
+  "volley": 8,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 6,
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "Ce Ce Ce Cse/sw . . Csw Cw/e Cse . . Csw Cw Cw Cw",
+    "Cn #i . . . . # Cn # . . . . # Cn",
+    "Cn #i . . . . #f Cn # . . . . # Cn",
+    "Cn # . . . . #f Cn # . . . . # Cn",
+    "Cn #w . . . . # Cn # . A . . #w Cn",
+    "Cn #w . . . . # Cn # . . . A #w Cn",
+    "Cn # . h18 h18 h18 # Cn # k13 k13 k13 . # Cn",
+    "Cn # . . . . # Cn # . . . . # Cn",
+    "Cn # h18 h18 h18 . # Cn # . k13 k13 k13 # Cn",
+    "Cn # . . . . # Cn # . . . . # Cn",
+    "Cn # . 13 . 13 # Cn # 13 . 13 . # Cn",
+    "Cn # ◣ . . . # Cn # . . . ◢ # Cn",
+    "Cn Cw Cw . . . Ce Cn Cw . . . Ce Ce Cn"
+  ],
+  "walls": [
+    {
+      "row": 5,
+      "col": 5,
+      "len": 5,
+      "range": [
+        0,
+        10
+      ],
+      "speed": 72
+    }
+  ],
+  "webs": [
+    {
+      "row": 8,
+      "col": 4,
+      "type": "standard",
+      "webHp": 12,
+      "balls": 2
+    },
+    {
+      "row": 8,
+      "col": 10,
+      "type": "standard",
+      "webHp": 12,
+      "balls": 2
+    }
+  ],
+  "madness": [
+    "mitosis",
+    "mega"
+  ],
+  "idea": "Three slots lead to three stamps (fire and ice for the armored parcels, heavy for the webs, and speed for the plated parcels), and a wall sliding under them stops somewhere new after every shot, so the plan keeps changing.",
+  "hint": "Each slot stamps your mail differently, and the sliding wall stops somewhere new after every shot, so use what's open.",
+  "handStars": "The user chose 3 and 5 (2026-12-24): the two-shot clear the solver repeats is too much to ask.",
+  "meter": 0.3,
+  "waive": {
+    "rare-madness": "The stamps are the show: few blocks and few shots, so quick combos are rare even with the smallest meter."
+  }
+}

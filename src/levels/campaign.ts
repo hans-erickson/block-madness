@@ -1,4 +1,4 @@
-// The chapters campaign (REQ-072, DES-035, DEC-037): 10 chapters of 10 levels, built chapter by chapter.
+// The chapters campaign (REQ-072, DES-035, DEC-037): 15 chapters of 10 levels, built chapter by chapter.
 // Loaded only by `./run.sh campaign` (VITE_CAMPAIGN=1) until it replaces the 50-level campaign.
 // Files campaign/NNN.json are levels in order (the number is only the position; ids are stable slugs,
 // REQ-073); campaign/NNN.solution.json are solver outputs; campaign/chapters.json names the chapters.

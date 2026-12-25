@@ -319,9 +319,9 @@ describe('in the effects viewer, and nowhere else yet', () => {
     }
     expect(seen.has(v.event!)).toBe(true);
   });
-  it('no campaign level uses birds before chapter 9, or refill rows, rubble, and channels, which are only ideas', () => {
+  it('no campaign level uses birds before chapter 9 or channels before chapter 11, or refill rows and rubble, which are only ideas', () => {
     CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 80 ? L.birds : null) ?? L.refill ?? L.seal ?? null, L.name).toBeNull());
-    for (const L of CAMPAIGN_LEVELS) expect(L.rows.flat().some((t) => t.t === 'channel'), L.name).toBe(false);
+    for (const L of CAMPAIGN_LEVELS.slice(0, 100)) expect(L.rows.flat().some((t) => t.t === 'channel'), L.name).toBe(false);
   });
 });
 
@@ -521,8 +521,8 @@ describe('cages, torn webs, and levels that start in trouble (REQ-111..REQ-113)'
     run(c, 240 * 16);
     expect(hashWorld(c)).toBe(hashWorld(w));
   });
-  it('are only ideas so far: no campaign level has one', () => {
-    for (const L of CAMPAIGN_LEVELS) expect(!!L.webs || (L.birds ?? []).some((b) => b.caged), L.name).toBe(false);
+  it('no campaign level starts with webs before chapter 11, or has a cage, which is only an idea so far', () => {
+    CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 100 && !!L.webs) || (L.birds ?? []).some((b) => b.caged), L.name).toBe(false));
   });
 });
 

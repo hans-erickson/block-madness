@@ -1,0 +1,34 @@
+{
+  "id": "honeycomb",
+  "name": "Honeycomb",
+  "seed": 3108,
+  "volley": 13,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 6,
+  "rows": [
+    "# # # # . . . . . . . # # # #",
+    ". . . ◥ ◣ . 13 13 13 . ◢ ◤ . . .",
+    ". 13 . . ◥ ◣ (+) (+) (+) ◢ ◤ . . 13 .",
+    ". 13 13 . . # ^ v ^ # . . 13 13 .",
+    ". . . . ◢ ◤ 17 . 17 ◥ ◣ . . . .",
+    ". . . ^ ^ 17 . . . 17 ^ ^ . . .",
+    "# v v # . . . X+@1 . . . # v v #",
+    "13!1 13!1 (-) [-] [-] 17 . . . 17 [+] [+] (+) 13 13",
+    "13!1 . (-) (-) ◥ ◣ 17 . 17 ◢ ◤ (+) (+) . 13",
+    ". (-) (-) (-) (-) # v v v # (+) (+) (+) (+) .",
+    ". . . . ◢ ◤ 13 . 13 ◥ ◣ . . . .",
+    ". . . ◢ ◤ . . . . . ◥ ◣ . . .",
+    "v [+] [+] [+] . . . . . . . [-] [-] [-] v",
+    "(+) (+) (+) (+) . . . . . . . (-) (-) (-) (-)"
+  ],
+  "madness": [
+    "mirrorTop",
+    "magnet"
+  ],
+  "idea": "The hive's guards pass only balls of the right sign, the gates inside each cell change it to the one the queen's door wants, and the honey in the lower left cell is a key that swaps the queen's magnet.",
+  "hint": "A door marked + or − only lets that sign through, so watch what sign a ball has when it reaches one.",
+  "meter": 0.25
+}

@@ -1,0 +1,43 @@
+{
+  "id": "volcano",
+  "name": "Volcano",
+  "seed": 3110,
+  "volley": 10,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 7,
+  "rows": [
+    "c21 c21 c21 . . . . . . . . . c21 c21 c21",
+    "c21 b3 c21 . . . ^ ^ ^ . . . c21 b3 c21",
+    ". c21 c21 . . . . Cne/nw . . . . c21 c21 .",
+    ". . . c21 c21 ◢ ◤ S1x ◥ ◣ c21 c21 . . .",
+    ". . 21 b3 D@1 D@1 k60 k60 k60 D@1 D@1 b3 21 . .",
+    ". . . ◢ ◤ . . . . . ◥ ◣ . . .",
+    ". . ◢ ◤ # A . Cw/e . A # ◥ ◣ . .",
+    ". . D@1 f12 . # . . . # . f12 D@1 . .",
+    ". . D@1 15 15 D@1 . . . D@1 15 15 D@1 . .",
+    ". . D@1 b3 12 # . . . # 12 b3 D@1 . .",
+    ". . # v v # ^@1 ^@1 ^@1 # v v # . ."
+  ],
+  "birds": [
+    {
+      "row": 17,
+      "col": 4,
+      "dir": "right"
+    },
+    {
+      "row": 17,
+      "col": 10,
+      "dir": "left"
+    }
+  ],
+  "madness": [
+    "meteor",
+    "magma"
+  ],
+  "idea": "A volcano in three stages, each wanting a different shot: pressure in the sealed chamber cracks the plug, the splitter in the crater sprays balls to both sides, and then the throat turns around and the flanks swing open.",
+  "hint": "Balls sent up the throat build pressure until the plug blows; after that, go in through the flanks.",
+  "meter": 0.8
+}

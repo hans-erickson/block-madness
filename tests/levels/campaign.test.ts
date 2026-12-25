@@ -69,7 +69,9 @@ describe('chapters campaign (REQ-072)', () => {
     for (const [m, p] of first) {
       const later = mech.slice(p + 1, p + 21);
       const uses = later.filter((ms) => ms.includes(m) && ms.length > 1).length;
-      expect(uses, `${m} (first in ${L[p].name})`).toBeGreaterThanOrEqual(Math.min(2, later.length));
+      // Levels not built yet can still bring it back, so a late mechanic is only checked once enough of the 20 exist.
+      const unbuilt = Math.max(0, Math.min(150, p + 21) - L.length);
+      expect(uses + unbuilt, `${m} (first in ${L[p].name})`).toBeGreaterThanOrEqual(Math.min(2, later.length + unbuilt));
     }
   });
   it('chapters 10-12 bring back every mechanic, and Myriad, Magnet, and Moonlight twice (REQ-072)', () => {

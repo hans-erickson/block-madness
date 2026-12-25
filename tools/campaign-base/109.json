@@ -1,0 +1,35 @@
+{
+  "id": "combination-lock",
+  "name": "Combination Lock",
+  "seed": 3109,
+  "volley": 12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "rows": [
+    ". . . . # # # # # # # . . . .",
+    ". . . ◢ ◤ 19!3 . ◥ . 19!3 ◥ ◣ . . .",
+    ". . ◢ ◤ 19!3 19!3 . . . 19!3 19!3 ◥ ◣ . .",
+    ". ◢ ◤ . . . . . . . . . ◥ ◣ .",
+    "◢ ◤ v v v # ^ ^ # # # # # ◥ ◣",
+    "# 13!2 . 13!2 . # . . . > 15 . 15 # #",
+    "# 13!2 . . . < . Cw@1 . > . . D@2&3 *10 #",
+    "# 13!2 . 13!2 . < ^ . . > 15 . 15 # #",
+    "# # v v # Cne . . # # v v v # #",
+    "# # . . # Cn # v # . . . . # #",
+    "S1 . . . Ce Cn Cw . . . . . . . S1"
+  ],
+  "madness": [
+    "mirror",
+    "mega"
+  ],
+  "idea": "Every ball sent up the feed passes through a dial that throws it into one of three rooms, two corner switches turn the dial one click a shot, and only empty left and top rooms open the door to the gem in the right one.",
+  "hint": "The feed leads to the dial, and each corner switch turns it one click; empty the left and top rooms to open the gem's door.",
+  "meter": 0.5,
+  "waive": {
+    "gem-sight": "Only the corner that its floor and door share, twelve shots in; both are solid.",
+    "rare-madness": "With a small meter, Mirror volleys work the switches for the player, and the same aim every shot opens the safe."
+  }
+}

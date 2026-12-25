@@ -1,0 +1,67 @@
+{
+  "id": "web-breaker",
+  "name": "Web Breaker",
+  "seed": 3101,
+  "volley": 15,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 8,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "12 12 12 12 12 12 12 12 12 12 12 12 12 12 12",
+    "12 12 12 12 12 12 12 M 12 12 12 12 12 12 12",
+    ". . . . . . . . . . . . . . .",
+    ". ◢ . ◣ . . ◢ . ◣ . . ◢ . ◣ .",
+    "◢ ◤ . ◥ ◣ ◢ ◤ . ◥ ◣ ◢ ◤ . ◥ ◣",
+    ". #w . #w . . #w . #w . . #w . #w .",
+    ". w9 . w9 . . w9 . w9 . . w9 . w9 .",
+    "9 9 . . . 9 . . . 9 . . . 9 9",
+    ". . . . . . . . . . . . . . .",
+    "6 6 6 . . 6 6 . 6 6 . . 6 6 6",
+    "6 6 6 . . 6 6 . 6 6 . . 6 6 6"
+  ],
+  "webs": [
+    {
+      "row": 15,
+      "col": 2,
+      "webHp": 9,
+      "balls": 2
+    },
+    {
+      "row": 15,
+      "col": 7,
+      "webHp": 9,
+      "balls": 2
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "webHp": 9,
+      "balls": 2
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 7
+    },
+    {
+      "atShot": 5,
+      "col": 2
+    },
+    {
+      "atShot": 7,
+      "col": 12
+    }
+  ],
+  "madness": [
+    "mitosis",
+    "mega"
+  ],
+  "idea": "Webs plug the peaks of a sawtooth steel roof and swallow ordinary balls, but steel heavy blocks at the foot of each notch turn balls heavy, and a heavy ball that bounces up into a peak tears through into the attic.",
+  "hint": "Webs catch ordinary balls, but a heavy ball tears right through them.",
+  "intro": true,
+  "meter": 0.8
+}

@@ -1,0 +1,30 @@
+{
+  "id": "hourglass",
+  "name": "Hourglass",
+  "seed": 3106,
+  "volley": 12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 6,
+  "rows": [
+    "Ce Ce Ce Ce Cse . . . . . Csw Cw Cw Cw Cw",
+    ". . . . . . . . . . . . . . .",
+    ". r11 . # v v v v v v v # . r11 .",
+    ". . . # 19!1 19!1 19!1 p8 19!1 19!1 19!1 # . . .",
+    ". . . ◥ ◣ 19!1 19!1 A 19!1 19!1 ◢ ◤ . . .",
+    ". r11 . . ◥ ◣ 19!1 19!1 19!1 ◢ ◤ . . r11 .",
+    ". . . . . ◥ ◣ 19!1 ◢ ◤ . . . . .",
+    "p8 . . r11 . . # D@1 # . . r11 . . p8",
+    ". . . . . ◢ ◤ v ◥ ◣ . . . . .",
+    ". r11 . . ◢ ◤ A k11 A ◥ ◣ . . r11 .",
+    ". . . ◢ ◤ 19 19 19 19 19 ◥ ◣ . . .",
+    ". . . # k11 p11 k11 p11 k11 p11 k11 # . . .",
+    "r11 . . # k11 k11 k11 k11 k11 k11 k11 # . . r11",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "madness": "mutual",
+  "idea": "Channels along the top throw balls down into a sealed upper bulb of key blocks, and when the last key breaks the neck opens and they drain into the lower bulb, where accelerators speed them up for the plated blocks.",
+  "hint": "Balls go in at the top and come out at the neck: send them up the sides."
+}
