@@ -16,14 +16,17 @@ export default defineConfig({
     { command: 'VITE_DEV_TOOLS=0 npx vite --port 4177 --strictPort --bypass-lock', url: 'http://127.0.0.1:4177', reuseExistingServer: true },
     // The level editor (REQ-136): `./run.sh edit` sets VITE_EDIT=1.
     { command: 'VITE_EDIT=1 npx vite --port 4178 --strictPort --bypass-lock', url: 'http://127.0.0.1:4178', reuseExistingServer: true },
+    // Hex Madness (block-madness/hex-madness): `./run.sh hex` sets VITE_HEX=1.
+    { command: 'VITE_HEX=1 npx vite --port 4179 --strictPort --bypass-lock', url: 'http://127.0.0.1:4179', reuseExistingServer: true },
   ],
   projects: [
-    { name: 'desktop', testIgnore: /(fx|preview|campaign|nodev|editor)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 } } },
-    { name: 'mobile', testIgnore: /(fx|preview|campaign|nodev|editor)\.spec/, use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: /(fx|preview|campaign|nodev|editor|hex)\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 } } },
+    { name: 'mobile', testIgnore: /(fx|preview|campaign|nodev|editor|hex)\.spec/, use: { ...devices['Pixel 7'] } },
     { name: 'fx', testMatch: /fx\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4174' } },
     { name: 'preview', testMatch: /preview\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4175' } },
     { name: 'campaign', testMatch: /campaign\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4176' } },
     { name: 'editor', testMatch: /editor\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 950 }, baseURL: 'http://127.0.0.1:4178' } },
+    { name: 'hex', testMatch: /hex\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4179' } },
     { name: 'nodev', testMatch: /nodev\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 900, height: 900 }, baseURL: 'http://127.0.0.1:4177' } },
   ],
 });

@@ -13,6 +13,7 @@ Modes:
   (none)            the game, with the 50-level campaign
   campaign          the game, with the new chapters campaign (separate save, all levels unlocked)
   preview           the concept levels (separate save, all levels unlocked)
+  hex               Hex Madness: levels of hexagonal blocks (separate save)
   fx                the effects viewer
   edit              the level editor: make or change any level, play it, save it as a draft in snapshots/levels/
   shell             an interactive shell in the container
@@ -83,6 +84,10 @@ elif [[ "${1:-}" == "preview" ]]; then
   [[ -d "$ROOT/node_modules" ]] || run npm install
   echo ">> Concept preview levels on http://localhost:$PORT"
   run env VITE_PREVIEW=1 npm run dev -- --host 0.0.0.0 --port "$PORT"
+elif [[ "${1:-}" == "hex" ]]; then
+  [[ -d "$ROOT/node_modules" ]] || run npm install
+  echo ">> Hex Madness on http://localhost:$PORT"
+  run env VITE_HEX=1 npm run dev -- --host 0.0.0.0 --port "$PORT"
 elif [[ "${1:-}" == "campaign" ]]; then
   [[ -d "$ROOT/node_modules" ]] || run npm install
   echo ">> Chapters campaign on http://localhost:$PORT"

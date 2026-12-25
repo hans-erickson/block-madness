@@ -1,0 +1,32 @@
+{
+  "id": "h1",
+  "name": "The Queen's Cell",
+  "seed": 3001,
+  "hex": true,
+  "volley": 11,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 5,
+  "madness": "mitosis",
+  "bombBlast": 4,
+  "meter": 1,
+  "idea": "A honeycomb of seven rooms with shared steel corners. The queen sits in the middle, too tough to wear down with bounces, behind armored blocks that harden as their neighbors break. Each doorway between the outer rooms holds a laser that points straight at the queen, so the way to beat the queen is to break into the outer rooms and keep balls flying through the doorways.",
+  "hint": "Hex Madness (draft). Every doorway laser points at the queen: break into the rooms and fly through the doorways.",
+  "rows": [
+    ". . . . . # 3 # . . . . .",
+    ". . . . 3 5 5 3 . . . .",
+    ". . # 3 # 5 b2 5 # 3 # . .",
+    ". 3 c4 c4 L\\ 5 5 L/ c4 c4 3 .",
+    ". # c4 + c4 # 3 # c4 + c4 # .",
+    ". 3 c4 c4 3 h4 h4 3 c4 c4 3 .",
+    ". . # L- # h4 60 h4 # L- # . .",
+    ". 3 5 5 3 h4 h4 3 5 5 3 .",
+    ". # 5 b2 5 # 3 # 5 b2 5 # .",
+    ". 3 5 5 L/ . 5 L\\ 5 5 3 .",
+    ". . # 3 # 5 + 5 # 3 # . .",
+    ". . . . . 5 . . . . . .",
+    ". . . . . # 3 # . . . . ."
+  ]
+}

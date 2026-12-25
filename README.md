@@ -48,6 +48,7 @@ line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid
 ./run.sh               # dev server on http://localhost:5173 (PORT=... to change)
 ./run.sh campaign      # the new chapters campaign instead (separate save, all built levels open)
 ./run.sh preview       # the concept preview levels instead
+./run.sh hex           # Hex Madness: levels of hexagonal blocks
 ./run.sh fx            # the effects viewer instead (←/→ step, Space replays, L lists every effect (filter by "planned", "idea", or "chapter 7"), P ball paths)
 ./run.sh edit          # the level editor (see below)
 ./run.sh shell         # interactive shell in the container
