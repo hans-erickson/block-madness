@@ -95,9 +95,9 @@ describe('concept preview levels (REQ-064)', () => {
     }
     expect(ok / n).toBeGreaterThan(0.35);
   }, 30_000);
-  it('Web Breaker: balls turned heavy in the chimneys tear the webs over the gaps (REQ-123)', () => {
+  it('Web Breaker: balls turned heavy in the notches tear the webs in the peaks of the roof (REQ-123)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Web Breaker')!;
-    expect(L.webs?.map((x) => x.webHp)).toEqual([12, 12, 12]);
+    expect(L.webs?.map((x) => x.col)).toEqual([2, 7, 12]);
     const tearAims = (level: typeof L) => {
       let n = 0;
       for (let deg = 10; deg <= 170; deg += 2) {
@@ -109,7 +109,7 @@ describe('concept preview levels (REQ-064)', () => {
       return n;
     };
     expect(tearAims(L)).toBeGreaterThanOrEqual(6);
-    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'heavy' ? { ...t, kind: 'std' as const } : t))) };
+    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'heavy' ? { ...t, kind: t.steel ? 'steel' as const : 'std' as const, steel: undefined } : t))) };
     expect(tearAims(plain)).toBe(0);
   }, 30_000);
   /** How many first-shot aims (10° to 170° by 2°) pass `test`; `before` plays a fixed first shot, and the sweep is of the second. */
@@ -160,12 +160,22 @@ describe('concept preview levels (REQ-064)', () => {
     // chambers' roof, with nothing above it.)
     for (const row of L.rows.slice(1)) expect(row.some((t) => !(t.t === 'door' || (t.t === 'block' && (t.kind === 'steel' || t.steel))))).toBe(true);
   }, 90_000);
-  it('Lighthouse: a beacon turns over a dark board, and the cove\'s gem can be reached (REQ-131)', () => {
+  it('Lighthouse: a beacon turns over a dark board, and the cove\'s coin can be reached (REQ-131)', () => {
     const L = named('Lighthouse');
     expect(L.midnight).toBeTruthy();
     expect(L.rows.flat().filter((t) => t.t === 'block' && t.beacon)).toHaveLength(1);
-    expect(sweep(L, (ev) => ev.some((e) => e.type === 'gem'))).toBeGreaterThanOrEqual(4);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'bonusCoin'))).toBeGreaterThanOrEqual(4);
   }, 60_000);
+  it('Lighthouse: a spider prowls its reef until a ball knocks it down or breaks the floor under it (REQ-131)', () => {
+    const L = named('Lighthouse');
+    const webs = (ev: GameEvent[]) => ev.some((e) => e.type === 'web');
+    expect(sweep(L, webs)).toBeGreaterThanOrEqual(4);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'spiderFall' && !!e.pays))).toBeGreaterThanOrEqual(1);
+    // With floors that can't break, no first shot gives it a hole to web, so the raised ends do hold it.
+    const floor = L.rows.length - 9;
+    const solid = { ...L, rows: L.rows.map((row, i) => (i === floor ? row.map((t) => (t.t === 'block' && t.kind === 'std' ? { ...t, kind: 'steel' as const, hp: 1 } : t)) : row)) };
+    expect(sweep(solid, webs)).toBe(0);
+  }, 120_000);
   it('Crusher: the first spider webs over a steel piston, and second shots press it into the ceiling and crush it (REQ-132)', () => {
     const L = named('Crusher');
     // The first spider webs in a gap of the steel gallery floor during the first shot.
@@ -180,6 +190,21 @@ describe('concept preview levels (REQ-064)', () => {
     // Second shots crush it, breaking the web.
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'spiderFall' && e.crushed) && ev.some((e) => e.type === 'webBreak'), undefined, 90)).toBeGreaterThanOrEqual(8);
   }, 90_000);
+  it('Crusher: a Mirror volley drives pistons on both sides at once (REQ-132)', () => {
+    const L = named('Crusher');
+    const both = (mirror: boolean) => {
+      let n = 0;
+      for (let deg = 20; deg <= 160; deg += 4) {
+        const w = createWorld(L), a = (deg * Math.PI) / 180, cols = new Set<string>();
+        const m = w.meters.find((x) => x.type === 'mirror')!;
+        if (mirror) { m.value = m.cap; m.ready = true; }
+        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 4, true, undefined, (ev) => { for (const e of ev) if (e.type === 'push') cols.add(e.c < 7 ? 'left' : 'right'); });
+        if (cols.size === 2) n++;
+      }
+      return n;
+    };
+    expect(both(true)).toBeGreaterThan(both(false));
+  }, 60_000);
   it('Slow Fuse: the vault opens only when a fire ball lights the fuse (REQ-125)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Slow Fuse')!;
     const aims = (level: typeof L) => {
