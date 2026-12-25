@@ -134,7 +134,9 @@ export interface Block {
 export interface Pickup { t: 'pickup'; id: number; money?: true;
   /** A polarity gate (REQ-093): stays, and gives each ball that flies through its pole. */
   pole?: Pole }
-export interface Laser { t: 'laser'; id: number; dir: 'h' | 'v'; touched: boolean }
+/** A laser's line: along the row or the column, or in a hex level along the row or rising to the right or the left. */
+export type LaserDir = 'h' | 'v' | 'ne' | 'nw';
+export interface Laser { t: 'laser'; id: number; dir: LaserDir; touched: boolean }
 export interface Spinner { t: 'spinner'; id: number; spin: number; angle: number }
 export interface Bumper { t: 'bumper'; id: number }
 /**
@@ -403,7 +405,7 @@ export type Token =
   | { t: 'empty' }
   | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
   | { t: 'pickup'; money?: true; pole?: Pole }
-  | { t: 'laser'; dir: 'h' | 'v' }
+  | { t: 'laser'; dir: LaserDir }
   | { t: 'bumper' }
   | { t: 'portal'; pair: string; ch?: string }
   | { t: 'accel' }
@@ -431,6 +433,8 @@ export interface Level {
   chainDamage: number;
   madness: MadnessSpec;
   rows: Token[][]; // top to bottom
+  /** Its cells are hexagons (block-madness/hex-madness): rows of 13 and 12 by turns. */
+  hex?: true;
   lowestRow: number;
   walls: WallSpec[];
   spiders: SpiderSpec[];
@@ -472,6 +476,8 @@ export interface World {
   volley: number;
   captured: number;
   grid: (Cell | null)[][]; // [row][col], row 0 = bottom
+  /** Hex levels: rows whose index has this parity are the short ones; it flips as the rows come down. Absent in square levels. */
+  hexOdd?: 0 | 1;
   walls: MovingWall[];
   spiders: Spider[];
   webs: Web[];
@@ -595,7 +601,7 @@ export type GameEvent = (
   | { type: 'pickup'; r: number; c: number }
   | { type: 'bonusCoin'; r: number; c: number }
   | { type: 'bomb'; r: number; c: number }
-  | { type: 'laser'; r: number; c: number; dir: 'h' | 'v' }
+  | { type: 'laser'; r: number; c: number; dir: LaserDir }
   | { type: 'web'; webId: number }
   | { type: 'capture'; webId: number }
   | { type: 'webBreak'; webId: number; r: number; c: number; held: number; spider: SpiderType }

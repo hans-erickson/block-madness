@@ -1,4 +1,5 @@
 // World construction and grid helpers (DES-003, DES-005 retry).
+import { HEX_COLS } from './hex';
 import { paddleAt } from './paddles';
 import { Rng } from './rng';
 import {
@@ -104,6 +105,7 @@ export function createWorld(level: Level): World {
     row.forEach((tok, c) => (grid[r][c] = tokenToCell(w, tok)));
   });
   fill(w.grid, level.rows);
+  if (level.hex) w.hexOdd = ((level.lowestRow + level.rows.length - 1 - level.rows.findIndex((row) => row.length === HEX_COLS - 1)) & 1) as 0 | 1;
   wireTrios(w.grid);
   if (level.back) {
     // The back plane (REQ-067): its own grid, with a tunnel and a plane switch behind each one in front.

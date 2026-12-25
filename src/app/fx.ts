@@ -1,7 +1,7 @@
 // Effect registry (DES-022): one entry per simulation event, giving its name, its sound, and its
 // visual. The game plays every event through `playEffects`, and the effects viewer (DEC-020)
 // lists the same entries, so the two can never drift apart.
-import { CELL, W, cellX, cellY, type BirdKind, type GameEvent } from '../sim/types';
+import { CELL, W, cellY, type BirdKind, type GameEvent } from '../sim/types';
 import { EVENT_SFX, type AudioFx } from './audio';
 import { LOGICAL_H, type Renderer } from './render/renderer';
 import { BONUS_COIN, SPIDER_DOWN, gemMoney } from './money';
@@ -15,7 +15,6 @@ export interface FxEntry<T extends EventType = EventType> {
   visual?: (r: Renderer, e: Ev<T>) => void;
 }
 
-const mid = (r: number, c: number) => ({ x: cellX(c) + CELL / 2, y: cellY(r) + CELL / 2 });
 
 /** Every event type is listed; `null` marks events with neither a sound nor a visual. */
 export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
@@ -23,16 +22,16 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   hit: { name: 'Block hit', visual: (r, e) => r.blockHit(e.id) },
   dmg: {
     name: 'Damage number',
-    visual: (r, e) => { const p = mid(e.r, e.c); r.floater(`−${e.amount}`, p.x, cellY(e.r) + CELL * 0.3, '#ffd0a0', CELL * 0.42, false, 0.9); },
+    visual: (r, e) => { const p = r.mid(e.r, e.c); r.floater(`−${e.amount}`, p.x, cellY(e.r) + CELL * 0.3, '#ffd0a0', CELL * 0.42, false, 0.9); },
   },
   ignite: null,
   break: {
     name: 'Block break',
-    visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); },
+    visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); },
   },
   pickup: { name: '+1 ball pickup' },
   bonusCoin: { name: 'Bonus coin', visual: (r, e) => r.bonusCoin(e.r, e.c, BONUS_COIN) },
-  bomb: { name: 'Bomb', visual: (r, e) => { const p = mid(e.r, e.c); r.explode(p.x, p.y); } },
+  bomb: { name: 'Bomb', visual: (r, e) => { const p = r.mid(e.r, e.c); r.explode(p.x, p.y); } },
   laser: { name: 'Line laser', visual: (r, e) => r.flashLine(e.dir, e.r, e.c) },
   web: { name: 'Spider spins a web' },
   capture: { name: 'Web captures a ball' },
@@ -46,7 +45,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   overload: { name: 'Overload', visual: (r, e) => { r.portalVanish(e.r2, e.c2, e.pair); r.portalVanish(e.r, e.c, e.pair); r.overloadBurst(e.r, e.c, e.pair); } },
   spinner: { name: 'Spinner' },
   channel: { name: 'A channel sends a ball its way', visual: (r, e) => r.channelKick(e.r, e.c, e.dir) },
-  accel: { name: 'Accelerator bumper', visual: (r, e) => { const p = mid(e.r, e.c); r.accelKick(p.x, p.y, e.speed); } },
+  accel: { name: 'Accelerator bumper', visual: (r, e) => { const p = r.mid(e.r, e.c); r.accelKick(p.x, p.y, e.speed); } },
   grow: { name: 'Mega block grows a ball (Mega, or Giga if it already was)', visual: (r, e) => r.growRing(e.x, e.y, e.giga) },
   shatter: { name: 'A frozen block shatters', visual: (r, e) => r.shatter(e.r, e.c) },
   crumble: { name: 'A heavy ball smashes through a block', visual: (r, e) => r.crumble(e.r, e.c, e.broke) },
@@ -54,8 +53,8 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   gate: { name: 'Gate blocks a ball' },
   switch: { name: 'Switch flips', visual: (r, e) => r.switchPulse(e.ch) },
   keyDone: { name: 'Last key block breaks', visual: (r, e) => r.switchPulse(e.ch) },
-  fuse: { name: 'Fuse burns out', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#ffb347', 14, e.r * 31 + e.c, 300); r.ring(p.x, p.y, 'rgba(255,200,120,0.9)', CELL * 0.2, CELL * 0.9, 0.3, CELL * 0.08); } },
-  clank: { name: 'Plated block shrugs off a slow ball', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#dfe6f2', 4, e.r * 31 + e.c, 160); } },
+  fuse: { name: 'Fuse burns out', visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, '#ffb347', 14, e.r * 31 + e.c, 300); r.ring(p.x, p.y, 'rgba(255,200,120,0.9)', CELL * 0.2, CELL * 0.9, 0.3, CELL * 0.08); } },
+  clank: { name: 'Plated block shrugs off a slow ball', visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, '#dfe6f2', 4, e.r * 31 + e.c, 160); } },
   rubble: { name: 'Rubble seals a gate', visual: (r, e) => r.rubble(e.r, e.c) },
   paddle: { name: 'Paddle swings' },
   polarize: { name: 'Ball takes a polarity', visual: (r, e) => r.polarized(e.x, e.y, e.pole) },
@@ -64,7 +63,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   birdRelease: { name: 'Bird lets a ball go' },
   uncage: { name: 'A bird gets out of its cage', visual: (r, e) => r.uncage(e.x, e.y, e.ch) },
   webTear: { name: 'A shrike tears a web', visual: (r, e) => r.webTear(e.r, e.c) },
-  fuseLit: { name: 'A fuse line burns', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#ffd27a', 6, e.r * 17 + e.c * 5, 220); } },
+  fuseLit: { name: 'A fuse line burns', visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, '#ffd27a', 6, e.r * 17 + e.c * 5, 220); } },
   planeFlip: { name: 'Planes flip', visual: (r) => r.planeFlip() },
   melt: { name: 'Steel melts', visual: (r, e) => r.melt(e.r, e.c) },
   flare: { name: 'Flare block lights up', visual: (r, e) => r.flare(e.r, e.c, e.broke) },
@@ -72,7 +71,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   moon: { name: 'Ball takes moonlight', visual: (r, e) => r.moonTouch(e.r, e.c) },
   moonlit: { name: 'Moonlit ball lights a block', visual: (r, e) => r.moonHit(e.id) },
   jar: { name: 'Firefly jar breaks', visual: (r, e) => r.jarBreak(e.r, e.c) },
-  talon: { name: 'A thrown ball strikes with its talons', visual: (r, e) => { const p = mid(e.r, e.c); r.burst(p.x, p.y, '#ffd27a', 8, e.r * 29 + e.c, 260); } },
+  talon: { name: 'A thrown ball strikes with its talons', visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, '#ffd27a', 8, e.r * 29 + e.c, 260); } },
   gem: { name: 'Gem collected (or a coin, on a replay)', visual: (r, e) => r.gem(e.r, e.c, gemMoney(e.hp), e.coin) },
   gemLost: null,
   freed: { name: 'Trapped ball drops home (no spot for the tornado)', visual: (r, e) => r.freed(e.x, e.y) },
@@ -81,7 +80,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   tornadoGate: { name: 'Tornado flips a gate into an emptied room' },
   tornadoRelease: { name: 'Tornado flings the balls out', visual: (r, e) => r.tornadoRelease(e.x, e.y) },
   tornadoGone: null,
-  tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
+  tunnel: { name: 'Ball changes plane', visual: (r, e) => { const p = r.mid(e.r, e.c); r.tunnelRing(p.x, p.y, e.to); } },
   spinnerReveal: { name: 'Spinner revealed' },
   pushReveal: { name: 'Steel push block revealed' },
   madness: { name: 'Madness volley' },

@@ -1,5 +1,6 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
+import { HEX_COLS } from './hex';
 import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
 
 export interface LevelError {
@@ -84,6 +85,8 @@ export function parseToken(tok: string): Token | null {
   if (gem) return { t: 'block', kind: 'gem', hp: Number(gem[1]), hidesSpinner: false };
   if (tok === 'L-') return { t: 'laser', dir: 'h' };
   if (tok === 'L|') return { t: 'laser', dir: 'v' };
+  if (tok === 'L/') return { t: 'laser', dir: 'ne' }; // hex levels only
+  if (tok === 'L\\') return { t: 'laser', dir: 'nw' };
   if (tok === 'O') return { t: 'bumper' };
   if (tok === 'A') return { t: 'accel' };
   if (tok === 'G') return { t: 'well' };
@@ -132,6 +135,14 @@ export function madnessFromParam(s: string): MadnessSpec | null {
   return bad ? null : m;
 }
 
+/** What a hex level can't have, and what it can (block-madness/hex-madness REQ-006). */
+const NOT_HEX = ['back', 'walls', 'spiders', 'webs', 'birds', 'owls', 'paddles', 'refill', 'seal', 'cross', 'midnight'];
+const HEX_MADNESS: string[] = ['mitosis', 'mirror', 'mega'];
+const hexPiece = (t: Token): boolean =>
+  t.t === 'empty' || (t.t === 'laser' && t.dir !== 'v') || (t.t === 'pickup' && !t.pole && !t.money) ||
+  (t.t === 'block' && ['std', 'steel', 'bomb', 'chain', 'harden'].includes(t.kind) && t.slope === undefined &&
+    Object.keys(t).every((k) => ['t', 'kind', 'hp'].includes(k) || !(t as unknown as Record<string, unknown>)[k]));
+
 const isInt = (v: unknown, min = -Infinity): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min;
 
@@ -177,11 +188,15 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     src.forEach((row: unknown, i: number) => {
       if (typeof row !== 'string') return err(`${name}[${i}]`, 'must be a string');
       const toks = row.trim().split(/\s+/);
-      if (toks.length !== COLS) err(`${name}[${i}]`, `must have ${COLS} tokens, has ${toks.length}`);
+      if (json.hex) {
+        const first = typeof src[0] === 'string' ? src[0].trim().split(/\s+/).length : HEX_COLS, want = (first === HEX_COLS) === (i % 2 === 0) ? HEX_COLS : HEX_COLS - 1;
+        if (toks.length !== want) err(`${name}[${i}]`, `must have ${want} tokens (rows of ${HEX_COLS} and ${HEX_COLS - 1} by turns), has ${toks.length}`);
+      } else if (toks.length !== COLS) err(`${name}[${i}]`, `must have ${COLS} tokens, has ${toks.length}`);
       const parsed: Token[] = [];
       toks.forEach((tok, j) => {
         const p = parseToken(tok);
         if (!p) err(`${name}[${i}][${j}]`, `unknown token "${tok}"`);
+        else if (json.hex ? !hexPiece(p) : p.t === 'laser' && (p.dir === 'ne' || p.dir === 'nw')) err(`${name}[${i}][${j}]`, `"${tok}" is not a piece of a ${json.hex ? 'hex' : 'square'} level`);
         parsed.push(p ?? { t: 'empty' });
       });
       out.push(parsed);
@@ -189,6 +204,12 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     return out;
   };
   const rows = parseRows(json.rows, 'rows');
+  if (json.hex !== undefined && json.hex !== true) err('hex', 'must be true');
+  if (json.hex) {
+    if (rows.length < 2) err('rows', 'a hex level needs at least two rows');
+    for (const k of NOT_HEX) if (json[k] !== undefined) err(k, 'does not work in a hex level');
+    for (const m of [madness].flat()) if (!HEX_MADNESS.includes(m)) err('madness', `${m} does not work in a hex level (${HEX_MADNESS.join(', ')} do)`);
+  }
   // Two planes (REQ-067): `back` rows line up with `rows`; tunnels and plane switches sit in `rows`, with
   // "." behind them.
   const back = json.back === undefined ? undefined : parseRows(json.back, 'back');
@@ -388,7 +409,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
   return {
     level: {
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars?.three, two: stars?.two }, ...(json.meter !== undefined && json.meter !== 1 ? { meter: json.meter } : {}),
-      rows, lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
+      rows, ...(json.hex === true ? { hex: true as const } : {}), lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
       ...(webs.length ? { webs } : {}),
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),

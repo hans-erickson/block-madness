@@ -1,10 +1,11 @@
 // Damage and rules pipeline (DES-006), plus webs (DES-012) and the madness meter (DES-011).
 import { PI, T_15DEG, T_40DEG, evenDirs, rotate } from './math';
+import { laserLine, neighbors, ring2 } from './hex';
 import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, meterCap, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
-  type Ball, type Block, type GameEvent, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, isBreakable,
+  type Ball, type Block, type GameEvent, type LaserDir, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, isBreakable,
 } from './types';
 import { blockAt, forEachCell, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, CHANNEL_VEC, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
@@ -276,7 +277,10 @@ export class Rules {
       // Full blast at distance 1, half (rounded up) at distance 2 (REQ-014).
       this.ev.push({ type: 'bomb', r, c });
       const half = Math.ceil(w.level.bombBlast / 2);
-      for (let dr = 2; dr >= -2; dr--)
+      if (w.hexOdd !== undefined) {
+        for (const [nr, nc] of neighbors(w, r, c)) this.damage(nr, nc, w.level.bombBlast, 'bomb');
+        for (const [nr, nc] of ring2(w, r, c)) this.damage(nr, nc, half, 'bomb');
+      } else for (let dr = 2; dr >= -2; dr--)
         for (let dc = -2; dc <= 2; dc++) {
           if (!dr && !dc) continue;
           const far = Math.abs(dr) === 2 || Math.abs(dc) === 2;
@@ -287,7 +291,7 @@ export class Rules {
       // The rest of the chain loses chainDamage; blocks broken by it don't pass it on (REQ-027).
       for (const [cr, cc] of this.chainGroup(r, c)) this.damage(cr, cc, w.level.chainDamage, 'chain');
     }
-    const orth: [number, number][] = [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]];
+    const orth = neighbors(w, r, c);
     if (b.frozen > 0) {
       // A frozen block shatters: each frozen neighbor takes 2, so frozen clusters shatter in a chain (REQ-030).
       this.ev.push({ type: 'shatter', r, c });
@@ -312,14 +316,14 @@ export class Rules {
     this.meterBreak();
   }
 
-  /** Orthogonally connected, unwebbed chain blocks reachable from (r, c), excluding (r, c). */
+  /** Connected (side to side), unwebbed chain blocks reachable from (r, c), excluding (r, c). */
   private chainGroup(r: number, c: number): [number, number][] {
     const seen = new Set<string>([`${r},${c}`]);
     const out: [number, number][] = [];
     const stack: [number, number][] = [[r, c]];
     while (stack.length) {
       const [cr, cc] = stack.pop()!;
-      for (const [nr, nc] of [[cr + 1, cc], [cr, cc + 1], [cr - 1, cc], [cr, cc - 1]] as [number, number][]) {
+      for (const [nr, nc] of neighbors(this.w, cr, cc)) {
         const key = `${nr},${nc}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -414,10 +418,9 @@ export class Rules {
     this.ev.push({ type: 'release', webId: web.id, n: web.balls.length });
   }
 
-  laser(r: number, c: number, dir: 'h' | 'v'): void {
+  laser(r: number, c: number, dir: LaserDir): void {
     this.ev.push({ type: 'laser', r, c, dir });
-    if (dir === 'h') for (let cc = 0; cc < COLS; cc++) this.damage(r, cc, 1, 'laser');
-    else for (let rr = VISIBLE_ROWS - 1; rr >= 0; rr--) this.damage(rr, c, 1, 'laser');
+    for (const [rr, cc] of laserLine(this.w, r, c, dir)) this.damage(rr, cc, 1, 'laser');
   }
 }
 

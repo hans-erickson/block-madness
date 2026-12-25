@@ -66,7 +66,7 @@ export function cellText(c: World['grid'][number][number]): string {
     case 'portal': return 'P' + c.pair;
     case 'switch': return 'S' + c.ch + (c.timer ? 't' : c.fuse ? 'x' : '');
     case 'well': return c.pole ? 'M' + sign(c.pole) : c.off ? 'g' : 'G';
-    case 'laser': return c.dir === 'h' ? 'L-' : 'L|';
+    case 'laser': return { h: 'L-', v: 'L|', ne: 'L/', nw: 'L\\' }[c.dir];
     case 'bumper': return 'O';
     case 'accel': return 'A';
     case 'emag': return 'E';

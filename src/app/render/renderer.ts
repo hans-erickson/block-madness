@@ -1,8 +1,9 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
+import { HEX_R, HEX_W, centerX, centerY, rowLength } from '../../sim/hex';
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, SPARK_STEPS, type BirdKind, type Block, type Cell, type Channel, type Door, type FuseLine, type Emag, type GameEvent, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, SPARK_STEPS, type BirdKind, type Block, type Cell, type Channel, type Door, type FuseLine, type Emag, type GameEvent, type LaserDir, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -33,7 +34,7 @@ const BACK_FAIL_ALPHA = 0.55;
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; size?: number; spin?: number }
 interface Crack { x: number; y: number; life: number; seed: number }
-interface Flash { kind: 'h' | 'v'; r: number; c: number; life: number }
+interface Flash { kind: LaserDir; r: number; c: number; life: number; /** Hex levels: the beam's two ends. */ line?: [number, number, number, number] }
 /** A channel's streak along its way out (REQ-104). */
 interface Streak { x: number; y: number; a: number; life: number }
 interface Blast { x: number; y: number; t: number }
@@ -271,7 +272,18 @@ export class Renderer {
       this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color });
     }
   }
-  flashLine(kind: 'h' | 'v', r: number, c: number): void {
+  /** The shape of the level being drawn: hex levels shift every other row (block-madness/hex-madness DES-005). */
+  private shape: Pick<World, 'hexOdd'> = {};
+  /** The center of cell (r, c). */
+  mid(r: number, c: number): { x: number; y: number } { return { x: centerX(this.shape, r, c), y: centerY(r) }; }
+  flashLine(kind: LaserDir, r: number, c: number): void {
+    if (this.shape.hexOdd !== undefined) {
+      // Across, or along a slanted line of hexagons.
+      const { x, y } = this.mid(r, c), dx = kind === 'h' ? 1 : kind === 'ne' ? HEX_W / 2 : -HEX_W / 2, dy = kind === 'h' ? 0 : -CELL;
+      const n = kind === 'h' ? W : 40; // far enough to cross the board
+      this.flashes.push({ kind, r, c, life: 0.18, line: [x - n * dx, y - n * dy, x + n * dx, y + n * dy] });
+      return;
+    }
     this.flashes.push({ kind, r, c, life: 0.18 });
     // Midnight: the laser lights the line it cuts (REQ-070).
     for (let i = 0; i < (kind === 'h' ? COLS : VISIBLE_ROWS); i++) {
@@ -284,12 +296,12 @@ export class Renderer {
   moonHit(id: number): void { this.midnight.moonHit(id); }
   /** A ball takes moonlight from a moon block (REQ-106): a silver ring. */
   moonTouch(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, 'rgba(214,226,255,0.85)', CELL * 0.3, CELL * 1.3, 0.5, px(6));
   }
   /** A flare block was hit (REQ-070): a golden ring, and in a midnight level a wide light, widest when it breaks. */
   flare(r: number, c: number, broke: boolean): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, 'rgba(255,236,170,0.9)', CELL * 0.2, CELL * (broke ? 2.4 : 1.6), 0.45, px(8));
     if (broke) this.burst(x, y, '#ffe9a0', 16, r * 31 + c, 380);
     this.midnight.light(x, y, broke ? LIGHT.flareBreak : LIGHT.flare, broke ? 2.6 : 2.0, 1, 0.45);
@@ -299,7 +311,7 @@ export class Renderer {
    * A coin (a gem collected before) bursts gold and shows only the money.
    */
   gem(r: number, c: number, money = 0, coin = false): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     const [main, light] = coin ? [COIN_GOLD, '#fff0a8'] : ['#3ad19a', '#7dffcb'];
     this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 0.9, 0.15, px(26));
     this.ring(x, y, main, CELL * 0.3, CELL * 2.6, 0.6, px(10));
@@ -327,7 +339,7 @@ export class Renderer {
   }
   /** Rubble drops into a gate (REQ-091): dust and stones. */
   rubble(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.burst(x, y, '#8d8578', 16, r * 31 + c, 220);
     this.burst(x, y, '#5d564c', 8, r * 17 + c, 140);
     this.ring(x, y, 'rgba(170,160,145,0.6)', CELL * 0.3, CELL * 1.1, 0.4, px(14));
@@ -614,7 +626,7 @@ export class Renderer {
   }
   /** A firefly jar breaks (REQ-100): a glassy burst, and its fireflies fly off to wander the board for the rest of the level. */
   jarBreak(r: number, c: number, plane = this.midnight.plane): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     if (plane === this.midnight.plane) this.burst(x, y, 'rgba(200,240,225,0.9)', 12, r * 37 + c, 240);
     this.midnight.light(x, y, 2.5, 0.6, 0.9, 0.2, plane);
     for (let i = 0; i < FIREFLIES && this.fireflies.length < 60; i++) {
@@ -743,7 +755,7 @@ export class Renderer {
 
   /** A bonus coin is picked up (REQ-085): a small gold burst and the money it pays. */
   bonusCoin(r: number, c: number, money: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, COIN_GOLD, CELL * 0.2, CELL * 1.2, 0.4, px(6));
     this.burst(x, y, '#fff0a8', 10, r * 29 + c, 260);
     this.floater(moneyText(money), Math.max(CELL * 1.5, Math.min(W - CELL * 1.5, x)), y - CELL * 0.8, COIN_GOLD, CELL * 0.9, true, 1.4, true);
@@ -781,7 +793,7 @@ export class Renderer {
   planeFlip(): void { this.flipT = 1; this.backKey = ''; }
   /** Steel melts (REQ-068): a hot flash, a ring, sparks flying up, molten drops falling, and "Overheat!". */
   melt(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, 'rgba(255,240,200,0.95)', 0, CELL * 0.8, 0.15, px(24));
     this.ring(x, y, heatColor(0.7, 0.9), CELL * 0.3, CELL * 1.4, 0.45, px(8));
     this.burst(x, y, heatColor(1, 1), 14, r * 31 + c, 300);
@@ -930,7 +942,7 @@ export class Renderer {
 
   /** Web break (REQ-019): flash, ring, strands flying apart, sparks. */
   webBurst(r: number, c: number, type: SpiderType): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     const big = type === 'large' ? 1.35 : 1;
     this.midnight.light(x, y, LIGHT.web * big, 0.5, 0.8);
     this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 0.7 * big, 0.12, px(30));
@@ -946,7 +958,7 @@ export class Renderer {
 
   /** A shrike tears a web (REQ-112): a few strands fly off. */
   webTear(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, 'rgba(255,255,255,0.9)', CELL * 0.15, CELL * 0.8, 0.22, px(8));
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + r + c * 0.7, sp = px(190 + ((i * 53) % 120));
@@ -962,7 +974,7 @@ export class Renderer {
 
   /** Overload (REQ-052): white flash, shock ring, "Overload!" in the MADNESS! style. */
   overloadBurst(r: number, c: number, pair: string): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, 'rgba(255,255,255,0.95)', 0, CELL * 1.4, 0.15, px(50));
     this.ring(x, y, portalColor(pair), CELL * 0.4, CELL * 4, 0.6, px(16));
     this.ring(x, y, '#fff27a', CELL * 0.2, CELL * 3, 0.45, px(8));
@@ -1003,7 +1015,7 @@ export class Renderer {
 
   /** A frozen block breaks and shatters (REQ-030): a cold flash and a spray of ice shards. */
   shatter(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, 'rgba(220,245,255,0.95)', CELL * 0.2, CELL * 1.1, 0.22, px(6));
     const colors = ['#ffffff', '#dff6ff', '#9be3ff', '#bfeeff'];
     for (let i = 0; i < 16 && this.particles.length < 300; i++) {
@@ -1015,7 +1027,7 @@ export class Renderer {
 
   /** Steam (REQ-030): fire meets an ice block, or ice a fire block; a soft white puff rises, nothing cracks. */
   steam(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     const seed = r * 31 + c * 7;
     const colors = ['#f4f8ff', '#e6edf5', '#d3dde8', '#ffffff'];
     for (let i = 0; i < 12 && this.particles.length < 300; i++) {
@@ -1026,7 +1038,7 @@ export class Renderer {
 
   /** Thermal shock (REQ-030): fire meets ice; the block cracks in a hot flash and lets off a puff of steam. */
   thermalShock(r: number, c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     const seed = r * 29 + c * 11;
     this.cracks.push({ x, y, life: 0.7, seed });
     this.ring(x, y, 'rgba(255,190,120,0.9)', CELL * 0.15, CELL * 0.9, 0.18, px(7));
@@ -1041,7 +1053,7 @@ export class Renderer {
 
   /** A heavy ball smashes through a block (REQ-030): cracks, and chunks of rubble falling away. */
   crumble(r: number, c: number, broke: boolean): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     const seed = r * 31 + c * 7;
     if (!broke) this.cracks.push({ x, y, life: 0.6, seed });
     const colors = ['#8a7b6a', '#6b5f53', '#a89886', '#4f463e'];
@@ -1055,7 +1067,7 @@ export class Renderer {
 
   /** An overloaded portal implodes and is gone (REQ-052). */
   portalVanish(r: number, c: number, pair: string): void {
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+    const { x, y } = this.mid(r, c);
     this.ring(x, y, portalColor(pair), CELL * 1.3, 0, 0.35, px(10));
     this.ring(x, y, 'rgba(255,255,255,0.9)', CELL * 0.8, 0, 0.25, px(6));
   }
@@ -1094,8 +1106,18 @@ export class Renderer {
     g.strokeStyle = PAL.grid;
     g.lineWidth = 1;
     g.beginPath();
-    for (let c = 1; c < COLS; c++) { g.moveTo(c * CELL, 0); g.lineTo(c * CELL, cellY(0)); }
-    for (let r = 0; r < VISIBLE_ROWS; r++) { g.moveTo(0, r * CELL); g.lineTo(W, r * CELL); }
+    this.shape = w;
+    if (w.hexOdd === undefined) {
+      for (let c = 1; c < COLS; c++) { g.moveTo(c * CELL, 0); g.lineTo(c * CELL, cellY(0)); }
+      for (let r = 0; r < VISIBLE_ROWS; r++) { g.moveTo(0, r * CELL); g.lineTo(W, r * CELL); }
+    } else {
+      // A faint honeycomb that comes down with the rows: each cell draws its three upper sides.
+      const h = HEX_W / 2, dy = -CELL * this.advanceT * this.advanceT;
+      for (let r = 1; r < VISIBLE_ROWS + 1; r++) for (let c = 0; c < rowLength(w, r); c++) {
+        const x = centerX(w, r, c), y = centerY(r) + dy;
+        g.moveTo(x - h, y + HEX_R / 2); g.lineTo(x - h, y - HEX_R / 2); g.lineTo(x, y - HEX_R); g.lineTo(x + h, y - HEX_R / 2);
+      }
+    }
     g.stroke();
     // The bottom row is out of bounds; the fail line is its top edge (REQ-009): the only limit drawn.
     g.fillStyle = PAL.danger;
@@ -1305,9 +1327,9 @@ export class Renderer {
       for (let c = 0; c < COLS; c++) {
         const cell = w.grid[r][c];
         if (!cell) continue;
-        const x0 = cellX(c), y0 = cellY(r) + (this.slides.length ? slide(r, c) : 0), cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+        const cx = centerX(w, r, c), x0 = cx - CELL / 2, y0 = cellY(r) + (this.slides.length ? slide(r, c) : 0), cy = y0 + CELL / 2;
         switch (cell.t) {
-          case 'block': this.drawBlock(cell, x0, y0, r); break;
+          case 'block': if (w.hexOdd === undefined) this.drawBlock(cell, x0, y0, r); else this.drawHexBlock(cell, cx, cy, r); break;
           case 'pickup': {
             if (cell.money) {
               // A bonus coin (REQ-085) spins slowly, so it doesn't read as a block.
@@ -1336,7 +1358,8 @@ export class Renderer {
             g.lineWidth = px(6);
             g.beginPath();
             if (cell.dir === 'h') { g.moveTo(cx - px(18), cy); g.lineTo(cx + px(18), cy); }
-            else { g.moveTo(cx, cy - px(18)); g.lineTo(cx, cy + px(18)); }
+            else if (cell.dir === 'v') { g.moveTo(cx, cy - px(18)); g.lineTo(cx, cy + px(18)); }
+            else { const sx = cell.dir === 'ne' ? px(9) : -px(9), sy = px(15.6); g.moveTo(cx - sx, cy + sy); g.lineTo(cx + sx, cy - sy); }
             g.stroke();
             break;
           }
@@ -1739,6 +1762,53 @@ export class Renderer {
       }
     }
     this.hot = [];
+  }
+
+  /** A rounded hexagon, points up: `a` from the center to a side. */
+  private hexPath(cx: number, cy: number, a: number, round = px(7)): void {
+    const g = this.ctx, R = (a * 2) / Math.sqrt(3);
+    const p = [[0, -R], [a, -R / 2], [a, R / 2], [0, R], [-a, R / 2], [-a, -R / 2]];
+    g.beginPath();
+    g.moveTo(cx - a / 2, cy - R * 0.75);
+    for (let i = 0; i < 6; i++) { const q = p[(i + 1) % 6]; g.arcTo(cx + p[i][0], cy + p[i][1], cx + q[0], cy + q[1], round); }
+    g.closePath();
+  }
+
+  /** A block of a hex level (block-madness/hex-madness DES-005): plain, steel, bomb, chain, or armored. */
+  private drawHexBlock(b: Block, cx: number, cy: number, row: number): void {
+    const g = this.ctx, a = HEX_W / 2 - CELL_INSET;
+    if (b.kind === 'steel') {
+      // The usual steel, cut to a hexagon, with a bright bevel up and to the left and a dark one opposite.
+      const R = HEX_R, h = a - px(3), k = (h * 2) / Math.sqrt(3);
+      g.save();
+      this.hexPath(cx, cy, a); g.clip();
+      this.drawSteelSquare(b, cx - R - px(16), cy - R - px(16), 2 * R + px(32));
+      g.restore();
+      g.lineWidth = px(3); g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(255,255,255,0.6)';
+      g.beginPath(); g.moveTo(cx - h, cy + k / 2); g.lineTo(cx - h, cy - k / 2); g.lineTo(cx, cy - k); g.lineTo(cx + h, cy - k / 2); g.stroke();
+      g.strokeStyle = 'rgba(10,14,24,0.55)';
+      g.beginPath(); g.moveTo(cx + h, cy - k / 2); g.lineTo(cx + h, cy + k / 2); g.lineTo(cx, cy + k); g.lineTo(cx - h, cy + k / 2); g.stroke();
+      return;
+    }
+    g.fillStyle = blockColor(b, this.maxHp);
+    this.hexPath(cx, cy, a); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = px(4);
+    if (b.kind === 'harden') { this.hexPath(cx, cy, a - px(8), px(4)); g.stroke(); }
+    else if (b.kind === 'chain') {
+      g.beginPath();
+      for (const s of [-1, 1]) { g.moveTo(cx + s * (a - px(13)) + px(8), cy); g.ellipse(cx + s * (a - px(13)), cy, px(8), px(5), 0, 0, Math.PI * 2); }
+      g.stroke();
+    } else if (b.kind === 'bomb') {
+      g.strokeStyle = '#3b1d00';
+      g.beginPath(); g.moveTo(cx + px(6), cy - px(34)); g.quadraticCurveTo(cx + px(14), cy - px(50), cx + px(24), cy - px(36)); g.stroke();
+    }
+    if (row === 1) {
+      // One row above the fail line: pulsing danger outline.
+      g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`; g.lineWidth = px(7);
+      this.hexPath(cx, cy, a - px(3)); g.stroke();
+    }
+    this.text(String(b.hp), cx, cy + px(2), b.hp >= 100 ? px(30) : px(40), PAL.text);
   }
 
   private drawBlock(b: Block, x0: number, y0: number, row: number): void {
@@ -2471,7 +2541,8 @@ export class Renderer {
     for (const f of this.flashes) {
       f.life -= dt;
       g.globalAlpha = Math.max(0, f.life * 4);
-      if (f.kind === 'h') { g.fillStyle = '#fff36b'; g.fillRect(0, cellY(f.r) + CELL / 2 - px(6), W, px(12)); }
+      if (f.line) { g.strokeStyle = '#fff36b'; g.lineWidth = px(12); g.beginPath(); g.moveTo(f.line[0], f.line[1]); g.lineTo(f.line[2], f.line[3]); g.stroke(); }
+      else if (f.kind === 'h') { g.fillStyle = '#fff36b'; g.fillRect(0, cellY(f.r) + CELL / 2 - px(6), W, px(12)); }
       else if (f.kind === 'v') { g.fillStyle = '#fff36b'; g.fillRect(cellX(f.c) + CELL / 2 - px(6), 0, px(12), cellY(0) + CELL); }
     }
     g.globalAlpha = 1;

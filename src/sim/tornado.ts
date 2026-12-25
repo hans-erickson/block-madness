@@ -1,6 +1,7 @@
 // The tornado (REQ-079, REQ-099, DES-041): it rescues balls trapped where they can do nothing. It sweeps in from
 // the nearer side, gathers the trapped ball and other long-idle balls, carries them to a spot that can
 // see a breakable block, and flings them out in pseudo-random directions before it dissipates.
+import { cellAt, centerX, centerY, neighbors, rowLength } from './hex';
 import { PI, dir, rotate } from './math';
 import { fixVelocity } from './physics';
 import {
@@ -51,10 +52,9 @@ function drop(b: Ball): void {
   b.vy = Math.max(0, b.vy);
 }
 
-/** Grid row and column of a point (rows count up from the bottom, as in `sees`). */
-const rowAt = (y: number) => Math.floor((cellY(0) + CELL - y) / CELL);
-const colAt = (x: number) => Math.floor(x / CELL);
 const key = (r: number, c: number) => r * COLS + c;
+/** The cell a ball or spider is in. */
+const keyAt = (w: World, o: { x: number; y: number }) => key(...cellAt(w, o.x, o.y));
 /** Grid steps for a gate's direction: rows grow upward. */
 const STEP: Record<GateDir, [number, number]> = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
 const REV: Record<GateDir, GateDir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -76,21 +76,22 @@ export interface TrapRoom {
 export function trapRoom(w: World, b: Ball): TrapRoom | null {
   return onPlane(w, b.plane ?? 0, () => {
     const at = (r: number, c: number) => w.grid[r]?.[c] ?? null;
-    const r0 = rowAt(b.y), c0 = colAt(b.x);
+    const [r0, c0] = cellAt(w, b.x, b.y);
     const cells = new Set<number>();
     const edgeGates: { r: number; c: number; dir: GateDir }[] = [];
     let hasWork = false;
     const stack: [number, number][] = [[r0, c0]];
     while (stack.length) {
       const [r, c] = stack.pop()!;
-      if (c < 0 || c >= COLS || r >= VISIBLE_ROWS) continue; // side walls and ceiling
+      if (c < 0 || c >= rowLength(w, r) || r >= VISIBLE_ROWS) continue; // side walls and ceiling
       if (r < 0) return null; // reaches the field below the grid
       if (cells.has(key(r, c))) continue;
       const cell = at(r, c);
       if (wallOccupies(w, r, c)) return null;
       if (!cell || cell.t === 'pickup' || cell.t === 'laser') {
         cells.add(key(r, c));
-        stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
+        if (w.hexOdd !== undefined) stack.push(...neighbors(w, r, c));
+        else stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
         continue;
       }
       if (r === r0 && c === c0) return null; // the ball overlaps an object: no clear room
@@ -104,7 +105,7 @@ export function trapRoom(w: World, b: Ball): TrapRoom | null {
       const [dr, dc] = STEP[g.dir];
       if (cells.has(key(g.r + dr, g.c + dc))) gates.push({ r: g.r, c: g.c });
     }
-    for (const s of w.spiders) if (cells.has(key(rowAt(s.y), colAt(s.x)))) hasWork = true;
+    for (const s of w.spiders) if (cells.has(keyAt(w, s))) hasWork = true;
     return { cells, hasWork, gates };
   });
 }
@@ -113,14 +114,14 @@ const centroid = (bs: Ball[]) => ({ x: bs.reduce((s, b) => s + b.x, 0) / bs.leng
 
 /** Can a ball fly in a straight line from (x0, y0) to the center of cell (r, c)? Any other object blocks. */
 function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
-  const x1 = cellX(c) + CELL / 2, y1 = cellY(r) + CELL / 2;
-  const r0 = rowAt(y0), c0 = colAt(x0);
+  const x1 = centerX(w, r, c), y1 = centerY(r);
+  const [r0, c0] = cellAt(w, x0, y0);
   const n = Math.ceil(Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) / (CELL / 4));
   for (let i = 1; i < n; i++) {
     const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
-    const cc = Math.floor(x / CELL), rr = Math.floor((cellY(0) + CELL - y) / CELL);
+    const [rr, cc] = cellAt(w, x, y);
     if (rr === r && cc === c) return true;
-    if (rr < 0 || rr >= w.grid.length || cc < 0 || cc >= COLS) return false;
+    if (rr < 0 || rr >= w.grid.length || cc < 0 || cc >= rowLength(w, rr)) return false;
     if (rr === r0 && cc === c0) continue; // its own cell (a tunnel's end) doesn't block it
     const g = w.grid[rr][cc];
     if ((g && !(g.t === 'door' && g.open)) || wallOccupies(w, rr, cc)) return false; // an open door is empty space (REQ-065)
@@ -147,9 +148,9 @@ export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number
     const targets = breakables(w);
     if (!targets.length) return null;
     let best: { x: number; y: number; score: number; d: number } | null = null;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < rowLength(w, r); c++) {
       if (w.grid[r][c] || wallOccupies(w, r, c)) continue;
-      const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
+      const x = centerX(w, r, c), y = centerY(r);
       const d = Math.sqrt((x - near.x) ** 2 + (y - near.y) ** 2);
       if (d < away) continue;
       let score = 0;
@@ -200,7 +201,7 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   // Every ball in the same closed room comes along, then balls idle a while elsewhere on the plane.
   const room = trapRoom(w, b);
   const others = w.balls.filter((o) => o !== b && o.state === 'flying' && (o.plane ?? 0) === plane);
-  const mates = room ? others.filter((o) => room.cells.has(key(rowAt(o.y), colAt(o.x)))) : [];
+  const mates = room ? others.filter((o) => room.cells.has(keyAt(w, o))) : [];
   const riders = others
     .filter((o) => !mates.includes(o) && (o.idle ?? 0) >= gatherSteps(w))
     .sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0) || p.id - q.id);

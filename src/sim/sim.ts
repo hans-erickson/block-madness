@@ -711,6 +711,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     w.grid.push(emptyRow());
     advanceWalls(w);
   });
+  if (w.hexOdd !== undefined) w.hexOdd = w.hexOdd ? 0 : 1; // each row keeps its shift
   advancePaddles(w);
   ev.push({ type: 'advance' });
   wrapPortals(w, ev);

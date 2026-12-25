@@ -1,5 +1,6 @@
 // Ball physics and collision (DES-004, DEC-003).
 import { SIN_5DEG, normalize, reflect } from './math';
+import { HEX_W, centerX, centerY, hexContact, shortRow } from './hex';
 import { paddleContact } from './paddles';
 import { wallOccupies } from './world';
 import {
@@ -117,10 +118,28 @@ export const rowOfY = (y: number) => VISIBLE_ROWS - 1 - Math.floor(y / CELL);
 
 interface Found { kind: SolidKind | TriggerKind; k: Contact }
 
+/** Overlaps in a hex level, whose pieces are blocks, pickups, and lasers (block-madness/hex-madness DES-002). */
+function hexOverlaps(w: World, ball: Ball, br: number): Found[] {
+  const out: Found[] = [];
+  for (let r = br - 1; r <= br + 1; r++) {
+    if (r < 0 || r >= VISIBLE_ROWS) continue;
+    const bc = Math.floor(ball.x / HEX_W - (shortRow(w, r) ? 0.5 : 0));
+    for (let c = bc - 1; c <= bc + 1; c++) {
+      const cell = w.grid[r][c];
+      if (!cell || (cell.t !== 'block' && cell.t !== 'pickup' && cell.t !== 'laser')) continue;
+      const cx = centerX(w, r, c), cy = centerY(r);
+      const hit = cell.t === 'block' ? hexContact(ball.x, ball.y, ball.r, cx, cy) : circleContact(ball.x, ball.y, ball.r, cx, cy, PICKUP_R);
+      if (hit) out.push({ kind: cell.t, k: { id: cell.id, ...hit, r, c, cell, wall: null, spider: null } });
+    }
+  }
+  return out;
+}
+
 /** All overlaps for the ball's current position. */
 export function overlaps(w: World, ball: Ball): Found[] {
   const out: Found[] = [];
   const br = rowOfY(ball.y), bc = Math.floor(ball.x / CELL);
+  if (w.hexOdd !== undefined) return hexOverlaps(w, ball, br);
   for (let r = br - 1; r <= br + 1; r++) {
     if (r < 0 || r >= VISIBLE_ROWS || r >= w.grid.length) continue;
     for (let c = bc - 1; c <= bc + 1; c++) {
