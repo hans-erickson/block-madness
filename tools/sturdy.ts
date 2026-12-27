@@ -2,7 +2,7 @@
 // also played off by ±drift/2 and ±drift degrees and judged by its worst result, and a shot counts as
 // clearing only if all five clear. Its clear is one a good player can repeat without pixel-perfect aim,
 // so its length sets the 3-star limit (at least the base file's `minThree`), and the 2-star limit is
-// 1.5 × that, rounded up. It tries ±1°, then ±0.5° if no line of MAX shots holds at ±1°.
+// 1.5 × that, rounded up, but no later than the shot after which the level's main barrier has scrolled off (REQ-140). It tries ±1°, then ±0.5° if no line of MAX shots holds at ±1°.
 // Writes `sturdy: { drift, shots }` into NNN.solution.json and the stars into NNN.json, unless the level
 // sets `handStars` (the reason its limits were set by hand).
 // Usage: npx tsx tools/sturdy.ts <NNN…|all> [--dir campaign] [--drift 1]
@@ -14,12 +14,13 @@ import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type ShotInput } from '../src/sim/replay';
 import type { Level, World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
+import { barrierRow } from './barrier';
 import { boardScore } from './board-score';
 
 const dirOf = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
 
-/** The 2-star limit (DEC-042): 1.5 × the 3-star limit, rounded up. */
-export const twoStars = (three: number): number => Math.ceil(1.5 * three);
+/** The 2-star limit (DEC-042): 1.5 × the 3-star limit, rounded up; past `barrier` shots only one star is left (REQ-140). */
+export const twoStars = (three: number, barrier = Infinity): number => Math.max(three, Math.min(barrier, Math.ceil(1.5 * three)));
 
 export interface SturdyOpts { drift?: number; beam?: number; angles?: number; max?: number }
 
@@ -88,8 +89,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const basePath = join(baseDir, `${id}.json`);
     const minThree = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')).minThree ?? 0 : 0;
     const three = Math.max(found.shots.length, minThree);
+    const barrier = barrierRow(level) ?? Infinity;
+    if (three > barrier) { console.log(`${id}: TOO HARD THROUGH ITS BARRIER: the sturdy clear takes ${three} shots, and the barrier is gone after ${barrier} (REQ-140)`); failed++; }
     // Hand-set limits (`handStars` gives the reason) stay as they are.
-    const stars = json.handStars ? json.stars : { three, two: twoStars(three) };
+    const stars = json.handStars ? json.stars : { three, two: twoStars(three, barrier) };
     writeFileSync(join(dir, `${id}.json`), JSON.stringify({ ...json, stars }, null, 2) + '\n');
     console.log(`${id}: sturdy clear in ${found.shots.length} shots at ±${found.drift}° (solver ${sol.shots.length}); stars three ${stars.three}, two ${stars.two}${json.handStars ? ' (set by hand)' : ''} (were ${json.stars.three}, ${json.stars.two}) ${Math.round((Date.now() - t0) / 1000)}s`);
   }

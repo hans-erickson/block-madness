@@ -15,6 +15,7 @@ Run them in the container from the repo root. `<level>` is a concept level (`23`
 | `paths.ts <level> [--games 6] [--seed 7]` | The trapped ball's last bounces at each tornado, to find the loop it was in |
 | `rooms.ts <level>` | The board and its closed rooms, to check that walls have no gaps |
 | `slots.ts <level> --cols 1,7,13 [--shots 10] [--beam 12]` | For a level with several ways in: plays the same target column every shot, then searches for the best order of targets |
+| `barrier.ts <level>... \| all [--games 20] [--row 11]` | The shot after which the main barrier has scrolled off, against the star limits (REQ-140); with `--games`, how many model games clear before that; `--row` if the guessed board row is wrong |
 | `grid.ts <snapshot or level>` | A saved snapshot's board, or a level's start |
 | `tune.ts <level> [--m 0.6,0.8,1] [--trials 40] [--write M]` | The model's clear rate, and the share of shots that needed a tornado, at each HP multiplier on two seeds; `--write` scales the level's HP (then solve and sturdy) |
 
