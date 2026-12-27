@@ -1210,7 +1210,7 @@ export class Renderer {
     this.drawRings(dt);
     this.drawStrands(dt);
     if (ov.traces) this.drawTraces(ov.traces);
-    this.drawBalls(w.back ? { ...w, balls: [...w.balls.filter((b) => (b.plane ?? 0) === front), ...carried] } : carried.length ? { ...w, balls: [...w.balls, ...carried] } : w);
+    this.drawBalls(w.back ? { ...w, balls: [...w.balls.filter((b) => (b.plane ?? 0) === front), ...carried] } : carried.length ? { ...w, balls: [...w.balls, ...carried] } : w, new Set(carried));
     for (const d of birds) this.drawBird(d, owls, w.back && w.tornado?.plane !== front ? undefined : w.tornado, dt);
     if (w.tornado && (!w.back || w.tornado.plane === front)) this.drawTornado(w.tornado, true);
     this.drawCracks(dt);
@@ -2643,13 +2643,14 @@ export class Renderer {
     g.restore();
   }
 
-  private drawBalls(w: World): void {
+  /** `held`: balls in a bird's claws. They keep the speed they were caught with, so they get no trail. */
+  private drawBalls(w: World, held: ReadonlySet<BallT>): void {
     const g = this.ctx;
     // Each ball is colored by its own madness (DEC-022), so a ball released from a web keeps its look.
     // Short trails for madness, element, and Mutual balls; a long comet tail while Meteor is active.
     g.lineCap = 'round';
     for (const b of w.balls) {
-      if (b.state !== 'flying' || (!b.mutation && !b.mad.length && !b.mutual && b.accel <= 1)) continue;
+      if (b.state !== 'flying' || held.has(b) || (!b.mutation && !b.mad.length && !b.mutual && b.accel <= 1)) continue;
       const hot = hotMeteor(b);
       // Accelerated balls (REQ-056) leave a longer trail, so their speed shows.
       const k = (hot ? 0.075 : 0.03) * (b.accel > 1 ? 1 + (b.accel - 1) * 1.5 : 1);
