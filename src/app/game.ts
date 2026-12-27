@@ -14,7 +14,7 @@ import { FixedStepper } from './loop';
 import { LOGICAL_H, LOGICAL_W, MADNESS_COLOR, Renderer } from './render/renderer';
 import { playEffects } from './fx';
 import { Store, unlockedAt } from './store';
-import { BONUS_COIN, MAD_BREAK, SPIDER_DOWN, clearMoney, gemMoney } from './money';
+import { BONUS_COIN, MAD_BREAK, MUTUAL_FINISH, SLAG_BREAK, SPIDER_DOWN, clearMoney, gemMoney } from './money';
 import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
 import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, WatchBar, watchRate, watchRateLabel, type Nav } from './ui/screens';
 import type { SnapshotItem } from './snapshot-list';
@@ -458,6 +458,8 @@ export class Game {
       }
       if (e.type === 'bonusCoin') this.earn(BONUS_COIN);
       if (e.type === 'spiderFall' && e.pays) this.earn(SPIDER_DOWN);
+      if (e.type === 'break' && e.slag) this.earn(SLAG_BREAK);
+      if (e.type === 'allClear' && e.mutual) this.earn(MUTUAL_FINISH);
       if (e.type === 'madnessReady' && this.world) {
         const w = this.world;
         const i = Math.max(0, w.meters.findIndex((m) => m.type === e.kind || (m.source === 'myriad')));

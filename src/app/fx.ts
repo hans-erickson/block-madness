@@ -4,7 +4,7 @@
 import { CELL, W, cellY, type BirdKind, type GameEvent } from '../sim/types';
 import { EVENT_SFX, type AudioFx } from './audio';
 import { LOGICAL_H, type Renderer } from './render/renderer';
-import { BONUS_COIN, SPIDER_DOWN, gemMoney } from './money';
+import { BONUS_COIN, MUTUAL_FINISH, SLAG_BREAK, SPIDER_DOWN, gemMoney } from './money';
 
 export type EventType = GameEvent['type'];
 type Ev<T extends EventType> = Extract<GameEvent, { type: T }>;
@@ -27,7 +27,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   ignite: null,
   break: {
     name: 'Block break',
-    visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); },
+    visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); if (e.slag) r.smallCash(p.x, p.y, SLAG_BREAK); },
   },
   pickup: { name: '+1 ball pickup' },
   bonusCoin: { name: 'Bonus coin', visual: (r, e) => r.bonusCoin(e.r, e.c, BONUS_COIN) },
@@ -91,7 +91,10 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   advance: { name: 'Rows advance', visual: (r) => r.advance() },
   allClear: {
     name: 'Success!',
-    visual: (r) => r.floater('Success!', W / 2, LOGICAL_H * 0.42, '#7CFFB2', CELL * 1.6, true, 1.6),
+    visual: (r, e) => {
+      r.floater('Success!', W / 2, LOGICAL_H * 0.42, '#7CFFB2', CELL * 1.6, true, 1.6);
+      if (e.mutual) r.mutualFinish(W / 2, LOGICAL_H * 0.42 + CELL * 1.7, MUTUAL_FINISH);
+    },
   },
   steam: { name: 'Steam: a fire ball meets an ice block, or an ice ball a fire block', visual: (r, e) => r.steam(e.r, e.c) },
   thermalShock: { name: 'Thermal shock: a burning block freezes, or a frozen one catches fire, and cracks', visual: (r, e) => r.thermalShock(e.r, e.c) },

@@ -645,7 +645,7 @@ export function step(w: World): GameEvent[] {
     w.balls = w.balls.filter(inPlay);
     // Spiders still on their way leave: a new web block would keep the level from clearing.
     for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
-    ev.push({ type: 'allClear' });
+    ev.push({ type: 'allClear', ...(w.mutual.firedThisShot ? { mutual: true as const } : {}) });
   }
   if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
   return ev;

@@ -51,6 +51,20 @@ describe('mutual madness (REQ-045)', () => {
     fire(w, { x: 0.3, y: -1 });
     expect(w.balls).toHaveLength(10);
   });
+  it('a clear in the shot that fired it says so, which pays a bonus; a clear with it still held does not (REQ-082)', () => {
+    const clear = (useIt: boolean) => {
+      const w = createWorld(L());
+      fill(w);
+      w.launcherX = X(7);
+      fire(w, { x: 0.3, y: -1 });
+      while (!canFireMutual(w)) step(w);
+      if (useIt) fireMutual(w, { x: -0.3, y: -1 });
+      for (const row of w.grid) row.fill(null);
+      return step(w).find((e) => e.type === 'allClear');
+    };
+    expect(clear(true)).toEqual({ type: 'allClear', mutual: true });
+    expect(clear(false)).toEqual({ type: 'allClear' });
+  });
   it('cannot be fired while aiming', () => {
     const w = createWorld(L());
     fill(w);

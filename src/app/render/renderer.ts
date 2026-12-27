@@ -766,6 +766,11 @@ export class Renderer {
   smallCash(x: number, y: number, money: number): void {
     this.floater(moneyText(money), Math.max(CELL * 1.2, Math.min(W - CELL * 1.2, x)), y - CELL * 0.4, COIN_GOLD, CELL * 0.6, true, 1.2, true);
   }
+  /** A clear with the Mutual volley (REQ-082): its bonus, under "Success!". */
+  mutualFinish(x: number, y: number, money: number): void {
+    this.floater('Mutual finish', x, y, '#cfe6ff', CELL * 0.62, true, 1.8);
+    this.floater(moneyText(money), x, y + CELL * 0.95, COIN_GOLD, CELL * 0.9, true, 1.8, true);
+  }
   /** A few words about something easy to miss (REQ-117): like Success!, but small, and once per level. */
   notice(text: string): void {
     if (this.noticed.has(text)) return;

@@ -597,7 +597,7 @@ export type GameEvent = (
   | { type: 'hit'; id: number }
   | { type: 'dmg'; r: number; c: number; amount: number }
   | { type: 'ignite'; r: number; c: number }
-  | { type: 'break'; id: number; kind: BlockKind; r: number; c: number }
+  | { type: 'break'; id: number; kind: BlockKind; r: number; c: number; /** Melted steel, which pays mad money (REQ-082). */ slag?: true }
   | { type: 'pickup'; r: number; c: number }
   | { type: 'bonusCoin'; r: number; c: number }
   | { type: 'bomb'; r: number; c: number }
@@ -669,7 +669,7 @@ export type GameEvent = (
   | { type: 'split' }
   | { type: 'return'; x: number }
   | { type: 'advance' }
-  | { type: 'allClear' }
+  | { type: 'allClear'; /** The Mutual volley was fired in this shot, which pays mad money (REQ-082). */ mutual?: true }
   /** A block burning and frozen at once cracks (REQ-030). */
   | { type: 'thermalShock'; r: number; c: number }
   /** Fire meets an ice block, or ice a fire block: neither takes the other's element, only a puff of steam (REQ-030). */

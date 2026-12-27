@@ -797,6 +797,13 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
   } },
+  { id: 'slagBreak', event: 'break', name: 'Melted steel breaks, and pays mad money', stage: () => {
+    const w = flying(stage(['9 . . . . . . 9', '.', '.', '. . . . . . . 2'], { volley: 1, lowestRow: 8 }));
+    Object.assign(w.grid[8][7]!, { slag: true });
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(4), vx: 0, vy: -1500 });
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2, y: cellY(2), vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 2 };
+  } },
   { id: 'melt', event: 'melt', name: 'Meteor balls heat steel until it melts', stage: () => {
     // REQ-068: Meteor balls bounce between two steel blocks, already warm so the clip stays short:
     // the steel glows, shimmers, and melts.
@@ -956,6 +963,7 @@ export const VIEWER: ViewerEntry[] = [
   } },
   { id: 'advance', event: 'advance', name: 'Rows advance', stage: () => ({ world: base(), events: [{ type: 'advance' }], simulate: 0 }) },
   { id: 'allClear', event: 'allClear', name: 'Success!', stage: () => ({ world: base(), events: [{ type: 'allClear' }], simulate: 0 }) },
+  { id: 'mutualFinish', event: 'allClear', name: 'Mutual finish: clearing the level with the Mutual volley pays mad money', stage: () => ({ world: base(), events: [{ type: 'allClear', mutual: true }], simulate: 0 }) },
   { id: 'clear', event: 'clear', name: 'Level clear', stage: () => ({ world: base(), events: [{ type: 'clear' }], simulate: 0 }) },
   { id: 'fail', event: 'fail', name: 'Level failed', stage: () => ({ world: base(), events: [{ type: 'fail' }], simulate: 0 }) },
 ];

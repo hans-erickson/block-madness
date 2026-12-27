@@ -8,6 +8,10 @@ export const clearMoney = (stars: number): number => [0, 10, 25, 50][stars] ?? 0
 export const BONUS_COIN = 20;
 /** A spider a ball knocks down before it spins a web (REQ-116). */
 export const SPIDER_DOWN = 5;
+/** Clearing the level in a shot in which the Mutual volley was fired. */
+export const MUTUAL_FINISH = 25;
+/** Each block of melted steel broken. */
+export const SLAG_BREAK = 5;
 /** Each block broken during a madness volley. */
 export const MAD_BREAK = 1;
 /** "1,234"; the spiral coin is drawn beside it (coin.ts). */

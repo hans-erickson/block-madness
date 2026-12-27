@@ -266,7 +266,7 @@ export class Rules {
     w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 }
       : b.hidesPush ? { t: 'block', id: newId(w), kind: 'push', hp: 1, maxHp: 1, hidesSpinner: false, steel: true, webId: null, frozen: 0, burn: 0 }
       : null;
-    this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c });
+    this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c, ...(b.slag ? { slag: true as const } : {}) });
     if (b.key && ![w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((x) => x?.t === 'block' && x.key === b.key))))
       this.ev.push({ type: 'keyDone', ch: b.key, on: toggleChannel(w, b.key, this.ev) }); // the last key block (REQ-088)
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });

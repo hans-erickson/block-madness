@@ -1,7 +1,7 @@
 // Steel heating (REQ-068, DES-031): Meteor balls heat steel on contact; most tests drive it through
 // `warmSteel` directly.
 import { describe, expect, it } from 'vitest';
-import { warmSteel } from '../../src/sim/rules';
+import { Rules, warmSteel } from '../../src/sim/rules';
 import { step } from '../../src/sim/sim';
 import { BALL_SPEED, CELL, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, cellY, type Ball, type Block, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
@@ -38,6 +38,14 @@ describe('steel heating (REQ-068)', () => {
     const t = meltAt(w, MELT_MAX_STEPS, () => warmSteel(w, steel(w, 6)));
     expect(t).toBeGreaterThanOrEqual(MELT_MIN_STEPS - 2);
     expect(t).toBeLessThanOrEqual(MELT_MIN_STEPS + 2);
+  });
+  it('breaking slag is marked, so that it pays; breaking a plain block is not (REQ-082)', () => {
+    const w = createWorld(lvl(['2 2', '9'], { lowestRow: 8 })), ev: GameEvent[] = [];
+    Object.assign(w.grid[9][0]!, { slag: true });
+    const r = new Rules(w, ev);
+    for (const c of [0, 1]) r.damage(9, c, 2, 'ball');
+    r.drain();
+    expect(ev.filter((e) => e.type === 'break').map((e) => e.type === 'break' && e.slag)).toEqual([true, undefined]);
   });
   it('melted steel becomes a weak breakable slag block', () => {
     const w = cage();
