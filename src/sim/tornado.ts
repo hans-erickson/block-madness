@@ -19,9 +19,9 @@ export const AGAIN_STEPS = 4 * 240;
 export const AGAIN_GATHER = Math.round(2.5 * 240);
 export const trapSteps = (w: World): number => ((w.tornadoes ?? 0) > 0 ? AGAIN_STEPS : RELEASE_STEPS);
 const gatherSteps = (w: World): number => ((w.tornadoes ?? 0) > 0 ? AGAIN_GATHER : GATHER_STEPS);
-/** A gate visit: the gate flaps this often, this many times (odd, so it ends reversed). */
-export const FLIP_STEPS = Math.round(0.18 * 240);
-export const GATE_FLIPS = 5;
+/** It stays this long at each gate it fills with rubble (REQ-091), and the stones take this long to settle. */
+export const TOUCH_STEPS = Math.round(0.4 * 240);
+export const SETTLE_STEPS = Math.round(2.2 * 240);
 export const TORNADO_MAX = 12;
 /** Travel speed (units/s), radius the held balls orbit at, and how fast they are pulled in. */
 export const TORNADO_SPEED = 520;
@@ -57,7 +57,6 @@ const key = (r: number, c: number) => r * COLS + c;
 const keyAt = (w: World, o: { x: number; y: number }) => key(...cellAt(w, o.x, o.y));
 /** Grid steps for a gate's direction: rows grow upward. */
 const STEP: Record<GateDir, [number, number]> = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
-const REV: Record<GateDir, GateDir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
 /** A closed room a trapped ball is in (DES-041). */
 export interface TrapRoom {
@@ -101,7 +100,7 @@ export function trapRoom(w: World, b: Ball): TrapRoom | null {
     }
     const gates: { r: number; c: number }[] = [];
     for (const g of edgeGates) {
-      // Gates leading out (one already reversed, say) don't open the room: balls rarely find them.
+      // Gates leading out don't open the room: balls rarely find them.
       const [dr, dc] = STEP[g.dir];
       if (cells.has(key(g.r + dr, g.c + dc))) gates.push({ r: g.r, c: g.c });
     }
@@ -195,7 +194,7 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   const t = w.tornado;
   if (t) {
     // One at a time: a tornado still arriving takes this ball too; a busy one leaves it for later.
-    if ((t.phase === 'in' || t.phase === 'gust') && t.plane === plane && !t.targets.includes(b.id) && t.targets.length + t.held.length < TORNADO_MAX) t.targets.push(b.id);
+    if (t.phase === 'in' && t.plane === plane && !t.targets.includes(b.id) && t.targets.length + t.held.length < TORNADO_MAX) t.targets.push(b.id);
     return true;
   }
   // Every ball in the same closed room comes along, then balls idle a while elsewhere on the plane.
@@ -212,21 +211,13 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   // In a small room every spot is near; with nowhere else to go, one of those will do (the directions are random).
   const dest = here ?? cross?.dest ?? findRelease(w, plane, at, 0);
   if (!dest) return false;
-  // An emptied room behind a one-way gate: the tornado turns the nearest such gate around first.
-  let gate: Tornado['gate'];
-  // On a sealing level it fills the room's gates with rubble as it lets go instead (REQ-091).
+  // On a sealing level it takes the balls to each gate into an emptied room and fills it with rubble (REQ-091).
   // Leaving for the other board, it lets the gates be.
   const seal = !cross && w.level.seal && room && !room.hasWork && room.gates.length ? room.gates : undefined;
-  if (!cross && room && !room.hasWork && !seal) {
-    const d = (g: { r: number; c: number }) => (cellX(g.c) + CELL / 2 - at.x) ** 2 + (cellY(g.r) + CELL / 2 - at.y) ** 2;
-    const g = room.gates.reduce<{ r: number; c: number } | null>((best, q) => (!best || d(q) < d(best) - 1e-9 ? q : best), null);
-    if (g) gate = { r: g.r, c: g.c, flips: 0 };
-  }
-  const fromX = gate ? cellX(gate.c) + CELL / 2 : at.x, fromY = gate ? cellY(gate.r) + CELL / 2 : at.y;
-  const x = fromX < W / 2 ? -1.5 * CELL : W + 1.5 * CELL;
-  w.tornado = { phase: gate ? 'gust' : 'in', x, y: fromY, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(gate ? { gate } : {}), ...(seal ? { seal } : {}), ...(cross ? { via: cross.via } : {}) };
+  const x = at.x < W / 2 ? -1.5 * CELL : W + 1.5 * CELL;
+  w.tornado = { phase: 'in', x, y: at.y, plane, t: 0, spin: 0, dest, targets: group.map((o) => o.id), held: [], ...(seal ? { seal } : {}), ...(cross ? { via: cross.via } : {}) };
   w.tornadoes = (w.tornadoes ?? 0) + 1;
-  ev.push({ type: 'tornado', x, y: fromY });
+  ev.push({ type: 'tornado', x, y: at.y });
   return true;
 }
 
@@ -274,19 +265,7 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
   if (!t) return;
   t.t += 1;
   t.spin += SPIN;
-  if (t.phase === 'gust') {
-    // The gate flaps as if blown by the wind, and ends reversed (REQ-079).
-    const g = t.gate!;
-    const gx = cellX(g.c) + CELL / 2, gy = cellY(g.r) + CELL / 2;
-    if (t.x !== gx || t.y !== gy) { moveToward(t, gx, gy); if (t.x === gx && t.y === gy) t.t = 0; }
-    else if (t.t >= FLIP_STEPS) {
-      onPlane(w, t.plane, () => { const cell = w.grid[g.r]?.[g.c]; if (cell && cell.t === 'gate') cell.dir = REV[cell.dir]; });
-      g.flips += 1;
-      t.t = 0;
-      ev.push({ type: 'tornadoGate', x: gx, y: gy });
-      if (g.flips >= GATE_FLIPS) t.phase = 'in';
-    }
-  } else if (t.phase === 'in') {
+  if (t.phase === 'in') {
     const live = w.balls.filter((b) => t.targets.includes(b.id) && b.state === 'flying');
     if (!live.length) { t.targets = []; t.phase = t.held.length ? 'carry' : 'out'; t.t = 0; }
     else {
@@ -297,8 +276,25 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
         w.balls = w.balls.filter((b) => !live.includes(b));
         t.targets = [];
         ev.push({ type: 'tornadoGrab', x: t.x, y: t.y, n: live.length });
-        t.phase = 'carry';
+        t.phase = t.seal?.length ? 'seal' : 'carry';
         t.t = 0;
+      }
+    }
+  } else if (t.phase === 'seal') {
+    // Still holding the balls, it touches each gate, the nearest first, and leaves loose rubble there (REQ-091).
+    const far = (g: { r: number; c: number }) => (cellX(g.c) + CELL / 2 - t.x) ** 2 + (cellY(g.r) + CELL / 2 - t.y) ** 2;
+    const g = t.seal!.reduce((a, b) => (far(b) < far(a) - 1e-9 ? b : a));
+    if (!moveToward(t, cellX(g.c) + CELL / 2, cellY(g.r) + CELL / 2)) t.t = 0;
+    else {
+      onPlane(w, t.plane, () => {
+        if (w.grid[g.r]?.[g.c]?.t !== 'gate') return;
+        w.grid[g.r][g.c] = { t: 'block', id: newId(w), kind: 'steel', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0, rubble: true, laid: w.time };
+        ev.push({ type: 'rubble', r: g.r, c: g.c });
+      });
+      if (t.t >= TOUCH_STEPS) {
+        t.seal = t.seal!.filter((o) => o !== g);
+        t.t = 0;
+        if (!t.seal.length) t.phase = 'carry';
       }
     }
   } else if (t.phase === 'carry' && t.via) {
@@ -334,13 +330,6 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
       // Chaos: each ball leaves in its own pseudo-random direction (REQ-079, REQ-036).
       for (const h of t.held) fling(w, h.ball, t.x, t.y, CELL * 0.3);
       ev.push({ type: 'tornadoRelease', x: t.x, y: t.y, n: t.held.length });
-      onPlane(w, t.plane, () => {
-        for (const g of t.seal ?? []) {
-          if (w.grid[g.r]?.[g.c]?.t !== 'gate') continue;
-          w.grid[g.r][g.c] = { t: 'block', id: newId(w), kind: 'steel', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0, rubble: true };
-          ev.push({ type: 'rubble', r: g.r, c: g.c });
-        }
-      });
       t.held = [];
       t.phase = 'out';
       t.t = 0;

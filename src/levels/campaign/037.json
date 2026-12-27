@@ -8,6 +8,7 @@
     "two": 6
   },
   "lowestRow": 10,
+  "seal": true,
   "madness": "mutual",
   "hint": "Mutual madness gives you a second volley to fire while the first is still flying.",
   "idea": "Fire the Mutual reserve while the first volley is still bouncing in the room near the top.",

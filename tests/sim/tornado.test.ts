@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hashWorld } from '../../src/sim/hash';
 import { recall, step } from '../../src/sim/sim';
-import { AGAIN_STEPS, GATE_FLIPS, GATHER_STEPS, RELEASE_STEPS, trapRoom } from '../../src/sim/tornado';
+import { AGAIN_STEPS, GATHER_STEPS, RELEASE_STEPS, trapRoom } from '../../src/sim/tornado';
 import { BALL_SPEED, CELL, TRAP_HITS, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { X, lvl } from './helpers';
@@ -139,33 +139,29 @@ describe('the tornado (REQ-079)', () => {
     expect(trapRoom(open, trap(open, [0])[0])).toBeNull(); // the cage reaches the field below
   });
 
-  it('turns the nearest gate into an emptied room around, then takes every ball in the room', () => {
+  it('takes every ball in an emptied room, and leaves its gates as they are', () => {
     const w = board(ROOM, { lowestRow: 10 });
     const [a, fresh] = inRoom(w, [RELEASE_STEPS - 10, 0]);
-    const r = runUntil(w, 'tornadoGrab');
-    expect(r.at).toBeGreaterThan(0);
-    expect(r.ev.filter((e) => e.type === 'tornadoGate')).toHaveLength(GATE_FLIPS);
-    expect(gateDir(w, 12)).toBe('down'); // nearest to the balls at column 10: reversed
-    expect(gateDir(w, 2)).toBe('up'); // one gate per tornado
+    expect(runUntil(w, 'tornadoGrab').at).toBeGreaterThan(0);
     expect(w.tornado!.held.map((h) => h.ball)).toEqual(expect.arrayContaining([a, fresh]));
     expect(runUntil(w, 'tornadoRelease').at).toBeGreaterThan(0);
+    expect([gateDir(w, 2), gateDir(w, 12)]).toEqual(['up', 'up']);
   });
 
-  it('turns the other gate on its next visit, so the room seals off from below', () => {
-    const w = board(ROOM, { lowestRow: 10 });
-    inRoom(w, [RELEASE_STEPS - 10]);
-    expect(runUntil(w, 'tornadoGone').at).toBeGreaterThan(0);
-    inRoom(w, [AGAIN_STEPS - 10]);
-    expect(runUntil(w, 'tornadoGrab').at).toBeGreaterThan(0);
-    expect([gateDir(w, 2), gateDir(w, 12)]).toEqual(['down', 'down']);
-  });
-
-  it('never flips a gate into a room that still has a block to break', () => {
-    const w = board(['3 . . . . . . . . . . . . . .', ...ROOM], { lowestRow: 10 });
-    inRoom(w, [RELEASE_STEPS - 10]);
-    const r = runUntil(w, 'tornadoGrab');
+  it('on a sealing level, takes the balls to each gate, nearest first, and leaves rubble there before it lets go (REQ-091)', () => {
+    const w = board(ROOM, { lowestRow: 10, seal: true });
+    inRoom(w, [RELEASE_STEPS - 10, 0]);
+    const r = runUntil(w, 'tornadoRelease');
     expect(r.at).toBeGreaterThan(0);
-    expect(r.ev.some((e) => e.type === 'tornadoGate')).toBe(false);
+    const order = r.ev.filter((e) => ['tornadoGrab', 'rubble', 'tornadoRelease'].includes(e.type)).map((e) => (e.type === 'rubble' ? e.c : e.type));
+    expect(order).toEqual(['tornadoGrab', 12, 2, 'tornadoRelease']);
+    for (const c of [2, 12]) expect(w.grid[GATE_ROW][c]).toMatchObject({ t: 'block', kind: 'steel', rubble: true });
+  });
+
+  it("on a sealing level, leaves a room's gates alone while it still has a block to break (REQ-091)", () => {
+    const w = board(['3 . . . . . . . . . . . . . .', ...ROOM], { lowestRow: 10, seal: true });
+    inRoom(w, [RELEASE_STEPS - 10]);
+    expect(runUntil(w, 'tornadoRelease').at).toBeGreaterThan(0);
     expect([gateDir(w, 2), gateDir(w, 12)]).toEqual(['up', 'up']);
   });
 

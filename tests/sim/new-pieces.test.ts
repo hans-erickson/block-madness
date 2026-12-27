@@ -319,8 +319,9 @@ describe('in the effects viewer, and nowhere else yet', () => {
     }
     expect(seen.has(v.event!)).toBe(true);
   });
-  it('no campaign level uses birds before chapter 9 or channels before chapter 11, or refill rows and rubble, which are only ideas', () => {
-    CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 80 ? L.birds : null) ?? L.refill ?? L.seal ?? null, L.name).toBeNull());
+  it('no campaign level uses birds before chapter 9 or channels before chapter 11, or refill rows, which are only an idea; Second Wind alone has rubble (REQ-091)', () => {
+    CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 80 ? L.birds : null) ?? L.refill ?? null, L.name).toBeNull());
+    expect(CAMPAIGN_LEVELS.filter((L) => L.seal).map((L) => L.id)).toEqual(['second-wind']);
     for (const L of CAMPAIGN_LEVELS.slice(0, 100)) expect(L.rows.flat().some((t) => t.t === 'channel'), L.name).toBe(false);
   });
 });

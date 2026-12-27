@@ -7,7 +7,7 @@ import {
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
-import { OUT_STEPS, tornadoScale } from '../../sim/tornado';
+import { OUT_STEPS, SETTLE_STEPS, tornadoScale } from '../../sim/tornado';
 import { HUB_R, PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
@@ -190,6 +190,8 @@ export class Renderer {
   /** Pushed stacks sliding up (REQ-050): k goes 1 → 0 over 0.15 s. */
   private slides: { c: number; r0: number; r1: number; k: number }[] = [];
   private shake = 0;
+  /** The sim step being drawn, for things that move on their own after an event (rubble). */
+  private simTime = Infinity;
   private advanceT = 0; // 0..1 tween for row advance
   private time = 0;
   private maxHp = 1;
@@ -1316,6 +1318,7 @@ export class Renderer {
 
   private drawCells(w: World, dt = 0): void {
     const g = this.ctx;
+    this.simTime = w.phase === 'flying' ? w.time : Infinity; // between shots, rubble has settled
     this.charges = portalCharges(w);
     for (const s of this.slides) s.k = Math.max(0, s.k - dt / 0.15);
     this.slides = this.slides.filter((s) => s.k > 0);
@@ -1811,6 +1814,48 @@ export class Renderer {
     this.text(String(b.hp), cx, cy + px(2), b.hp >= 100 ? px(30) : px(40), PAL.text);
   }
 
+  /**
+   * Rubble (REQ-091): a heap of broken stones. Just dropped, the stones fall in one by one, the lowest first, and the heap
+   * sways and rattles until it settles.
+   */
+  private drawRubble(b: Block, x: number, y: number, s: number): void {
+    const g = this.ctx, settle = SETTLE_STEPS / 240;
+    const age = b.laid === undefined ? Infinity : (this.simTime - b.laid) / 240, loose = age < settle;
+    const left = loose ? 1 - age / settle : 0;
+    g.fillStyle = '#3b372f';
+    g.globalAlpha = loose ? Math.min(1, age / 0.35) : 1;
+    g.beginPath(); g.roundRect(x, y, s, s, px(10)); g.fill();
+    g.globalAlpha = 1;
+    // The heap leans one way and back, less each time; higher stones lean farther.
+    const lean = loose ? Math.sin(age * 9 + b.id) * left * s * 0.2 : 0;
+    for (let n = 0; n < 9; n++) {
+      const i = 8 - n, col = i % 3, up = 2 - Math.floor(i / 3); // the bottom row first
+      let rx = x + s * (0.2 + 0.3 * col) + (hash01(b.id, i) - 0.5) * s * 0.12, ry = y + s * (0.2 + 0.3 * (2 - up)) + (hash01(b.id, i + 20) - 0.5) * s * 0.12;
+      let turn = 0;
+      if (loose) {
+        const t = age - (n * 0.035 + hash01(b.id, i + 200) * 0.05), FALL = 0.22;
+        if (t <= 0) continue; // not there yet
+        const side = hash01(b.id, i + 220) - 0.5;
+        if (t < FALL) {
+          const h = 1 - (t / FALL) ** 2;
+          ry -= h * CELL * (1.1 + 0.3 * up); rx += side * h * CELL * 0.9; turn = side * h * 5;
+        } else {
+          // Landed, but not at rest: it hops, slides, and rocks, and one last slip comes halfway through.
+          const u = t - FALL, slip = Math.max(0, 1 - Math.abs(age - settle * 0.55) / 0.12) * (hash01(b.id, i + 240) < 0.4 ? 1 : 0);
+          ry -= Math.abs(Math.sin(u * 13 + i)) * left * left * s * 0.24;
+          rx += lean * (0.3 + 0.5 * up) + (Math.sin(u * 23 + i) * left * 0.08 + side * slip * 0.4) * s;
+          turn = Math.sin(u * 15 + i * 2) * left * 0.7 + side * slip * 1.4;
+        }
+      }
+      const rr = s * (0.15 + 0.06 * hash01(b.id, i + 40)), a0 = hash01(b.id, i + 60) * 6 + turn;
+      const v = Math.round(105 + 60 * hash01(b.id, i + 80));
+      g.fillStyle = `rgb(${v},${v - 8},${v - 20})`;
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = px(4);
+      g.beginPath();
+      for (let k = 0; k < 6; k++) { const a = a0 + (k * Math.PI) / 3, d = rr * (0.8 + 0.35 * hash01(b.id, i * 6 + k + 100)); g.lineTo(rx + Math.cos(a) * d, ry + Math.sin(a) * d); }
+      g.closePath(); g.fill(); g.stroke();
+    }
+  }
   private drawBlock(b: Block, x0: number, y0: number, row: number): void {
     const g = this.ctx;
     if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
@@ -1845,21 +1890,7 @@ export class Renderer {
     g.strokeStyle = 'rgba(0,0,0,0.35)';
     g.lineWidth = px(4);
     const q = (n: number) => px(n);
-    if (b.rubble) {
-      // Rubble (REQ-091): a heap of broken stones.
-      g.fillStyle = '#3b372f';
-      g.beginPath(); g.roundRect(x, y, s, s, q(10)); g.fill();
-      for (let i = 0; i < 9; i++) {
-        const rx = x + s * (0.2 + 0.3 * (i % 3)) + (hash01(b.id, i) - 0.5) * s * 0.12, ry = y + s * (0.2 + 0.3 * Math.floor(i / 3)) + (hash01(b.id, i + 20) - 0.5) * s * 0.12;
-        const rr = s * (0.15 + 0.06 * hash01(b.id, i + 40)), a0 = hash01(b.id, i + 60) * 6;
-        const v = Math.round(105 + 60 * hash01(b.id, i + 80));
-        g.fillStyle = `rgb(${v},${v - 8},${v - 20})`;
-        g.beginPath();
-        for (let k = 0; k < 6; k++) { const a = a0 + (k * Math.PI) / 3, d = rr * (0.8 + 0.35 * hash01(b.id, i * 6 + k + 100)); g.lineTo(rx + Math.cos(a) * d, ry + Math.sin(a) * d); }
-        g.closePath(); g.fill(); g.stroke();
-      }
-      return;
-    }
+    if (b.rubble) { this.drawRubble(b, x, y, s); return; }
     if (b.pole) {
       // Polarity block (REQ-093): its color, a light rim, and its sign in two corners.
       g.strokeStyle = POLE_COLOR[b.pole]; g.lineWidth = q(7);

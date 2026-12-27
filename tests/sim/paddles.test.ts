@@ -121,7 +121,7 @@ describe('viewer status labels (REQ-053)', () => {
     expect(name('birdCatch')).toMatch(/^A bird/); // built in chapter 9
     expect(name('clank')).toMatch(/^Plated/); // built in chapter 8
     expect(name('polarize')).toMatch(/^Polarity/); // built in chapter 7
-    expect(name('rubble')).toMatch(/^Idea: /);
+    expect(name('refill')).toMatch(/^Idea: /);
     expect(name('well')).toBe('Gravity well');
     for (const v of VIEWER) expect(v.name).not.toMatch(/^(Idea|Planned)/);
   });

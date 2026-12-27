@@ -129,6 +129,8 @@ export interface Block {
   bulb?: true;
   /** Rubble the tornado drops into an emptied room's gates (REQ-091); steel otherwise. */
   rubble?: boolean;
+  /** The step the rubble was dropped at: it teeters for a moment before it settles (drawing only). */
+  laid?: number;
 }
 /** A +1 ball, or (`money`) a bonus coin of mad money (REQ-085). */
 export interface Pickup { t: 'pickup'; id: number; money?: true;
@@ -445,7 +447,7 @@ export interface Level {
   paddles?: PaddleSpec[];
   /** Fixed objects that refill the top row on every advance (REQ-092). */
   refill?: Token[];
-  /** The tornado seals emptied rooms with rubble instead of turning a gate (REQ-091). */
+  /** The tornado seals emptied rooms with rubble (REQ-091). */
   seal?: boolean;
   /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */
   cross?: TornadoCross;
@@ -568,14 +570,12 @@ export type TornadoCross = 'side' | 'tunnel' | 'drop';
 /** The tornado (DES-041). Held balls are out of `World.balls` until it flings them. */
 export interface Tornado {
   /**
-   * `gust`: visiting a gate into the trap room before `in` (DES-041). `dive`: shrinking into a tunnel and
-   * growing out of its other end. `feed`: dropping its balls into a tunnel one at a time (REQ-099).
+   * `seal`: taking the balls to each gate it fills with rubble (REQ-091). `dive`: shrinking into a tunnel and growing out of its other end. `feed`: dropping its balls into a tunnel one at a
+   * time (REQ-099).
    */
-  phase: 'gust' | 'in' | 'carry' | 'dive' | 'feed' | 'release' | 'out';
+  phase: 'in' | 'seal' | 'carry' | 'dive' | 'feed' | 'release' | 'out';
   /** Where it changes boards on the way to `dest`, and the tunnel's cell; unset once it has (REQ-099). */
   via?: { kind: TornadoCross; x: number; y: number; r: number; c: number };
-  /** The gate it flips on the way (grid row, column, flips so far). */
-  gate?: { r: number; c: number; flips: number };
   x: number;
   y: number;
   plane: 0 | 1;
@@ -588,7 +588,7 @@ export interface Tornado {
   targets: number[];
   /** Held balls with their orbit offset from the center (before the vertical squash). */
   held: { ball: Ball; ox: number; oy: number }[];
-  /** Gates it fills with rubble when it lets go (REQ-091). */
+  /** Gates it still has to fill with rubble on its way (REQ-091). */
   seal?: { r: number; c: number }[];
 }
 
@@ -658,7 +658,6 @@ export type GameEvent = (
   /** The tornado (REQ-079, DES-041): arrives, takes the balls, flings them out, dissipates. */
   | { type: 'tornado'; x: number; y: number }
   | { type: 'tornadoGrab'; x: number; y: number; n: number }
-  | { type: 'tornadoGate'; x: number; y: number }
   | { type: 'tornadoRelease'; x: number; y: number; n: number }
   | { type: 'tornadoGone' }
   | { type: 'spinnerReveal'; r: number; c: number }

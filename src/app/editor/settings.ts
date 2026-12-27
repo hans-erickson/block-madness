@@ -50,7 +50,7 @@ export function sections(d: Draft): Section[] {
     }] },
     ...(effects.length ? [{ id: 'effects', title: 'Pieces on this level', fields: effects }] : []),
     { id: 'tornado', title: 'Tornado', folded: true, about: 'The tornado comes for balls trapped where they can do nothing.', fields: [
-      { key: 'seal', label: 'Seals emptied rooms', type: 'toggle', hint: 'It fills the gates into an empty room with rubble instead of turning one around.' },
+      { key: 'seal', label: 'Seals emptied rooms', type: 'toggle', hint: 'It fills the gates into an empty room with rubble, so no ball gets back in.' },
       ...(d.b ? [{ key: 'cross', label: 'Way to the other board', type: 'choice' as const, options: [{ value: '', label: 'The usual' }, { value: 'side', label: 'Around the side' }, { value: 'tunnel', label: 'Through a tunnel' }, { value: 'drop', label: 'Drops the balls into a tunnel' }] }] : []),
     ] },
     { id: 'refill', title: 'Refill row', folded: true, about: 'Each time the rows come down, the empty cells of the new top row take this pattern.', fields: [] },

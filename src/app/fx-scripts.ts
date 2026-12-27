@@ -825,16 +825,6 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'tornadoSide', event: 'tornado', name: 'Tornado changes boards A: out one side, in the other', stage: () => crossStage('side') },
   { id: 'tornadoTunnel', event: 'tornado', name: 'Tornado changes boards B: by tunnel', stage: () => crossStage('tunnel') },
   { id: 'tornadoDrop', event: 'tornado', name: 'Tornado changes boards C: drops balls in', stage: () => crossStage('drop') },
-  // REQ-079: two balls trapped in an emptied top room behind up gates; the tornado flaps the nearer
-  // gate until it points down, then takes both balls out.
-  { id: 'tornadoGate', event: 'tornadoGate', name: 'The tornado turns a gate into an emptied room around', stage: () => {
-    const w = flying(stage(['.', '.', '# # ^ # # # # # # # # # ^ # #', '.', '3 3 3 . . . . . . . . . 3 3 3'], { volley: 2, lowestRow: 10 }));
-    w.balls.push(
-      { ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2, y: cellY(16), vx: 0, vy: -1500, idle: RELEASE_STEPS - 30, idleHits: TRAP_HITS },
-      { ...makeBall(w, 0), state: 'flying', x: cellX(10) + CELL / 2 + 5, y: cellY(15), vx: 0, vy: 1500, idle: 0, idleHits: TRAP_HITS },
-    );
-    return { world: w, events: [], simulate: 7 };
-  } },
   // REQ-086: birds in the funnel's way tumble round and round, then right themselves.
   { id: 'tornadoBirds', event: 'tornado', name: 'The tornado tumbles the birds in its way', stage: () => {
     const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '. . . . . . # # # . . . . . .', '. . . . . . # . # . . . . . .', '. . . . . . # # # . . . . . .'],
@@ -975,7 +965,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  fuseLine: 12, portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', rubble: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
+  fuseLine: 12, portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', portalTrio: 'idea', rotorSwitch: 'idea', wellSwitch: 'idea', keysTwoBoards: 'idea', spinGlow: 'idea', smuggler: 'idea', smugglerVault: 'idea', moon: 'idea', moonlit: 'idea', attic: 'idea', atticFlip: 'idea', lid: 'idea', 'madnessAction-mirrorBack': 'idea', 'madnessReady-mirrorBack': 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea', 'madnessAction-mirrorSide': 'idea', 'madnessReady-mirrorSide': 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {
