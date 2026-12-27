@@ -1,0 +1,28 @@
+{
+  "id": "p33",
+  "name": "Slingshot",
+  "seed": 2033,
+  "volley": 14,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 6,
+  "madness": "mega",
+  "idea": "A portal at the foot of a funnel leads into a sealed ring of accelerators, whose floor gate keeps every ball inside, going faster and faster. When one finds the timer switch in the ring, for four seconds the gate turns around and the portal points at the plated vault instead, so everything in the ring drops through and is fired into it.",
+  "hint": "Concept: Slingshot (draft). Send balls up the funnel and let them speed up in the ring. When one finds the switch, the rest are fired into the vault.",
+  "rows": [
+    ". . . # # # # # . . . . . . .",
+    ". . ◢ ◤ . A . ◥ ◣ # # # # # #",
+    ". ◢ ◤ . . . . . ◥ # . . . . #",
+    ". # ^ . . G . A . # . # ^ # #",
+    ". # Pa # . . . . S1t # . # Pa # #",
+    ". ◥ ◣ . A . . . ◢ # . . v . #",
+    ". . ◥ ◣ . . . ◢ ◤ # k11 b3 c11 c11 #",
+    ". . . ◥ ◣ ^@1 ◢ ◤ . # c11 c11 b3 k11 #",
+    "11 . . . # Pa@1 # . . # k11 k11 k11 k11 #",
+    "c11 c11 . . ◢ . ◣ . . # v v v v #",
+    "11 c11 . Ce Ce Cn Cw Cw . . . . . . .",
+    ". . . . . . . . . . 11 c11 c11 c11 11"
+  ]
+}

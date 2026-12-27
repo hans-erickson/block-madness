@@ -273,6 +273,7 @@ test('keys act on the board, but not while typing (REQ-018)', async ({ page }) =
 test('every campaign and concept level opens, draws, and is ready to play (REQ-004, REQ-014)', async ({ page }) => {
   test.setTimeout(180_000);
   await page.getByTestId('open').click();
+  await expect(page.getByTestId('open-dialog').locator('.ed-list button').first()).toBeVisible(); // the list is filled once the drafts are read
   const names = (await page.getByTestId('open-dialog').locator('.ed-list button').allInnerTexts()).filter((n) => !n.startsWith('Draft'));
   await page.keyboard.press('Escape');
   expect(names.length).toBeGreaterThan(100);

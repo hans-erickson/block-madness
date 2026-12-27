@@ -1,0 +1,28 @@
+{
+  "id": "p34",
+  "name": "Airlock",
+  "seed": 2034,
+  "volley": 12,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 6,
+  "madness": "mega",
+  "idea": "A rocket with an airlock: the outer hatch and the inner hatch are never open inward together. The switch that cycles them is in the lock's wall behind one block, so that block's HP decides how many balls get in first. Steel heavy blocks in the lock suit the balls up to smash through the packed cabin.",
+  "hint": "Concept: Airlock (draft). Fill the lock before its switch is uncovered: only the balls already inside reach the cabin.",
+  "rows": [
+    ". . . . . . # # # . . . . . .",
+    ". . . . . ◢ ◤ 14 ◥ ◣ . . . . .",
+    ". . . . ◢ ◤ 14 c14 c14 ◥ ◣ . . . .",
+    ". . . ◢ ◤ 14 c14 c14 c14 14 ◥ ◣ . . .",
+    "14 . . # 14 b3 14 14 14 b3 14 # . . 14",
+    "c14 c14 . < . 14 14 p14 14 14 . > . c14 c14",
+    "14 . . # . . . . . . . # . . 14",
+    ". . . # # v@1 v@1 S1t v@1 v@1 # # . . .",
+    ". . . # #w . . 14 . . #w # . . .",
+    ". . . # . . . . . . . # . . .",
+    ". . . # # ^@1 ^@1 ^@1 ^@1 ^@1 # # . . .",
+    ". . ◢ ◤ . . . . . . . ◥ ◣ . ."
+  ]
+}
