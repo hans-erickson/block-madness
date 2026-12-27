@@ -128,13 +128,12 @@ export function warmSteel(w: World, b: Block, amount = 1 / MELT_HITS): void {
   w.heating = true;
 }
 
-/** A rotating block is among the eight neighbors of (r, c); nothing may grow there (REQ-059). */
+/** A rotating block is above, below, or beside (r, c); nothing may grow there (REQ-059). */
 function nextToRotor(w: World, r: number, c: number): boolean {
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-    const n = (dr || dc) ? getCell(w, r + dr, c + dc) : null;
-    if (n && n.t === 'block' && n.kind === 'rotor') return true;
-  }
-  return false;
+  return [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dr, dc]) => {
+    const n = getCell(w, r + dr, c + dc);
+    return n?.t === 'block' && n.kind === 'rotor';
+  });
 }
 
 /** A meter reached its capacity (DES-010, DES-011). */

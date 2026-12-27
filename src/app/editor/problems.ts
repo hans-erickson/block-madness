@@ -24,7 +24,7 @@ function translate(d: Draft, e: LevelError): Problem {
     if (e.message.startsWith('a rotating block')) {
       // The game names a rotating block's row the same way on both boards.
       if (!/otat/.test(describe(getTok(d, 'A', r, c))?.piece.name ?? '')) board = 'B';
-      return { text: `The rotating block at ${placeText(r, c)} needs the eight cells around it free of blocks.`, at: { cell: { board, r, c } } };
+      return { text: `The rotating block at ${placeText(r, c)} needs the cells above, below, left, and right of it free of blocks.`, at: { cell: { board, r, c } } };
     }
     if (e.message.startsWith('unknown token')) return { text: 'The game doesn’t know this piece. Replace it or erase it.', at: { cell: { board, r, c } } };
     return { text: `The piece at ${placeText(r, c)}: ${e.message}.`, at: { cell: { board, r, c } } };

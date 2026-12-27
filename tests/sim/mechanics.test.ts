@@ -40,12 +40,13 @@ describe('level tokens for the new mechanics', () => {
     expect(parseToken('m4')).toMatchObject({ t: 'block', kind: 'mega', hp: 4 });
     expect(parseToken('r6')).toMatchObject({ t: 'block', kind: 'rotor', hp: 6 });
   });
-  it('a rotating block may not have a block in any of its eight neighbors (REQ-059)', () => {
+  it('a rotating block may not have a block above, below, or beside it, but may at its corners (REQ-059)', () => {
     const base = { id: 1, name: 'x', seed: 1, volley: 1, stars: { three: 3, two: 5 }, lowestRow: 3 };
     const errs = (rows: string[]) => parseLevel({ ...base, rows }).errors.map((e) => e.message).join('\n');
     expect(errs(['r3 . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . .'])).toBe('');
-    expect(errs(['r3 . . . . . . . . . . . . . .', '. 1 . . . . . . . . . . . . .'])).toMatch(/rotating block/);
-    expect(errs(['r3 # . . . . . . . . . . . . .'])).toMatch(/rotating block/);
+    const wide = (rows: string[]) => errs(rows.map((r) => [...r.split(' '), ...Array(15).fill('.')].slice(0, 15).join(' ')));
+    expect(wide(['. 1 . #', '. . r3 .', '. r2 . R'])).toBe(''); // corners, other rotating blocks included
+    for (const rows of [['. 1', '. r3'], ['. r3', '. #'], ['# r3'], ['. r3 1'], ['r3 r3']]) expect(wide(rows), rows.join(' / ')).toMatch(/rotating block/);
     expect(errs(['r3 . . . . . . . . . . . . . .', 'A G ^ . . . . . . . . . . . .'])).toBe(''); // non-blocks are fine
   });
   it('the showcase level loads and contains every new mechanic', () => {
@@ -248,6 +249,30 @@ describe('rotating blocks (REQ-059)', () => {
     // The spread block at (11, 3) may grow up or left, but never right to (11, 4), beside the rotor at (11, 5).
     expect(w.grid[11][4]).toBeNull();
     expect(w.grid[12][3] ?? w.grid[11][2]).toBeTruthy();
+  });
+  it('spreading blocks may grow at its corners', () => {
+    // The spread block at (11, 3) grows up first, to (12, 3), a corner of the rotor at (13, 4).
+    const w = createWorld(lvl(['. . . . r9', '.', '. . . s1', '. . . 1'], { lowestRow: 10 }));
+    const rules = new Rules(w, []);
+    rules.damage(10, 3, 1, 'ball');
+    rules.drain();
+    expect(w.grid[12][3]).toMatchObject({ kind: 'spread' });
+  });
+  it('balls do not get stuck in the pockets between it and blocks at its corners', () => {
+    for (const mega of [false, true]) for (let i = 0; i < 60; i++) {
+      const w = createWorld(lvl(['. . . . . . # . #', '. . . . . . . R .', '. . . . . . # . #', '.', '9'], { lowestRow: 8 }));
+      const t = (i / 60) * Math.PI * 2 + 0.01, dx = Math.cos(t), dy = Math.sin(t);
+      const b = launch(w, X(7) - dx * CELL * 2.6, centerY(11) - dy * CELL * 2.6, dx * BALL_SPEED, dy * BALL_SPEED);
+      if (mega) { b.mad = ['mega']; b.r = 2 * BALL_R; }
+      let inside = 0;
+      for (let n = 0; n < 720; n++) {
+        step(w);
+        if (Math.abs(b.x - X(7)) < CELL * 1.5 && Math.abs(b.y - centerY(11)) < CELL * 1.5) inside++;
+        // Never pushed into a steel corner block.
+        for (const [r, c] of [[10, 6], [10, 8], [12, 6], [12, 8]]) expect(Math.abs(b.x - X(c)) < CELL / 2 - 4 && Math.abs(b.y - centerY(r)) < CELL / 2 - 4, `angle ${i}`).toBe(false);
+      }
+      expect(inside, `angle ${i}, mega ${mega}`).toBeLessThan(360);
+    }
   });
 });
 

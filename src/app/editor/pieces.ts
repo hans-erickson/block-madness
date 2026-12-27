@@ -120,7 +120,7 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'rotor', name: 'Rotating block', group: 'blocks',
-    about: 'Turns 45° each time a ball hits it, so every other hit sends balls off at an angle. The eight cells around it must have no blocks.',
+    about: 'Turns 45° each time a ball hits it, so every other hit sends balls off at an angle. The cells above, below, left, and right of it must have no blocks.',
     fields: [HP, wired('Each time the switch flips, the block turns 45°.'), KEY], defaults: { hp: 5, ch: '', key: '' },
     read: (t) => (t.t === 'block' && t.kind === 'rotor' && !t.steel ? { hp: t.hp, ch: t.ch ?? '', key: t.key ?? '' } : null),
     write: (p) => `r${p.hp}${at(p)}${bang(p)}`,
@@ -167,7 +167,7 @@ export const PIECES: Piece[] = [
   },
   fixed('steelPush', 'Steel push block', 'steel', 'U', 'Never breaks, and charges every ball that hits it: the next block the ball hits is pushed up a cell.', (t) => t.t === 'block' && t.kind === 'push' && !!t.steel),
   {
-    id: 'steelRotor', name: 'Rotating steel', group: 'steel', about: 'Never breaks, and turns 45° each time a ball hits it. The eight cells around it must have no blocks.',
+    id: 'steelRotor', name: 'Rotating steel', group: 'steel', about: 'Never breaks, and turns 45° each time a ball hits it. The cells above, below, left, and right of it must have no blocks.',
     fields: [wired('Each time the switch flips, the block turns 45°.')], defaults: { ch: '' },
     read: (t) => (t.t === 'block' && t.kind === 'rotor' && t.steel ? { ch: t.ch ?? '' } : null), write: (p) => `R${at(p)}`,
   },

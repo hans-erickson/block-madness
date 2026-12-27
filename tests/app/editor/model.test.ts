@@ -194,7 +194,7 @@ describe('problems (REQ-011)', () => {
     expect(problems(at(base(), 9, 9, 'D@3'))).toEqual([{ text: 'Nothing works switch 3. Add a switch or a key block with that number.', at: { cell: { board: 'A', r: 9, c: 9 } } }]);
     expect(problems(at(base(), 9, 9, 'S4'))[0]).toMatchObject({ text: expect.stringContaining('Switch 4 doesn’t work anything'), at: { cell: { r: 9, c: 9 } } });
     expect(problems(at(base(), 9, 9, 'Pc'))[0]).toMatchObject({ text: 'Portal C has no partner. Add another portal C.', at: { cell: { r: 9, c: 9 } } });
-    expect(problems(at(at(at(base(), 9, 9, 'r5'), 9, 8, '5'), 10, 8, '5'))).toEqual([{ text: 'The rotating block at row 9, column 9 needs the eight cells around it free of blocks.', at: { cell: { board: 'A', r: 9, c: 9 } } }]);
+    expect(problems(at(at(at(base(), 9, 9, 'r5'), 9, 8, '5'), 10, 8, '5'))).toEqual([{ text: 'The rotating block at row 9, column 9 needs the cells above, below, left, and right of it free of blocks.', at: { cell: { board: 'A', r: 9, c: 9 } } }]);
     const d = at(base(), 9, 9, '5');
     addObj(d, 'walls', { axis: 'h', row: 9, col: 8, len: 3 });
     expect(problems(d)).toEqual([{ text: 'Sliding wall: it is on top of something at row 9, column 9.', at: { obj: { list: 'walls', i: 0 } } }]);

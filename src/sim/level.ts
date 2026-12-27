@@ -251,12 +251,12 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
 
   if (!all.some((t) => t.t === 'block' && t.kind !== 'steel' && !t.steel)) err('rows', 'needs at least one breakable block');
 
-  // A rotating block needs room to turn: no block in any of its eight neighbors (REQ-059).
+  // A rotating block needs room to turn: no block above, below, or beside it. Blocks at its corners are out of its reach (REQ-059).
   for (const plane of planesList) plane.forEach((row, i) => row.forEach((t, j) => {
     if (t.t !== 'block' || t.kind !== 'rotor') return;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+    for (const [di, dj] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const n = plane[i + di]?.[j + dj];
-      if ((di || dj) && n && n.t === 'block') err(`rows[${i}][${j}]`, 'a rotating block cannot be next to another block');
+      if (n && n.t === 'block') err(`rows[${i}][${j}]`, 'a rotating block cannot be next to another block');
     }
   }));
 
