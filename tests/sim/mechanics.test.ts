@@ -264,13 +264,14 @@ describe('rotating blocks (REQ-059)', () => {
       const t = (i / 60) * Math.PI * 2 + 0.01, dx = Math.cos(t), dy = Math.sin(t);
       const b = launch(w, X(7) - dx * CELL * 2.6, centerY(11) - dy * CELL * 2.6, dx * BALL_SPEED, dy * BALL_SPEED);
       if (mega) { b.mad = ['mega']; b.r = 2 * BALL_R; }
-      let inside = 0;
+      let inside = 0, pushedIn = 0;
       for (let n = 0; n < 720; n++) {
         step(w);
         if (Math.abs(b.x - X(7)) < CELL * 1.5 && Math.abs(b.y - centerY(11)) < CELL * 1.5) inside++;
         // Never pushed into a steel corner block.
-        for (const [r, c] of [[10, 6], [10, 8], [12, 6], [12, 8]]) expect(Math.abs(b.x - X(c)) < CELL / 2 - 4 && Math.abs(b.y - centerY(r)) < CELL / 2 - 4, `angle ${i}`).toBe(false);
+        for (const [r, c] of [[10, 6], [10, 8], [12, 6], [12, 8]]) if (Math.abs(b.x - X(c)) < CELL / 2 - 4 && Math.abs(b.y - centerY(r)) < CELL / 2 - 4) pushedIn++;
       }
+      expect(pushedIn, `angle ${i}, mega ${mega}`).toBe(0); // counted, since an expect per step is slow
       expect(inside, `angle ${i}, mega ${mega}`).toBeLessThan(360);
     }
   });
