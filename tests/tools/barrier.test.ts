@@ -7,13 +7,10 @@ import { createWorld } from '../../src/sim/world';
 import { barrierRow } from '../../tools/barrier';
 import { twoStars } from '../../tools/sturdy';
 
-// 37's board is as the user wants it; its 2-star limit waits for their word.
-const WAITING: (string | number)[] = ['p37'];
-
 describe('stars and the main barrier (REQ-140)', () => {
   it('no level gives more than one star once its barrier has scrolled off', () => {
     const late = [...CAMPAIGN_LEVELS, ...PREVIEW_LEVELS].filter((L) => { const b = barrierRow(L); return b !== null && L.stars.two > b; }).map((L) => L.id);
-    expect(late.filter((id) => !WAITING.includes(id))).toEqual([]);
+    expect(late).toEqual([]);
   });
   it("Revolving Doors: the barrier is its gate row, there on shot 11 and gone on shot 12", () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Revolving Doors')!;
