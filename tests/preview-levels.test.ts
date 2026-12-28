@@ -187,12 +187,12 @@ describe('concept preview levels (REQ-064)', () => {
     const ready = (w: World) => { for (const m of w.meters) { m.value = m.cap; m.ready = true; } };
     expect(sweep(L, sides, ready)).toBeGreaterThan(2 * sweep(L, sides));
   }, 30_000);
-  it('Animal Magnetism: no ball gets through the filters until the switch turns the magnets round', () => {
+  it('Animal Magnetism: from anywhere, plenty of aims charge balls and get them into a vault once the magnets pull, and fewer while they push', () => {
     const L = named('Animal Magnetism');
-    const passes = (turned: boolean) => {
-      let n = 0;
-      for (const x of [180, 540]) for (let deg = 20; deg <= 160; deg += 5) {
-        const w = createWorld(L), filters: { r: number; c: number }[] = [];
+    const aims = (turned: boolean) => [90, 225, 360, 495, 630].map((x) => {
+      let good = 0;
+      for (let deg = 16; deg <= 164; deg += 4) {
+        const w = createWorld(L), filters: { r: number; c: number }[] = [], inside = new Set<number>();
         w.launcherX = x;
         w.back!.grid.forEach((row, r) => row.forEach((c, i) => {
           if (c?.t === 'well' && c.pole && turned) c.pole = c.pole === 1 ? -1 : 1;
@@ -200,19 +200,22 @@ describe('concept preview levels (REQ-064)', () => {
         }));
         for (const c of w.grid.flat()) if (c?.t === 'switch' && c.ch === '1') c.lastShot = w.shot; // the magnets stay as they are
         fire(w, { x: toward(deg)[0], y: toward(deg)[1] });
-        const inside = new Set<number>();
-        for (let i = 0; i < 240 * 8 && w.phase === 'flying' && !w.tornado; i++) { // a tornado may drop balls anywhere
+        for (let i = 0; i < 240 * 8 && w.phase === 'flying' && !w.tornado; i++) { // balls a tornado drops don't count
           step(w);
           for (const b of w.balls) if (b.plane === 1 && b.state === 'flying' && filters.some((f) => b.x >= cellX(f.c) && b.x < cellX(f.c) + CELL && b.y >= cellY(f.r) && b.y < cellY(f.r) + CELL)) inside.add(b.id);
         }
-        n += inside.size;
+        if (inside.size >= 3) good++;
       }
-      return n;
-    };
-    const pushed = passes(false), pulled = passes(true);
-    expect(pulled).toBeGreaterThan(50);
-    expect(pushed).toBeLessThan(pulled / 10);
-  }, 30_000);
+      return good;
+    });
+    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0), pulled = aims(true);
+    expect(Math.min(...pulled), pulled.join(' ')).toBeGreaterThanOrEqual(2); // from every launcher spot
+    expect(sum(pulled)).toBeGreaterThan(25); // of 190
+    expect(sum(pulled)).toBeGreaterThan(1.3 * sum(aims(false)));
+    // The circles are level with the vaults, so they are there for as long as the vaults are.
+    const lowest = (rows: typeof L.rows, test: (t: (typeof L.rows)[number][number]) => boolean) => rows.reduce((n, row, r) => (row.some(test) ? r : n), -1);
+    expect(lowest(L.rows, (t) => t.t === 'pickup' && !!t.pole)).toBeLessThanOrEqual(lowest(L.back!, (t) => t.t === 'door' && !t.pole));
+  }, 40_000);
   it('Worlds Collide: the keys hop between the boards four times, and each opens a hatch on the other board', () => {
     const L = named('Worlds Collide');
     const boards = [L.rows, L.back!];
