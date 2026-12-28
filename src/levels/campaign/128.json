@@ -1,0 +1,39 @@
+{
+  "id": "charge-account",
+  "name": "Charge Account",
+  "seed": 3128,
+  "volley": 22,
+  "stars": {
+    "three": 7,
+    "two": 11
+  },
+  "madness": "magnet",
+  "meter": 0.12,
+  "lowestRow": 10,
+  "idea": "Balls get their charge in front and need it behind, where each vault lets in one sign and its magnets push that sign away until a switch up high turns them round.",
+  "hint": "Something up high turns the magnets round. Then shoot through the + or − circles into the tunnels: a + ball is pulled into the + vault, and a − ball into the − vault.",
+  "rows": [
+    ". . . . . . . S1x . . . . . . .",
+    ". 10 c10 10 . . . . . . . 10 c10 10 .",
+    ". 10 c10 10 . . . T . . . 10 c10 10 .",
+    ". . . . . (+) T . T (-) . . . . .",
+    ". . . (+) (+) (+) (+) . (-) (-) (-) (-) . . .",
+    ". . . . . . . . . . . . . . .",
+    ". F . . . . . . . . . . . . .",
+    ". . . 12 12 12 12 . 12 12 12 12 . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    "# # # # # # # # # # # # # # #",
+    "# c12!3 c12!3 c12!3 X-@1 [-] . . . [+] X+@1 c12!2 c12!2 c12!2 #",
+    "# c12!3 c12!3 c12!3 X-@1 [-] . . . [+] X+@1 c12!2 c12!2 c12!2 #",
+    "# c12!3 c12!3 c12!3 X-@1 [-] . . . [+] X+@1 c12!2 c12!2 c12!2 #",
+    "# D@3 D@3 D@3 # # . . . # # D@2 D@2 D@2 #",
+    ". . . . . . (+) . (-) . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "◤ . . . . . . . . . . . . . ◥",
+    ". . . . . . . . . . . . . . .",
+    "◤ . . . . . . . . . . . . . ◥"
+  ]
+}

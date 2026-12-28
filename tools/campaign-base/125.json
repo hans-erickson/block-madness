@@ -1,8 +1,8 @@
 {
-  "id": "p39",
+  "id": "trash-compactor",
   "name": "Trash Compactor",
-  "seed": 2039,
-  "volley": 22,
+  "seed": 3125,
+  "volley": 28,
   "stars": {
     "three": 10,
     "two": 15
@@ -20,28 +20,28 @@
       "speed": 24
     }
   ],
-  "idea": "A press creeps down over the windows of the trash room, and only the switch on the board behind sends it back up.",
-  "hint": "Concept: Trash Compactor. The press shuts the windows on its way down. The switch that lifts it is on the board behind.",
   "lowestRow": 10,
+  "idea": "A press creeps down over the windows of the trash room, and only the switch on the board behind sends it back up.",
+  "hint": "The press shuts the windows on its way down. The switch that lifts it is on the board behind.",
   "rows": [
-    "6 c6 . # . . . . . . . # . c6 6",
-    "6 c6 . . . . . . . . . . . c6 6",
+    "9 c9 . # . . . . . . . # . c9 9",
+    "9 c9 . . . . . . . . . . . c9 9",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". . . # 6 6 6 6 6 6 6 # . . .",
-    ". . . # 6 b2 6 6 6 b2 6 # . . .",
+    ". . . # 9 9 9 9 9 9 9 # . . .",
+    ". . . # 9 b2 9 9 9 b2 9 # . . .",
     ". . . # v v # # # v v # . . .",
     ". . . . . . . . . . . . . . .",
     ". T . . T . . F . . T . . T .",
-    ". 6 6 . . . . . . . . . 6 6 ."
+    ". 9 9 . . . . . . . . . 9 9 ."
   ],
   "back": [
-    ". 6 6 6 . . . . . . . 6 6 6 .",
-    ". 6 c6 c6 . . . . . . . c6 c6 6 .",
+    ". 9 9 9 . . . . . . . 9 9 9 .",
+    ". 9 c9 c9 . . . . . . . c9 c9 9 .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . S1 . . . . . . .",
-    ". . . 6 6 . . . . . 6 6 . . .",
+    ". . . 9 9 . . . . . 9 9 . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",

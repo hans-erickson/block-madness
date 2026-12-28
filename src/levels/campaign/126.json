@@ -1,0 +1,41 @@
+{
+  "id": "northern-lights",
+  "name": "Northern Lights",
+  "seed": 3126,
+  "volley": 20,
+  "stars": {
+    "three": 6,
+    "two": 9
+  },
+  "madness": [
+    "moonlight",
+    "mitosis"
+  ],
+  "meter": 0.3,
+  "midnight": "B",
+  "lowestRow": 11,
+  "idea": "The board behind is a dark sky full of flares, spinners, and moon blocks, and every hit lights more of it.",
+  "hint": "The board behind is dark. Send balls through the tunnels: flares and moon blocks light up the sky.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". 17 o17 17 . . . . . . . 17 o17 17 .",
+    ". c17 c17 17 . . . . . . . 17 c17 c17 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . T . . . . . . . T . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . T . F . T . . . . .",
+    ". . 12 p12 . . . . . . . p12 12 . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    ". c17 l17 17 . . p17 l17 p17 . . 17 l17 c17 .",
+    ". c17 17 . . O . o17 . O . . 17 c17 .",
+    ". . . p17 l17 . . . . . l17 p17 . . .",
+    ". . o17 . . 17 b3 . b3 17 . . o17 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . 12 p12 12 l12 b3 l12 12 p12 12 . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

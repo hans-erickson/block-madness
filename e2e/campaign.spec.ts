@@ -304,3 +304,27 @@ test('a replay that leaves the coin says nothing about a gem (REQ-074)', async (
   expect(await page.evaluate(() => (window as any).__game.world.gemTaken ?? false)).toBe(false);
   await expect(page.getByTestId('gem-result')).toHaveCount(0);
 });
+
+test('two boards: the Mirror World path is drawn at the back board\'s size, and no frame blurs anything afresh', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('play').click();
+  await page.getByTestId('level-129').click();
+  await expect(page.locator('.hud')).toContainText('Launch Codes');
+  await page.evaluate(() => {
+    const g = (window as any).__game, R = g.renderer, m = g.world.meters[0];
+    m.value = m.cap; m.ready = true;
+    const seen = ((window as any).__seen = { faint: 0, main: 0, blurs: 0 });
+    const draw = R.drawPreview.bind(R);
+    R.drawPreview = (pts: unknown, second: boolean, faint = false) => { seen[faint ? 'faint' : 'main'] = R.ctx.getTransform().a / R.scale; draw(pts, second, faint); };
+    const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'filter')!;
+    Object.defineProperty(R.ctx, 'filter', { get: () => d.get!.call(R.ctx), set: (v) => { seen.blurs++; d.set!.call(R.ctx, v); } });
+  });
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.8);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6, { steps: 3 });
+  await expect.poll(() => page.evaluate(() => (window as any).__seen.faint)).toBeCloseTo(0.9, 5);
+  const seen = await page.evaluate(() => (window as any).__seen);
+  expect(seen.main).toBeCloseTo(1, 5);
+  expect(seen.blurs).toBe(0);
+});

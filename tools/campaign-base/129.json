@@ -1,0 +1,43 @@
+{
+  "id": "launch-codes",
+  "name": "Launch Codes",
+  "seed": 3129,
+  "volley": 19,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "madness": "mirrorBack",
+  "meter": 0.05,
+  "lowestRow": 8,
+  "idea": "The gem's door stays open only while a timer switch runs on each board, and one Mirror World volley can hit a side wall on both.",
+  "hint": "The door in front of the gem needs a timer switch on each board at once. When Mirror World is ready, bank a shot off either side wall.",
+  "rows": [
+    ". . . # # # # # # # # # . . .",
+    ". . . # M . . *10 . . M # . . .",
+    ". . . # v D@1&2 D@1&2 D@1&2 D@1&2 D@1&2 v # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 13 c13 13 . . . . . . . 13 c13 13 .",
+    ". 13 c13 13 . . . . . . . 13 c13 13 .",
+    ". . . . . . . F . . . . . . .",
+    "S1t . . . . . . . . . . . . . S1t",
+    "S1t . . T . . . . . . . T . . S1t",
+    "S1t . . . . . . . . . . . . . S1t",
+    "S1t . . . . . . . . . . . . . S1t",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . c13 c13 13 c13 c13 . . . . .",
+    ". . . . . 13 13 13 13 13 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "S2t . . . . . . . . . . . . . S2t",
+    "S2t . . . . . . . . . . . . . S2t",
+    "S2t . . . . . . . . . . . . . S2t",
+    "S2t . . . . . . . . . . . . . S2t",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "night-watchman",
+  "name": "Night Watchman",
+  "seed": 3127,
+  "volley": 25,
+  "stars": {
+    "three": 9,
+    "two": 14
+  },
+  "madness": "mirror",
+  "meter": 0.12,
+  "midnight": "B",
+  "lowestRow": 11,
+  "idea": "Three dark rooms behind, and three switches in front: each opens a room and lights its bulb, so the light shows where to shoot next.",
+  "hint": "Each switch in front opens a dark room behind and turns on its light. Mirror madness can hit the two side switches at once.",
+  "rows": [
+    ". . . . . . . S2x . . . . . . .",
+    ". . . . . . . # . . . . . . .",
+    "S1x . . . . . . . . . . . . . S3x",
+    ". . . 9 c9 . . . . . c9 9 . . .",
+    ". . . 9 c9 . . . . . c9 9 . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . T . . T . . . T . . T . .",
+    ". . . . . . . F . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    "# # B@1 # # # # B@2 # # # # B@3 # #",
+    "# 9 c9 9 # 9 c9 b3 c9 9 # 9 c9 9 #",
+    "# . c9 . # . c9 . c9 . # . c9 . #",
+    "# . . . # . . . . . # . . . #",
+    "# D@1 D@1 D@1 # D@2 D@2 D@2 D@2 D@2 # D@3 D@3 D@3 #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

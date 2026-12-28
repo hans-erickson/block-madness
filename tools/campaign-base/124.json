@@ -1,0 +1,37 @@
+{
+  "id": "skeletons-in-the-attic",
+  "name": "Skeletons in the Attic",
+  "seed": 3124,
+  "volley": 28,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 11,
+  "madness": "moonlight",
+  "midnight": "B",
+  "idea": "The attic behind the house is dark and full of boxes, with its light switch up under the roof, so each Moonlight volley and each box you break shows you more of the way up.",
+  "hint": "The board behind is dark. Moonlight madness lights up the boxes, and there is a light switch up there, if you can find it.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". c15 15 . . . . . . . . . 15 c15 .",
+    "15 c15 15 . . . . . . . . . 15 c15 15",
+    "15 15 . . . . . . . . . . . 15 15",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . T . . . T . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . 11 11 . . 11 o15 11 . . 11 11 . .",
+    ". F . . . . . . . . . . . F ."
+  ],
+  "back": [
+    ". . . . . . . # . . . . . . .",
+    ". . . . . . # B@1 # . . . . . .",
+    ". . . . . # . S1x . # . . . . .",
+    ". . . . # 11 11 11 11 11 # . . . .",
+    ". . . # c11 . . 11 . . c11 # . . .",
+    ". . # . c11 . 11 j11 11 . c11 . # . .",
+    ". # . 11 p11 11 . . . 11 i11 11 . # .",
+    ". # . 11 11 . . . . . 11 f15 . # .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

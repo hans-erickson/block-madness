@@ -1,0 +1,68 @@
+{
+  "id": "smugglers",
+  "name": "Smugglers",
+  "seed": 3122,
+  "volley": 16,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 6,
+  "madness": "mitosis",
+  "birds": [
+    {
+      "row": 4,
+      "col": 3,
+      "reach": 0.6
+    },
+    {
+      "row": 3,
+      "col": 11,
+      "dir": "left",
+      "reach": 0.6
+    },
+    {
+      "row": 5,
+      "col": 8,
+      "reach": 0.6
+    }
+  ],
+  "idea": "The big vault on the board behind has no door, only a tunnel in a steel cup whose one-way gate lets balls out but not in, so three birds have to snatch passing balls and smuggle them in over the steel.",
+  "hint": "No shot can reach the vault behind, but a bird that catches a ball will fly it in through the tunnel.",
+  "meter": 0.5,
+  "waive": {
+    "long-watch": "The birds' trips are the show: each ball is caught, carried to the tunnel, and thrown from inside the vault. The concept level the user kept took as long (13.5 s)."
+  },
+  "rows": [
+    ". . . . . . . O . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "7 c7 7 7 . . ◢ ^ ◣ . . 7 7 c7 7",
+    "7 c7 c7 7 . . # T # . . 7 c7 c7 7",
+    "7 c7 7 . . . # # # . . . 7 c7 7",
+    ". 7 7 . . . . . . . . . 7 7 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". # # # # # # # # # # # # # .",
+    ". # 21 c21 c21 21 . . . 21 c21 c21 21 # .",
+    ". # c21 p21 . . . . . . . p21 c21 # .",
+    ". # c21 . . . . . . . . . c21 # .",
+    ". # 21 21 21 . . . . . 21 21 21 # .",
+    ". # # # # # # # # # # # # # ."
+  ]
+}

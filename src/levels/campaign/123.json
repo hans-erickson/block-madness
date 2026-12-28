@@ -1,0 +1,38 @@
+{
+  "id": "cold-storage",
+  "name": "Cold Storage",
+  "seed": 3123,
+  "volley": 16,
+  "stars": {
+    "three": 6,
+    "two": 9
+  },
+  "madness": [
+    "magma",
+    "mitosis"
+  ],
+  "meter": 0.3,
+  "lowestRow": 12,
+  "idea": "The board behind is a freezer whose steel ice sends balls back through a second tunnel into the heart of the armored blocks in front, so they stop hardening and a Magma volley can crack them.",
+  "hint": "The side tunnels lead through the freezer behind and back into the middle. Ice stops armored blocks hardening, and fire cracks frozen ones.",
+  "rows": [
+    "14 14 # h12 h12 h12 h12 h12 h12 h12 h12 h12 # 14 14",
+    "14 14 # h12 h12 h12 . . . h12 h12 h12 # 14 14",
+    ". . # h12 h12 . . T . . h12 h12 # . .",
+    ". . . h12 . . . . . . . h12 . . .",
+    ". . . . . # # # # # . . . . .",
+    ". . T . . . . . . . . . T . .",
+    ". . . . . . . F . . . . . . .",
+    ". 10 10 . . . . . . . . . 10 10 ."
+  ],
+  "back": [
+    ". . # #i #i #i #i #i #i #i #i #i # . .",
+    "10 10 . . . . . . . . . . . 10 10",
+    "10 10 . . . . . . . . . . . 10 10",
+    ". . . . . . . . . . . . . . .",
+    ". . Cne . . c12 c12 c12 c12 c12 . . Cnw . .",
+    ". . . . . c12 12 12 12 c12 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}
