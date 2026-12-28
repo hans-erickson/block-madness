@@ -52,8 +52,8 @@ const SPIDER_LOOK: Record<SpiderType, { leg: string; body: string; head: string;
 
 export interface Overlay {
   preview: { x: number; y: number }[] | null;
-  /** Faint mirrored path when the next shot has Mirror madness (REQ-002). */
-  mirrorPreview?: { x: number; y: number }[][] | null;
+  /** Faint mirrored paths when the next shot has Mirror madness (REQ-002); one `behind` is on the back plane (REQ-063). */
+  mirrorPreview?: { pts: { x: number; y: number }[]; behind: boolean }[] | null;
   aiming: boolean;
   cancel: boolean;
   /** Aiming the mutual reserve during flight (DES-010). */
@@ -209,6 +209,7 @@ export class Renderer {
   /** The back plane, drawn sharp and then blurred, redrawn only when it changes. */
   private backSharp: HTMLCanvasElement | null = null;
   private backBlur: HTMLCanvasElement | null = null;
+  private backFail: HTMLCanvasElement | null = null;
   private backKey = '';
   /** Midnight darkness and lights (REQ-070). */
   private midnight = new Midnight();
@@ -1164,17 +1165,8 @@ export class Renderer {
       g.restore();
       if (darkBehind) this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, 1, () => this.midnight.draw(g, { ...w, ...back }, w.balls.filter((b) => (b.plane ?? 0) !== front), [], off, dt, Math.min(1, 3 * (1 - k))));
       // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
-      this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => {
-        g.filter = `blur(${px(3)}px)`;
-        g.fillStyle = PAL.danger;
-        g.fillRect(0, cellY(0), W, CELL);
-        g.shadowColor = PAL.failLine;
-        g.shadowBlur = px(24);
-        g.strokeStyle = PAL.failLine;
-        g.lineWidth = px(7);
-        g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
-        g.filter = 'none';
-      });
+      const line = this.backFailLine();
+      this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => g.drawImage(line, -CELL, cellY(0) - CELL, W + 2 * CELL, 3 * CELL));
       const behind = (w.birds ?? []).filter((d) => d.cage === undefined && (d.plane ?? 0) !== front);
       this.withBack(BACK_SCALE, 1, () => this.drawBackBalls([...w.balls.filter((b) => (b.plane ?? 0) !== front), ...behind.flatMap((d) => (d.ball ? [d.ball] : []))]));
       if (behind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of behind) this.drawBird(d, owls, w.tornado?.plane === front ? undefined : w.tornado, dt); });
@@ -1225,7 +1217,11 @@ export class Renderer {
     this.drawParticles(dt);
     this.drawFloaters(dt);
     this.drawLauncher(w, ov);
-    if (ov.preview && ov.mirrorPreview) for (const p of ov.mirrorPreview) this.drawPreview(p, false, true);
+    if (ov.preview && ov.mirrorPreview) for (const p of ov.mirrorPreview) {
+      // A path on the board behind is drawn where that board's balls are, not at the front board's size.
+      if (p.behind) this.withBack(BACK_SCALE, 1, () => this.drawPreview(p.pts, false, true));
+      else this.drawPreview(p.pts, false, true);
+    }
     if (ov.preview) this.drawPreview(ov.preview, ov.aimingMutual);
     if (ov.showFps !== null) {
       g.fillStyle = '#8f8';
@@ -1233,6 +1229,23 @@ export class Renderer {
       g.textAlign = 'left';
       g.fillText(`${ov.showFps.toFixed(0)} fps  balls ${w.balls.length}`, 8, px(30) * 2);
     }
+  }
+
+  /** The back plane's fail line with a cell of margin around it, drawn and blurred once: blurring it in every frame made two-board levels slow (REQ-038). */
+  private backFailLine(): HTMLCanvasElement {
+    if (this.backFail) return this.backFail;
+    const cv = this.backFail = document.createElement('canvas'), g = cv.getContext('2d')!;
+    cv.width = Math.ceil((W + 2 * CELL) * BACK_RES); cv.height = Math.ceil(3 * CELL * BACK_RES);
+    g.setTransform(BACK_RES, 0, 0, BACK_RES, CELL * BACK_RES, CELL * BACK_RES);
+    g.filter = `blur(${px(3) * BACK_RES}px)`;
+    g.fillStyle = PAL.danger;
+    g.fillRect(0, 0, W, CELL);
+    g.shadowColor = PAL.failLine;
+    g.shadowBlur = px(24) * BACK_RES;
+    g.strokeStyle = PAL.failLine;
+    g.lineWidth = px(7);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.stroke();
+    return cv;
   }
 
   /** Draw fn under the back plane's projection and opacity. */
