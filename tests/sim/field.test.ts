@@ -179,6 +179,15 @@ describe('portal wrap (REQ-028)', () => {
     for (let i = 0; i < 3; i++) { w.launcherX = X(1); fire(w, { x: 0.0001, y: -1 }); runShot(w); }
     expect(w.grid[0].flatMap((c, i) => (c ? [`${i}:${c.t === 'switch' ? c.ch : c.t}`] : []))).toEqual(['6:2', '7:1']);
   });
+  it('a polarity gate stays in the bottom row while a filter of its side touches it from above, and works there (REQ-093)', () => {
+    const w = createWorld(lvl(['. . . . . . . 9', '.', '.', '[+] . . . . . . . . . [+] . . . .', '(+) (+) (+) . . (+) . . . . (-) . . . .'], { lowestRow: 1, volley: 1 }));
+    const shoot = (c: number) => { w.launcherX = X(c); fire(w, { x: 0.0001, y: -1 }); return runShot(w); };
+    const gates = () => w.grid[0].flatMap((c, i) => (c ? [`${i}:${c.t}`] : []));
+    shoot(4);
+    expect(gates()).toEqual(['0:pickup', '1:pickup']); // 2 and 5 touch no filter, and 10 has the other sign
+    expect(shoot(0).some((e) => e.type === 'polarize')).toBe(true);
+    expect(gates()).toEqual([]); // the filter went, and so did its gates
+  });
   it('a beacon advancing into the bottom row reappears in the top row (REQ-134)', () => {
     const w = createWorld(lvl(['. . 9 . . . . . . . . . . . 9', '. . . . L* . . . . . . . . . .'], { lowestRow: 1, volley: 1, midnight: true }));
     w.launcherX = X(7);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COIN_SPIRAL } from '../../src/app/coin';
-import { BONUS_COIN, MAD_BREAK, MUTUAL_FINISH, SLAG_BREAK, SPIDER_DOWN, clearMoney, gemMoney, moneyText } from '../../src/app/money';
+import { BONUS_COIN, MAD_BREAK, MUTUAL_FINISH, ONE_SHOT, SLAG_BREAK, SPIDER_DOWN, clearMoney, finishBonus, gemMoney, moneyText } from '../../src/app/money';
 import { Store, type KV } from '../../src/app/store';
 
 function memory(): KV {
@@ -16,7 +16,9 @@ describe('mad money (REQ-082)', () => {
     expect(gemMoney(6)).toBe(60);
     expect(BONUS_COIN).toBe(20);
     expect(SPIDER_DOWN).toBe(5);
-    expect([MUTUAL_FINISH, SLAG_BREAK]).toEqual([25, 5]);
+    expect([ONE_SHOT, MUTUAL_FINISH, SLAG_BREAK]).toEqual([100, 25, 5]);
+    // A one-shot clear pays 100 with or without the Mutual volley, not both bonuses.
+    expect([{ oneShot: true as const }, { oneShot: true as const, mutual: true as const }, { mutual: true as const }, {}].map((e) => finishBonus(e)?.money ?? 0)).toEqual([100, 100, 25, 0]);
     expect([1, 2, 3].map(clearMoney)).toEqual([10, 25, 50]);
     // The REQ's example: a 6-HP gem, a 3-star clear, and 12 blocks broken in madness volleys.
     expect(gemMoney(6) + clearMoney(3) + 12 * MAD_BREAK).toBe(122);

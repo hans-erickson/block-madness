@@ -382,6 +382,7 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, UP), simulate: 2 };
   } },
+  { id: 'vines', name: 'Vines: a patch joins up, and loose ends curl', stage: () => ({ world: stage(['. . . . s12 s12 s9 . 4 s2 4', '. . . . s7 . s30 s120 . s1', '. . . . . . s5'], { volley: 1, lowestRow: 9 }), events: [], simulate: 1 }) },
   { id: 'spread', name: 'Vines spread into the gap when a neighbor breaks', stage: () => {
     const w = stage(['. . . . . 5 s5 1 s5 5', '. . . . . . . 1'], { volley: 2, lowestRow: 9 });
     w.launcherX = cellX(7) + CELL / 2;
@@ -963,6 +964,7 @@ export const VIEWER: ViewerEntry[] = [
   } },
   { id: 'advance', event: 'advance', name: 'Rows advance', stage: () => ({ world: base(), events: [{ type: 'advance' }], simulate: 0 }) },
   { id: 'allClear', event: 'allClear', name: 'Success!', stage: () => ({ world: base(), events: [{ type: 'allClear' }], simulate: 0 }) },
+  { id: 'oneShot', event: 'allClear', name: 'One shot: clearing the level with its first shot pays mad money', stage: () => ({ world: base(), events: [{ type: 'allClear', oneShot: true }], simulate: 0 }) },
   { id: 'mutualFinish', event: 'allClear', name: 'Mutual finish: clearing the level with the Mutual volley pays mad money', stage: () => ({ world: base(), events: [{ type: 'allClear', mutual: true }], simulate: 0 }) },
   { id: 'clear', event: 'clear', name: 'Level clear', stage: () => ({ world: base(), events: [{ type: 'clear' }], simulate: 0 }) },
   { id: 'fail', event: 'fail', name: 'Level failed', stage: () => ({ world: base(), events: [{ type: 'fail' }], simulate: 0 }) },

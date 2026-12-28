@@ -4,7 +4,7 @@
 import { CELL, W, cellY, type BirdKind, type GameEvent } from '../sim/types';
 import { EVENT_SFX, type AudioFx } from './audio';
 import { LOGICAL_H, type Renderer } from './render/renderer';
-import { BONUS_COIN, MUTUAL_FINISH, SLAG_BREAK, SPIDER_DOWN, gemMoney } from './money';
+import { BONUS_COIN, SLAG_BREAK, SPIDER_DOWN, finishBonus, gemMoney } from './money';
 
 export type EventType = GameEvent['type'];
 type Ev<T extends EventType> = Extract<GameEvent, { type: T }>;
@@ -93,7 +93,8 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
     name: 'Success!',
     visual: (r, e) => {
       r.floater('Success!', W / 2, LOGICAL_H * 0.42, '#7CFFB2', CELL * 1.6, true, 1.6);
-      if (e.mutual) r.mutualFinish(W / 2, LOGICAL_H * 0.42 + CELL * 1.7, MUTUAL_FINISH);
+      const bonus = finishBonus(e);
+      if (bonus) r.finishBonus(bonus.name, W / 2, LOGICAL_H * 0.42 + CELL * 1.7, bonus.money);
     },
   },
   steam: { name: 'Steam: a fire ball meets an ice block, or an ice ball a fire block', visual: (r, e) => r.steam(e.r, e.c) },

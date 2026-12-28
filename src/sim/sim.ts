@@ -646,7 +646,7 @@ export function step(w: World): GameEvent[] {
     w.balls = w.balls.filter(inPlay);
     // Spiders still on their way leave: a new web block would keep the level from clearing.
     for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
-    ev.push({ type: 'allClear', ...(w.mutual.firedThisShot ? { mutual: true as const } : {}) });
+    ev.push({ type: 'allClear', ...(w.mutual.firedThisShot ? { mutual: true as const } : {}), ...(w.shot === 1 ? { oneShot: true as const } : {}) });
   }
   if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
   return ev;
@@ -726,7 +726,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     const arrived = takeSwitches(w);
     for (let c = 0; c < COLS; c++) {
       const cell = w.grid[0][c];
-      if (cell && !isBreakable(cell)) {
+      if (cell && !isBreakable(cell) && !servesFilter(w, c)) {
         if ((cell as { kind?: string }).kind === 'gem') ev.push({ type: 'gemLost', r: 0, c }); // missed, never a failure (REQ-074)
         w.grid[0][c] = null;
       }
@@ -808,6 +808,11 @@ function wrapPortals(w: World, ev: GameEvent[]): void {
   }
 }
 
+/** Does the polarity gate in the bottom row at column c touch a filter of its own side in the row above? Then it stays one more shot (REQ-093). */
+function servesFilter(w: World, c: number): boolean {
+  const cell = w.grid[0][c];
+  return cell?.t === 'pickup' && !!cell.pole && [c - 1, c, c + 1].some((k) => { const up = w.grid[1][k]; return up?.t === 'door' && up.pole === cell.pole; });
+}
 /** Take the switches (not plane switches) out of the bottom row, with their columns. */
 function takeSwitches(w: World): [number, Switch][] {
   const out: [number, Switch][] = [];

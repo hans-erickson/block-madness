@@ -671,7 +671,7 @@ export type GameEvent = (
   | { type: 'split' }
   | { type: 'return'; x: number }
   | { type: 'advance' }
-  | { type: 'allClear'; /** The Mutual volley was fired in this shot, which pays mad money (REQ-082). */ mutual?: true }
+  | { type: 'allClear'; /** The Mutual volley was fired in this shot, which pays mad money (REQ-082). */ mutual?: true; /** It is the level's first shot, which pays more. */ oneShot?: true }
   /** A block burning and frozen at once cracks (REQ-030). */
   | { type: 'thermalShock'; r: number; c: number }
   /** Fire meets an ice block, or ice a fire block: neither takes the other's element, only a puff of steam (REQ-030). */

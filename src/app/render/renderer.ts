@@ -98,7 +98,8 @@ function blockColor(b: Block, maxHp: number): string {
       const t = Math.min(1, b.hp / Math.max(1, maxHp));
       const hue = 200 + t * 130; // blue → magenta as HP rises
       const light = 58 - t * 10;
-      const base = b.kind === 'harden' ? 40 : b.kind === 'spread' ? 120 : b.kind === 'chain' ? 50 : hue;
+      if (b.kind === 'spread') return `hsl(135, 48%, ${24 - t * 8}%)`; // deep shade behind the vines' leaves
+      const base = b.kind === 'harden' ? 40 : b.kind === 'chain' ? 50 : hue;
       return `hsl(${base}, ${b.kind === 'std' ? 75 : 60}%, ${light}%)`;
     }
   }
@@ -766,9 +767,9 @@ export class Renderer {
   smallCash(x: number, y: number, money: number): void {
     this.floater(moneyText(money), Math.max(CELL * 1.2, Math.min(W - CELL * 1.2, x)), y - CELL * 0.4, COIN_GOLD, CELL * 0.6, true, 1.2, true);
   }
-  /** A clear with the Mutual volley (REQ-082): its bonus, under "Success!". */
-  mutualFinish(x: number, y: number, money: number): void {
-    this.floater('Mutual finish', x, y, '#cfe6ff', CELL * 0.62, true, 1.8);
+  /** A clear in one shot, or with the Mutual volley (REQ-082): its bonus, under "Success!". */
+  finishBonus(name: string, x: number, y: number, money: number): void {
+    this.floater(name, x, y, '#cfe6ff', CELL * 0.62, true, 1.8);
     this.floater(moneyText(money), x, y + CELL * 0.95, COIN_GOLD, CELL * 0.9, true, 1.8, true);
   }
   /** A few words about something easy to miss (REQ-117): like Success!, but small, and once per level. */
@@ -1337,7 +1338,7 @@ export class Renderer {
         if (!cell) continue;
         const cx = centerX(w, r, c), x0 = cx - CELL / 2, y0 = cellY(r) + (this.slides.length ? slide(r, c) : 0) + (cell.t === 'switch' && cell.parked && this.advanceT > 0 ? CELL * this.advanceT * this.advanceT : 0), cy = y0 + CELL / 2;
         switch (cell.t) {
-          case 'block': if (w.hexOdd === undefined) this.drawBlock(cell, x0, y0, r); else this.drawHexBlock(cell, cx, cy, r); break;
+          case 'block': if (w.hexOdd === undefined) this.drawBlock(cell, x0, y0, r, w.grid, c); else this.drawHexBlock(cell, cx, cy, r); break;
           case 'pickup': {
             if (cell.money) {
               // A bonus coin (REQ-085) spins slowly, so it doesn't read as a block.
@@ -1861,7 +1862,45 @@ export class Renderer {
       g.closePath(); g.fill(); g.stroke();
     }
   }
-  private drawBlock(b: Block, x0: number, y0: number, row: number): void {
+  /**
+   * Vines (REQ-026): two twining stems with leaves, one on each side of the HP. They run on into vines above and below, a runner
+   * joins vines side by side, and a loose end curls up. `vine(dr, dc)`: is there a vine in that neighbor cell?
+   */
+  private drawVines(id: number, cx: number, cy: number, vine: (dr: number, dc: number) => boolean): void {
+    const g = this.ctx, half = CELL / 2, at = px(35), h = (i: number) => hash01(id, i);
+    const stem = (color: string, width: number, path: () => void) => { g.strokeStyle = color; g.lineWidth = px(width); g.beginPath(); path(); g.stroke(); };
+    const leaf = (x: number, y: number, a: number, len: number, color: string) => {
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = color;
+      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(len * 0.25, -len * 0.55, len * 0.7, -len * 0.4, len, 0); g.bezierCurveTo(len * 0.7, len * 0.4, len * 0.25, len * 0.55, 0, 0); g.fill();
+      g.strokeStyle = 'rgba(20,60,24,0.7)'; g.lineWidth = px(2);
+      g.beginPath(); g.moveTo(len * 0.1, 0); g.lineTo(len * 0.85, 0); g.stroke();
+      g.restore();
+    };
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const up = vine(1, 0), down = vine(-1, 0);
+    for (const side of [-1, 1]) {
+      const x = cx + side * at, top = up ? cy - half : cy - px(30), bottom = down ? cy + half : cy + px(38), bend = px(5 + 3 * h(side + 2));
+      // Two strands wind around each other, crossing at both ends and in the middle, so they meet the next cell's.
+      const strand = (k: number) => () => {
+        const mid = (top + bottom) / 2;
+        g.moveTo(x, bottom); g.quadraticCurveTo(x + k * bend * 1.6, (bottom + mid) / 2, x, mid); g.quadraticCurveTo(x - k * bend * 1.6, (mid + top) / 2, x, top);
+        if (k === side && !up) { g.quadraticCurveTo(x + side * px(1), top - px(12), x - side * px(9), top - px(11)); g.quadraticCurveTo(x - side * px(15), top - px(6), x - side * px(9), top - px(3)); }
+      };
+      stem('#3f7d35', 5, strand(-side)); stem('#7fc257', 5, strand(side));
+      // Leaves, alternating outward and inward, no two blocks alike.
+      for (let i = 0; i < 3; i++) {
+        const out = i === 1 ? -side : side, y = cy + px(-24 + 24 * i + 8 * (h(10 + i + side) - 0.5));
+        const tilt = (i === 1 ? 0.75 : 0.45) + 0.4 * h(20 + i + side);
+        leaf(x, y, out > 0 ? -tilt : Math.PI + tilt, px(i === 1 ? 12 : 23 + 5 * h(30 + i + side)), i % 2 ? '#8fd163' : h(40 + i + side) > 0.5 ? '#5cb04a' : '#4a9c43');
+      }
+      // A runner to the vine beside it, meeting the neighbor's half in the gap.
+      if (vine(0, side)) stem('#7fc257', 4, () => { g.moveTo(x, cy + px(8)); g.quadraticCurveTo(x + side * px(6), cy + px(22), cx + side * half, cy + px(20)); });
+    }
+    g.restore();
+  }
+  private drawBlock(b: Block, x0: number, y0: number, row: number, grid?: World['grid'], col = 0): void {
     const g = this.ctx;
     if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
     if (b.kind === 'gem') { this.drawGem(b, x0, y0); return; }
@@ -1944,11 +1983,7 @@ export class Renderer {
         g.strokeRect(x + q(7), y + q(7), s - q(14), s - q(14));
         break;
       case 'spread':
-        g.beginPath();
-        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-          g.moveTo(cx + dx * q(26), cy + dy * q(26)); g.lineTo(cx + dx * q(42), cy + dy * q(42));
-        }
-        g.stroke();
+        this.drawVines(b.id, cx, cy, (dr, dc) => { const n = grid?.[row + dr]?.[col + dc]; return n?.t === 'block' && n.kind === 'spread'; });
         break;
       case 'chain':
         g.beginPath(); g.ellipse(x + q(14), cy, q(8), q(5), 0, 0, Math.PI * 2); g.ellipse(x + s - q(14), cy, q(8), q(5), 0, 0, Math.PI * 2); g.stroke();
