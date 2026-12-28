@@ -189,11 +189,12 @@ describe('concept preview levels (REQ-064)', () => {
   }, 30_000);
   it('Animal Magnetism: from anywhere, plenty of aims charge balls and get them into a vault once the magnets pull, and fewer while they push', () => {
     const L = named('Animal Magnetism');
-    const aims = (turned: boolean) => [90, 225, 360, 495, 630].map((x) => {
+    const aims = (turned: boolean, behind = false) => [90, 225, 360, 495, 630].map((x) => {
       let good = 0;
       for (let deg = 16; deg <= 164; deg += 4) {
         const w = createWorld(L), filters: { r: number; c: number }[] = [], inside = new Set<number>();
         w.launcherX = x;
+        if (behind) w.flipped = true;
         w.back!.grid.forEach((row, r) => row.forEach((c, i) => {
           if (c?.t === 'well' && c.pole && turned) c.pole = c.pole === 1 ? -1 : 1;
           if (c?.t === 'door' && c.pole) filters.push({ r, c: i });
@@ -212,6 +213,8 @@ describe('concept preview levels (REQ-064)', () => {
     expect(Math.min(...pulled), pulled.join(' ')).toBeGreaterThanOrEqual(2); // from every launcher spot
     expect(sum(pulled)).toBeGreaterThan(25); // of 190
     expect(sum(pulled)).toBeGreaterThan(1.3 * sum(aims(false)));
+    expect(sum(aims(true, true)), 'from board B').toBeGreaterThan(8);
+    expect(L.back![0].every((c) => c.t === 'block' && c.kind === 'steel'), 'a cap keeps balls off the roofs').toBe(true);
     // The circles are level with the vaults, so they are there for as long as the vaults are.
     const lowest = (rows: typeof L.rows, test: (t: (typeof L.rows)[number][number]) => boolean) => rows.reduce((n, row, r) => (row.some(test) ? r : n), -1);
     expect(lowest(L.rows, (t) => t.t === 'pickup' && !!t.pole)).toBeLessThanOrEqual(lowest(L.back!, (t) => t.t === 'door' && !t.pole));

@@ -9,31 +9,31 @@
   },
   "madness": "magnet",
   "meter": 0.12,
-  "idea": "Balls get their charge in front and need it behind: tunnels come out in a shaft between two vaults, each vault lets in one sign, and their magnets push that sign away until a switch in front turns them round. Each vault's floor opens when its key blocks are gone.",
-  "hint": "Concept: Animal Magnetism. Hit the switch to turn the magnets round. Then shoot through the + or − circles into the tunnels: a + ball is pulled into the + vault, and a − ball into the − vault.",
+  "idea": "Balls get their charge in front and need it behind: tunnels come out in a shaft between two vaults, each vault lets in one sign, and their magnets push that sign away until a switch in front turns them round. Each vault's floor opens when its key blocks are gone. A steel cap keeps balls off the vaults' roofs, and one circle of each sign behind gives a shot that starts there a way in.",
+  "hint": "Concept: Animal Magnetism. Something up high turns the magnets round. Then shoot through the + or − circles into the tunnels: a + ball is pulled into the + vault, and a − ball into the − vault.",
   "lowestRow": 10,
   "rows": [
-    ". . . . . . . . . . . . . . .",
+    ". . . . . . . S1x . . . . . . .",
     ". 5 c5 5 . . . . . . . 5 c5 5 .",
     ". 5 c5 5 . . . T . . . 5 c5 5 .",
     ". . . . . (+) T . T (-) . . . . .",
     ". . . (+) (+) (+) (+) . (-) (-) (-) (-) . . .",
-    ". . . . . . . S1x . . . . . . .",
-    ". F . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
+    ". F . . . . . . . . . . . . .",
+    ". . . 6 6 6 6 . 6 6 6 6 . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
   "back": [
-    "# # # # # # . . . # # # # # #",
-    "# c3!3 c3!3 c3!3 X-@1 [-] . . . [+] X+@1 c3!2 c3!2 c3!2 #",
-    "# c3!3 c3!3 c3!3 X-@1 [-] . . . [+] X+@1 c3!2 c3!2 c3!2 #",
-    "# c3!3 c3!3 c3!3 X-@1 [-] . . . [+] X+@1 c3!2 c3!2 c3!2 #",
+    "# # # # # # # # # # # # # # #",
+    "# c6!3 c6!3 c6!3 X-@1 [-] . . . [+] X+@1 c6!2 c6!2 c6!2 #",
+    "# c6!3 c6!3 c6!3 X-@1 [-] . . . [+] X+@1 c6!2 c6!2 c6!2 #",
+    "# c6!3 c6!3 c6!3 X-@1 [-] . . . [+] X+@1 c6!2 c6!2 c6!2 #",
     "# D@3 D@3 D@3 # # . . . # # D@2 D@2 D@2 #",
+    ". . . . . . (+) . (-) . . . . . .",
     ". . . . . . . . . . . . . . .",
+    "◤ . . . . . . . . . . . . . ◥",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . ."
+    "◤ . . . . . . . . . . . . . ◥"
   ]
 }
