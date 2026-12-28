@@ -1,6 +1,7 @@
 // Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
 import { rowLength } from './hex';
+import { stars } from './stars';
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, homeIn, homeThrown, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
@@ -646,7 +647,7 @@ export function step(w: World): GameEvent[] {
     w.balls = w.balls.filter(inPlay);
     // Spiders still on their way leave: a new web block would keep the level from clearing.
     for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
-    ev.push({ type: 'allClear', ...(w.mutual.firedThisShot ? { mutual: true as const } : {}), ...(w.shot === 1 ? { oneShot: true as const } : {}) });
+    ev.push({ type: 'allClear', ...(w.mutual.firedThisShot && stars(w.shotsUsed, w.level.stars) === 3 ? { mutual: true as const } : {}), ...(w.shot === 1 ? { oneShot: true as const } : {}) });
   }
   if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
   return ev;

@@ -10,7 +10,7 @@ export const BONUS_COIN = 20;
 export const SPIDER_DOWN = 5;
 /** Clearing the level in its first shot, however it was done. */
 export const ONE_SHOT = 100;
-/** Clearing the level in a later shot in which the Mutual volley was fired. */
+/** Clearing the level in a later shot in which the Mutual volley was fired, for three stars. */
 export const MUTUAL_FINISH = 25;
 /** What the way a level was cleared pays, and its name on the board. */
 export const finishBonus = (e: { mutual?: true; oneShot?: true }): { name: string; money: number } | null =>

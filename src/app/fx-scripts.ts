@@ -965,7 +965,7 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'advance', event: 'advance', name: 'Rows advance', stage: () => ({ world: base(), events: [{ type: 'advance' }], simulate: 0 }) },
   { id: 'allClear', event: 'allClear', name: 'Success!', stage: () => ({ world: base(), events: [{ type: 'allClear' }], simulate: 0 }) },
   { id: 'oneShot', event: 'allClear', name: 'One shot: clearing the level with its first shot pays mad money', stage: () => ({ world: base(), events: [{ type: 'allClear', oneShot: true }], simulate: 0 }) },
-  { id: 'mutualFinish', event: 'allClear', name: 'Mutual finish: clearing the level with the Mutual volley pays mad money', stage: () => ({ world: base(), events: [{ type: 'allClear', mutual: true }], simulate: 0 }) },
+  { id: 'mutualFinish', event: 'allClear', name: 'Mutual finish: clearing the level with the Mutual volley, for three stars, pays mad money', stage: () => ({ world: base(), events: [{ type: 'allClear', mutual: true }], simulate: 0 }) },
   { id: 'clear', event: 'clear', name: 'Level clear', stage: () => ({ world: base(), events: [{ type: 'clear' }], simulate: 0 }) },
   { id: 'fail', event: 'fail', name: 'Level failed', stage: () => ({ world: base(), events: [{ type: 'fail' }], simulate: 0 }) },
 ];
