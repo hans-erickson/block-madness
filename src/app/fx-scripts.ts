@@ -424,7 +424,7 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(10) + CELL / 2;
     return { world: w, events: fire(w, UP), simulate: 5, again: UP };
   } },
-  { id: 'switchWrap', event: 'switchWrap', name: 'A switch that rides off the bottom comes back at the top', stage: () => {
+  { id: 'switchStay', event: 'switchStay', name: 'A switch that reaches the bottom row stays there', stage: () => {
     const w = stage(['9 9 9 . . . . . . . . . 9 9 9', '.', '. . . . . . . D@1', '.', '.', '.', '.', '.', '. . . . S1'], { volley: 1, lowestRow: 1 });
     w.launcherX = cellX(10) + CELL / 2;
     return { world: w, events: fire(w, UP), simulate: 5, again: UP };

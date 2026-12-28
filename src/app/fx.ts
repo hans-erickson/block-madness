@@ -99,7 +99,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   steam: { name: 'Steam: a fire ball meets an ice block, or an ice ball a fire block', visual: (r, e) => r.steam(e.r, e.c) },
   thermalShock: { name: 'Thermal shock: a burning block freezes, or a frozen one catches fire, and cracks', visual: (r, e) => r.thermalShock(e.r, e.c) },
   boardClear: { name: 'One board of two is clear', visual: (r, e) => r.boardClear(e.board, e.front) },
-  switchWrap: { name: 'Switch comes back at the top', visual: (r, e) => r.switchArrive(e.c) },
+  switchStay: { name: 'Switch stays in the bottom row', visual: (r, e) => r.switchArrive(e.c, 0) },
   portalWrap: { name: 'Portal comes back at the top', visual: (r, e) => r.portalArrive(e.c) },
   beaconWrap: { name: 'Beacon comes back at the top', visual: (r, e) => r.switchArrive(e.c) },
   clear: { name: 'Level clear' },

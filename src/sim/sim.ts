@@ -1,5 +1,6 @@
 // Shot state machine (DES-005), mutual volley (DES-010), madness volleys (DES-011),
 // spiders (DES-012). Public simulation API.
+import { rowLength } from './hex';
 import { COS_8DEG, SIN_8DEG, normalize } from './math';
 import { bendByWells, fixVelocity, homeIn, homeThrown, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
@@ -10,7 +11,7 @@ import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, TUNNEL_R, VISIBLE_ROWS, W,
   MIRROR_KINDS, cellX, cellY, vWallTop,
-  type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect,
+  type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect, type Switch,
 } from './types';
 import { availableBalls, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
 
@@ -706,6 +707,8 @@ function resolve(w: World, ev: GameEvent[]): void {
 
   // Both planes advance; either one reaching the red line ends the level (REQ-067, DEC-034).
   let failed = false;
+  // Switches in the bottom row stay there (REQ-065): out of the grid while the rows come down, then back in.
+  const parked = planesOf(w).map((pl) => onPlane(w, pl, () => takeSwitches(w)));
   for (const pl of planesOf(w)) onPlane(w, pl, () => {
     w.grid.shift();
     w.grid.push(emptyRow());
@@ -719,7 +722,8 @@ function resolve(w: World, ev: GameEvent[]): void {
   wrapTwins(w);
   // The top row refills with the level's fixed objects (REQ-092).
   w.level.refill?.forEach((t, c) => { if (!w.grid[TOP][c] && !wallOccupies(w, TOP, c)) w.grid[TOP][c] = tokenToCell(w, t); });
-  for (const pl of planesOf(w)) onPlane(w, pl, () => {
+  planesOf(w).forEach((pl, i) => onPlane(w, pl, () => {
+    const arrived = takeSwitches(w);
     for (let c = 0; c < COLS; c++) {
       const cell = w.grid[0][c];
       if (cell && !isBreakable(cell)) {
@@ -728,7 +732,9 @@ function resolve(w: World, ev: GameEvent[]): void {
       }
     }
     if (w.grid[0].some((cell) => isBreakable(cell))) failed = true;
-  });
+    for (const [c, sw] of parked[i]) { sw.parked = true; parkSwitch(w, c, sw); }
+    for (const [c, sw] of arrived) { const to = parkSwitch(w, c, sw); if (to !== undefined) ev.push({ type: 'switchStay', id: sw.id, c: to }); }
+  }));
   syncSpiders(w, true);
   settleCages(w);
 
@@ -786,20 +792,42 @@ function nearestFree(c: number, free: (cc: number) => boolean): number | undefin
 }
 
 /**
- * Portals (REQ-028) and switches (REQ-065, REQ-089) reaching the bottom row wrap to the top visible row, so
- * a portal pair keeps working and a door keeps its switch. Plane switches wrap with their twins (wrapTwins).
+ * Portals (REQ-028) reaching the bottom row wrap to the top visible row, so that a pair keeps working. Plane switches and
+ * tunnels wrap with their twins (wrapTwins); other switches stay in the bottom row (parkSwitch).
  */
 function wrapPortals(w: World, ev: GameEvent[]): void {
   for (let c = 0; c < COLS; c++) {
     const cell = w.grid[0][c];
     const beacon = cell?.t === 'block' && !!cell.beacon; // a beacon comes back at the top too (REQ-134)
-    if (!cell || (cell.t !== 'portal' && !beacon && (cell.t !== 'switch' || cell.ch === PLANE_CH))) continue;
+    if (!cell || (cell.t !== 'portal' && !beacon)) continue;
     w.grid[0][c] = null;
     const to = nearestFree(c, (cc) => !w.grid[TOP][cc] && !wallOccupies(w, TOP, cc));
     if (to === undefined) continue;
     w.grid[TOP][to] = cell;
-    ev.push(cell.t === 'portal' ? { type: 'portalWrap', id: cell.id, c: to } : beacon ? { type: 'beaconWrap', id: cell.id, c: to } : { type: 'switchWrap', id: cell.id, c: to });
+    ev.push({ type: cell.t === 'portal' ? 'portalWrap' : 'beaconWrap', id: cell.id, c: to });
   }
+}
+
+/** Take the switches (not plane switches) out of the bottom row, with their columns. */
+function takeSwitches(w: World): [number, Switch][] {
+  const out: [number, Switch][] = [];
+  w.grid[0].forEach((cell, c) => { if (cell?.t === 'switch' && cell.ch !== PLANE_CH) { out.push([c, cell]); w.grid[0][c] = null; } });
+  return out;
+}
+/** Is anything left on either board that channel `ch` works? */
+function hasTarget(w: World, ch: string): boolean {
+  return [w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((c) => !!c && c.t !== 'switch' && (('ch' in c && c.ch === ch) || (c.t === 'door' && c.and === ch) || (c.t === 'block' && c.lamp === ch)))))
+    || [...w.walls, ...(w.back?.walls ?? [])].some((m) => m.ch === ch) || !!w.paddles?.some((p) => p.ch === ch);
+}
+/**
+ * A switch that rides into the bottom row stays there, in its column or the nearest free one, for as long as anything it
+ * works is on a board (REQ-065). Returns its column.
+ */
+function parkSwitch(w: World, c: number, sw: Switch): number | undefined {
+  if (!hasTarget(w, sw.ch)) return undefined;
+  const to = nearestFree(c, (cc) => cc < rowLength(w, 0) && !w.grid[0][cc] && !wallOccupies(w, 0, cc));
+  if (to !== undefined) w.grid[0][to] = sw;
+  return to;
 }
 
 /**

@@ -334,9 +334,9 @@ export class Renderer {
     const x = cellX(c) + CELL / 2, y = cellY(VISIBLE_ROWS - 1) + CELL / 2;
     this.ring(x, y, 'rgba(200,230,255,0.9)', CELL * 1.1, CELL * 0.3, 0.45, px(6));
   }
-  /** A switch that rode off the bottom arrives at the top (REQ-065): an amber ring closing on it. */
-  switchArrive(c: number): void {
-    const x = cellX(c) + CELL / 2, y = cellY(VISIBLE_ROWS - 1) + CELL / 2;
+  /** A switch that takes its place in the bottom row (REQ-065), or a beacon that arrives at the top (REQ-134): an amber ring closing on it. */
+  switchArrive(c: number, r = VISIBLE_ROWS - 1): void {
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2;
     this.ring(x, y, 'rgba(255,205,110,0.9)', CELL * 1.1, CELL * 0.3, 0.45, px(6));
   }
   /** Rubble drops into a gate (REQ-091): dust and stones. */
@@ -1335,7 +1335,7 @@ export class Renderer {
       for (let c = 0; c < COLS; c++) {
         const cell = w.grid[r][c];
         if (!cell) continue;
-        const cx = centerX(w, r, c), x0 = cx - CELL / 2, y0 = cellY(r) + (this.slides.length ? slide(r, c) : 0), cy = y0 + CELL / 2;
+        const cx = centerX(w, r, c), x0 = cx - CELL / 2, y0 = cellY(r) + (this.slides.length ? slide(r, c) : 0) + (cell.t === 'switch' && cell.parked && this.advanceT > 0 ? CELL * this.advanceT * this.advanceT : 0), cy = y0 + CELL / 2;
         switch (cell.t) {
           case 'block': if (w.hexOdd === undefined) this.drawBlock(cell, x0, y0, r); else this.drawHexBlock(cell, cx, cy, r); break;
           case 'pickup': {

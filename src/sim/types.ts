@@ -174,6 +174,8 @@ export interface Gate { t: 'gate'; id: number; dir: GateDir; ch?: string }
  * `F` is the plane switch (REQ-067): it sits at the same cell on both planes and changes which is in front.
  */
 export interface Switch { t: 'switch'; id: number; ch: string; lastShot: number;
+  /** It was already in the bottom row before the last advance (REQ-065), so it isn't drawn sliding down with the rows. */
+  parked?: true;
   /** The Mutual volley of shot `lastShot` that last toggled it; absent for the shot's first volley. */
   lastVolley?: number;
   /** Timer switch (REQ-089): flips back by itself at step `backAt`. */
@@ -677,8 +679,8 @@ export type GameEvent = (
   /** One board of a two-board level is clear while the other still has blocks (REQ-067); `front` = it is in front now. */
   | { type: 'boardClear'; board: 'A' | 'B'; front: boolean }
   | { type: 'portalWrap'; id: number; c: number }
-  /** A switch that rode off the bottom comes back at the top (REQ-065). */
-  | { type: 'switchWrap'; id: number; c: number }
+  /** A switch reached the bottom row, and stays there (REQ-065). */
+  | { type: 'switchStay'; id: number; c: number }
   | { type: 'beaconWrap'; id: number; c: number }
   | { type: 'clear' }
   | { type: 'fail' }

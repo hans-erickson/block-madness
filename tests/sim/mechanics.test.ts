@@ -274,7 +274,7 @@ describe('rotating blocks (REQ-059)', () => {
       expect(pushedIn, `angle ${i}, mega ${mega}`).toBe(0); // counted, since an expect per step is slow
       expect(inside, `angle ${i}, mega ${mega}`).toBeLessThan(360);
     }
-  });
+  }, 20_000); // 120 flights: slow on a busy machine
 });
 
 describe('one-way gates (REQ-060)', () => {

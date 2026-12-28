@@ -152,16 +152,32 @@ describe('portal wrap (REQ-028)', () => {
     expect(w.grid[19][2]).toMatchObject({ t: 'portal', pair: 'a' });
     expect(w.grid[19][13]).toMatchObject({ t: 'portal', pair: 'a' });
   });
-  it('switches (plain, timer, and fuse) advancing into the bottom row reappear in the top row (REQ-065)', () => {
-    const w = createWorld(lvl(['. . 9 . . . D@1 D@2 D@3 . . . . . 9', '. . S1 . . S2t . . . . . . S3x .'], { lowestRow: 1, volley: 1 }));
-    w.launcherX = X(7);
-    fire(w, { x: 0.0001, y: -1 });
-    const ev = runShot(w);
-    expect(w.grid[0].every((c) => c === null)).toBe(true);
-    expect(w.grid[19][2]).toMatchObject({ t: 'switch', ch: '1' });
-    expect(w.grid[19][5]).toMatchObject({ t: 'switch', ch: '2', timer: true });
-    expect(w.grid[19][12]).toMatchObject({ t: 'switch', ch: '3', fuse: true });
-    expect(ev.filter((e) => e.type === 'switchWrap')).toHaveLength(3);
+  const flat = (w: World) => { w.launcherX = X(7); fire(w, { x: -1, y: -0.2 }); return runShot(w); };
+  it('switches (plain, timer, and fuse) advancing into the bottom row stay there (REQ-065)', () => {
+    const w = createWorld(lvl(['. . 9 . . . D@1 D@2 D@3 . . . . . 9', '.', '.', '.', '.', '. . S1 . . S2t . . . . . . S3x .'], { lowestRow: 1, volley: 1 }));
+    const ev = flat(w);
+    expect(ev.filter((e) => e.type === 'switchStay').map((e) => e.type === 'switchStay' && e.c)).toEqual([2, 5, 12]);
+    const row = () => w.grid[0].flatMap((c, i) => (c?.t === 'switch' ? [`${i}:${c.ch}`] : c ? ['other'] : []));
+    for (let i = 0; i < 3; i++) {
+      expect(row().filter((x) => x !== '12:3')).toEqual(['2:1', '5:2']); // the fuse may have been hit
+      expect(w.grid[19].every((c) => c === null)).toBe(true);
+      flat(w);
+    }
+  });
+  it('a switch in the bottom row still works, and goes once nothing it works is left (REQ-065)', () => {
+    const w = createWorld(lvl(['. . . . 9 . . . . . . . . . 9', '. . . . . . . . . . . D@1', '.', '. . . . . . . S1'], { lowestRow: 1, volley: 1 }));
+    w.launcherX = X(1); fire(w, { x: 0.0001, y: -1 }); runShot(w);
+    expect(w.grid[0][7]).toMatchObject({ t: 'switch', ch: '1' });
+    w.launcherX = X(7); fire(w, { x: 0.0001, y: -1 });
+    expect(runShot(w).some((e) => e.type === 'switch')).toBe(true);
+    expect(w.grid[1][11]).toMatchObject({ t: 'door', open: true });
+    w.launcherX = X(1); fire(w, { x: 0.0001, y: -1 }); runShot(w);
+    expect(w.grid[0].every((c) => c === null)).toBe(true); // its door rode off, so it went too
+  });
+  it('two switches in one column stand side by side, and other pieces go as before (REQ-065)', () => {
+    const w = createWorld(lvl(['. . . . 9 . . . . . . . . . 9', '. . . . . . . . . . D@1 D@2', '.', '.', '. . . . . . . #', '. . . . . . . S2', '. . . . . . . S1'], { lowestRow: 1, volley: 1 }));
+    for (let i = 0; i < 3; i++) { w.launcherX = X(1); fire(w, { x: 0.0001, y: -1 }); runShot(w); }
+    expect(w.grid[0].flatMap((c, i) => (c ? [`${i}:${c.t === 'switch' ? c.ch : c.t}`] : []))).toEqual(['6:2', '7:1']);
   });
   it('a beacon advancing into the bottom row reappears in the top row (REQ-134)', () => {
     const w = createWorld(lvl(['. . 9 . . . . . . . . . . . 9', '. . . . L* . . . . . . . . . .'], { lowestRow: 1, volley: 1, midnight: true }));
