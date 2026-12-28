@@ -6,7 +6,9 @@ import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
 import { type GameEvent, type World } from '../src/sim/types';
+import { cloneWorld } from '../src/sim/clone';
 import { createWorld } from '../src/sim/world';
+import { gemInSight } from '../tools/report';
 
 describe('concept preview levels (REQ-064)', () => {
   it('has a few levels, each with a solution that clears it', () => {
@@ -134,23 +136,34 @@ describe('concept preview levels (REQ-064)', () => {
     };
     expect(reached(true)).toBeGreaterThan(2 * reached(false));
   }, 30_000);
-  it('Launch Codes: a Mirror World volley from the middle turns both timers on, and a plain one hardly ever does', () => {
+  it('Launch Codes: from almost anywhere, a Mirror World shot opens the door more often than a plain one, and the gem is never open to the field', () => {
     const L = named('Launch Codes');
-    const both = (mirror: boolean) => {
+    const later = createWorld(L);
+    playShot(later, { dir: toward(90) }, 1, 240 * 30, true); // the meter can't be full on the first shot
+    const opens = (mirror: boolean) => {
+      const spots = new Set<number>();
       let aims = 0;
-      for (let deg = 110; deg <= 140; deg++) {
-        const w = createWorld(L), on = new Set<string>();
+      for (const x of [4, 6, 7.5, 9, 11]) for (let deg = 20; deg <= 160; deg += 5) {
+        const w = cloneWorld(later), on = new Set<string>();
         let open = false;
-        if (mirror) for (const m of w.meters) m.ready = true;
-        playShot(w, { dir: toward(deg) }, 1, 240 * 30, true, undefined, (ev) => {
+        w.launcherX = x * 48; // wherever the last shot's first ball came down
+        for (const m of w.meters) { m.ready = mirror; m.value = 0; }
+        playShot(w, { dir: toward(deg) }, 1, 240 * 8, true, undefined, (ev) => {
           for (const e of ev) if (e.type === 'switch' && e.ch !== 'F') { if (e.on) on.add(e.ch); else on.delete(e.ch); if (on.size === 2) open = true; }
         });
-        if (open) aims++;
+        if (open) { aims++; spots.add(x); }
       }
-      return aims;
+      return { aims, spots: spots.size };
     };
-    expect(both(true)).toBeGreaterThanOrEqual(5);
-    expect(both(false)).toBeLessThanOrEqual(1);
+    const mirror = opens(true), plain = opens(false);
+    expect(mirror.spots).toBe(5);
+    expect(mirror.aims).toBeGreaterThan(2 * plain.aims);
+    // Every block sits below the vault, so the level is over before the vault's floor scrolls away (gem sight, REQ-076).
+    expect(gemInSight(L)).toBe(false);
+    const gemRow = L.rows.findIndex((row) => row.some((t) => t.t === 'block' && t.kind === 'gem'));
+    for (const rows of [L.rows, L.back!]) rows.forEach((row, r) => row.forEach((t) => {
+      if (t.t === 'block' && t.kind !== 'steel' && t.kind !== 'gem') expect(r).toBeGreaterThan(gemRow + 1);
+    }));
   }, 30_000);
   it('keeps its own save key', () => {
     expect(PREVIEW_SET.storeKey).not.toBe('block-madness.v1');
