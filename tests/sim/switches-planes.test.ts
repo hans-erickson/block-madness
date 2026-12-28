@@ -1,7 +1,7 @@
 // Switches and doors (REQ-065), sideways creeping walls (REQ-066), and two planes (REQ-067).
 import { describe, expect, it } from 'vitest';
 import { parseLevel, parseToken } from '../../src/sim/level';
-import { fire, fireMutual, step } from '../../src/sim/sim';
+import { fire, fireMutual, runShot, step } from '../../src/sim/sim';
 import { BALL_SPEED, CELL, VISIBLE_ROWS, cellX, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { breakableCount, createWorld, makeBall } from '../../src/sim/world';
 import { UP, X, hpAt, lvl } from './helpers';
@@ -247,6 +247,24 @@ describe('two planes (REQ-067)', () => {
     const top = VISIBLE_ROWS - 1;
     expect(w.grid[top][7]?.t).toBe('tunnel');
     expect(w.back!.grid[top][7]?.t).toBe('tunnel');
+  });
+  it('a plane switch reaching the bottom row stays there, in one column on both boards, and still works', () => {
+    // Behind it stands a numbered switch that arrives one advance earlier, so the pair has to move over together.
+    const w = createWorld(lvl(['. . . . 9 . . . . . . . . . 9', '.', '.', '. . . . . . . F', '.'], {
+      lowestRow: 1, volley: 1, back: ['. . . . 9 . . . . . . . . . 9', '. . . . . . . . . . . D@1', '.', '.', '. . . . . . . S1'].map(R15),
+    }));
+    const shot = (c: number) => { w.launcherX = X(c); fire(w, { x: 0.0001, y: -1 }); return runShot(w); };
+    const cols = (g: World['grid'], ch: string) => g[0].flatMap((c, i) => (c?.t === 'switch' && c.ch === ch ? [i] : []));
+    shot(1);
+    expect(cols(w.back!.grid, '1')).toEqual([7]);
+    const ev = shot(1);
+    expect(ev.filter((e) => e.type === 'switchStay')).toEqual([expect.objectContaining({ c: 6 })]);
+    for (let i = 0; i < 2; i++) {
+      expect([cols(w.grid, 'F'), cols(w.back!.grid, 'F')]).toEqual([[6], [6]]);
+      expect(w.grid[VISIBLE_ROWS - 1].every((c) => c === null)).toBe(true);
+      expect(shot(i ? 1 : 6).some((e) => e.type === 'planeFlip')).toBe(!i);
+    }
+    expect(w.flipped).toBe(true);
   });
 });
 

@@ -709,6 +709,7 @@ function resolve(w: World, ev: GameEvent[]): void {
   // Both planes advance; either one reaching the red line ends the level (REQ-067, DEC-034).
   let failed = false;
   // Switches in the bottom row stay there (REQ-065): out of the grid while the rows come down, then back in.
+  const parkedTwins = takeTwins(w);
   const parked = planesOf(w).map((pl) => onPlane(w, pl, () => takeSwitches(w)));
   for (const pl of planesOf(w)) onPlane(w, pl, () => {
     w.grid.shift();
@@ -721,6 +722,8 @@ function resolve(w: World, ev: GameEvent[]): void {
   wrapPortals(w, ev);
   if (w.back) onPlane(w, 1, () => wrapPortals(w, ev));
   wrapTwins(w);
+  const arrivedTwins = takeTwins(w);
+  const late: [number, Switch][][] = [];
   // The top row refills with the level's fixed objects (REQ-092).
   w.level.refill?.forEach((t, c) => { if (!w.grid[TOP][c] && !wallOccupies(w, TOP, c)) w.grid[TOP][c] = tokenToCell(w, t); });
   planesOf(w).forEach((pl, i) => onPlane(w, pl, () => {
@@ -734,7 +737,13 @@ function resolve(w: World, ev: GameEvent[]): void {
     }
     if (w.grid[0].some((cell) => isBreakable(cell))) failed = true;
     for (const [c, sw] of parked[i]) { sw.parked = true; parkSwitch(w, c, sw); }
-    for (const [c, sw] of arrived) { const to = parkSwitch(w, c, sw); if (to !== undefined) ev.push({ type: 'switchStay', id: sw.id, c: to }); }
+    late.push(arrived);
+  }));
+  // Those already there keep their cells; then the plane switches that arrive, which need a column free on both boards; then the rest.
+  for (const [c, pair] of parkedTwins) { for (const sw of pair) sw.parked = true; parkTwins(w, c, pair); }
+  for (const [c, pair] of arrivedTwins) { const to = parkTwins(w, c, pair); if (to !== undefined) ev.push({ type: 'switchStay', id: pair[0].id, c: to }); }
+  planesOf(w).forEach((pl, i) => onPlane(w, pl, () => {
+    for (const [c, sw] of late[i]) { const to = parkSwitch(w, c, sw); if (to !== undefined) ev.push({ type: 'switchStay', id: sw.id, c: to }); }
   }));
   syncSpiders(w, true);
   settleCages(w);
@@ -793,8 +802,8 @@ function nearestFree(c: number, free: (cc: number) => boolean): number | undefin
 }
 
 /**
- * Portals (REQ-028) reaching the bottom row wrap to the top visible row, so that a pair keeps working. Plane switches and
- * tunnels wrap with their twins (wrapTwins); other switches stay in the bottom row (parkSwitch).
+ * Portals (REQ-028) reaching the bottom row wrap to the top visible row, so that a pair keeps working. Tunnels
+ * wrap with their twins (wrapTwins); switches stay in the bottom row (parkSwitch, parkTwins).
  */
 function wrapPortals(w: World, ev: GameEvent[]): void {
   for (let c = 0; c < COLS; c++) {
@@ -814,7 +823,7 @@ function servesFilter(w: World, c: number): boolean {
   const cell = w.grid[0][c];
   return cell?.t === 'pickup' && !!cell.pole && [c - 1, c, c + 1].some((k) => { const up = w.grid[1][k]; return up?.t === 'door' && up.pole === cell.pole; });
 }
-/** Take the switches (not plane switches) out of the bottom row, with their columns. */
+/** Take the switches (plane switches go in pairs: takeTwins) out of the bottom row, with their columns. */
 function takeSwitches(w: World): [number, Switch][] {
   const out: [number, Switch][] = [];
   w.grid[0].forEach((cell, c) => { if (cell?.t === 'switch' && cell.ch !== PLANE_CH) { out.push([c, cell]); w.grid[0][c] = null; } });
@@ -836,18 +845,36 @@ function parkSwitch(w: World, c: number, sw: Switch): number | undefined {
   return to;
 }
 
-/**
- * Tunnels and plane switches reaching the bottom row wrap to the top like portals, to a column free on
- * both planes, so each keeps its twin on the other plane (REQ-067).
- */
+/** Take the plane switches out of the bottom row of both boards, with their columns. */
+function takeTwins(w: World): [number, [Switch, Switch]][] {
+  const out: [number, [Switch, Switch]][] = [], b = w.back;
+  if (b) for (let c = 0; c < COLS; c++) {
+    const f = w.grid[0][c], k = b.grid[0][c];
+    if (f?.t !== 'switch' || k?.t !== 'switch' || f.ch !== PLANE_CH || k.ch !== PLANE_CH) continue;
+    out.push([c, [f, k]]);
+    w.grid[0][c] = null; b.grid[0][c] = null;
+  }
+  return out;
+}
+/** The column nearest to c that is free in row r of both boards, so that twins stay together. */
+const freeOnBoth = (w: World, r: number, c: number): number | undefined =>
+  nearestFree(c, (cc) => !w.grid[r][cc] && !w.back!.grid[r][cc] && !wallOccupies(w, r, cc) && !onPlane(w, 1, () => wallOccupies(w, r, cc)));
+/** A plane switch stays in the bottom row for the rest of the level, in one column on both boards (REQ-067). Returns its column. */
+function parkTwins(w: World, c: number, [f, k]: [Switch, Switch]): number | undefined {
+  const to = freeOnBoth(w, 0, c);
+  if (to !== undefined) { w.grid[0][to] = f; w.back!.grid[0][to] = k; }
+  return to;
+}
+
+/** Tunnels reaching the bottom row wrap to the top like portals, to a column free on both planes, so each keeps its twin (REQ-067). */
 function wrapTwins(w: World): void {
   const b = w.back;
   if (!b) return;
   for (let c = 0; c < COLS; c++) {
     const f = w.grid[0][c], k = b.grid[0][c];
-    if (!f || !k || !((f.t === 'tunnel' && k.t === 'tunnel') || (f.t === 'switch' && k.t === 'switch' && f.ch === PLANE_CH))) continue;
+    if (f?.t !== 'tunnel' || k?.t !== 'tunnel') continue;
     w.grid[0][c] = null; b.grid[0][c] = null;
-    const to = nearestFree(c, (cc) => !w.grid[TOP][cc] && !b.grid[TOP][cc] && !wallOccupies(w, TOP, cc) && !onPlane(w, 1, () => wallOccupies(w, TOP, cc)));
+    const to = freeOnBoth(w, TOP, c);
     if (to !== undefined) { w.grid[TOP][to] = f; b.grid[TOP][to] = k; }
   }
 }
