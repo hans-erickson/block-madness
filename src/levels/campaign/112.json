@@ -1,0 +1,30 @@
+{
+  "id": "slow-fuse",
+  "name": "Slow Fuse",
+  "seed": 3112,
+  "volley": 13,
+  "stars": {
+    "three": 7,
+    "two": 11
+  },
+  "lowestRow": 7,
+  "madness": "mitosis",
+  "idea": "The vault's only key is sealed in steel at the end of a long fuse line, so a ball must pick up fire and hit the fuse's loose end, and then the spark creeps all the way along the tube to the key while you play on; once the fire block in the middle is gone, only a careful bank off the steel fire block on the right still lights it.",
+  "hint": "A fire ball lights the fuse's loose end. Give the spark time to reach the key.",
+  "rows": [
+    "# # # # # # # . . . . . . . .",
+    "# 11 11 11 11 11 # . . 8 8 8 . . .",
+    "# 11 M 11 11 11 # . . 8 8 8 . . .",
+    "# 11 11 11 11 11 # . . . . . . . .",
+    "# # D@1 D@1 D@1 # # . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "# # # # # # # # # # # # # . .",
+    "# 8!1 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ # #f .",
+    "# # # # # # # # # # # ~ # . .",
+    ". . . . . . . . . . # ~ # . .",
+    ". 6 6 . . 6 6 . . . . ~ . . .",
+    ". 6 6 . . 6 6 f17 . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "meter": 0.3
+}

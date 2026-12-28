@@ -1,5 +1,5 @@
 {
-  "id": "p37",
+  "id": "fireworks-factory",
   "name": "Fireworks Factory",
   "seed": 2037,
   "volley": 18,
@@ -12,8 +12,8 @@
     "magma",
     "meteor"
   ],
-  "idea": "A factory whose floors are fuse lines. Light the wick and the fire runs up it and along the middle floor, setting off the bombs above and burning the floor away behind it. That opens the stores where the next two wicks hang, wrapped in ice, and those burn open the floor of the biggest store of all.",
-  "hint": "Concept: Fireworks Factory (draft). Pick up fire, light the wick, and stand back. Then go up through the hole and light the next ones.",
+  "idea": "A factory whose floors are fuse lines, so each lit wick sets off the bombs above it, burns the floor away, and opens the stores where the next wicks hang.",
+  "hint": "Pick up fire, light the wick, and stand back. Then go up through the hole and light the next ones.",
   "rows": [
     "# # # # # # # # # # # # # # #",
     "# b3 9 b3 c9 c9 b3 m9 b3 c9 c9 b3 9 b3 #",

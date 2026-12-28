@@ -1,0 +1,29 @@
+{
+  "id": "event-horizon",
+  "name": "Event Horizon",
+  "seed": 3115,
+  "volley": 18,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 7,
+  "madness": [
+    "meteor",
+    "mitosis"
+  ],
+  "idea": "A black hole you can switch off, so every shot curves into its packed core while the wells pull, and everything they gathered flies out over the board once a switch lets go.",
+  "hint": "The wells pull everything into the core. A switch lets go of it all.",
+  "rows": [
+    "c29 c29 29 . . . . . . . . . 29 c29 c29",
+    "c29 b3 . . . . 29 b3 29 . . . . b3 c29",
+    "29 . . G@1 . 29 c29 c29 c29 29 . G@1 . . 29",
+    ". . . . 29 b3 A . A b3 29 . . . .",
+    ". S1 . c29 c29 . . G@1 . . c29 c29 . S1 .",
+    ". . . . 29 b3 A . A b3 29 . . . .",
+    ". . . G@1 . c29 c29 p29 c29 c29 . G@1 . . .",
+    ". . . . . . 29 b3 29 . . . . . .",
+    ". 29 . . . . . . . . . . . 29 .",
+    "29 b3 p29 . . . . m29 . . . . p29 b3 29"
+  ]
+}

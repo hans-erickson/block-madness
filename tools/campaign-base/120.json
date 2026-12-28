@@ -1,0 +1,37 @@
+{
+  "id": "showstopper",
+  "name": "Showstopper",
+  "seed": 3120,
+  "volley": 30,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 11,
+  "madness": [
+    "mirrorBack",
+    "mitosis"
+  ],
+  "idea": "Two boards full of bombs, spinners, and elements that set each other off, with tunnels that throw balls from one show into the other.",
+  "hint": "Everything here sets something else off, on both boards. Aim almost anywhere, and watch.",
+  "rows": [
+    "46 b1 c46 c46 46 . . m46 . . 46 c46 c46 b1 46",
+    "f46 46 p33 Pa 46 . . . . . 46 Pb p33 46 f46",
+    ". . 46 b1 . . p33 b1 p33 . . b1 46 . .",
+    ". . . O . T . . . T . O . . .",
+    ". . . . . A . L| . A . . . . .",
+    ". 33 b1 p33 . . . . . . . p33 b1 33 .",
+    ". . . Pb . + . . . + . Pa . . .",
+    ". . T . . . . . . . . . T . ."
+  ],
+  "back": [
+    ". b1 c46 c46 f46 . . . . . i46 c46 c46 b1 .",
+    ". 46 46 b1 46 . . m46 . . 46 b1 46 46 .",
+    ". . . . . . p33 46 p33 . . . . . .",
+    ". O . . . . . . . . . . . O .",
+    ". . p33 . . . L- . L- . . . p33 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . 33 b1 p33 . p33 b1 33 . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "fireworks-factory",
+  "name": "Fireworks Factory",
+  "seed": 2037,
+  "volley": 18,
+  "stars": {
+    "three": 7,
+    "two": 9
+  },
+  "lowestRow": 6,
+  "madness": [
+    "magma",
+    "meteor"
+  ],
+  "idea": "A factory whose floors are fuse lines, so each lit wick sets off the bombs above it, burns the floor away, and opens the stores where the next wicks hang.",
+  "hint": "Pick up fire, light the wick, and stand back. Then go up through the hole and light the next ones.",
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "# b3 9 b3 c9 c9 b3 m9 b3 c9 c9 b3 9 b3 #",
+    "# 9 c9 c9 p9 b3 9 9 9 b3 p9 9 c9 c9 #",
+    "# # ~ ~ ~ # D@1 D@1 D@1 # ~ ~ ~ # #",
+    "# i9 ~ i9 . # p9 m9 p9 # . i9 ~ i9 #",
+    "# b3 i9 9 9 # 9!1 b3 9!1 # 9 9 i9 b3 #",
+    "# 9 p9 f9 b3!2 # c9 c9 c9 # b3!3 f9 p9 9 #",
+    "# # ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ # #",
+    ". . D@2 D@2 D@2 # # ~ # # D@3 D@3 D@3 . .",
+    ". 9 b3 9 . . # ~ # . . 9 b3 9 .",
+    ". . . . . . # ~ # . . . . . .",
+    "f9 . . . #f . . ~ . . #f . . . f9"
+  ]
+}

@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { hasGem } from '../../src/app/game';
 import { CAMPAIGN_LEVELS, CAMPAIGN_SET, CAMPAIGN_SOLUTIONS, CHAPTERS } from '../../src/levels/campaign';
 import { replay } from '../../src/sim/replay';
+import { barrierRow } from '../../tools/barrier';
 import { mechanicsOf } from '../../tools/report';
+import { twoStars } from '../../tools/sturdy';
 import { chapterOf, floorProblems, meanFloor, specialMin } from '../../src/levels/floors';
 import { lvl } from '../sim/helpers';
 
@@ -46,7 +48,7 @@ describe('chapters campaign (REQ-072)', () => {
     if (x.handStars) expect(x.stars.three, `${x.name}: hand-set stars`).toBeLessThan(x.stars.two);
     else {
       expect(x.stars.three, `${x.name}: three stars = sturdy shots`).toBe(i === 0 ? Math.max(3, n) : n);
-      expect(x.stars.two, `${x.name}: two stars = 1.5 × three, rounded up (DEC-042)`).toBe(Math.ceil(1.5 * x.stars.three));
+      expect(x.stars.two, `${x.name}: two stars = 1.5 × three, rounded up (DEC-042), while the barrier is there (REQ-140)`).toBe(twoStars(x.stars.three, barrierRow(x) ?? Infinity));
     }
     if (hasGem(x)) {
       expect(sol.gemShots, `${x.name} has a gem solution`).toBeDefined();
@@ -55,11 +57,11 @@ describe('chapters campaign (REQ-072)', () => {
       expect(g.world.gemTaken, `${x.name}: the gem is taken`).toBe(true);
     }
   });
-  it('each complete chapter has exactly one gem level, at position 9 or 10 (REQ-075)', () => {
+  it('each complete chapter has exactly one gem level (REQ-075), at position 9 or 10, but at 6 in chapter 12', () => {
     for (let k = 0; 10 * k + 10 <= L.length; k++) {
       const gems = L.slice(10 * k, 10 * k + 10).map((x, i) => (hasGem(x) ? i + 1 : 0)).filter(Boolean);
       expect(gems, `chapter ${k + 1}`).toHaveLength(1);
-      expect([9, 10]).toContain(gems[0]);
+      expect(k === 11 ? [6] : [9, 10]).toContain(gems[0]);
     }
   });
   it('a mechanic comes back, combined with others, in two of the next 20 levels (REQ-072)', () => {
@@ -74,10 +76,10 @@ describe('chapters campaign (REQ-072)', () => {
       expect(uses + unbuilt, `${m} (first in ${L[p].name})`).toBeGreaterThanOrEqual(Math.min(2, later.length + unbuilt));
     }
   });
-  it('chapters 10-12 bring back every mechanic, and Myriad, Magnet, and Moonlight twice (REQ-072)', () => {
-    if (L.length < 120) return; // checked once the campaign is complete
+  it('the last chapters, 10-15, bring back every mechanic, and Myriad, Magnet, and Moonlight twice (REQ-072)', () => {
+    if (L.length < 150) return; // checked once the campaign is complete
     const early = new Set(L.slice(0, 90).flatMap((x) => mechanicsOf(x)));
-    const late = L.slice(90, 120).map((x) => mechanicsOf(x));
+    const late = L.slice(90, 150).map((x) => mechanicsOf(x));
     for (const m of early) expect(late.some((ms) => ms.includes(m)), m).toBe(true);
     for (const k of ['myriad', 'magnet', 'moonlight']) expect(late.filter((ms) => ms.includes(`madness:${k}`)).length, k).toBeGreaterThanOrEqual(2);
   });

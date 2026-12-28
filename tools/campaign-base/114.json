@@ -1,0 +1,27 @@
+{
+  "id": "between-the-lines",
+  "name": "Between the Lines",
+  "seed": 3114,
+  "volley": 19,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 7,
+  "madness": "mitosis",
+  "idea": "Thick walls with a one-row corridor between them and one weak end each, left, right, then left again, so a ball that gets in rattles between two walls and breaks both fast.",
+  "hint": "Each wall has one weak end. Get in there, and your balls will rattle along the corridor behind it.",
+  "rows": [
+    "16 16 16 16 16 16 16 16 16 16 16 16 16 16 16",
+    "16 16 f16 16 p16 16 16 i16 16 16 p16 16 f16 16 16",
+    ". . . . . . . . . . . . . . .",
+    "1 1 16 16 16 16 w11 16 16 u11 16 16 16 16 16",
+    "1 1 16 16 f16 u11 16 p16 16 16 i16 16 16 16 16",
+    ". . . . . . . . . . . . . . .",
+    "16 16 16 16 16 16 p16 16 u11 16 w11 16 16 c4 c4",
+    "16 w11 16 u11 16 16 16 16 16 16 16 p16 16 c4 c4",
+    ". . . . . . . . . . . . . . .",
+    "1 1 16 16 16 16 16 16 16 16 16 16 16 16 16",
+    "1 1 16 16 16 16 16 16 16 16 16 16 16 16 16"
+  ]
+}

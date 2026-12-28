@@ -13,7 +13,7 @@ describe('stars and the main barrier (REQ-140)', () => {
     expect(late).toEqual([]);
   });
   it("Revolving Doors: the barrier is its gate row, there on shot 11 and gone on shot 12", () => {
-    const L = PREVIEW_LEVELS.find((l) => l.name === 'Revolving Doors')!;
+    const L = CAMPAIGN_LEVELS.find((l) => l.name === 'Revolving Doors')!;
     expect(barrierRow(L)).toBe(11);
     // Only the gates and the top blocks stay, so straight shots bounce off a gate and nothing reaches the red line first.
     const w = createWorld({ ...L, rows: L.rows.map((row, i) => (i <= 1 ? row : row.map((t) => (t.t === 'gate' ? t : { t: 'empty' as const })))) });

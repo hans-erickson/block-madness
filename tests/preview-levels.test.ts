@@ -5,8 +5,7 @@ import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
-import { fire, step } from '../src/sim/sim';
-import { BALL_SPEED, CELL, VISIBLE_ROWS, type GameEvent, type World } from '../src/sim/types';
+import { type GameEvent, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
@@ -37,64 +36,6 @@ describe('concept preview levels (REQ-064)', () => {
     expect(LEVELS.length).toBe(50);
     expect(readdirSync(join(__dirname, '../src/levels')).filter((f) => /^\d\d\.json$/.test(f))).toHaveLength(50);
   });
-  it('Between the Lines: only its weak ends let a first shot into a corridor, and there it hits far more (REQ-118)', () => {
-    const L = PREVIEW_LEVELS.find((l) => l.name === 'Between the Lines')!;
-    const shots = (level: typeof L) => {
-      const inside: number[] = [], outside: number[] = [];
-      for (let deg = 12; deg <= 168; deg += 4) {
-        const a = (deg * Math.PI) / 180, w = createWorld(level);
-        let hits = 0, got = false;
-        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, undefined, true, undefined, (ev) => {
-          hits += ev.filter((e) => e.type === 'hit').length;
-          got ||= w.balls.some((b) => b.state === 'flying' && b.y < (VISIBLE_ROWS - L.lowestRow - 2) * CELL);
-        });
-        (got ? inside : outside).push(hits);
-      }
-      return { inside, outside };
-    };
-    const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
-    const { inside, outside } = shots(L);
-    expect(inside.length).toBeGreaterThanOrEqual(4);
-    expect(outside.length).toBeGreaterThan(inside.length); // it takes aim
-    expect(mean(inside)).toBeGreaterThan(3 * mean(outside));
-    const strong = { ...L, rows: L.rows.map((r) => r.map((t) => (t.t === 'block' && t.hp < 12 ? { ...t, kind: 'std' as const, hp: 12 } : t))) };
-    expect(shots(strong).inside).toHaveLength(0);
-  }, 20_000);
-  it('Level Flight: a level ball made by the lane well, bent down by the vault well, reaches the gem (REQ-120)', () => {
-    const L = PREVIEW_LEVELS.find((l) => l.name === 'Level Flight')!;
-    const top = L.lowestRow + L.rows.length - 1;
-    const without = (r: number, c: number) => ({ ...L, rows: L.rows.map((row, i) => row.map((t, j) => (top - i === r && j === c ? { t: 'empty' as const } : t))) });
-    expect(L.rows[top - 15][14]?.t).toBe('well'); // by the lane's mouth
-    expect(L.rows[top - 16][4]?.t).toBe('well'); // inside the vault's entrance
-    const gemAims = (level: typeof L) => {
-      let n = 0;
-      for (let deg = 10; deg <= 170; deg += 2) {
-        const a = (deg * Math.PI) / 180, w = createWorld(level);
-        const gem = w.grid.flat().find((x) => x?.t === 'block' && x.kind === 'gem')!.id;
-        let got = false;
-        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 10, true, undefined, (ev) => { got ||= ev.some((e) => e.type === 'hit' && e.id === gem); });
-        if (got) n++;
-      }
-      return n;
-    };
-    const vaultOnly = without(15, 14);
-    const both = gemAims(L), noWells = gemAims({ ...vaultOnly, rows: vaultOnly.rows.map((row) => row.map((t) => (t.t === 'well' ? { t: 'empty' as const } : t))) });
-    expect(both).toBeGreaterThan(gemAims(vaultOnly));
-    expect(both).toBeGreaterThan(gemAims(without(16, 4)));
-    expect(noWells).toBeLessThanOrEqual(1); // a ball clipping a corner can turn
-    // Level balls fired into the vault's entrance: about half reach the gem.
-    let ok = 0, n = 0;
-    for (let th = -6; th <= 6; th++) for (const dy of [-10, 0, 10]) {
-      n++;
-      const w = createWorld({ ...L, volley: 1 });
-      fire(w, { x: 0, y: -1 }); step(w);
-      const gem = w.grid.flat().find((x) => x?.t === 'block' && x.kind === 'gem')!.id;
-      const b = w.balls[0], a = (th * Math.PI) / 180;
-      Object.assign(b, { x: 6.5 * CELL, y: 2.5 * CELL + dy, vx: -BALL_SPEED * Math.cos(a), vy: -BALL_SPEED * Math.sin(a) });
-      for (let i = 0; i < 720 && b.state === 'flying'; i++) if (step(w).some((e) => e.type === 'hit' && e.id === gem)) { ok++; break; }
-    }
-    expect(ok / n).toBeGreaterThan(0.35);
-  }, 30_000);
   /** How many first-shot aims (10° to 170° by 2°) pass `test`; `before` plays a fixed first shot, and the sweep is of the second. */
   const sweep = (L: (typeof PREVIEW_LEVELS)[number], test: (ev: GameEvent[]) => boolean, prep?: (w: World) => void, before?: number) => {
     const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
@@ -127,62 +68,6 @@ describe('concept preview levels (REQ-064)', () => {
       return total;
     };
     expect(breaks(L)).toBeGreaterThan(breaks(noIce));
-  }, 90_000);
-  it('Slow Fuse: the vault opens only when a fire ball lights the fuse (REQ-125)', () => {
-    const L = PREVIEW_LEVELS.find((l) => l.name === 'Slow Fuse')!;
-    const aims = (level: typeof L) => {
-      let lit = 0, opened = 0, both = 0;
-      for (let deg = 10; deg <= 170; deg += 2) {
-        const a = (deg * Math.PI) / 180, w = createWorld(level);
-        let l = false;
-        playShot(w, { dir: [Math.cos(a), -Math.sin(a)] }, 1, 240 * 15, true, undefined, (ev) => { l ||= ev.some((e) => e.type === 'fuseLit'); });
-        const o = !!w.channels?.['1'];
-        if (l) lit++; if (o) opened++; if (l && o) both++;
-      }
-      return { lit, opened, both };
-    };
-    const r = aims(L);
-    expect(r.lit).toBeGreaterThanOrEqual(5);
-    expect(r.both).toBe(r.opened);
-    const plain = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'block' && t.kind === 'fire' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
-    expect(aims(plain).opened).toBe(0);
-    // No soft lock: with the fire block gone and only the vault left, a bank off the steel fire block still lights it.
-    const top = L.lowestRow + L.rows.length - 1;
-    const endgame = { ...L, rows: L.rows.map((row, i) => row.map((t) => (t.t === 'block' && !t.steel && t.kind !== 'gem' && !t.key && t.kind !== 'steel' && !(top - i >= 15) ? { t: 'empty' as const } : t))) };
-    endgame.rows[0][14] = { t: 'block', kind: 'std', hp: 1, hidesSpinner: false }; // a level needs a breakable block
-    expect(aims(endgame).lit).toBeGreaterThanOrEqual(2);
-  }, 90_000);
-  it('Burn Through: only the burnt fuse lets balls into the vault, and once it has burned, many shots get in (REQ-137)', () => {
-    const L = named('Burn Through');
-    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
-    const vault = (w: World) => { const s = new Set<number>(); for (let r = 15; r <= 16; r++) for (let c = 2; c <= 8; c++) { const x = w.grid[r][c]; if (x) s.add(x.id); } return s; };
-    const first = (level: typeof L) => {
-      const lit: number[] = [], inside: number[] = [];
-      for (let deg = 10; deg <= 170; deg += 2) {
-        const w = createWorld(level), ids = vault(w);
-        let l = false, v = false;
-        playShot(w, { dir: dir(deg) }, 1, 240 * 30, true, undefined, (ev) => { for (const e of ev) { if (e.type === 'fuseLit') l = true; if (e.type === 'hit' && ids.has(e.id)) v = true; } });
-        if (l) lit.push(deg); if (v) inside.push(deg);
-      }
-      return { lit, inside };
-    };
-    const f = first(L);
-    expect(f.lit.length).toBeGreaterThanOrEqual(5);
-    expect(f.inside.every((d) => f.lit.includes(d))).toBe(true);
-    // With the fuse laid as plain steel, nothing gets in.
-    const sealed = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'fuseLine' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
-    expect(first(sealed).inside).toHaveLength(0);
-    // After a first shot that lights it, many second shots reach the vault through the tube.
-    let enter = 0;
-    for (let deg = 10; deg <= 170; deg += 2) {
-      const w = createWorld(L);
-      playShot(w, { dir: dir(f.lit[0]) }, 1, 240 * 30, true);
-      const ids = vault(w);
-      let v = false;
-      playShot(w, { dir: dir(deg) }, 1, 240 * 30, true, undefined, (ev) => { v ||= ev.some((e) => e.type === 'hit' && ids.has(e.id)); });
-      if (v) enter++;
-    }
-    expect(enter).toBeGreaterThanOrEqual(10);
   }, 90_000);
   it('Smugglers: only the birds get balls into the vault (REQ-107)', () => {
     const L = PREVIEW_LEVELS.find((l) => l.name === 'Smugglers')!;

@@ -1,0 +1,30 @@
+{
+  "id": "level-flight",
+  "name": "Level Flight",
+  "seed": 3116,
+  "volley": 17,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 6,
+  "madness": "mirrorSide",
+  "hint": "Only a ball flying dead level gets down the lane to the gem. Swing one around the well by its mouth.",
+  "rows": [
+    ". . . . . . . . . . . . . . ◥",
+    "^ ^ ^ ^ ^ # ^ ^ ^ ^ ^ . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . G > v v v v v . . . .",
+    ". . . . . > . . . . . . . . G",
+    ". . . . . > 17 17 17 . . . . . .",
+    ". . . . . > 17 17 17 17 . . . . .",
+    ". . *4 . . > . . . . . . . . .",
+    "v v v v v # . . . . . . . . .",
+    "13 13 13 13 . . 13 13 13 . . . . . .",
+    "13 13 13 13 . . 13 13 13 . . . . . 13",
+    ". . . . . . . . . . . . . . 13",
+    "9 9 . . 9 9 9 . . . . . . 9 9",
+    "9 9 . . 9 9 9 . . . . . . 9 9"
+  ],
+  "idea": "The vault at the end of a lane roofed and floored with one-way gates holds the gem, and only a ball flying dead level gets there, since a tilted one slips out through the gates; the well by the lane's mouth bends balls level, and the vault's own well pulls them down onto the gem."
+}

@@ -1,0 +1,31 @@
+{
+  "id": "burn-through",
+  "name": "Burn Through",
+  "seed": 3117,
+  "volley": 17,
+  "stars": {
+    "three": 6,
+    "two": 9
+  },
+  "lowestRow": 6,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". # # # # # # # # # . . 10 10 .",
+    ". # 10 10 M 10 10 10 10 # . . 10 10 .",
+    ". # 10 10 10 10 10 10 10 # . . . . .",
+    ". # # ~ # # # # # # . . . . .",
+    ". . # ~ # . . . . . . . . . .",
+    ". . # ~ # . . . . . 10 10 . . .",
+    ". . # ~ # . . . . . . . #f . .",
+    ". . # ~ # . . . . . . . . . .",
+    ". . # ~ # . . 7 7 . . . . . .",
+    ". . . ~ . . . . . . . . . . .",
+    ". 7 . ~ . . f20 . . . 7 7 . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "madness": "mitosis",
+  "idea": "A sealed steel vault can only be entered by the tube that its own long fuse burns open, so a fire ball has to light the fuse before other balls can be banked up into the vault.",
+  "hint": "A fire ball lights the fuse's loose end. When it has burned out, the tube it left is the way into the vault.",
+  "meter": 0.3
+}

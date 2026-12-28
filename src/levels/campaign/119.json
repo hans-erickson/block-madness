@@ -1,0 +1,28 @@
+{
+  "id": "cyclotron",
+  "name": "Cyclotron",
+  "seed": 3119,
+  "volley": 15,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 6,
+  "madness": "mega",
+  "idea": "A portal leads balls into a sealed ring of accelerators where they go faster and faster, until one finds the timer switch and everything in the ring is fired into the plated vault.",
+  "hint": "Send balls up the funnel and let them speed up in the ring. When one finds the switch, the rest are fired into the vault.",
+  "rows": [
+    ". . . # # # # # . . . . . . .",
+    ". . ◢ ◤ . A . ◥ ◣ # # # # # #",
+    ". ◢ ◤ . . . . . ◥ # ◤ . ◥ # #",
+    ". # ^ . . G . A . # . # ^ # #",
+    ". # Pa # . . . . S1t # . # Pa # #",
+    ". ◥ ◣ . A . . . ◢ # . . v . #",
+    ". . ◥ ◣ . . . ◢ ◤ # k17 b3 c17 c17 #",
+    ". . . ◥ ◣ ^@1 ◢ ◤ . # c17 c17 b3 k17 #",
+    "17 . . . # Pa@1 # . . # k17 k17 k17 k17 #",
+    "c17 c17 . . ◢ . ◣ . . # v v v v #",
+    "17 c17 . Ce Ce Cn Cw Cw . . . . . . .",
+    ". . . . . . . . . . 17 c17 c17 c17 17"
+  ]
+}

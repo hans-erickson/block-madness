@@ -1,0 +1,28 @@
+{
+  "id": "airlock",
+  "name": "Airlock",
+  "seed": 3113,
+  "volley": 12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 6,
+  "madness": "mega",
+  "idea": "A rocket with an airlock whose outer and inner hatches are never open inward together, so the block over the switch that cycles them decides how many balls get in first.",
+  "hint": "Fill the lock before its switch is uncovered: only the balls already inside reach the cabin.",
+  "rows": [
+    ". . . . . . # # # . . . . . .",
+    ". . . . . ◢ ◤ 21 ◥ ◣ . . . . .",
+    ". . . . ◢ ◤ 21 c21 c21 ◥ ◣ . . . .",
+    "v v v ◢ ◤ 21 c21 c21 c21 21 ◥ ◣ v v v",
+    "21 . . # 21 b3 21 21 21 b3 21 # . . 21",
+    "c21 c21 . < . 21 21 p21 21 21 . > . c21 c21",
+    "21 . . # . . . . . . . # . . 21",
+    ". . . # # v@1 v@1 S1t v@1 v@1 # # . . .",
+    ". . . # #w . . 21 . . #w # . . .",
+    ". . . # . . . . . . . # . . .",
+    ". . . # # ^@1 ^@1 ^@1 ^@1 ^@1 # # . . .",
+    ". . ◢ ◤ . . . . . . . ◥ ◣ . ."
+  ]
+}

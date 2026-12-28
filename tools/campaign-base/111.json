@@ -1,0 +1,27 @@
+{
+  "id": "revolving-doors",
+  "name": "Revolving Doors",
+  "seed": 3111,
+  "volley": 24,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 7,
+  "madness": "mutual",
+  "idea": "A bank with three rooms and two revolving doors, where the steel block in each doorway throws a ball aside into a room while it stands on its corner and turns the next one away while it stands square.",
+  "hint": "A door standing on its corner throws your ball into a room; standing square, it sends it back.",
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "# 11 b3 11 # c11 c11 m11 c11 c11 # 11 b3 11 #",
+    "# 11 c11 c11 # 11 b3 11 b3 11 # 11 c11 c11 #",
+    "# 11 11 11 # . . . . . # 11 11 11 #",
+    "# . . v v v . . . v v v . . #",
+    "# ◣ . < R@1 > . . . < R@1 > . ◢ #",
+    "# # v # ^ # # v # # ^ # v # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . # # . . . . . # # . . .",
+    ". . . . . . . S1 . . . . . . .",
+    "11 11 . . . . . . . . . . . 11 11"
+  ]
+}
