@@ -1,0 +1,44 @@
+{
+  "id": "p44",
+  "name": "Worlds Collide",
+  "seed": 2044,
+  "volley": 34,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "madness": [
+    "mirrorBack",
+    "mega"
+  ],
+  "meter": 0.15,
+  "idea": "Bombs break a key that opens a hatch on the other board, where more bombs break the next key: the chain hops between the boards four times, bigger each time.",
+  "hint": "Concept: Worlds Collide. Break the key blocks beside the bombs: each set opens a hatch on the other board, with more bombs and the next key inside.",
+  "lowestRow": 9,
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "# c4 c4 b2 4 4 b2 4 b2 4 4 b2 c4 c4 #",
+    "# 4 . . . 4 . . . 4 . . . 4 #",
+    "# D@4 D@4 D@4 # # # # # # # D@4 D@4 D@4 #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . # # # # # # # . . . .",
+    ". . . . # 2 b1 2!3 b1 2 # . . . .",
+    ". . . . # D@2 D@2 D@2 D@2 D@2 # . . . .",
+    ". . T . . T . . . T . . T . .",
+    ". . . . . . . F . . . . . . .",
+    ". 4 b1 2!1 . . . . . . . 2!1 b1 4 ."
+  ],
+  "back": [
+    ". # # # # # # # # # # # # # .",
+    ". # c4 c4 b2 4 b2 2!4 b2 4 b2 c4 c4 # .",
+    ". # . . . . . . . . . . . # .",
+    ". # D@3 D@3 D@3 # # # # # D@3 D@3 D@3 # .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . # # # # # # # . . . .",
+    ". . . . # b1 2 2!2 2 b1 # . . . .",
+    ". . . . # D@1 D@1 D@1 D@1 D@1 # . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

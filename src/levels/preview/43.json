@@ -1,0 +1,38 @@
+{
+  "id": "p43",
+  "name": "Animal Magnetism",
+  "seed": 2043,
+  "volley": 26,
+  "stars": {
+    "three": 7,
+    "two": 11
+  },
+  "madness": "magnet",
+  "meter": 0.12,
+  "idea": "Balls get their charge in front and need it behind: two vaults open sideways onto a shaft, each lets in one sign, and their magnets push that sign away until a switch in front turns them round.",
+  "hint": "Concept: Animal Magnetism. Pick up a + or a − in front, then take a tunnel up the shaft behind. The switch turns the magnets round, so that they pull balls into the vaults.",
+  "lowestRow": 11,
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". 5 c5 5 . . . . . . . 5 c5 5 .",
+    ". 5 c5 5 . . . S1 . . . 5 c5 5 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . T . F . T . . . . .",
+    ". . . . T . T . T . T . . . .",
+    ". . . (+) (+) (+) (+) . (-) (-) (-) (-) . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    "# # # # # # . . . # # # # # #",
+    "# 3 c3 3 . [+] . . . [-] . 3 c3 3 #",
+    "# 3 c3 3 X+@1 [+] . . . [-] X-@1 3 c3 3 #",
+    "# 3 c3 3 X+@1 [+] . . . [-] X-@1 3 c3 3 #",
+    "# # # # # # . . . # # # # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "handStars": "The repeatable clear takes 16 shots, about as long as the level lasts, so any clear would earn three stars; these are the limits of the same board before its chain blocks were paired."
+}

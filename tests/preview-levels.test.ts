@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
-import { type GameEvent, type World } from '../src/sim/types';
+import { fire, step } from '../src/sim/sim';
+import { CELL, cellX, cellY, type GameEvent, type World } from '../src/sim/types';
 import { cloneWorld } from '../src/sim/clone';
 import { createWorld } from '../src/sim/world';
 import { gemInSight } from '../tools/report';
@@ -164,6 +165,66 @@ describe('concept preview levels (REQ-064)', () => {
     for (const rows of [L.rows, L.back!]) rows.forEach((row, r) => row.forEach((t) => {
       if (t.t === 'block' && t.kind !== 'steel' && t.kind !== 'gem') expect(r).toBeGreaterThan(gemRow + 1);
     }));
+  }, 30_000);
+  it('Northern Lights: only the tunnels bring balls to the dark board on the first shot, and many aims light its flares', () => {
+    const L = named('Northern Lights');
+    expect(L.midnight).toBe('B');
+    expect(L.rows.flat().some((t) => t.t === 'block' && t.kind === 'flare')).toBe(false);
+    const lights = (ev: GameEvent[]) => ev.some((e) => e.type === 'flare');
+    const shut = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'tunnel' ? { t: 'empty' as const } : t))) };
+    expect(sweep(L, lights)).toBeGreaterThan(27); // of 81 aims
+    expect(sweep(shut, lights)).toBe(0);
+  }, 30_000);
+  it('Night Watchman: each switch opens one dark room and lights its bulb, and Mirror hits both side switches at once', () => {
+    const L = named('Night Watchman');
+    expect(L.midnight).toBe('B');
+    for (const ch of ['1', '2', '3']) {
+      expect(L.rows.flat().filter((t) => t.t === 'switch' && t.ch === ch), ch).toEqual([expect.objectContaining({ fuse: true })]); // one use: a room can't be shut again
+      expect(L.back!.flat().filter((t) => t.t === 'block' && t.bulb && t.lamp === ch), ch).toHaveLength(1);
+      expect(L.back!.flat().some((t) => t.t === 'door' && t.ch === ch), ch).toBe(true);
+    }
+    const sides = (ev: GameEvent[]) => ['1', '3'].every((ch) => ev.some((e) => e.type === 'switch' && e.ch === ch));
+    const ready = (w: World) => { for (const m of w.meters) { m.value = m.cap; m.ready = true; } };
+    expect(sweep(L, sides, ready)).toBeGreaterThan(2 * sweep(L, sides));
+  }, 30_000);
+  it('Animal Magnetism: no ball gets through the filters until the switch turns the magnets round', () => {
+    const L = named('Animal Magnetism');
+    const passes = (turned: boolean) => {
+      let n = 0;
+      for (const x of [180, 540]) for (let deg = 20; deg <= 160; deg += 5) {
+        const w = createWorld(L), filters: { r: number; c: number }[] = [];
+        w.launcherX = x;
+        w.back!.grid.forEach((row, r) => row.forEach((c, i) => {
+          if (c?.t === 'well' && c.pole && turned) c.pole = c.pole === 1 ? -1 : 1;
+          if (c?.t === 'door' && c.pole) filters.push({ r, c: i });
+        }));
+        for (const c of w.grid.flat()) if (c?.t === 'switch' && c.ch === '1') c.lastShot = w.shot; // the magnets stay as they are
+        fire(w, { x: toward(deg)[0], y: toward(deg)[1] });
+        const inside = new Set<number>();
+        for (let i = 0; i < 240 * 8 && w.phase === 'flying' && !w.tornado; i++) { // a tornado may drop balls anywhere
+          step(w);
+          for (const b of w.balls) if (b.plane === 1 && b.state === 'flying' && filters.some((f) => b.x >= cellX(f.c) && b.x < cellX(f.c) + CELL && b.y >= cellY(f.r) && b.y < cellY(f.r) + CELL)) inside.add(b.id);
+        }
+        n += inside.size;
+      }
+      return n;
+    };
+    const pushed = passes(false), pulled = passes(true);
+    expect(pulled).toBeGreaterThan(50);
+    expect(pushed).toBeLessThan(pulled / 10);
+  }, 30_000);
+  it('Worlds Collide: the keys hop between the boards four times, and each opens a hatch on the other board', () => {
+    const L = named('Worlds Collide');
+    const boards = [L.rows, L.back!];
+    ['1', '2', '3', '4'].forEach((ch, i) => {
+      const has = (b: number, test: (t: (typeof L.rows)[number][number]) => boolean) => boards[b].flat().some(test);
+      expect([0, 1].map((b) => has(b, (t) => t.t === 'block' && t.key === ch)), `key ${ch}`).toEqual(i % 2 ? [false, true] : [true, false]);
+      expect([0, 1].map((b) => has(b, (t) => t.t === 'door' && t.ch === ch)), `hatch ${ch}`).toEqual(i % 2 ? [true, false] : [false, true]);
+    });
+    // The recorded solution opens them in order.
+    const w = createWorld(L), order: string[] = [];
+    for (const s of PREVIEW_SOLUTIONS['44'].shots) playShot(w, s, 1, undefined, true, undefined, (ev) => { for (const e of ev) if (e.type === 'keyDone') order.push(e.ch); });
+    expect(order).toEqual(['1', '2', '3', '4']);
   }, 30_000);
   it('keeps its own save key', () => {
     expect(PREVIEW_SET.storeKey).not.toBe('block-madness.v1');
