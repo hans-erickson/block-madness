@@ -96,6 +96,62 @@ describe('concept preview levels (REQ-064)', () => {
     expect(longest()).toBeLessThan(18); // recalled as soon as it is offered, at 15 s
     expect(longest(PATIENT)).toBeGreaterThan(20);
   }, 20_000);
+  const toward = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+  it('Cold Storage: balls that come back through the freezer break more than without its ice or its tunnels', () => {
+    const L = named('Cold Storage');
+    const breaks = (level: typeof L) => {
+      let n = 0;
+      for (let deg = 12; deg <= 168; deg += 4) playShot(createWorld(level), { dir: toward(deg) }, 1, 240 * 30, true, undefined, (ev) => { n += ev.filter((e) => e.type === 'break').length; });
+      return n;
+    };
+    const plain = { ...L, back: L.back!.map((row) => row.map((t) => (t.t === 'block' && t.steel && t.kind === 'ice' ? { t: 'block' as const, kind: 'steel' as const, hp: 1, hidesSpinner: false } : t))) };
+    const shut = { ...L, rows: L.rows.map((row) => row.map((t) => (t.t === 'tunnel' ? { t: 'empty' as const } : t))) };
+    const cold = breaks(L);
+    expect(cold).toBeGreaterThan(breaks(plain));
+    expect(cold).toBeGreaterThan(breaks(shut));
+  }, 30_000);
+  it('Trash Compactor: the switch behind lifts the press, and more shots then reach the trash', () => {
+    const L = named('Trash Compactor');
+    expect(L.rows.flat().some((t) => t.t === 'switch' && t.ch === '1')).toBe(false);
+    expect(L.back!.flat().some((t) => t.t === 'switch' && t.ch === '1')).toBe(true);
+    // The trash room is on the board with the one-way gates, wherever the first shot left it.
+    const trash = (w: World) => {
+      const g = [w.grid, w.back!.grid].find((x) => x.some((row) => row.some((c) => c?.t === 'gate')))!;
+      return g.reduce((s, row) => s + row.slice(4, 11).reduce((k, c) => k + (c?.t === 'block' && c.kind !== 'steel' ? c.hp : 0), 0), 0);
+    };
+    const reached = (lifted: boolean) => {
+      let aims = 0;
+      for (let deg = 10; deg <= 170; deg += 4) {
+        const w = createWorld(L);
+        playShot(w, { dir: toward(60) }, 1, 240 * 30, true);
+        const press = w.walls[0] ?? w.back!.walls[0];
+        if (lifted) { press.dir = 1; press.y -= (18 - press.row) * 48; press.row = 18; } // as the switch leaves it, one row down
+        const before = trash(w);
+        playShot(w, { dir: toward(deg) }, 1, 240 * 30, true);
+        if (trash(w) < before) aims++;
+      }
+      return aims;
+    };
+    expect(reached(true)).toBeGreaterThan(2 * reached(false));
+  }, 30_000);
+  it('Launch Codes: a Mirror World volley from the middle turns both timers on, and a plain one hardly ever does', () => {
+    const L = named('Launch Codes');
+    const both = (mirror: boolean) => {
+      let aims = 0;
+      for (let deg = 110; deg <= 140; deg++) {
+        const w = createWorld(L), on = new Set<string>();
+        let open = false;
+        if (mirror) for (const m of w.meters) m.ready = true;
+        playShot(w, { dir: toward(deg) }, 1, 240 * 30, true, undefined, (ev) => {
+          for (const e of ev) if (e.type === 'switch' && e.ch !== 'F') { if (e.on) on.add(e.ch); else on.delete(e.ch); if (on.size === 2) open = true; }
+        });
+        if (open) aims++;
+      }
+      return aims;
+    };
+    expect(both(true)).toBeGreaterThanOrEqual(5);
+    expect(both(false)).toBeLessThanOrEqual(1);
+  }, 30_000);
   it('keeps its own save key', () => {
     expect(PREVIEW_SET.storeKey).not.toBe('block-madness.v1');
   });

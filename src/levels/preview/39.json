@@ -1,0 +1,50 @@
+{
+  "id": "p39",
+  "name": "Trash Compactor",
+  "seed": 2039,
+  "volley": 22,
+  "stars": {
+    "three": 10,
+    "two": 15
+  },
+  "madness": "mega",
+  "meter": 0.4,
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 19,
+      "col": 4,
+      "len": 7,
+      "dir": "down",
+      "ch": "1",
+      "speed": 24
+    }
+  ],
+  "idea": "A press creeps down over the windows of the trash room, and only the switch on the board behind sends it back up.",
+  "hint": "Concept: Trash Compactor. The press shuts the windows on its way down. The switch that lifts it is on the board behind.",
+  "lowestRow": 10,
+  "rows": [
+    "6 c6 . # . . . . . . . # . c6 6",
+    "6 c6 . . . . . . . . . . . c6 6",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . # 6 6 6 6 6 6 6 # . . .",
+    ". . . # 6 b2 6 6 6 b2 6 # . . .",
+    ". . . # v v # # # v v # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". T . . T . . F . . T . . T .",
+    ". 6 6 . . . . . . . . . 6 6 ."
+  ],
+  "back": [
+    ". 6 6 6 . . . . . . . 6 6 6 .",
+    ". 6 c6 c6 . . . . . . . c6 c6 6 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . S1 . . . . . . .",
+    ". . . 6 6 . . . . . 6 6 . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "p40",
+  "name": "Launch Codes",
+  "seed": 2040,
+  "volley": 22,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "madness": "mirrorBack",
+  "meter": 0.25,
+  "idea": "Gem: its door stays open only while two timer switches run, one on each board, and a Mirror World volley from the middle can hit both.",
+  "hint": "Concept: Launch Codes. The door in front of the gem needs both timer switches on, one on each board. When Mirror World is ready, one shot can hit both.",
+  "lowestRow": 8,
+  "rows": [
+    "6 6 . . # # # # # # # . 6 6 6",
+    "6 . . . # M . *20 . M # . . 6 6",
+    ". . . . # v D@1&2 D@1&2 D@1&2 v # . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . 6 c6 6 .",
+    ". . . . . . . . . . . 6 c6 6 .",
+    ". . . . . . . F . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . T . . . . . . . T . . .",
+    ". . . . . . . . . . . . . . .",
+    "# . . . . . . . . . . . . . .",
+    "S1t . . . . . . . . . . . . . ."
+  ],
+  "back": [
+    ". . . . 6 c6 6 6 6 c6 6 . . . .",
+    ". . . . . c6 6 6 6 c6 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 6 c6 6 . . . . . . . . . . .",
+    ". 6 c6 6 . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . #",
+    ". . . . . . . . . . . . . . S2t"
+  ]
+}
