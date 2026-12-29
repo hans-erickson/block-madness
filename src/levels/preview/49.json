@@ -1,0 +1,47 @@
+{
+  "id": "p49",
+  "name": "Bird in the Hand",
+  "seed": 2049,
+  "volley": 24,
+  "meter": 0.4,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "madness": "mitosis",
+  "idea": "The best blocks lie on a steel shelf inside a closed house, where shots can't land. Two doves are caged under its roof, each with a key out in the open. A free dove snatches one ball a shot from the lane beside the house, or from inside, and throws it down on the shelf, where it bounces until it finds a gate in the floor. The rest of the volley works on the breakable parts of the roof, and once those are open the shots get in as well. Aim up the side lanes to feed the birds.",
+  "hint": "Concept: Bird in the Hand. Break a key to open its cage. A dove takes a ball that passes close by, even through the wall, and throws it at the shelf.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". . . . 20◢ # # 20 # # 20◣ . . . .",
+    ". . . ◢ K@1 . . . . . K@2 ◣ . . .",
+    ". . . # . . . . . . . # . . .",
+    ". . . # 28 28 28 28 28 28 28 # . . .",
+    ". . . # v # v # v # v # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 4!1 . . . . . . . . . . . 4!2 .",
+    "7 7 . . . . . . . . . . . 7 7",
+    "7 7 . . . . . . . . . . . 7 7"
+  ],
+  "birds": [
+    {
+      "row": 17,
+      "col": 4,
+      "reach": 3,
+      "speed": 6,
+      "kind": "dove",
+      "caged": true
+    },
+    {
+      "row": 17,
+      "col": 10,
+      "reach": 3,
+      "speed": 6,
+      "dir": "left",
+      "kind": "dove",
+      "caged": true
+    }
+  ]
+}

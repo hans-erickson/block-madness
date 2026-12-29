@@ -1,25 +1,10 @@
 // Concept levels 46 to 48, the first drafts of chapter 14 (IDEA-058, T-310): the birds matter, and do what the level says.
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_LEVELS } from '../src/levels/preview';
 import { PATIENT, playShot } from '../src/sim/replay';
 import { toggleChannel } from '../src/sim/rules';
-import { cellX, cellY, type GameEvent, type Level, type World } from '../src/sim/types';
+import { cellX, cellY, type Level } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
-
-const named = (name: string): Level => PREVIEW_LEVELS.find((l) => l.name === name)!;
-const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
-const play = (w: World, deg: number): GameEvent[] => {
-  const all: GameEvent[] = [];
-  playShot(w, { dir: dir(deg) }, 1, undefined, true, undefined, (ev) => all.push(...ev), PATIENT);
-  return all;
-};
-/** Ids of the breakable blocks that `pick` chooses by row (from the top of the level) and column. */
-const ids = (w: World, L: Level, pick: (row: number, col: number) => boolean): Set<number> => {
-  const top = L.lowestRow + L.rows.length - 1, out = new Set<number>();
-  w.grid.forEach((cells, r) => cells.forEach((c, i) => { if (c?.t === 'block' && c.kind !== 'steel' && c.kind !== 'gem' && !c.steel && pick(top - r, i)) out.add(c.id); }));
-  return out;
-};
-const hits = (ev: GameEvent[], of: Set<number>): number => ev.filter((e) => e.type === 'hit' && of.has((e as { id: number }).id)).length;
+import { dir, hits, ids, named, play } from './wildlife-lib';
 
 describe('The Thieving Magpie (46)', () => {
   const L = named('The Thieving Magpie');

@@ -1,0 +1,90 @@
+{
+  "id": "p51",
+  "name": "Bait and Switch",
+  "seed": 2051,
+  "volley": 34,
+  "meter": 0.3,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 9,
+  "madness": "mirrorSide",
+  "idea": "Two trap doors lead up to the attic, one open and one shut, and the magpie swaps them by pecking the boxed-in switch once a shot. A spider's nest fills the hole over each door, and more spiders keep coming. Each nest is bait: it holds some of your balls, but you can only get at it from below while its door hangs open, or from inside the attic. Every shot starts with one door open and ends with the other. The angled gates beside the doors turn balls up into the holes.",
+  "hint": "Concept: Bait and Switch. The magpie swaps the trap doors about two seconds into each shot. Hit the nest behind the open door before it shuts, or be ready at the other one.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". 22 22 22 22 22 ◢ # ◣ 22 22 22 22 22 .",
+    ". 22 22 22 22 ◢ # # # ◣ 22 22 22 22 .",
+    "v # # . # # # # # # # . # # v",
+    ". # . . . # # # # # . . . # .",
+    ". ↙ . . . ↖ # S1 # ↗ . . . ↘ .",
+    ". . . . . . # # # . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "7 7 . . . . . . . . . . . 7 7",
+    "7 7 . . . . . . . . . . . 7 7"
+  ],
+  "paddles": [
+    {
+      "row": 15,
+      "col": 2,
+      "len": 3,
+      "ch": "1",
+      "from": "right",
+      "to": "down"
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "len": 3,
+      "ch": "1",
+      "from": "down",
+      "to": "left"
+    }
+  ],
+  "webs": [
+    {
+      "row": 16,
+      "col": 3,
+      "type": "small",
+      "webHp": 16,
+      "balls": 2
+    },
+    {
+      "row": 16,
+      "col": 11,
+      "type": "small",
+      "webHp": 16,
+      "balls": 2
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 5,
+      "type": "small",
+      "webHp": 16
+    },
+    {
+      "atShot": 5,
+      "col": 9,
+      "type": "small",
+      "webHp": 16
+    },
+    {
+      "atShot": 7,
+      "col": 5,
+      "type": "small",
+      "webHp": 16
+    }
+  ],
+  "birds": [
+    {
+      "row": 9,
+      "col": 7,
+      "speed": 6,
+      "kind": "magpie"
+    }
+  ]
+}

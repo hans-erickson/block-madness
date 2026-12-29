@@ -1,0 +1,79 @@
+{
+  "id": "p50",
+  "name": "Pest Control",
+  "seed": 2050,
+  "volley": 38,
+  "meter": 0.25,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 9,
+  "madness": "mega",
+  "idea": "The only way into the vault is the shaft in its roof, and three large spiders have webbed it shut with some of your balls inside. More spiders come to mend it. Break the two keys to let the shrike out, and it hunts the spiders and tears the webs, which frees the balls right over the shaft. The angled gates over the side lanes turn rising balls in along the roof toward the shaft.",
+  "hint": "Concept: Pest Control. Spiders have webbed up the only way in. The shrike eats spiders, and its cage opens when both keys break.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". ↘ . . . . . . . . . . . ↙ .",
+    ". . . # # # . . . # # # . . .",
+    ". . . # 5 5 . . . 5 5 # . . .",
+    ". . . # ◣ 5 5 5 5 5 ◢ # . . .",
+    ". . . # v # # v # # v # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . K@1 . . . . . . .",
+    ". . . 3!1 . . . . . . . 3!1 . . .",
+    "5 5 . . . . . . . . . . . 5 5",
+    "5 5 . . . . . . . . . . . 5 5"
+  ],
+  "webs": [
+    {
+      "row": 17,
+      "col": 6,
+      "type": "large",
+      "webHp": 16,
+      "balls": 3
+    },
+    {
+      "row": 17,
+      "col": 7,
+      "type": "large",
+      "webHp": 16,
+      "balls": 3
+    },
+    {
+      "row": 17,
+      "col": 8,
+      "type": "large",
+      "webHp": 16,
+      "balls": 3
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 3,
+      "type": "large",
+      "webHp": 10
+    },
+    {
+      "atShot": 5,
+      "col": 11,
+      "type": "large",
+      "webHp": 10
+    },
+    {
+      "atShot": 7,
+      "col": 3,
+      "type": "large",
+      "webHp": 10
+    }
+  ],
+  "birds": [
+    {
+      "row": 12,
+      "col": 7,
+      "kind": "shrike",
+      "caged": true
+    }
+  ]
+}
