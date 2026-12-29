@@ -2,7 +2,7 @@
 // the game's parsed token and writes the token text, and lists its properties; the palette, the inspector, and the tests
 // all work from this table, so a control exists only where a piece has that property. DOM-free.
 import { ANGLED, parseToken } from '../../sim/level';
-import { CHANNEL_DIRS, PLANE_CH, type BlockKind, type Token } from '../../sim/types';
+import { CHANNEL_DIRS, PLANE_CH, isAngled, type BlockKind, type Token } from '../../sim/types';
 
 export type Value = string | number | boolean;
 export type Props = Record<string, Value>;
@@ -78,6 +78,13 @@ const ONOFF: Field = { key: 'start', label: 'At the start', type: 'buttons', opt
 const CORNERS: Option[] = [
       { value: '2', label: '◤', hint: 'Upper left' }, { value: '3', label: '◥', hint: 'Upper right' }, { value: '0', label: '◣', hint: 'Lower left' }, { value: '1', label: '◢', hint: 'Lower right' }];
 
+/** The effects a half block can have (REQ-141), by token letter. */
+const HALF_KINDS: Option[] = [
+  { value: '', label: 'None' }, { value: 'b', label: 'Bomb', hint: 'Explodes, and hits the other half too.' }, { value: 'c', label: 'Chain', hint: 'Linked chain blocks take damage when it breaks.' },
+  { value: 'f', label: 'Fire', hint: 'Sets the ball on fire.' }, { value: 'i', label: 'Ice', hint: 'Turns the ball to ice.' }, { value: 'w', label: 'Heavy', hint: 'The ball smashes through the next few blocks.' },
+  { value: 'u', label: 'Push', hint: 'The next block the ball hits is pushed up a cell.' }, { value: 'm', label: 'Mega', hint: 'Makes the ball a Mega ball.' }, { value: 'l', label: 'Flare', hint: 'Lights a wide area on each hit.' }];
+const HALF_LETTER: Partial<Record<BlockKind, string>> = { bomb: 'b', chain: 'c', fire: 'f', ice: 'i', heavy: 'w', push: 'u', mega: 'm', flare: 'l' };
+
 const poleOf = (n: number | undefined): string => (n === 1 ? '+' : '-');
 const at = (p: Props) => (p.ch ? `@${p.ch}` : '');
 const bang = (p: Props) => (p.key ? `!${p.key}` : '');
@@ -86,7 +93,7 @@ const bang = (p: Props) => (p.key ? `!${p.key}` : '');
 function numbered(id: string, name: string, group: GroupId, prefix: string, about: string, is: (b: BlockT) => boolean, hp = 5): Piece {
   return {
     id, name, group, about, fields: [HP, KEY], defaults: { hp, key: '' },
-    read: (t) => (t.t === 'block' && !t.steel && is(t) ? { hp: t.hp, key: t.key ?? '' } : null),
+    read: (t) => (t.t === 'block' && !t.steel && t.slope === undefined && is(t) ? { hp: t.hp, key: t.key ?? '' } : null),
     write: (p) => `${prefix}${p.hp}${bang(p)}`,
   };
 }
@@ -105,7 +112,7 @@ const lamp = (id: string, name: string, letter: string, bulb: boolean, about: st
 
 const flipDir = (d: Value): number => (8 - Number(d)) % 8;
 const SIDE: Record<string, string> = { left: 'right', right: 'left' };
-const GATES: Record<string, string> = { up: '^', down: 'v', left: '<', right: '>' };
+const GATES: Record<string, string> = { up: '^', down: 'v', left: '<', right: '>', ne: '↗', nw: '↖', se: '↘', sw: '↙' };
 const ELEMENT: Record<string, { kind: BlockKind; tok: string }> = {
   fire: { kind: 'fire', tok: '#f' }, ice: { kind: 'ice', tok: '#i' }, heavy: { kind: 'heavy', tok: '#w' }, flare: { kind: 'flare', tok: '#l' },
 };
@@ -144,7 +151,7 @@ export const PIECES: Piece[] = [
     ...numbered('push', 'Push block', 'effects', 'u', 'Charges a ball. The next block the ball hits is pushed up a cell, with everything stacked on it.', () => false),
     fields: [HP, { key: 'steel', label: 'Leaves a steel push block', type: 'toggle', hint: 'When it breaks, a steel push block takes its place, so the level never runs out of them.' }, KEY],
     defaults: { hp: 5, steel: false, key: '' },
-    read: (t) => (t.t === 'block' && t.kind === 'push' && !t.steel ? { hp: t.hp, steel: !!t.hidesPush, key: t.key ?? '' } : null),
+    read: (t) => (t.t === 'block' && t.kind === 'push' && !t.steel && t.slope === undefined ? { hp: t.hp, steel: !!t.hidesPush, key: t.key ?? '' } : null),
     write: (p) => `${p.steel ? 'U' : 'u'}${p.hp}${bang(p)}`,
   },
   numbered('harden', 'Hardening block', 'effects', 'h', 'Gains a hit point each time a block next to it breaks.', kind('harden')),
@@ -152,12 +159,13 @@ export const PIECES: Piece[] = [
   {
     id: 'half', name: 'Half block', group: 'blocks', about: 'Half a block, cut along a diagonal. Its slope turns balls sideways until it breaks. Two that fit together can share a square.',
     fields: [
-      { key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }, HP,
-      { key: 'pair', label: 'Fill the other half', type: 'toggle', hint: 'A second half block in the same square, with its own hit points.' },
-      { ...HP, key: 'hp2', label: 'Other half’s hit points', when: (p) => !!p.pair }],
-    defaults: { corner: '0', hp: 5, pair: false, hp2: 5 },
-    read: (t) => (t.t === 'block' && t.kind === 'std' && t.slope !== undefined ? { corner: String(t.slope), hp: t.hp, pair: !!t.other, hp2: t.other?.hp ?? 5 } : null),
-    write: (p) => `${p.hp}${ANGLED[Number(p.corner)]}${p.pair ? `${p.hp2}${ANGLED[3 - Number(p.corner)]}` : ''}`,
+      { key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }, HP, { key: 'kind', label: 'Effect', type: 'choice', options: HALF_KINDS },
+      { key: 'pair', label: 'Fill the other half', type: 'toggle', hint: 'A second half block in the same square, with its own hit points and effect.' },
+      { ...HP, key: 'hp2', label: 'Other half’s hit points', when: (p) => !!p.pair }, { key: 'kind2', label: 'Other half’s effect', type: 'choice', options: HALF_KINDS, when: (p) => !!p.pair }],
+    defaults: { corner: '0', hp: 5, kind: '', pair: false, hp2: 5, kind2: '' },
+    read: (t) => (t.t === 'block' && t.kind !== 'steel' && t.slope !== undefined
+      ? { corner: String(t.slope), hp: t.hp, kind: HALF_LETTER[t.kind] ?? '', pair: !!t.other, hp2: t.other?.hp ?? 5, kind2: (t.other && HALF_LETTER[t.other.kind]) ?? '' } : null),
+    write: (p) => `${p.kind}${p.hp}${ANGLED[Number(p.corner)]}${p.pair ? `${p.kind2}${p.hp2}${ANGLED[3 - Number(p.corner)]}` : ''}`,
     flip: (p) => ({ ...p, corner: String(Number(p.corner) ^ 1) }),
   },
   // Steel
@@ -205,8 +213,16 @@ export const PIECES: Piece[] = [
   {
     id: 'gate', name: 'One-way gate', group: 'doors', about: 'Balls pass through it one way, and bounce off it the other way.',
     fields: [{ key: 'dir', label: 'Lets balls go', type: 'buttons', options: DIR4 }, wired('Each time the switch flips, the gate turns around.')], defaults: { dir: 'up', ch: '' },
-    read: (t) => (t.t === 'gate' ? { dir: t.dir, ch: t.ch ?? '' } : null), write: (p) => `${GATES[String(p.dir)]}${at(p)}`,
+    read: (t) => (t.t === 'gate' && !isAngled(t.dir) ? { dir: t.dir, ch: t.ch ?? '' } : null), write: (p) => `${GATES[String(p.dir)]}${at(p)}`,
     flip: (p) => ({ ...p, dir: SIDE[String(p.dir)] ?? p.dir }),
+  },
+  {
+    id: 'angledGate', name: 'Angled one-way gate', group: 'doors', about: 'A gate along the diagonal. Balls pass through it from one side, and bounce off its slant from the other.',
+    fields: [{ key: 'dir', label: 'Lets balls go', type: 'buttons', options: [
+      { value: 'nw', label: '↖', hint: 'Up or left' }, { value: 'ne', label: '↗', hint: 'Up or right' }, { value: 'sw', label: '↙', hint: 'Down or left' }, { value: 'se', label: '↘', hint: 'Down or right' }] },
+    wired('Each time the switch flips, the gate turns around.')], defaults: { dir: 'ne', ch: '' },
+    read: (t) => (t.t === 'gate' && isAngled(t.dir) ? { dir: t.dir, ch: t.ch ?? '' } : null), write: (p) => `${GATES[String(p.dir)]}${at(p)}`,
+    flip: (p) => ({ ...p, dir: ({ ne: 'nw', nw: 'ne', se: 'sw', sw: 'se' } as Record<string, string>)[String(p.dir)] }),
   },
   {
     id: 'filter', name: 'Filter', group: 'doors', about: 'A doorway only for balls of its own side; it is solid for all others, also for balls with no side.',

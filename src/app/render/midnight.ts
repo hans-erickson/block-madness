@@ -170,7 +170,7 @@ export class Midnight {
         if (cell.heat) cut(cx, cy, (0.8 + 1.2 * cell.heat) * CELL, 0.3 + 0.7 * cell.heat);
         // A burning block (Magma, fire balls) lights its neighbors with a warm glow; a fire block smolders.
         if (cell.burn > 0 || (o && o.burn > 0)) { cut(cx, cy, LIGHT.burn * CELL, 0.85); warmGlows.push({ x: cx, y: cy, r: CELL * 0.9, a: 0.25 }); }
-        if (cell.kind === 'fire') { cut(cx, cy, 0.9 * CELL, 0.5); warmGlows.push({ x: cx, y: cy, r: CELL * 0.5, a: 0.12 }); }
+        if (cell.kind === 'fire' || o?.kind === 'fire') { cut(cx, cy, 0.9 * CELL, 0.5); warmGlows.push({ x: cx, y: cy, r: CELL * 0.5, a: 0.12 }); }
         const ml = Math.max(this.moonlit.get(cell.id)?.a ?? 0, o ? this.moonlit.get(o.id)?.a ?? 0 : 0);
         if (ml > 0) { cut(cx, cy, LIGHT.moon * CELL, ml); coolGlows.push({ x: cx, y: cy, r: CELL * 0.7, a: 0.22 * ml }); }
         // A bulb lights its part of the board while its switch is on (REQ-105).
@@ -180,7 +180,7 @@ export class Midnight {
           if (on) { cut(cx, cy, LIGHT.bulb * CELL * 0.8, 0.9); warmGlows.push({ x: cx, y: cy, r: CELL * 2.2, a: 0.22 }); }
         }
         if (cell.beacon) cut(cx, cy, LIGHT.glow * CELL, 0.6); // a beacon's lamp (REQ-134)
-        if (cell.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar' || cell.kind === 'moon') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
+        if (cell.kind === 'flare' || o?.kind === 'flare' || cell.kind === 'gem' || cell.kind === 'jar' || cell.kind === 'moon') cut(cx, cy, LIGHT.faint * CELL, cell.kind === 'gem' ? 0.5 : 0.35);
       } else if (cell.t === 'spinner' && this.spins.has(cell.id)) {
         // A spinning spinner lights the blocks around it, and fades as it slows (REQ-108).
         const v = this.spins.get(cell.id)!;

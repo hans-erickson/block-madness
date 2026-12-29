@@ -11,7 +11,7 @@ export interface LevelError {
 const KIND_BY_PREFIX: Record<string, BlockKind> = {
   b: 'bomb', u: 'push', h: 'harden', s: 'spread', c: 'chain', f: 'fire', i: 'ice', w: 'heavy', m: 'mega', r: 'rotor', l: 'flare', j: 'jar', o: 'moon',
 };
-const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right' };
+const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right', '↗': 'ne', '↖': 'nw', '↘': 'se', '↙': 'sw' };
 /** Angled steel tokens (REQ-084): the solid half, lower-left, lower-right, upper-left, upper-right. */
 export const ANGLED = ['◣', '◢', '◤', '◥'];
 
@@ -77,13 +77,13 @@ export function parseToken(tok: string): Token | null {
   if (tok === '#l') return { t: 'block', kind: 'flare', hp: 1, hidesSpinner: false, steel: true }; // steel flare block (REQ-133)
   const slope = ANGLED.indexOf(tok); // angled steel, drawn as it looks (REQ-084)
   if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
-  // Half blocks (REQ-141): `5◣`, or two that fill a cell, `5◣3◥`.
-  const half = /^([1-9][0-9]{0,3})([◣◢◤◥])(?:([1-9][0-9]{0,3})([◣◢◤◥]))?$/.exec(tok);
+  // Half blocks (REQ-141): `5◣`, or two that fill a cell, `5◣3◥`; with a letter in front, one with an effect: `f5◣i3◥`.
+  const half = /^([bucfiwml]?)([1-9][0-9]{0,3})([◣◢◤◥])(?:([bucfiwml]?)([1-9][0-9]{0,3})([◣◢◤◥]))?$/.exec(tok);
   if (half) {
-    const at = ANGLED.indexOf(half[2]) as Slope, t = { t: 'block' as const, kind: 'std' as const, hp: Number(half[1]), hidesSpinner: false, slope: at };
-    if (!half[3]) return t;
-    const fits = ANGLED.indexOf(half[4]) as Slope;
-    return at + fits === 3 ? { ...t, other: { hp: Number(half[3]), slope: fits } } : null; // only opposite halves fit together
+    const at = ANGLED.indexOf(half[3]) as Slope, t = { t: 'block' as const, kind: KIND_BY_PREFIX[half[1]] ?? 'std', hp: Number(half[2]), hidesSpinner: false, slope: at };
+    if (!half[5]) return t;
+    const fits = ANGLED.indexOf(half[6]) as Slope;
+    return at + fits === 3 ? { ...t, other: { kind: KIND_BY_PREFIX[half[4]] ?? 'std', hp: Number(half[5]), slope: fits } } : null; // only opposite halves fit together
   }
   if (tok === 'U') return { t: 'block', kind: 'push', hp: 1, hidesSpinner: false, steel: true }; // steel push block (REQ-050)
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };

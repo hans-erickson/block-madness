@@ -112,6 +112,13 @@ function pause(w: World, seconds: number): void {
 
 const flying = (w: World) => { w.phase = 'flying'; return w; };
 
+/** One ball after another, each rising straight up column `cols[i]`, slightly off its middle. */
+function rising(w: World, cols: number[], gap = 90): World {
+  flying(w);
+  cols.forEach((c, i) => w.balls.push({ ...makeBall(w, 1 + i * gap), state: 'queued', x: cellX(c) + CELL / 2 + 2, y: 1040, vx: 0, vy: -1500 }));
+  return w;
+}
+
 /** Column 1 holds a portal at rows 15 and 3 and a bumper at row 1: a ball dropped in loops. */
 function portalLoop(): World {
   const rows: string[] = [];
@@ -330,6 +337,25 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(12) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 4 };
   } },
+  { id: 'halfKinds', name: 'Half blocks with an effect: fire, ice, heavy, bomb, chain, push, mega, and flare', stage: () => {
+    // Whole blocks above, the same kinds as halves below, alone and sharing a square.
+    const L = ['f', 'i', 'w', 'b', 'c', 'u', 'm', 'l'], row = (tok: (k: string, i: number) => string) => L.map(tok).join(' . ');
+    const w = stage([row((k) => `${k}8`), '.', row((k) => `${k}8◣`), '.', row((k) => `${k}8◥`), '.', row((k) => `${k}24◢`), '.', row((k, i) => `${k}8◤${L[(i + 1) % 8]}8◢`)], { lowestRow: 6 });
+    return { world: w, events: [], simulate: 1 };
+  } },
+  { id: 'halfFireIce', event: 'ignite', name: 'Fire and ice half blocks send balls sideways as fire and ice', stage: () => {
+    const w = stage(['. f20◤ . . . . 9 9 9', '.', '. . . . . . 9 9 9 . . . . i20◥', '.', '. . . . . . . f20◥i20◣'], { volley: 1, lowestRow: 8 });
+    return { world: rising(w, [1, 13, 1, 13, 7, 7]), events: [], simulate: 5 };
+  } },
+  { id: 'halfBomb', event: 'bomb', name: 'A bomb half takes the other half with it, and a chain runs through halves', stage: () => {
+    const w = stage(['. . 9 9 9 . . . c9 c9◥c9◣ . c9◢c9◤', '. . 9 4◥b1◣ 9 . . . c9◥ c9 c9 c9◤'], { volley: 1, lowestRow: 9 });
+    (w.grid[9][9] as Block).hp = 1;
+    return { world: rising(w, [3, 9]), events: [], simulate: 3 };
+  } },
+  { id: 'halfOthers', event: 'push', name: 'Heavy, push, mega, and flare half blocks pass on their effects', stage: () => {
+    const w = stage(['. w20◤ . . 3 3 3 9 9', '.', '. . . . . . . . . . u20◤ . . 9 9', '.', '. . 9 9 . . m20◥', '.', '. . . . . . . . . . . . . l20◥'], { volley: 1, lowestRow: 7 });
+    return { world: rising(w, [1, 10, 6, 13, 1, 10, 6, 13]), events: [], simulate: 5 };
+  } },
   { id: 'rotor', event: 'rotor', name: 'Rotating block turns', stage: () => {
     const w = stage(['. . . . . . . r20'], { volley: 5, lowestRow: 10 });
     w.launcherX = cellX(7) + CELL / 2 + 4;
@@ -355,6 +381,19 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['. . . 9 9 9 . . . . . . . . .', '. . . . D@1 . . . . . . . . . .', '.', '. . . . . . . S1'], { volley: 4, lowestRow: 8 });
     w.launcherX = cellX(7) + CELL / 2 + 3;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
+  { id: 'gateAngled', event: 'gate', name: 'Angled one-way gates: through from one side, off the slant from the other', stage: () => {
+    // The left pair lets rising balls through, and turns them aside when they fall back; the right pair does the opposite.
+    const w = stage(['9 . . . . . . . . . . . . . 9', '.', '.', '.', '. . ↗ . . ↖ . . . ↘ . . ↙ . .', '.', '.'], { volley: 1, lowestRow: 6 });
+    return { world: rising(w, [2, 5, 9, 12, 2, 5, 9, 12]), events: [], simulate: 4 };
+  } },
+  { id: 'gateAngledRoom', event: 'gate', name: 'An angled gate lets balls into a room and sends them along its floor', stage: () => {
+    const w = stage(['. . . . # # # # # # #', '. . . . # 9 9 9 9 9 #', '. . . . # . . . . . #', '. . . . # ↗ . . . 9 #', '. . . . # . # # # # #'], { volley: 1, lowestRow: 8 });
+    return { world: rising(w, [5, 5, 5, 5, 5]), events: [], simulate: 5 };
+  } },
+  { id: 'gateAngledSwitch', event: 'switch', name: 'Switch turns angled gates around', stage: () => {
+    const w = stage(['. . 9 . . . . . . . . . 9', '.', '.', '. . ↗@1 . . . . S1 . . . . ↘@1'], { volley: 1, lowestRow: 8 });
+    return { world: rising(w, [2, 12, 7, 2, 12], 180), events: [], simulate: 4 };
   } },
   { id: 'gateSwitch', event: 'gate', name: 'Switch turns one-way gates around', stage: () => {
     // The left gate lets the first ball up, and the right one turns its ball back. The switch turns both, so the next two go the other way about.
@@ -1000,7 +1039,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14,
+  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14,
   portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */

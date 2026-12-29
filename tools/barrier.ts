@@ -4,7 +4,7 @@ import { createWorld } from '../src/sim/world';
 
 /** Stops a ball that comes from below: steel, doors, and gates that don't point up. */
 const stops = (c: Cell | null): boolean =>
-  !!c && (c.t === 'door' || (c.t === 'gate' && c.dir !== 'up') || (c.t === 'block' && c.kind !== 'gem' && !isBreakable(c)));
+  !!c && (c.t === 'door' || (c.t === 'gate' && !['up', 'ne', 'nw'].includes(c.dir)) || (c.t === 'block' && c.kind !== 'gem' && !isBreakable(c)));
 
 /**
  * The board row where the main barrier starts, or null if no row looks like one: the most closed row (the higher of two alike) in which

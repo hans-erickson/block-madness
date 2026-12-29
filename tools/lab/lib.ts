@@ -47,7 +47,7 @@ export function modelShot(w: World, rng: Rng, onEvents?: (ev: GameEvent[]) => vo
 }
 
 const PREFIX: Record<string, string> = { std: '', bomb: 'b', push: 'u', harden: 'h', spread: 's', chain: 'c', fire: 'f', ice: 'i', heavy: 'w', web: 'web', mega: 'm', rotor: 'r', flare: 'l', gem: '*', jar: 'j', moon: 'o' };
-const GATES = { up: '^', down: 'v', left: '<', right: '>' };
+const GATES = { up: '^', down: 'v', left: '<', right: '>', ne: '↗', nw: '↖', se: '↘', sw: '↙' };
 
 /** A cell close to its level token (src/sim/level.ts), for reading; not every detail is shown. */
 export function cellText(c: World['grid'][number][number]): string {
@@ -55,7 +55,7 @@ export function cellText(c: World['grid'][number][number]): string {
   const sign = (p: number) => (p > 0 ? '+' : '-');
   switch (c.t) {
     case 'block':
-      if (c.slope !== undefined) return (c.kind === 'steel' ? '' : c.hp) + ANGLED[c.slope] + (c.other ? c.other.hp + ANGLED[c.other.slope!] : '');
+      if (c.slope !== undefined) return (c.kind === 'steel' ? '' : PREFIX[c.kind] + c.hp) + ANGLED[c.slope] + (c.other ? PREFIX[c.other.kind] + c.other.hp + ANGLED[c.other.slope!] : '');
       if (c.kind === 'steel') return c.beacon ? 'L*' : c.lamp ? `${c.bulb ? 'B' : 'L'}@${c.lamp}` : '#';
       if (c.steel) return c.kind === 'push' ? 'U' : c.kind === 'rotor' ? 'R' : '#' + PREFIX[c.kind];
       return `${c.pole ? sign(c.pole) : c.tough ? 'k' : PREFIX[c.kind]}${c.hp}${c.key ? '!' + c.key : ''}`;

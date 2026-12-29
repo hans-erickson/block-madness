@@ -4,14 +4,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { VIEWER } from '../src/app/fx-scripts';
 import { loadLevel } from '../src/sim/level';
-import { PLANE_CH, type Level, type Token } from '../src/sim/types';
+import { PLANE_CH, isAngled, type Level, type Token } from '../src/sim/types';
 
 function tokenPieces(t: Token): string[] {
   switch (t.t) {
     case 'empty': return [];
     case 'block': {
       // A steel push block is the same piece whether it is there from the start or found inside another block.
-      const out = [t.kind === 'push' && t.steel ? 'steel push block' : t.steel && (t.kind === 'fire' || t.kind === 'ice' || t.kind === 'heavy' || t.kind === 'flare') ? `steel ${t.kind} block` : t.kind === 'rotor' && t.steel ? 'rotating steel' : t.slope !== undefined ? (t.kind === 'steel' ? 'angled steel' : t.other ? 'two half blocks in a square' : 'half block') : `${t.kind} block`];
+      const out = [t.kind === 'push' && t.steel ? 'steel push block' : t.steel && (t.kind === 'fire' || t.kind === 'ice' || t.kind === 'heavy' || t.kind === 'flare') ? `steel ${t.kind} block` : t.kind === 'rotor' && t.steel ? 'rotating steel' : t.slope !== undefined ? (t.kind === 'steel' ? 'angled steel' : t.other ? 'two half blocks in a square' : t.kind === 'std' ? 'half block' : 'half block with an effect') : `${t.kind} block`];
       if (t.hidesPush) out.push('steel push block');
       if (t.hidesSpinner) out.push('spinner');
       if (t.kind === 'rotor' && t.ch) out.push('switched rotating block');
@@ -24,7 +24,7 @@ function tokenPieces(t: Token): string[] {
     }
     case 'pickup': return [t.pole ? 'polarity gate' : t.money ? 'bonus coin' : '+1 pickup'];
     case 'portal': return [t.ch ? 'switched portal trio' : 'portal'];
-    case 'gate': return t.ch ? ['gate', 'switched gate'] : ['gate'];
+    case 'gate': { const g = isAngled(t.dir) ? 'angled gate' : 'gate'; return t.ch ? [g, `switched ${g}`] : [g]; }
     case 'channel': return [t.alt !== undefined ? 'splitter channel' : 'channel', ...(t.ch ? ['switched channel'] : [])];
     case 'emag': return ['electromagnet'];
     case 'fuseLine': return ['fuse line'];

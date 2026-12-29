@@ -7,7 +7,7 @@ import {
   ACCEL_R, BALL_R, BALL_SPEED, BUMPER_R, LAUNCH_Y, CELL, CELL_INSET, COLS, DT, GATE_HALF, PICKUP_R, PORTAL_R, ROTOR_SIDE, SPIDER_R, SPINNER_R, TUNNEL_R,
   WELL_PULL, WELL_RANGE,
   VISIBLE_ROWS, W, cellX, cellY,
-  type Ball, type Cell, type MovingWall, type Pole, type Spider, type World, isBreakable, wallRect,
+  type Ball, type Cell, type MovingWall, type Pole, type Spider, type World, isAngled, isBreakable, wallRect,
 } from './types';
 
 export type SolidKind = 'block' | 'wall' | 'spinner' | 'bumper' | 'spider' | 'accel' | 'gate' | 'switch' | 'door' | 'paddle' | 'fuseLine';
@@ -64,6 +64,14 @@ function diamondContact(bx: number, by: number, R: number, cx: number, cy: numbe
   const k = rectContact(u, v, R, -h, -h, h, h);
   if (!k) return null;
   return { nx: (k.nx - k.ny) * s, ny: (k.nx + k.ny) * s, depth: k.depth };
+}
+
+/** Contact with an angled gate (REQ-142): a bar of half length `h` along the cell's diagonal, falling to the right (`falls`) or rising. */
+function slantContact(bx: number, by: number, R: number, cx: number, cy: number, h: number, falls: boolean) {
+  const s = Math.SQRT1_2, dx = bx - cx, dy = by - cy;
+  const hu = falls ? h : GATE_HALF, hv = falls ? GATE_HALF : h; // its half sizes along the two diagonals
+  const k = rectContact((dx + dy) * s, (dy - dx) * s, R, -hu, -hv, hu, hv);
+  return k && { nx: (k.nx - k.ny) * s, ny: (k.nx + k.ny) * s, depth: k.depth };
 }
 
 /**
@@ -170,7 +178,8 @@ export function overlaps(w: World, ball: Ball): Found[] {
           // A thin bar across the middle of the cell (REQ-060).
           kind = 'gate';
           const e = CELL / 2 - CELL_INSET;
-          hit = cell.dir === 'up' || cell.dir === 'down'
+          if (isAngled(cell.dir)) hit = slantContact(ball.x, ball.y, ball.r, cx, cy, e * Math.SQRT2 - GATE_HALF, cell.dir === 'ne' || cell.dir === 'sw');
+          else hit = cell.dir === 'up' || cell.dir === 'down'
             ? rectContact(ball.x, ball.y, ball.r, cx - e, cy - GATE_HALF, cx + e, cy + GATE_HALF)
             : rectContact(ball.x, ball.y, ball.r, cx - GATE_HALF, cy - e, cx + GATE_HALF, cy + e);
           break;

@@ -220,7 +220,7 @@ export class Inspector {
   }
 
   private refill(row: string[]): HTMLElement {
-    const name = (t: string) => (t === '.' ? 'Empty' : describe(t)!.piece.id === 'angled' ? `Angled steel ${t}` : describe(t)!.piece.id === 'gate' ? `One-way gate ${t}` : describe(t)!.piece.name);
+    const name = (t: string) => (t === '.' ? 'Empty' : describe(t)!.piece.id === 'angled' ? `Angled steel ${t}` : describe(t)!.piece.id === 'gate' ? `One-way gate ${t}` : describe(t)!.piece.id === 'angledGate' ? `Angled one-way gate ${t}` : describe(t)!.piece.name);
     const pics = (t: string, size: number) => (t === '.' ? el('span', { class: 'ed-none' }) : picture({ tok: t }, size));
     return el('div', { class: 'ed-refill' },
       el('div', { class: 'ed-buttons', role: 'group', 'aria-label': 'What to put in the refill row' }, ...REFILL_TOKENS.map((t) => {

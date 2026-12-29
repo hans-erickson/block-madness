@@ -1,7 +1,7 @@
 // Canvas 2D renderer (DES-013). Reads world state; never mutates it.
 import { HEX_R, HEX_W, centerX, centerY, rowLength } from '../../sim/hex';
 import {
-  ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
+  ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, GATE_VEC, isAngled, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
   MIRROR_KINDS, SPARK_STEPS, type BirdKind, type Block, type Cell, type Channel, type Door, type FuseLine, type Emag, type GameEvent, type LaserDir, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
@@ -1459,12 +1459,16 @@ export class Renderer {
           case 'fuseLine': this.drawFuseLine(cell, w.grid, r, c, x0, y0); break;
           case 'gate': {
             // One-way gate (REQ-060): a bar with chevrons pointing the way balls may cross.
-            const v = cell.dir === 'up' || cell.dir === 'down';
+            const v = cell.dir === 'up' || cell.dir === 'down', slant = isAngled(cell.dir);
             const e = CELL / 2 - CELL_INSET;
             g.fillStyle = '#5fe0c8';
-            if (v) g.fillRect(cx - e, cy - GATE_HALF, 2 * e, 2 * GATE_HALF);
+            if (slant) { // corner to corner (REQ-142)
+              const k = e - GATE_HALF * 0.7, f = cell.dir === 'ne' || cell.dir === 'sw' ? 1 : -1;
+              g.strokeStyle = '#5fe0c8'; g.lineWidth = 2 * GATE_HALF; g.lineCap = 'butt';
+              g.beginPath(); g.moveTo(cx - k, cy - k * f); g.lineTo(cx + k, cy + k * f); g.stroke();
+            } else if (v) g.fillRect(cx - e, cy - GATE_HALF, 2 * e, 2 * GATE_HALF);
             else g.fillRect(cx - GATE_HALF, cy - e, 2 * GATE_HALF, 2 * e);
-            const [ux, uy] = cell.dir === 'up' ? [0, -1] : cell.dir === 'down' ? [0, 1] : cell.dir === 'left' ? [-1, 0] : [1, 0];
+            const [ux, uy] = GATE_VEC[cell.dir];
             // One large chevron per cell on the side balls exit toward, drifting that way.
             const drift = ((this.time * 1.2) % 1) * px(10);
             g.strokeStyle = 'rgba(95,224,200,0.85)';
@@ -1472,10 +1476,10 @@ export class Renderer {
             g.lineCap = 'round';
             g.lineJoin = 'round';
             g.beginPath();
-            const bx = cx + ux * (px(22) + drift), by = cy + uy * (px(22) + drift), a = px(16);
-            g.moveTo(bx - ux * a - uy * a, by - uy * a - ux * a);
+            const far = px(slant ? 33 : 22) + drift, bx = cx + ux * far, by = cy + uy * far, a = px(slant ? 19 : 16);
+            g.moveTo(bx - ux * a - uy * a, by - uy * a + ux * a);
             g.lineTo(bx, by);
-            g.lineTo(bx - ux * a + uy * a, by - uy * a + ux * a);
+            g.lineTo(bx - ux * a + uy * a, by - uy * a - ux * a);
             g.stroke();
             g.lineJoin = 'miter';
             if (cell.ch) this.badge(cx, cy, cell.ch);
@@ -1703,6 +1707,7 @@ export class Renderer {
     };
     g.fillStyle = blockColor(b, this.maxHp);
     path(0); g.fill();
+    if (b.kind !== 'std') { g.save(); path(0); g.clip(); this.halfSymbol(b, rx + sx * s * 0.31, ry + sy * s * 0.31, rx, ry, sx, sy); g.restore(); }
     // A light edge on the slope, so that the way balls leave it can be read at a glance.
     const e = s - px(7);
     g.lineCap = 'round'; g.lineWidth = px(3); g.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -1715,6 +1720,38 @@ export class Renderer {
     if (b.burn > 0) this.flames(cx - s * 0.3, cy - s * 0.3, s * 0.6, b.id);
     if (row === 1 && !this.onBack) { g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`; g.lineWidth = px(6); path(px(3)); g.stroke(); }
     if (!this.onBack) this.text(String(b.hp), cx, cy + px(2), px(b.hp >= 100 ? 25 : b.hp >= 10 ? 32 : 37), PAL.text);
+  }
+
+  /** A half block's symbol (REQ-141): the full block's, smaller, behind the HP at (cx, cy); (rx, ry) is its solid corner. */
+  private halfSymbol(b: Block, cx: number, cy: number, rx: number, ry: number, sx: number, sy: number): void {
+    const g = this.ctx, q = px;
+    switch (b.kind) {
+      case 'fire': case 'ice': case 'heavy': this.elementIcon(b.kind, cx, cy, q(27), b.kind === 'ice' ? 'rgba(255,255,255,0.38)' : undefined); break; // a fainter flake: the number sits on it
+      case 'bomb': // the fuse, along the upright side
+        g.strokeStyle = '#3b1d00'; g.lineWidth = q(4); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(rx + sx * q(7), ry + sy * q(46)); g.quadraticCurveTo(rx + sx * q(20), ry + sy * q(50), rx + sx * q(9), ry + sy * q(66)); g.stroke();
+        break;
+      case 'push':
+        g.fillStyle = 'rgba(255,255,255,0.32)';
+        g.beginPath(); g.moveTo(cx, cy - q(26)); g.lineTo(cx + q(17), cy - q(6)); g.lineTo(cx + q(7), cy - q(6)); g.lineTo(cx + q(7), cy + q(25)); g.lineTo(cx - q(7), cy + q(25)); g.lineTo(cx - q(7), cy - q(6)); g.lineTo(cx - q(17), cy - q(6)); g.closePath(); g.fill();
+        break;
+      case 'chain': // a link near each tip
+        g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = q(4);
+        g.beginPath(); g.ellipse(rx + sx * q(58), ry + sy * q(11), q(7), q(4.5), 0, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.ellipse(rx + sx * q(11), ry + sy * q(58), q(4.5), q(7), 0, 0, Math.PI * 2); g.stroke();
+        break;
+      case 'mega':
+        g.fillStyle = 'rgba(255,240,210,0.4)';
+        g.beginPath(); g.arc(cx, cy, q(20), 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(rx + sx * q(60), ry + sy * q(11), q(6), 0, Math.PI * 2); g.fill();
+        break;
+      case 'flare': {
+        const c = g.createRadialGradient(cx, cy, 0, cx, cy, q(34)), p = 0.75 + 0.25 * Math.sin(this.time * 3 + b.id);
+        c.addColorStop(0, `rgba(255,250,215,${0.95 * p})`); c.addColorStop(0.45, `rgba(255,214,110,${0.6 * p})`); c.addColorStop(1, 'rgba(255,190,60,0)');
+        g.fillStyle = c; g.fillRect(cx - q(40), cy - q(40), q(80), q(80));
+        break;
+      }
+    }
   }
 
   private drawSteelSquare(b: Block, x: number, y: number, s: number): void {

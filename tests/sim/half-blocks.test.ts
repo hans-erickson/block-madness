@@ -30,7 +30,7 @@ describe('breakable half blocks (REQ-141)', () => {
     expect(parseToken('5◣')).toMatchObject({ t: 'block', kind: 'std', hp: 5, slope: 0 });
     expect(parseToken('5◣3◥')).toMatchObject({ hp: 5, slope: 0, other: { hp: 3, slope: 3 } });
     expect(parseToken('4◢12◤')).toMatchObject({ hp: 4, slope: 1, other: { hp: 12, slope: 2 } });
-    for (const bad of ['5◣3◣', '5◣3◢', '5◣3', '0◣', '◣3◥', '5◣!1', 'b5◣']) expect(parseToken(bad), bad).toBeNull();
+    for (const bad of ['5◣3◣', '5◣3◢', '5◣3', '0◣', '◣3◥', '5◣!1', 'h5◣', 's5◣']) expect(parseToken(bad), bad).toBeNull();
   });
 
   it.each([['◤', 1], ['◥', -1]])('%s sends a rising ball sideways until it breaks', (half, side) => {
@@ -134,5 +134,43 @@ describe('breakable half blocks (REQ-141)', () => {
     expect(flipToken('5◣3◥')).toBe('5◢3◤');
     expect(pieceOf('◣')!.piece.id).toBe('angled');
     expect(pieceOf('5')!.piece.id).not.toBe('half');
+  });
+
+  it('reads halves with an effect, and writes them in the editor', () => {
+    expect(parseToken('f5◣i3◥')).toMatchObject({ kind: 'fire', hp: 5, slope: 0, other: { kind: 'ice', hp: 3, slope: 3 } });
+    for (const tok of ['b5◣', 'c5◢', 'f5◤', 'i5◥', 'w5◣', 'u5◣', 'm5◣', 'l5◣', '5◣b2◥', 'f5◣i3◥']) {
+      const d = pieceOf(tok)!;
+      expect(d.piece.id, tok).toBe('half');
+      expect(d.piece.write(d.props)).toBe(tok);
+    }
+    expect(pieceOf('u5')!.piece.id).toBe('push');
+  });
+
+  it('gives the ball the effect of the half it hits', () => {
+    const w = world(['. . . . . . . f9◥i9◣', '. 9']);
+    shoot(w, 7);
+    untilHit(w);
+    expect(w.balls[0].mutation).toBe('ice');
+    const v = world(['. . . . . . . u9◤', '. 9']);
+    shoot(v, 7); untilHit(v);
+    expect(v.balls[0].charged).toBe(true);
+    const m = world(['. . . . . . . m9◤', '. 9']);
+    shoot(m, 7); untilHit(m);
+    expect(m.balls[0].mad).toContain('mega');
+  });
+
+  it('a bomb half damages the half beside it and the blocks around', () => {
+    const w = world(['. . . . . . 9 9◥b1◣', '. 9'], { bombBlast: 4 });
+    shoot(w, 7); untilHit(w);
+    expect(at(w, 9, 7)).toMatchObject({ slope: 3, hp: 5 });
+    expect(at(w, 9, 6).hp).toBe(5);
+  });
+
+  it('a chain runs through halves, in the same square too, but not through plain ones', () => {
+    const w = world(['. . . . . . . c9◥c1◣ c9◢c9◤ c9 . 9◥c9◣ c9', '. 9'], { chainDamage: 2 });
+    shoot(w, 7); untilHit(w);
+    expect(at(w, 9, 7).hp).toBe(7);
+    expect([at(w, 9, 8).hp, at(w, 9, 8).other!.hp, at(w, 9, 9).hp]).toEqual([7, 7, 7]);
+    expect([at(w, 9, 11).hp, at(w, 9, 11).other!.hp, at(w, 9, 12).hp]).toEqual([9, 9, 9]);
   });
 });

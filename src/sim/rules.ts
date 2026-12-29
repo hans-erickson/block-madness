@@ -5,7 +5,7 @@ import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, ty
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, meterCap, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
   cellX, cellY,
-  type Ball, type Block, type GameEvent, type LaserDir, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, isBreakable,
+  type Ball, type Block, type GameEvent, type LaserDir, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, GATE_VEC, isBreakable,
 } from './types';
 import { blockAt, blockWithId, forEachCell, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, CHANNEL_VEC, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
@@ -19,7 +19,7 @@ import { SPARK_STEPS, BURN_STEPS, BURN_TICK, CHARGE_BOOST, CHARGE_FROM_PASS, FRO
 export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
   const ch2 = w.channels ?? (w.channels = {});
   const on = (ch2[ch] = !ch2[ch]);
-  const REV = { up: 'down', down: 'up', left: 'right', right: 'left' } as const;
+  const REV = { up: 'down', down: 'up', left: 'right', right: 'left', ne: 'sw', sw: 'ne', nw: 'se', se: 'nw' } as const;
   for (const grid of [w.grid, w.back?.grid ?? []]) for (const row of grid) for (const cell of row) {
     if (cell?.t === 'door' && cell.and) { cell.open = !!ch2[cell.ch] && !!ch2[cell.and]; continue; } // REQ-098
     if (!cell || !('ch' in cell) || cell.ch !== ch) continue;
@@ -279,6 +279,7 @@ export class Rules {
       // Full blast at distance 1, half (rounded up) at distance 2 (REQ-014).
       this.ev.push({ type: 'bomb', r, c });
       const half = Math.ceil(w.level.bombBlast / 2);
+      if (left) this.damage(r, c, w.level.bombBlast, 'bomb'); // the half beside it in its cell (REQ-141)
       if (w.hexOdd !== undefined) {
         for (const [nr, nc] of neighbors(w, r, c)) this.damage(nr, nc, w.level.bombBlast, 'bomb');
         for (const [nr, nc] of ring2(w, r, c)) this.damage(nr, nc, half, 'bomb');
@@ -291,7 +292,7 @@ export class Rules {
     }
     if (b.kind === 'chain' && source !== 'chain') {
       // The rest of the chain loses chainDamage; blocks broken by it don't pass it on (REQ-027).
-      for (const [cr, cc] of this.chainGroup(r, c)) this.damage(cr, cc, w.level.chainDamage, 'chain');
+      for (const [cr, cc, id] of this.chainGroup(r, c)) this.damage(cr, cc, w.level.chainDamage, 'chain', id);
     }
     const orth = neighbors(w, r, c);
     if (b.frozen > 0) {
@@ -320,21 +321,20 @@ export class Rules {
   }
 
   /** Connected (side to side), unwebbed chain blocks reachable from (r, c), excluding (r, c). */
-  private chainGroup(r: number, c: number): [number, number][] {
-    const seen = new Set<string>([`${r},${c}`]);
-    const out: [number, number][] = [];
+  private chainGroup(r: number, c: number): [number, number, number][] {
+    const seen = new Set<string>();
+    const out: [number, number, number][] = [];
     const stack: [number, number][] = [[r, c]];
     while (stack.length) {
       const [cr, cc] = stack.pop()!;
-      for (const [nr, nc] of neighbors(this.w, cr, cc)) {
+      for (const [nr, nc] of [[cr, cc], ...neighbors(this.w, cr, cc)]) { // its own cell too: a half's other half (REQ-141)
         const key = `${nr},${nc}`;
         if (seen.has(key)) continue;
         seen.add(key);
         const nb = blockAt(this.w, nr, nc);
-        if (nb && nb.kind === 'chain' && nb.webId === null) {
-          out.push([nr, nc]);
-          stack.push([nr, nc]);
-        }
+        const links = [nb, nb?.other].filter((x) => x?.kind === 'chain' && x.webId === null);
+        for (const x of links) out.push([nr, nc, x!.id]);
+        if (links.length) stack.push([nr, nc]);
       }
     }
     return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
@@ -576,9 +576,8 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
       }
       if (kind === 'gate' && k.cell && k.cell.t === 'gate') {
         // A one-way gate lets a ball through only when it moves in the gate's direction (REQ-060).
-        const d = k.cell.dir;
-        const along = d === 'up' ? -ball.vy : d === 'down' ? ball.vy : d === 'left' ? -ball.vx : ball.vx;
-        if (along > 0) return 'pass';
+        const [gx, gy] = GATE_VEC[k.cell.dir];
+        if (ball.vx * gx + ball.vy * gy > 0) return 'pass';
         if (isNew) ev.push({ type: 'gate', id: k.id });
         return 'reflect';
       }

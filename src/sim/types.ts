@@ -159,7 +159,13 @@ export type Pole = 1 | -1;
 export interface Well { t: 'well'; id: number; ch?: string; off?: boolean; pole?: Pole; swap?: true }
 /** Electromagnet (REQ-095): solid; while on, it pulls the moving walls in its row or column. Balls don't feel it. */
 export interface Emag { t: 'emag'; id: number; ch?: string; off?: boolean }
-export type GateDir = 'up' | 'down' | 'left' | 'right';
+export type GateDir = 'up' | 'down' | 'left' | 'right' | 'ne' | 'nw' | 'se' | 'sw';
+/** The way balls pass each gate, as a unit vector (y grows downward). The last four are angled gates (REQ-142). */
+export const GATE_VEC: Record<GateDir, readonly [number, number]> = {
+  up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+  ne: [Math.SQRT1_2, -Math.SQRT1_2], nw: [-Math.SQRT1_2, -Math.SQRT1_2], se: [Math.SQRT1_2, Math.SQRT1_2], sw: [-Math.SQRT1_2, Math.SQRT1_2],
+};
+export const isAngled = (d: GateDir): boolean => d.length === 2 && d !== 'up';
 /**
  * Channel (REQ-104): not solid; a ball whose center enters the cell leaves along its center line in direction `dir`
  * (0 = up, each step 45° clockwise). A switch on channel `ch` turns it one step.
@@ -411,7 +417,7 @@ export interface WebSpec { row: number; col: number; type: SpiderType; webHp: nu
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: Slope; other?: { hp: number; slope: Slope }; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: Slope; other?: { kind: BlockKind; hp: number; slope: Slope }; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: LaserDir }
   | { t: 'bumper' }

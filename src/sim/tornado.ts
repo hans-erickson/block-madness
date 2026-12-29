@@ -5,7 +5,7 @@ import { cellAt, centerX, centerY, neighbors, rowLength } from './hex';
 import { PI, dir, rotate } from './math';
 import { fixVelocity } from './physics';
 import {
-  CELL, COLS, DT, VISIBLE_ROWS, W, cellX, cellY, isBreakable,
+  CELL, COLS, DT, GATE_VEC, VISIBLE_ROWS, W, cellX, cellY, isAngled, isBreakable,
   type Ball, type GameEvent, type GateDir, type Tornado, type World,
 } from './types';
 import { newId, onPlane, wallOccupies } from './world';
@@ -56,7 +56,14 @@ const key = (r: number, c: number) => r * COLS + c;
 /** The cell a ball or spider is in. */
 const keyAt = (w: World, o: { x: number; y: number }) => key(...cellAt(w, o.x, o.y));
 /** Grid steps for a gate's direction: rows grow upward. */
-const STEP: Record<GateDir, [number, number]> = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
+const UP: [number, number] = [1, 0], DOWN: [number, number] = [-1, 0], LEFT: [number, number] = [0, -1], RIGHT: [number, number] = [0, 1];
+/** An angled gate (REQ-142) lets balls out into two cells. */
+const STEP: Record<GateDir, [number, number][]> = { up: [UP], down: [DOWN], left: [LEFT], right: [RIGHT], ne: [UP, RIGHT], nw: [UP, LEFT], se: [DOWN, RIGHT], sw: [DOWN, LEFT] };
+/** The cells on each side of an angled gate at (r, c): the side it lets balls out to, then the other. */
+const sides = (r: number, c: number, dir: GateDir): [number, number][][] => {
+  const out = STEP[dir].map(([dr, dc]): [number, number] => [r + dr, c + dc]);
+  return [out, out.map(([a, b]): [number, number] => [2 * r - a, 2 * c - b])];
+};
 
 /** A closed room a trapped ball is in (DES-041). */
 export interface TrapRoom {
@@ -79,7 +86,10 @@ export function trapRoom(w: World, b: Ball): TrapRoom | null {
     const cells = new Set<number>();
     const edgeGates: { r: number; c: number; dir: GateDir }[] = [];
     let hasWork = false;
-    const stack: [number, number][] = [[r0, c0]];
+    // A ball beside an angled gate, in its cell: the cells on its side of the slant.
+    const own = at(r0, c0), slant = own?.t === 'gate' && isAngled(own.dir) ? own.dir : null;
+    const past = slant && (b.x - cellX(c0) - CELL / 2) * GATE_VEC[slant][0] + (b.y - cellY(r0) - CELL / 2) * GATE_VEC[slant][1] > 0;
+    const stack: [number, number][] = slant ? sides(r0, c0, slant)[past ? 0 : 1] : [[r0, c0]];
     while (stack.length) {
       const [r, c] = stack.pop()!;
       if (c < 0 || c >= rowLength(w, r) || r >= VISIBLE_ROWS) continue; // side walls and ceiling
@@ -93,16 +103,19 @@ export function trapRoom(w: World, b: Ball): TrapRoom | null {
         else stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
         continue;
       }
-      if (r === r0 && c === c0) return null; // the ball overlaps an object: no clear room
+      if (r === r0 && c === c0 && !slant) return null; // the ball overlaps an object: no clear room
       if (cell.t === 'portal' || cell.t === 'channel' || cell.t === 'fuseLine' || cell.t === 'tunnel' || cell.t === 'well' || cell.t === 'door') return null;
-      if (cell.t === 'gate') { if (!edgeGates.some((g) => g.r === r && g.c === c)) edgeGates.push({ r, c, dir: cell.dir }); continue; }
+      if (cell.t === 'gate') { if (!edgeGates.some((g) => g.r === r && g.c === c)) edgeGates.push({ r, c, dir: cell.dir });
+        // The two cells on one side of a slant are one space.
+        if (isAngled(cell.dir)) for (const side of sides(r, c, cell.dir)) if (side.some(([a, d]) => cells.has(key(a, d)))) stack.push(...side.filter(([a, d]) => !cells.has(key(a, d)) && at(a, d)?.t !== 'gate'));
+        continue;
+      }
       if ((cell.t === 'block' && cell.kind === 'gem') || isBreakable(cell)) hasWork = true;
     }
     const gates: { r: number; c: number }[] = [];
     for (const g of edgeGates) {
       // Gates leading out don't open the room: balls rarely find them.
-      const [dr, dc] = STEP[g.dir];
-      if (cells.has(key(g.r + dr, g.c + dc))) gates.push({ r: g.r, c: g.c });
+      if (STEP[g.dir].some(([dr, dc]) => cells.has(key(g.r + dr, g.c + dc)))) gates.push({ r: g.r, c: g.c });
     }
     for (const s of w.spiders) if (cells.has(keyAt(w, s))) hasWork = true;
     return { cells, hasWork, gates };
