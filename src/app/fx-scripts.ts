@@ -7,7 +7,7 @@ import { fire, step } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
   BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, FROZEN_SHOTS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
-  type Block, type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
+  type Block, type FlockKind, type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
 } from '../sim/types';
 import { addWeb, createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
@@ -193,6 +193,19 @@ function crossStage(cross: TornadoCross): Staged {
     w.balls.push({ ...makeBall(w, 0), state: 'flying', plane: 1, x: cellX(4) + CELL / 2 - 9 + i * 6, y: cellY(12) + CELL / 2 + (i - 1.5) * 20, vx: 0, vy: i % 2 ? 1500 : -1500, idle: i ? 6 * 240 : RELEASE_STEPS - 120, idleHits: TRAP_HITS });
   }
   return { world: w, events: [], simulate: 8 };
+}
+
+/**
+ * `n` balls trapped in a closed steel room, some bouncing up and down and some across, and blocks below: a flock
+ * takes one each to different places (REQ-143).
+ */
+function flockStage(rescue: FlockKind, n: number): Staged {
+  const w = flying(stage(['. . . # # # # # . . .', '. . . # . . . # . . .', '. . . # . . . # . . .', '. . . # # # # # . . .', '.', '.', '4 4 . . 4 4 . . . 4 4 . . 4 4', '3 3 3 . . . 3 3 3 . . . 3 3 3', '.'], { volley: n, lowestRow: 4, rescue, ...(rescue === 'bats' ? { midnight: true } : {}) }));
+  for (let i = 0; i < n; i++) {
+    const v = i % 2 ? { vx: 1100, vy: 1000 } : { vx: -700, vy: 1300 };
+    w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(4) + CELL / 2 + ((i * 2) % 5) * 0.5 * CELL, y: cellY(i % 2 ? 11 : 10) + CELL / 2, ...v, idle: i ? 6 * 240 : RELEASE_STEPS - 120, idleHits: TRAP_HITS });
+  }
+  return { world: w, events: [], simulate: 7 };
 }
 
 export const VIEWER: ViewerEntry[] = [
@@ -918,6 +931,10 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'tornadoTunnel', event: 'tornado', name: 'Tornado changes boards B: by tunnel', stage: () => crossStage('tunnel') },
   { id: 'tornadoDrop', event: 'tornado', name: 'Tornado changes boards C: drops balls in', stage: () => crossStage('drop') },
   // REQ-086: birds in the funnel's way tumble round and round, then right themselves.
+  // REQ-143: other rescuers, to compare with the tornado.
+  { id: 'flock', event: 'flock', name: 'A flock of starlings rescues trapped balls, one each', stage: () => flockStage('birds', 5) },
+  { id: 'flockOne', event: 'flock', name: 'A flock of starlings comes for a single trapped ball', stage: () => flockStage('birds', 1) },
+  { id: 'flockBats', event: 'bats', name: 'Bats rescue trapped balls in the dark', stage: () => flockStage('bats', 5) },
   { id: 'tornadoBirds', event: 'tornado', name: 'The tornado tumbles the birds in its way', stage: () => {
     const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '. . . . . . # # # . . . . . .', '. . . . . . # . # . . . . . .', '. . . . . . # # # . . . . . .'],
       { volley: 1, lowestRow: 10, birds: [{ row: 11, col: 2, speed: 40 }, { row: 13, col: 4, dir: 'left', speed: 40 }] }));
@@ -1060,7 +1077,7 @@ export const VIEWER: ViewerEntry[] = [
  */
 export const AHEAD: Record<string, number | 'idea'> = {
   halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, steelHalfKinds: 14, steelHalves: 14, steelPair: 14, halfMixed: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14,
-  portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea',
+  portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea', flock: 'idea', flockOne: 'idea', flockBats: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

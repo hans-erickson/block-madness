@@ -7,6 +7,7 @@ import { bendByWells, fixVelocity, homeIn, homeThrown, letPassOut, overlaps, ste
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
 import { birdsBusy, dropBirds, endErrands, settleCages, stepBirds } from './birds';
 import { advancePaddles, paddleAt, paddleCells, settlePaddles, stepPaddles } from './paddles';
+import { dropFlock, stepFlock } from './flock';
 import { dropTornado, stepTornado, summonTornado, trapSteps } from './tornado';
 import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
@@ -179,6 +180,7 @@ export function recall(w: World): void {
     else if (b.state === 'flying') startFall(b);
   }
   dropTornado(w); // held balls fall too (REQ-079)
+  dropFlock(w);
   dropBirds(w);
   endErrands(w);
   w.balls = w.balls.filter(inPlay);
@@ -592,8 +594,9 @@ export function step(w: World): GameEvent[] {
     if (b.meteor > 0) b.meteor -= 1; // Meteor lasts the ball's first 240 flying steps
   }
   if (spawned.length) w.balls.push(...spawned);
-  if (halt === 0) { dropTornado(w); dropBirds(w); }
+  if (halt === 0) { dropTornado(w); dropFlock(w); dropBirds(w); }
   stepTornado(w, ev);
+  stepFlock(w, ev);
   if (w.birds && halt > 0) stepBirds(w, ev);
   if (w.timing) timersBack(w, ev);
   if (halt === 0) for (const b of w.balls) if (b.state === 'flying') startFall(b);
@@ -649,7 +652,7 @@ export function step(w: World): GameEvent[] {
     for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
     ev.push({ type: 'allClear', ...(w.mutual.firedThisShot && stars(w.shotsUsed, w.level.stars) === 3 ? { mutual: true as const } : {}), ...(w.shot === 1 ? { oneShot: true as const } : {}) });
   }
-  if (w.balls.length === 0 && !w.tornado && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
+  if (w.balls.length === 0 && !w.tornado && !w.flock && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
   return ev;
 }
 

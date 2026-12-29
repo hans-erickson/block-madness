@@ -466,6 +466,8 @@ export interface Level {
   seal?: boolean;
   /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */
   cross?: TornadoCross;
+  /** Who comes for trapped balls instead of the tornado (REQ-143); one-board levels only. */
+  rescue?: FlockKind;
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
   midnight?: boolean | 'A' | 'B'; // a letter: only that board of two is dark
@@ -540,6 +542,8 @@ export interface World {
   tornado?: Tornado;
   /** Tornadoes summoned in this attempt; later ones come sooner (REQ-079). Unset until the first. */
   tornadoes?: number;
+  /** The flock rescuing trapped balls instead (REQ-143, DES-076), while one is on the board. */
+  flock?: Flock;
   /** Birds (REQ-086); absent in levels without them. */
   birds?: Bird[];
   paddles?: Paddle[];
@@ -605,6 +609,30 @@ export interface Tornado {
   held: { ball: Ball; ox: number; oy: number }[];
   /** Gates it still has to fill with rubble on its way (REQ-091). */
   seal?: { r: number; c: number }[];
+}
+
+export type FlockKind = 'birds' | 'bats';
+/** A rescue flock (REQ-143, DES-076): the side it came from (-1 left), the trap it wheels about, and its age (steps). */
+export interface Flock { kind: FlockKind; side: 1 | -1; x: number; y: number; t: number; birds: FlockBird[] }
+/** Held balls are out of `World.balls` until the bird lets go. */
+export interface FlockBird {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dir: 1 | -1;
+  ball: Ball | null;
+  /** The ball it is after (id), the smoothed place it makes for, how long it has tried (steps), and where it will take the ball. */
+  target?: number;
+  aim?: { x: number; y: number };
+  wait?: number;
+  dest?: { x: number; y: number };
+  /** Its place in the circle around the trap; with a ball, where it snatched it, off its claws, for `swing` more steps. */
+  ox: number;
+  oy: number;
+  swing?: number;
+  leaving?: true;
 }
 
 export type GameEvent = (
@@ -675,6 +703,9 @@ export type GameEvent = (
   | { type: 'tornadoGrab'; x: number; y: number; n: number }
   | { type: 'tornadoRelease'; x: number; y: number; n: number }
   | { type: 'tornadoGone' }
+  /** A flock of birds, or of bats, comes for trapped balls (REQ-143). */
+  | { type: 'flock'; x: number; y: number }
+  | { type: 'bats'; x: number; y: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'pushReveal'; r: number; c: number }
   | { type: 'madness'; kinds: MadnessKind[] }

@@ -159,12 +159,15 @@ interface BeamSeg { x0: number; y0: number; x1: number; y1: number; d0: number; 
 const fireflyGlow = (ph: number): number => { const v = Math.sin(ph * 2.3) * 0.5 + Math.sin(ph * 0.9 + 1.3) * 0.5; return 0.15 + 0.85 * Math.max(0, Math.min(1, 0.6 + v)); };
 
 /** Feathers for each kind of bird (REQ-110); plain birds are blue. */
-const PLUMAGE: Record<BirdKind | 'blue', { body: string; head: string; belly: string; far: string; near: string; beak: string; eye: string; mask?: string }> = {
+/** What `drawBird` needs of a bird on the board, or in a rescue flock (REQ-143). */
+type DrawnBird = Pick<NonNullable<World['birds']>[number], 'id' | 'x' | 'y' | 'dir' | 'ball' | 'trip' | 'hunt'> & { kind?: BirdKind | 'starling' | 'bat' };
+const PLUMAGE: Record<BirdKind | 'blue' | 'starling', { body: string; head: string; belly: string; far: string; near: string; beak: string; eye: string; mask?: string }> = {
   blue: { body: '#4fa3d9', head: '#4fa3d9', belly: '#e9f5ff', far: '#2f6f9f', near: '#79c2ee', beak: '#ffb13d', eye: '#101522' },
   hawk: { body: '#c9402c', head: '#b03222', belly: '#ffdcb8', far: '#842417', near: '#ee7050', beak: '#ffd23a', eye: '#ffe98a' },
   crow: { body: '#4a4f6b', head: '#4a4f6b', belly: '#5d6384', far: '#31354c', near: '#747ba0', beak: '#b9bfd6', eye: '#ffffff' },
   dove: { body: '#e6eaf4', head: '#f6f8ff', belly: '#ffffff', far: '#b4bdd2', near: '#ffffff', beak: '#f4a6a0', eye: '#101522' },
   shrike: { body: '#a9aeba', head: '#c3c8d2', belly: '#f3e2d2', far: '#4c515e', near: '#6c7282', beak: '#30343e', eye: '#ffffff', mask: '#14161c' },
+  starling: { body: '#3d4a78', head: '#4a3f78', belly: '#6f86b8', far: '#29325a', near: '#5f7cc0', beak: '#f2c94c', eye: '#ffffff' },
   magpie: { body: '#2f5fc4', head: '#3a3f58', belly: '#ffffff', far: '#262b40', near: '#f1f4fb', beak: '#8a90a6', eye: '#ffffff' },
 };
 
@@ -497,7 +500,7 @@ export class Renderer {
   private birdSpin = new Map<number, { a: number; v: number }>();
   /** How high each bird flies over the board, 0..1 (REQ-107): up while it carries a ball to a tunnel, so it clearly passes over steel. */
   private birdLift = new Map<number, number>();
-  private drawBird(d: NonNullable<World['birds']>[number], owl: boolean, tw: World['tornado'], dt: number): void {
+  private drawBird(d: DrawnBird, owl: boolean, tw: World['tornado'], dt: number): void {
     const g = this.ctx, u = CELL / 48, t = this.time * (d.ball ? 16 : 11) * (owl ? 0.65 : 1) + d.id * 1.7, flap = Math.sin(t);
     const sp = this.birdSpin.get(d.id) ?? { a: 0, v: 0 };
     const dy = tw ? tw.y - d.y : 0, inFunnel = !!tw && tw.phase !== 'dive' && dy > -CELL * 1.7 && dy < CELL * 4.4 && Math.abs(tw.x - d.x) < CELL * (0.6 + 0.4 * Math.max(0, dy / CELL));
@@ -517,12 +520,13 @@ export class Renderer {
     g.translate(d.x, d.y + Math.sin(t * 0.5) * u * 1.5);
     if (d.ball) {
       const b = d.ball, by = d.ball.y - d.y;
-      g.strokeStyle = '#e8a23a'; g.lineWidth = 2 * u;
+      g.strokeStyle = d.kind === 'bat' ? '#b592dc' : '#e8a23a'; g.lineWidth = 2 * u;
       g.beginPath(); g.moveTo(-4 * u, 8 * u); g.lineTo(-3 * u, by - b.r * 0.5); g.moveTo(4 * u, 8 * u); g.lineTo(3 * u, by - b.r * 0.5); g.stroke();
     }
     if (sp.a) g.rotate(sp.a);
     g.scale(d.dir * z, z);
     if (owl && !d.kind) { this.drawOwl(flap, u); g.restore(); return; }
+    if (d.kind === 'bat') { this.drawBat(flap, u); g.restore(); return; }
     const p = PLUMAGE[d.kind ?? 'blue'];
     const wing = (lift: number, color: string, x: number) => {
       g.fillStyle = color;
@@ -606,6 +610,31 @@ export class Renderer {
     g.fillStyle = col; g.fillRect(l, top + px(2), rt - l, px(5)); g.fillRect(l, bot - px(7), rt - l, px(5));
     g.restore();
     if (!cell.open && !R) this.badge(x0 + CELL / 2, y0 + CELL / 2, cell.ch);
+  }
+  /** A bat (REQ-143): scalloped skin wings on long fingers, a small furry body, big ears, and bright eyes. */
+  private drawBat(flap: number, u: number): void {
+    const g = this.ctx, tip = -flap * 15 - 3;
+    for (const s of [-1, 1]) {
+      const X = (x: number) => s * x * u;
+      g.fillStyle = '#6d4f8f'; g.strokeStyle = '#b592dc'; g.lineWidth = 1.4 * u; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(X(3), -4 * u);
+      g.quadraticCurveTo(X(12), (tip * 0.6 - 9) * u, X(28), tip * u); // the leading edge
+      g.quadraticCurveTo(X(23), (tip * 0.7 + 4) * u, X(20), (tip * 0.55 + 11) * u); // three scallops back to the body
+      g.quadraticCurveTo(X(16), (tip * 0.45 + 4) * u, X(12), (tip * 0.25 + 11) * u);
+      g.quadraticCurveTo(X(8), 4 * u, X(3), 7 * u);
+      g.closePath(); g.fill(); g.stroke();
+      g.lineWidth = u;
+      g.beginPath(); g.moveTo(X(9), (tip * 0.4 - 6) * u); g.lineTo(X(20), (tip * 0.55 + 11) * u); g.moveTo(X(9), (tip * 0.4 - 6) * u); g.lineTo(X(12), (tip * 0.25 + 11) * u); g.stroke(); // fingers
+      g.fillStyle = '#59407a'; // ears
+      g.beginPath(); g.moveTo(X(1), -9 * u); g.lineTo(X(6), -18 * u); g.lineTo(X(7), -7 * u); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#59407a';
+    g.beginPath(); g.ellipse(0, 1 * u, 5 * u, 8.5 * u, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, -6.5 * u, 6.2 * u, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffe27a';
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 2.6 * u, -7.2 * u, 1.6 * u, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#ffffff';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 2.2 * u, -3.6 * u); g.lineTo(s * 0.8 * u, -3.6 * u); g.lineTo(s * 1.5 * u, -1.2 * u); g.closePath(); g.fill(); }
   }
   /** An owl: broad barred wings, ear tufts, and a round face turned to the player with big yellow eyes. */
   private drawOwl(flap: number, u: number): void {
@@ -928,6 +957,10 @@ export class Renderer {
     this.floater('Tornado!', W / 2, CELL * 1.6, '#cfe0f5', CELL * 1.3, true, 1.6);
     this.midnight.light(Math.max(0, Math.min(W, x)), y, 3, 1.2, 0.8);
   }
+  /** A rescue flock arrives (REQ-143). */
+  rescueIn(): void {
+    this.floater('To the rescue!', W / 2, CELL * 1.6, '#cfe0f5', CELL * 1.1, true, 1.6);
+  }
   /** The tornado flings its balls out (REQ-079): a burst of dust and a gust of light. */
   tornadoRelease(x: number, y: number): void {
     for (let i = 0; i < 26; i++) {
@@ -1203,7 +1236,8 @@ export class Renderer {
     // effects, balls, text, launcher, and aim line so those stay visible.
     // Balls in a bird's claws look and light as they do in flight.
     const birds = (w.birds ?? []).filter((d) => d.cage === undefined && (!w.back || (d.plane ?? 0) === front)); // a caged one is drawn in its cage
-    const carried = birds.flatMap((d) => (d.ball ? [d.ball] : []));
+    const flock: DrawnBird[] = (w.flock?.birds ?? []).map((d) => ({ ...d, hunt: 1, kind: w.flock!.kind === 'bats' ? 'bat' : 'starling' })); // over the steel, so high up (REQ-143)
+    const carried = [...birds, ...flock].flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;
       this.midnight.draw(g, wv, [...w.balls.filter(inFront), ...carried], w.balls.filter((b) => !inFront(b)), off, dt, this.midnight.only === null ? 1 : Math.min(1, 3 * (1 - k))); // closes in fast, so a flip doesn't show the dark board
@@ -1216,6 +1250,7 @@ export class Renderer {
     if (ov.traces) this.drawTraces(ov.traces);
     this.drawBalls(w.back ? { ...w, balls: [...w.balls.filter((b) => (b.plane ?? 0) === front), ...carried] } : carried.length ? { ...w, balls: [...w.balls, ...carried] } : w, new Set(carried));
     for (const d of birds) this.drawBird(d, owls, w.back && w.tornado?.plane !== front ? undefined : w.tornado, dt);
+    for (const d of flock) this.drawBird(d, false, undefined, dt);
     if (w.tornado && (!w.back || w.tornado.plane === front)) this.drawTornado(w.tornado, true);
     this.drawCracks(dt);
     this.drawParticles(dt);

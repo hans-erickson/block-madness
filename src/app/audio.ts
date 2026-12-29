@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/types';
 export type Sfx =
   | 'launch' | 'hit' | 'break' | 'pickup' | 'bomb' | 'laser' | 'web' | 'spiderFall' | 'spinner'
   | 'mutual' | 'push' | 'madness' | 'madnessReady' | 'clear' | 'fail' | 'webBreak' | 'portalCharge' | 'overload' | 'accel' | 'channel' | 'grow' | 'rotor' | 'gate'
-  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'moon' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'shatter' | 'shock' | 'steam' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'uncage' | 'webTear' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
+  | 'switch' | 'planeFlip' | 'tunnel' | 'melt' | 'flare' | 'moon' | 'gem' | 'tornado' | 'tornadoGrab' | 'tornadoRelease' | 'flock' | 'bats' | 'shatter' | 'shock' | 'steam' | 'crumble' | 'giga' | 'coin' | 'birdCatch' | 'birdRelease' | 'uncage' | 'webTear' | 'clank' | 'fuse' | 'rubble' | 'polarize' | 'spark' | 'paddle';
 
 /** Which sound each simulation event plays (null = silent). */
 export const EVENT_SFX: Record<GameEvent['type'], Sfx | null> = {
   launch: 'launch', hit: 'hit', break: 'break', pickup: 'pickup', bomb: 'bomb', laser: 'laser',
-  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', steam: 'steam', portalWrap: null, switchStay: null, beaconWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', portalFlare: 'flare', jar: 'shatter', moon: 'moon', moonlit: null, gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', uncage: 'uncage', webTear: 'webTear', fuseLit: 'spark', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoRelease: 'tornadoRelease', tornadoGone: null, dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
+  web: 'web', capture: 'web', webBreak: 'webBreak', spiderFall: 'spiderFall', spiderSpawn: null, allClear: 'clear', boardClear: 'switch', thermalShock: 'shock', steam: 'steam', portalWrap: null, switchStay: null, beaconWrap: null, portalCharge: 'portalCharge', overload: 'overload', accel: 'accel', channel: 'channel', grow: 'grow', shatter: 'shatter', crumble: 'crumble', rotor: 'rotor', gate: 'gate', switch: 'switch', planeFlip: 'planeFlip', tunnel: 'tunnel', melt: 'melt', flare: 'flare', portalFlare: 'flare', jar: 'shatter', moon: 'moon', moonlit: null, gem: 'gem', bonusCoin: 'coin', keyDone: 'switch', polarize: 'polarize', spark: 'spark', paddle: 'paddle', fuse: 'fuse', clank: 'clank', rubble: 'rubble', birdCatch: 'birdCatch', birdRelease: 'birdRelease', uncage: 'uncage', webTear: 'webTear', fuseLit: 'spark', talon: 'crumble', gemLost: null, freed: null, tornado: 'tornado', tornadoGrab: 'tornadoGrab', tornadoRelease: 'tornadoRelease', tornadoGone: null, flock: 'flock', bats: 'bats', dmg: null, ignite: null, spiderLand: null, spiderHit: 'hit', release: 'pickup',
   spinner: 'spinner', spinnerReveal: 'spinner', pushReveal: 'push', mutualFire: 'mutual', push: 'push', madness: 'madness', madnessReady: 'madnessReady',
   split: null, return: null, advance: null, clear: 'clear', fail: 'fail',
 };
@@ -74,6 +74,9 @@ const SOUNDS: Record<Sfx, Voice[]> = {
   tornado: [{ f: 0, type: 'noise', dur: 1.1, gain: 0.13 }, { f: 70, f2: 210, type: 'sawtooth', dur: 1.1, gain: 0.035 }],
   tornadoGrab: [{ f: 220, f2: 620, type: 'sine', dur: 0.3, gain: 0.08 }, { f: 0, type: 'noise', dur: 0.2, gain: 0.06 }],
   tornadoRelease: [{ f: 0, type: 'noise', dur: 0.4, gain: 0.22 }, { f: 640, f2: 160, type: 'triangle', dur: 0.35, gain: 0.08 }],
+  // A rescue flock (REQ-143): a flutter of many wings and a chatter; bats: a drier flutter and thin squeaks.
+  flock: [{ f: 0, type: 'noise', dur: 0.8, gain: 0.07 }, { f: 1900, f2: 2900, type: 'sine', dur: 0.18, gain: 0.07 }, { f: 2500, f2: 1700, type: 'triangle', dur: 0.4, gain: 0.05 }, { f: 3100, f2: 3800, type: 'sine', dur: 0.6, gain: 0.03 }],
+  bats: [{ f: 0, type: 'noise', dur: 0.7, gain: 0.08 }, { f: 4200, f2: 5600, type: 'triangle', dur: 0.12, gain: 0.04 }, { f: 5200, f2: 3600, type: 'sine', dur: 0.35, gain: 0.03 }],
   // Birds (REQ-086): two quick chirps as one catches a ball, a falling one as it lets go.
   birdCatch: [{ f: 2300, f2: 3300, type: 'sine', dur: 0.07, gain: 0.1 }, { f: 2700, f2: 3900, type: 'triangle', dur: 0.12, gain: 0.05 }],
   birdRelease: [{ f: 3200, f2: 1900, type: 'sine', dur: 0.12, gain: 0.08 }],

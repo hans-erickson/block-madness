@@ -1,6 +1,7 @@
 // The tornado (REQ-079, REQ-099, DES-041): it rescues balls trapped where they can do nothing. It sweeps in from
 // the nearer side, gathers the trapped ball and other long-idle balls, carries them to a spot that can
 // see a breakable block, and flings them out in pseudo-random directions before it dissipates.
+import { joinFlock, summonFlock } from './flock';
 import { cellAt, centerX, centerY, neighbors, rowLength } from './hex';
 import { PI, dir, rotate } from './math';
 import { fixVelocity } from './physics';
@@ -46,7 +47,7 @@ export const FEED_STEPS = Math.round(0.22 * 240);
 export const tornadoScale = (t: Tornado): number => (t.phase === 'dive' ? Math.abs(1 - (2 * t.t) / DIVE_STEPS) : 1);
 
 /** A ball stops colliding and drops straight down (as in Recall, DES-004). */
-function drop(b: Ball): void {
+export function drop(b: Ball): void {
   b.state = 'falling';
   b.vx = 0;
   b.vy = Math.max(0, b.vy);
@@ -155,11 +156,18 @@ function breakables(w: World): [number, number][] {
  * On the other board (REQ-099) nothing is near the trap, so `away` is 0.
  */
 export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number }, away = AWAY): { x: number; y: number } | null {
+  let best: Spot | null = null;
+  for (const s of releaseSpots(w, plane, near, away)) if (!best || s.score > best.score || (s.score === best.score && s.d < best.d - 1e-9)) best = s;
+  return best && { x: best.x, y: best.y };
+}
+interface Spot { x: number; y: number; score: number; d: number }
+/** Every cell a ball can be released in: how many blocks it sees, and how far it is from `near`. */
+export function releaseSpots(w: World, plane: 0 | 1, near: { x: number; y: number }, away = AWAY): Spot[] {
   return onPlane(w, plane, () => {
     const rows = Math.min(VISIBLE_ROWS, w.grid.length);
     const targets = breakables(w);
-    if (!targets.length) return null;
-    let best: { x: number; y: number; score: number; d: number } | null = null;
+    const out: Spot[] = [];
+    if (!targets.length) return out;
     for (let r = 0; r < rows; r++) for (let c = 0; c < rowLength(w, r); c++) {
       if (w.grid[r][c] || wallOccupies(w, r, c)) continue;
       const x = centerX(w, r, c), y = centerY(r);
@@ -167,10 +175,9 @@ export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number
       if (d < away) continue;
       let score = 0;
       for (const [tr, tc] of targets) if (sees(w, x, y, tr, tc)) score++;
-      if (!score) continue;
-      if (!best || score > best.score || (score === best.score && d < best.d - 1e-9)) best = { x, y, score, d };
+      if (score) out.push({ x, y, score, d });
     }
-    return best && { x: best.x, y: best.y };
+    return out;
   });
 }
 
@@ -204,6 +211,7 @@ function crossing(w: World, plane: 0 | 1, at: { x: number; y: number }): { via: 
 /** A trapped ball calls for the tornado. Returns false if there's nowhere to take it (it should drop). */
 export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
   const plane = b.plane ?? 0;
+  if (w.flock) { joinFlock(w, b); return true; }
   const t = w.tornado;
   if (t) {
     // One at a time: a tornado still arriving takes this ball too; a busy one leaves it for later.
@@ -219,6 +227,7 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
     .sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0) || p.id - q.id);
   const group = [b, ...mates, ...riders].slice(0, TORNADO_MAX);
   const at = centroid(group);
+  if (w.level.rescue && !w.back && summonFlock(w, group, at, w.level.rescue, ev)) return true;
   const here = findRelease(w, plane, at);
   const cross = here ? null : crossing(w, plane, at);
   // In a small room every spot is near; with nowhere else to go, one of those will do (the directions are random).
@@ -248,7 +257,7 @@ function changeBoard(t: Tornado): void {
 }
 
 /** A held ball leaves the tornado from (x, y) in its own pseudo-random direction (REQ-079, REQ-036). */
-function fling(w: World, b: Ball, x: number, y: number, off: number): void {
+export function fling(w: World, b: Ball, x: number, y: number, off: number): void {
   const d = dir(w.rng.next() * 2 * PI);
   b.vx = d.x; b.vy = d.y;
   fixVelocity(b);

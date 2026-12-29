@@ -155,7 +155,7 @@ export function madnessFromParam(s: string): MadnessSpec | null {
 }
 
 /** What a hex level can't have, and what it can (block-madness/hex-madness REQ-006). */
-const NOT_HEX = ['back', 'walls', 'spiders', 'webs', 'birds', 'owls', 'paddles', 'refill', 'seal', 'cross', 'midnight'];
+const NOT_HEX = ['back', 'walls', 'spiders', 'webs', 'birds', 'owls', 'paddles', 'refill', 'seal', 'cross', 'rescue', 'midnight'];
 const HEX_MADNESS: string[] = ['mitosis', 'mirror', 'mega'];
 const hexPiece = (t: Token): boolean =>
   t.t === 'empty' || (t.t === 'laser' && t.dir !== 'v') || (t.t === 'pickup' && !t.pole && !t.money) ||
@@ -432,6 +432,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
       ...(webs.length ? { webs } : {}),
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),
+      ...(json.rescue === 'birds' || json.rescue === 'bats' ? { rescue: json.rescue } : {}),
       ...(json.midnight ? { midnight: json.midnight } : {}),
       ...(json.owls === true ? { owls: true } : {}),
       ...(back ? { back } : {}),
