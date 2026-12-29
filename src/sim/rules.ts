@@ -587,7 +587,9 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         const volley = ball.volley ?? 0;
         if (isNew && switchReady(w, sw, volley)) {
           spendSwitch(w, sw, volley);
-          progress(ball);
+          // Only the first press since the ball last did something else is progress: a stray ball that keeps
+          // coming back to a timer switch would otherwise never meet the tornado (REQ-079).
+          if (!ball.stamped) { progress(ball); ball.stamped = true; }
           if (sw.ch === PLANE_CH) {
             // The plane switch (REQ-067): the other plane comes to the front. Its twin on the other plane
             // is spent for this volley too.

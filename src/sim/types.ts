@@ -358,7 +358,7 @@ export interface Ball {
   /** Steel heating (REQ-068): steps and solid hits since the ball last made progress. */
   idle?: number;
   idleHits?: number;
-  /** A steel element block's change of element already counted as progress since the ball's last real progress (REQ-079). */
+  /** A steel element block's change of element, or a switch press, already counted as progress since the ball last did something else (REQ-079). */
   stamped?: boolean;
   /** Thrown by a bird (REQ-103): it lights a wide circle in the dark until it comes home (drawing only). */
   thrown?: boolean;

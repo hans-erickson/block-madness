@@ -45,6 +45,20 @@ describe('the tornado (REQ-079)', () => {
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(12 * 240);
   });
+  it('comes for a ball that keeps pressing a timer switch: only its first press is progress (snapshot 20261229-172912-p48)', () => {
+    const w = board(['9 . D@1 . . . . #', '.', '.', '.', '. . . . . . . S1t']);
+    const [b] = trap(w, [0]);
+    b.idleHits = 0;
+    let presses = 0, at = -1;
+    for (let i = 1; i <= 20 * 240 && at < 0; i++) {
+      const ev = step(w);
+      presses += ev.filter((e) => e.type === 'switch').length;
+      if (ev.some((e) => e.type === 'tornado')) at = i;
+    }
+    expect(presses).toBeGreaterThan(1); // the timer ran out and it pressed again
+    expect(at).toBeGreaterThan(RELEASE_STEPS);
+    expect(at).toBeLessThan(10 * 240);
+  });
   it('comes for a ball trapped 8 s, carries it away from the trap, and flings it back into play', () => {
     const w = board();
     const [b] = trap(w, [0]);
