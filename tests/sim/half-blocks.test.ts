@@ -30,7 +30,7 @@ describe('breakable half blocks (REQ-141)', () => {
     expect(parseToken('5◣')).toMatchObject({ t: 'block', kind: 'std', hp: 5, slope: 0 });
     expect(parseToken('5◣3◥')).toMatchObject({ hp: 5, slope: 0, other: { hp: 3, slope: 3 } });
     expect(parseToken('4◢12◤')).toMatchObject({ hp: 4, slope: 1, other: { hp: 12, slope: 2 } });
-    for (const bad of ['5◣3◣', '5◣3◢', '5◣3', '0◣', '◣3◥', '5◣!1', 'h5◣', 's5◣']) expect(parseToken(bad), bad).toBeNull();
+    for (const bad of ['5◣3◣', '5◣3◢', '5◣3', '0◣', '5◣!1', 'h5◣', 's5◣']) expect(parseToken(bad), bad).toBeNull();
   });
 
   it.each([['◤', 1], ['◥', -1]])('%s sends a rising ball sideways until it breaks', (half, side) => {
@@ -172,5 +172,63 @@ describe('breakable half blocks (REQ-141)', () => {
     expect(at(w, 9, 7).hp).toBe(7);
     expect([at(w, 9, 8).hp, at(w, 9, 8).other!.hp, at(w, 9, 9).hp]).toEqual([7, 7, 7]);
     expect([at(w, 9, 11).hp, at(w, 9, 11).other!.hp, at(w, 9, 12).hp]).toEqual([9, 9, 9]);
+  });
+});
+
+describe('steel halves with an effect, and mixed squares (REQ-084, REQ-141)', () => {
+  it('reads and writes them; the half that breaks comes first', () => {
+    expect(parseToken('#f◣')).toMatchObject({ kind: 'fire', steel: true, slope: 0 });
+    expect(parseToken('U◣◥')).toMatchObject({ kind: 'push', steel: true, other: { kind: 'steel', slope: 3 } });
+    expect(parseToken('◣5◥')).toEqual(parseToken('5◥◣'));
+    for (const tok of ['◣', '#f◣', '#i◢', '#w◤', '#l◥', 'U◣', '#f◣#i◥', '◣U◥']) expect([pieceOf(tok)!.piece.id, pieceOf(tok)!.piece.write(pieceOf(tok)!.props)], tok).toEqual(['angled', tok]);
+    for (const tok of ['5◣◥', 'f5◣#i◥', '5◣U◥']) expect([pieceOf(tok)!.piece.id, pieceOf(tok)!.piece.write(pieceOf(tok)!.props)], tok).toEqual(['half', tok]);
+    for (const [tok, id] of [['#f', 'steelElement'], ['U', 'steelPush'], ['#', 'steel']]) expect(pieceOf(tok)!.piece.id).toBe(id);
+    for (const bad of ['#b◣', '#m◣', '#◣', '#f◣◣']) expect(parseToken(bad), bad).toBeNull();
+  });
+
+  it.each([['#f◤', 'fire'], ['#i◤', 'ice'], ['#w◤', 'heavy']])('%s sends a ball sideways with its effect, and never breaks', (tok, effect) => {
+    const w = world([`. . . . . . . ${tok}`, '. 9']);
+    for (let i = 0; i < 3; i++) {
+      w.balls = [];
+      shoot(w, 7); untilHit(w);
+      expect(w.balls[0].mutation).toBe(effect);
+      expect(w.balls[0].vx).toBeGreaterThan(1400);
+    }
+    expect(at(w, 9, 7)).toMatchObject({ steel: true, slope: 2 });
+    expect(breakableCount(w)).toBe(1);
+  });
+
+  it('a steel push half charges, and a steel flare half flares', () => {
+    const w = world(['. . . . . . . U◤ . . . #l◤', '. 9']);
+    shoot(w, 7); untilHit(w);
+    expect(w.balls[0].charged).toBe(true);
+    shoot(w, 11);
+    expect(untilHit(w).some((e) => e.type === 'flare')).toBe(true);
+  });
+
+  it('counts only the half that breaks, and leaves the steel when it does', () => {
+    const w = world(['. . . . . . . 1◣#f◥']);
+    expect([breakableCount(w), totalBreakableHp(w)]).toEqual([1, 1]);
+    shoot(w, 7); untilHit(w);
+    expect(at(w, 9 - 1, 7)).toMatchObject({ kind: 'fire', steel: true, slope: 3 });
+    expect(w.allClear).toBe(true);
+  });
+
+  it('a bomb leaves the steel half alone', () => {
+    const w = world(['. . . . . . b1 9◤◢', '. 9']);
+    const { rules } = rulesOn(w);
+    rules.damage(9, 6, 1, 'ball');
+    rules.drain();
+    expect(at(w, 9, 7)).toMatchObject({ hp: 4, other: { kind: 'steel', hp: 1, slope: 1 } });
+  });
+
+  it('steel that melts beside a half becomes half a block of slag, and the other half stays', () => {
+    const w = world(['. . . . . . . 9◤◢', '. 9']);
+    shoot(w, 0);
+    const steel = at(w, 9, 7).other!;
+    steel.heat = 0.99999; steel.heatPool = 1; steel.warmAt = w.time; w.heating = true;
+    for (let i = 0; i < 20; i++) step(w);
+    expect(at(w, 9, 7)).toMatchObject({ slag: true, slope: 1, other: { hp: 9, slope: 2 } });
+    expect(breakableCount(w)).toBe(3);
   });
 });

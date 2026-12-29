@@ -4,14 +4,21 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { VIEWER } from '../src/app/fx-scripts';
 import { loadLevel } from '../src/sim/level';
-import { PLANE_CH, isAngled, type Level, type Token } from '../src/sim/types';
+import { PLANE_CH, isAngled, type HalfToken, type Level, type Token } from '../src/sim/types';
 
 function tokenPieces(t: Token): string[] {
   switch (t.t) {
     case 'empty': return [];
     case 'block': {
+      if (t.slope !== undefined) {
+        const steel = (h: HalfToken) => h.kind === 'steel' || !!h.steel, plain = (h: HalfToken) => h.kind === 'steel' || h.kind === 'std';
+        const halves = [t as HalfToken, ...(t.other ? [t.other] : [])];
+        const out = halves.map((h) => (steel(h) ? 'angled steel' : 'half block') + (plain(h) ? '' : ' with an effect'));
+        if (t.other) out.push(steel(t as HalfToken) === steel(t.other) ? 'two halves in a square' : 'steel and breakable halves in a square');
+        return [...new Set(out)];
+      }
       // A steel push block is the same piece whether it is there from the start or found inside another block.
-      const out = [t.kind === 'push' && t.steel ? 'steel push block' : t.steel && (t.kind === 'fire' || t.kind === 'ice' || t.kind === 'heavy' || t.kind === 'flare') ? `steel ${t.kind} block` : t.kind === 'rotor' && t.steel ? 'rotating steel' : t.slope !== undefined ? (t.kind === 'steel' ? 'angled steel' : t.other ? 'two half blocks in a square' : t.kind === 'std' ? 'half block' : 'half block with an effect') : `${t.kind} block`];
+      const out = [t.kind === 'push' && t.steel ? 'steel push block' : t.steel && (t.kind === 'fire' || t.kind === 'ice' || t.kind === 'heavy' || t.kind === 'flare') ? `steel ${t.kind} block` : t.kind === 'rotor' && t.steel ? 'rotating steel' : `${t.kind} block`];
       if (t.hidesPush) out.push('steel push block');
       if (t.hidesSpinner) out.push('spinner');
       if (t.kind === 'rotor' && t.ch) out.push('switched rotating block');

@@ -1269,7 +1269,7 @@ export class Renderer {
       if (!cell) return;
       const x = cell as unknown as Record<string, unknown>;
       parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${cell.t === 'spinner' ? `${cell.angle.toFixed(1)},${(this.spinGlow.get(cell.id) ?? 0).toFixed(2)}` : ''},${Math.round(((x.heat as number) ?? 0) * 8)}`);
-      if (cell.t === 'block' && cell.other) parts.push(`${cell.other.id},${cell.other.hp},${cell.other.frozen},${cell.other.burn > 0}`);
+      if (cell.t === 'block' && cell.other) parts.push(`${cell.other.id},${cell.other.hp},${cell.other.frozen},${cell.other.burn > 0},${Math.round((cell.other.heat ?? 0) * 8)}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
@@ -1732,8 +1732,7 @@ export class Renderer {
         g.beginPath(); g.moveTo(rx + sx * q(7), ry + sy * q(46)); g.quadraticCurveTo(rx + sx * q(20), ry + sy * q(50), rx + sx * q(9), ry + sy * q(66)); g.stroke();
         break;
       case 'push':
-        g.fillStyle = 'rgba(255,255,255,0.32)';
-        g.beginPath(); g.moveTo(cx, cy - q(26)); g.lineTo(cx + q(17), cy - q(6)); g.lineTo(cx + q(7), cy - q(6)); g.lineTo(cx + q(7), cy + q(25)); g.lineTo(cx - q(7), cy + q(25)); g.lineTo(cx - q(7), cy - q(6)); g.lineTo(cx - q(17), cy - q(6)); g.closePath(); g.fill();
+        this.smallArrow(cx, cy, 'rgba(255,255,255,0.32)');
         break;
       case 'chain': // a link near each tip
         g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = q(4);
@@ -1752,6 +1751,19 @@ export class Renderer {
         break;
       }
     }
+  }
+
+  /** The effect of a steel half (REQ-141), where a half block has its HP. */
+  private steelHalfSymbol(b: Block, x: number, y: number, s: number): void {
+    const slope = b.slope!, at = 0.31, cx = x + s * (slope & 1 ? 1 - at : at), cy = y + s * (slope < 2 ? 1 - at : at);
+    if (b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy') this.elementIcon(b.kind, cx, cy, s * 0.21, STEEL_ICON[b.kind]);
+    else if (b.kind === 'flare') this.steelFlare(b, cx, cy, s * 0.8);
+    else this.smallArrow(cx, cy, 'rgba(30,36,48,0.6)');
+  }
+  private smallArrow(cx: number, cy: number, color: string): void {
+    const g = this.ctx, q = px;
+    g.fillStyle = color;
+    g.beginPath(); g.moveTo(cx, cy - q(26)); g.lineTo(cx + q(17), cy - q(6)); g.lineTo(cx + q(7), cy - q(6)); g.lineTo(cx + q(7), cy + q(25)); g.lineTo(cx - q(7), cy + q(25)); g.lineTo(cx - q(7), cy - q(6)); g.lineTo(cx - q(17), cy - q(6)); g.closePath(); g.fill();
   }
 
   private drawSteelSquare(b: Block, x: number, y: number, s: number): void {
@@ -1990,8 +2002,12 @@ export class Renderer {
     if (b.kind === 'gem') { this.drawGem(b, x0, y0); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
     if (b.slope !== undefined) {
-      if (b.kind === 'steel') this.drawSteel(b, x, y, s); // angled steel: only its half (REQ-084)
-      else { this.drawHalf(b, x, y, s, row); if (b.other) this.drawHalf(b.other, x, y, s, row); }
+      for (const h of [b, b.other]) {
+        if (!h) continue;
+        if (h.kind !== 'steel' && !h.steel) { this.drawHalf(h, x, y, s, row); continue; }
+        this.drawSteel(h, x, y, s); // angled steel: only its half (REQ-084)
+        if (h.steel) this.steelHalfSymbol(h, x, y, s);
+      }
       return;
     }
     if (b.steel && b.kind === 'push') { this.drawSteel(b, x, y, s); this.pushArrow(x, y, s, 'rgba(30,36,48,0.5)'); return; } // steel push block (REQ-050)

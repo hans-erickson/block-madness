@@ -356,6 +356,26 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['. w20◤ . . 3 3 3 9 9', '.', '. . . . . . . . . . u20◤ . . 9 9', '.', '. . 9 9 . . m20◥', '.', '. . . . . . . . . . . . . l20◥'], { volley: 1, lowestRow: 7 });
     return { world: rising(w, [1, 10, 6, 13, 1, 10, 6, 13]), events: [], simulate: 5 };
   } },
+  { id: 'steelHalfKinds', name: 'Steel halves with an effect: fire, ice, heavy, flare, and push', stage: () => {
+    // Whole steel blocks above, the same kinds as halves below; then two steel halves in a square, and steel beside halves that break.
+    const L = ['', '#f', '#i', '#w', '#l', 'U'], B = ['', 'i', 'f', 'b', 'c', 'm'], row = (tok: (k: string, i: number) => string) => `. . ${L.map(tok).join(' . ')}`;
+    const w = stage([row((k) => k || '#'), '.', row((k) => `${k}◣`), '.', row((k) => `${k}◥`), '.', row((k, i) => `${k}◤${L[(i + 1) % 6]}◢`), '.', row((k, i) => `${B[i]}8◣${k}◥`)], { lowestRow: 6 });
+    return { world: w, events: [], simulate: 1 };
+  } },
+  { id: 'steelHalves', event: 'hit', name: 'Steel halves send balls sideways as fire, ice, or heavy balls, or charged to push, and never break', stage: () => {
+    const w = stage(['. #f◤ . . . . 9 9', '.', '. . . . . . 9 9 . . . . . #i◥', '.', '. . . #w◤ . . . 3 3 3 9', '.', '. . . . . . 9 9 . . . U◥'], { volley: 1, lowestRow: 7 });
+    return { world: rising(w, [1, 13, 3, 11, 1, 13, 3, 11]), events: [], simulate: 5 };
+  } },
+  { id: 'steelPair', event: 'ignite', name: 'Two steel halves in a square: fire from one side, ice from the other', stage: () => {
+    // Balls come in from both sides, and bounce back to the blocks as ice and as fire.
+    const w = flying(stage(['9 . . . . . . . . . . . . . 9', '9 . . . . . . #i◤#f◢ . . . . . . 9', '9 . . . . . . . . . . . . . 9'], { volley: 1, lowestRow: 9 }));
+    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) w.balls.push({ ...makeBall(w, 0), state: 'flying', x: cellX(7) + CELL / 2 + side * CELL * (2 + i * 1.2), y: cellY(10) + CELL / 2, vx: -side * 1494, vy: 130 });
+    return { world: w, events: [], simulate: 4 };
+  } },
+  { id: 'halfMixed', event: 'break', name: 'Steel and a breakable half share a square: once it breaks, the steel slope turns balls for good', stage: () => {
+    const w = stage(['9 . . 2◣#f◥ . . . . . . . 3◢◤ . . 9', '.', '.'], { volley: 1, lowestRow: 8 });
+    return { world: rising(w, [3, 11, 3, 11, 3, 11, 3, 11, 3, 11, 3, 11], 60), events: [], simulate: 6 };
+  } },
   { id: 'rotor', event: 'rotor', name: 'Rotating block turns', stage: () => {
     const w = stage(['. . . . . . . r20'], { volley: 5, lowestRow: 10 });
     w.launcherX = cellX(7) + CELL / 2 + 4;
@@ -1039,7 +1059,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14,
+  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, steelHalfKinds: 14, steelHalves: 14, steelPair: 14, halfMixed: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14,
   portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */

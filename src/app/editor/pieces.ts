@@ -1,7 +1,7 @@
 // The catalog of pieces (DES-001 of block-madness/level-editor): everything that can fill a cell, as data. A piece reads
 // the game's parsed token and writes the token text, and lists its properties; the palette, the inspector, and the tests
 // all work from this table, so a control exists only where a piece has that property. DOM-free.
-import { ANGLED, parseToken } from '../../sim/level';
+import { ANGLED, isSteelHalf, parseToken } from '../../sim/level';
 import { CHANNEL_DIRS, PLANE_CH, isAngled, type BlockKind, type Token } from '../../sim/types';
 
 export type Value = string | number | boolean;
@@ -83,6 +83,11 @@ const HALF_KINDS: Option[] = [
   { value: '', label: 'None' }, { value: 'b', label: 'Bomb', hint: 'Explodes, and hits the other half too.' }, { value: 'c', label: 'Chain', hint: 'Linked chain blocks take damage when it breaks.' },
   { value: 'f', label: 'Fire', hint: 'Sets the ball on fire.' }, { value: 'i', label: 'Ice', hint: 'Turns the ball to ice.' }, { value: 'w', label: 'Heavy', hint: 'The ball smashes through the next few blocks.' },
   { value: 'u', label: 'Push', hint: 'The next block the ball hits is pushed up a cell.' }, { value: 'm', label: 'Mega', hint: 'Makes the ball a Mega ball.' }, { value: 'l', label: 'Flare', hint: 'Lights a wide area on each hit.' }];
+/** The effects half a steel block can have, by the letter of the block with the same effect. */
+const STEEL_KINDS: Option[] = [
+  { value: '', label: 'None' }, { value: 'f', label: 'Fire', hint: 'Sets the ball on fire.' }, { value: 'i', label: 'Ice', hint: 'Turns the ball to ice.' }, { value: 'w', label: 'Heavy', hint: 'The ball smashes through the next few blocks.' },
+  { value: 'u', label: 'Push', hint: 'The next block the ball hits is pushed up a cell.' }, { value: 'l', label: 'Flare', hint: 'Lights a wide area on each hit.' }];
+const steelHalf = (letter: Value): string => (letter === 'u' ? 'U' : letter ? `#${letter}` : '');
 const HALF_LETTER: Partial<Record<BlockKind, string>> = { bomb: 'b', chain: 'c', fire: 'f', ice: 'i', heavy: 'w', push: 'u', mega: 'm', flare: 'l' };
 
 const poleOf = (n: number | undefined): string => (n === 1 ? '+' : '-');
@@ -157,24 +162,36 @@ export const PIECES: Piece[] = [
   numbered('harden', 'Hardening block', 'effects', 'h', 'Gains a hit point each time a block next to it breaks.', kind('harden')),
   numbered('spread', 'Spreading block', 'effects', 's', 'Grows a new block into an empty cell beside it when a different kind of block next to it breaks.', kind('spread')),
   {
-    id: 'half', name: 'Half block', group: 'blocks', about: 'Half a block, cut along a diagonal. Its slope turns balls sideways until it breaks. Two that fit together can share a square.',
+    id: 'half', name: 'Half block', group: 'blocks', about: 'Half a block, cut along a diagonal. Its slope turns balls sideways until it breaks. Two halves that fit together can share a square.',
     fields: [
       { key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }, HP, { key: 'kind', label: 'Effect', type: 'choice', options: HALF_KINDS },
-      { key: 'pair', label: 'Fill the other half', type: 'toggle', hint: 'A second half block in the same square, with its own hit points and effect.' },
-      { ...HP, key: 'hp2', label: 'Other half’s hit points', when: (p) => !!p.pair }, { key: 'kind2', label: 'Other half’s effect', type: 'choice', options: HALF_KINDS, when: (p) => !!p.pair }],
-    defaults: { corner: '0', hp: 5, kind: '', pair: false, hp2: 5, kind2: '' },
-    read: (t) => (t.t === 'block' && t.kind !== 'steel' && t.slope !== undefined
-      ? { corner: String(t.slope), hp: t.hp, kind: HALF_LETTER[t.kind] ?? '', pair: !!t.other, hp2: t.other?.hp ?? 5, kind2: (t.other && HALF_LETTER[t.other.kind]) ?? '' } : null),
-    write: (p) => `${p.kind}${p.hp}${ANGLED[Number(p.corner)]}${p.pair ? `${p.kind2}${p.hp2}${ANGLED[3 - Number(p.corner)]}` : ''}`,
+      { key: 'pair', label: 'The other half', type: 'choice', options: [{ value: '', label: 'Empty' }, { value: 'block', label: 'Half block', hint: 'With its own hit points and effect.' }, { value: 'steel', label: 'Steel', hint: 'It stays when the half block breaks.' }] },
+      { ...HP, key: 'hp2', label: 'Other half’s hit points', when: (p) => p.pair === 'block' }, { key: 'kind2', label: 'Other half’s effect', type: 'choice', options: HALF_KINDS, when: (p) => p.pair === 'block' },
+      { key: 'steel2', label: 'The steel’s effect', type: 'choice', options: STEEL_KINDS, when: (p) => p.pair === 'steel' }],
+    defaults: { corner: '0', hp: 5, kind: '', pair: '', hp2: 5, kind2: '', steel2: '' },
+    read: (t) => {
+      if (t.t !== 'block' || t.slope === undefined || isSteelHalf(t)) return null;
+      const o = t.other, steel = !!o && isSteelHalf(o);
+      return { corner: String(t.slope), hp: t.hp, kind: HALF_LETTER[t.kind] ?? '', pair: !o ? '' : steel ? 'steel' : 'block',
+        hp2: o && !steel ? o.hp : 5, kind2: (o && !steel && HALF_LETTER[o.kind]) || '', steel2: (o && steel && HALF_LETTER[o.kind]) || '' };
+    },
+    write: (p) => {
+      const c = Number(p.corner), far = ANGLED[3 - c];
+      return `${p.kind}${p.hp}${ANGLED[c]}${p.pair === 'block' ? `${p.kind2}${p.hp2}${far}` : p.pair === 'steel' ? steelHalf(p.steel2) + far : ''}`;
+    },
     flip: (p) => ({ ...p, corner: String(Number(p.corner) ^ 1) }),
   },
   // Steel
   fixed('steel', 'Steel', 'steel', '#', 'Balls bounce off it, and nothing breaks it.', (t) => t.t === 'block' && t.kind === 'steel' && t.slope === undefined && !t.lamp && !t.beacon),
   {
-    id: 'angled', name: 'Angled steel', group: 'steel', about: 'Half a steel block, cut along a diagonal. Its slope turns a ball a quarter turn.',
-    fields: [{ key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }],
-    defaults: { corner: '0' },
-    read: (t) => (t.t === 'block' && t.kind === 'steel' && t.slope !== undefined ? { corner: String(t.slope) } : null), write: (p) => ANGLED[Number(p.corner)],
+    id: 'angled', name: 'Angled steel', group: 'steel', about: 'Half a steel block, cut along a diagonal. Its slope turns a ball a quarter turn. For steel beside a half block that breaks, use the piece Half block.',
+    fields: [{ key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }, { key: 'kind', label: 'Effect', type: 'choice', options: STEEL_KINDS },
+      { key: 'pair', label: 'Fill the other half', type: 'toggle', hint: 'With steel that can have another effect.' },
+      { key: 'kind2', label: 'Other half’s effect', type: 'choice', options: STEEL_KINDS, when: (p) => !!p.pair }],
+    defaults: { corner: '0', kind: '', pair: false, kind2: '' },
+    read: (t) => (t.t === 'block' && t.slope !== undefined && isSteelHalf(t)
+      ? { corner: String(t.slope), kind: HALF_LETTER[t.kind] ?? '', pair: !!t.other, kind2: (t.other && HALF_LETTER[t.other.kind]) ?? '' } : null),
+    write: (p) => `${steelHalf(p.kind)}${ANGLED[Number(p.corner)]}${p.pair ? steelHalf(p.kind2) + ANGLED[3 - Number(p.corner)] : ''}`,
     flip: (p) => ({ ...p, corner: String(Number(p.corner) ^ 1) }),
   },
   {
@@ -183,10 +200,10 @@ export const PIECES: Piece[] = [
       { value: 'fire', label: 'Fire', hint: 'Blocks the ball hits burn.' }, { value: 'ice', label: 'Ice', hint: 'Blocks the ball hits freeze and take double damage.' },
       { value: 'heavy', label: 'Heavy', hint: 'The ball smashes through the next few blocks.' }, { value: 'flare', label: 'Flare', hint: 'Lights a wide area on each hit.' }] }],
     defaults: { element: 'fire' },
-    read: (t) => { if (t.t !== 'block' || !t.steel) return null; const e = Object.keys(ELEMENT).find((k) => ELEMENT[k].kind === t.kind); return e ? { element: e } : null; },
+    read: (t) => { if (t.t !== 'block' || !t.steel || t.slope !== undefined) return null; const e = Object.keys(ELEMENT).find((k) => ELEMENT[k].kind === t.kind); return e ? { element: e } : null; },
     write: (p) => ELEMENT[String(p.element)].tok,
   },
-  fixed('steelPush', 'Steel push block', 'steel', 'U', 'Never breaks, and charges every ball that hits it: the next block the ball hits is pushed up a cell.', (t) => t.t === 'block' && t.kind === 'push' && !!t.steel),
+  fixed('steelPush', 'Steel push block', 'steel', 'U', 'Never breaks, and charges every ball that hits it: the next block the ball hits is pushed up a cell.', (t) => t.t === 'block' && t.kind === 'push' && !!t.steel && t.slope === undefined),
   {
     id: 'steelRotor', name: 'Rotating steel', group: 'steel', about: 'Never breaks, and turns 45° each time a ball hits it. The cells above, below, left, and right of it must have no blocks.',
     fields: [wired('Each time the switch flips, the block turns 45°.')], defaults: { ch: '' },

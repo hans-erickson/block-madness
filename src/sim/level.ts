@@ -1,7 +1,7 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
 import { HEX_COLS } from './hex';
-import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type Slope, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
+import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type HalfToken, type Slope, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -14,6 +14,17 @@ const KIND_BY_PREFIX: Record<string, BlockKind> = {
 const GATE_BY_TOKEN: Record<string, GateDir> = { '^': 'up', v: 'down', '<': 'left', '>': 'right', '↗': 'ne', '↖': 'nw', '↘': 'se', '↙': 'sw' };
 /** Angled steel tokens (REQ-084): the solid half, lower-left, lower-right, upper-left, upper-right. */
 export const ANGLED = ['◣', '◢', '◤', '◥'];
+
+/** One half (REQ-141): `5◣` breaks, `f5◣` has an effect too; `◣` is steel, and `#f◣`, `#i◣`, `#w◣`, `#l◣`, and `U◣` are steel with an effect. */
+const HALF = '([bucfiwml]?[1-9][0-9]{0,3}|#[fiwl]|U|)([◣◢◤◥])';
+function halfOf(what: string, corner: string): HalfToken {
+  const slope = ANGLED.indexOf(corner) as Slope;
+  if (what === '') return { kind: 'steel', hp: 1, slope };
+  if (what === 'U') return { kind: 'push', hp: 1, slope, steel: true };
+  if (what[0] === '#') return { kind: KIND_BY_PREFIX[what[1]], hp: 1, slope, steel: true };
+  return { kind: KIND_BY_PREFIX[what[0]] ?? 'std', hp: Number(what.replace(/^[a-z]/, '')), slope };
+}
+export const isSteelHalf = (h: { kind: BlockKind; steel?: true }): boolean => h.kind === 'steel' || !!h.steel;
 
 /**
  * One cell token. Switch wiring (REQ-065): `S1` is a switch on channel 1; a `@1` suffix wires a gate
@@ -75,15 +86,15 @@ export function parseToken(tok: string): Token | null {
   if (tok === '#i') return { t: 'block', kind: 'ice', hp: 1, hidesSpinner: false, steel: true }; // steel ice block (REQ-133)
   if (tok === '#w') return { t: 'block', kind: 'heavy', hp: 1, hidesSpinner: false, steel: true }; // steel heavy block (REQ-133)
   if (tok === '#l') return { t: 'block', kind: 'flare', hp: 1, hidesSpinner: false, steel: true }; // steel flare block (REQ-133)
-  const slope = ANGLED.indexOf(tok); // angled steel, drawn as it looks (REQ-084)
-  if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
-  // Half blocks (REQ-141): `5◣`, or two that fill a cell, `5◣3◥`; with a letter in front, one with an effect: `f5◣i3◥`.
-  const half = /^([bucfiwml]?)([1-9][0-9]{0,3})([◣◢◤◥])(?:([bucfiwml]?)([1-9][0-9]{0,3})([◣◢◤◥]))?$/.exec(tok);
+  // Half blocks (REQ-141) and angled steel (REQ-084): one, or two that fill a cell.
+  const half = new RegExp(`^${HALF}(?:${HALF})?$`).exec(tok);
   if (half) {
-    const at = ANGLED.indexOf(half[3]) as Slope, t = { t: 'block' as const, kind: KIND_BY_PREFIX[half[1]] ?? 'std', hp: Number(half[2]), hidesSpinner: false, slope: at };
-    if (!half[5]) return t;
-    const fits = ANGLED.indexOf(half[6]) as Slope;
-    return at + fits === 3 ? { ...t, other: { kind: KIND_BY_PREFIX[half[4]] ?? 'std', hp: Number(half[5]), slope: fits } } : null; // only opposite halves fit together
+    const a = halfOf(half[1], half[2]);
+    if (half[4] === undefined) return { t: 'block', hidesSpinner: false, ...a };
+    const b = halfOf(half[3], half[4]);
+    if (a.slope + b.slope !== 3) return null; // only opposite halves fit together
+    const [host, other] = isSteelHalf(a) && !isSteelHalf(b) ? [b, a] : [a, b]; // a cell with something to break has it in front
+    return { t: 'block', hidesSpinner: false, ...host, other };
   }
   if (tok === 'U') return { t: 'block', kind: 'push', hp: 1, hidesSpinner: false, steel: true }; // steel push block (REQ-050)
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };

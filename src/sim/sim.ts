@@ -12,7 +12,7 @@ import {
   BALL_R, BALL_SPEED, BURN_TICK, PLANE_CH, TRAP_HITS, COOL_STEPS, MELT_MAX_STEPS, MELT_MIN_STEPS, SLAG_HP, WARM_STEPS, FALL_G, FALL_MAX, HALT_STEPS, METEOR_STEPS, CELL, CELL_INSET, COLS, DT, FIRE_INTERVAL_STEPS, LAUNCH_Y, PORTAL_R, RECALL_AFTER_STEPS,
   SPIDER_CRAWL_SPEED, SPIDER_R, SPIDER_SPEED, SPIDER_TYPES, SPINNER_DECAY_STEPS, TUNNEL_R, VISIBLE_ROWS, W,
   MIRROR_KINDS, cellX, cellY, vWallTop,
-  type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect, type Switch,
+  type Ball, type Block, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect, type Switch,
 } from './types';
 import { availableBalls, blockWithId, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
 
@@ -781,7 +781,10 @@ function heatSteel(w: World, ev: GameEvent[]): boolean {
     }
     if (cell.heat < 1) return;
     const id = newId(w);
-    w.grid[r][c] = { t: 'block', id, kind: 'std', hp: SLAG_HP, maxHp: SLAG_HP, hidesSpinner: false, webId: null, frozen: 0, burn: 0, slag: true };
+    const slag: Block = { t: 'block', id, kind: 'std', hp: SLAG_HP, maxHp: SLAG_HP, hidesSpinner: false, webId: null, frozen: 0, burn: 0, slag: true };
+    const host = w.grid[r][c] as Block, rest = host === cell ? cell.other : host;
+    if (rest) { delete rest.other; slag.slope = cell.slope; slag.other = rest; } // half of a shared cell melts to half a block of slag (REQ-141)
+    w.grid[r][c] = slag;
     ev.push({ type: 'melt', id, r, c });
     for (const b of w.balls) progress(b);
   });

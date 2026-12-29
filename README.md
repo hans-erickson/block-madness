@@ -41,7 +41,8 @@ Every level meets the HP floors in `src/levels/floors.ts` (mean HP, share of 1-H
 blocks of at least max(3, chapter) HP; both floors stop rising at 9). A `floor-bound` level from `tune-set` needs more headroom (`lowestRow`,
 `volley`). Gems must pass `easy-gem` (random play takes them in at most 10% of games) and `gem-sight` (no straight
 line from the launch line). Angled steel is written `◣ ◢ ◤ ◥` (the solid corner).
-With HP in front it is a breakable half block (`5◣`), and two that fit together share a cell (`5◣3◥`); a letter in front gives it an effect, as for whole blocks (`f5◣`).
+With HP in front it is a breakable half block (`5◣`), and two that fit together share a cell (`5◣3◥`); a letter in front gives it an effect, as for whole blocks (`f5◣`). Steel halves have effects too (`#f◣`, `#i◣`, `#w◣`, `#l◣`, `U◣`),
+and steel can share a cell with a half that breaks (`5◣◥`).
 Angled one-way gates are `↗ ↖ ↘ ↙`, the way they let balls go.
 
 ## Run

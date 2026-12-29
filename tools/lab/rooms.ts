@@ -1,6 +1,6 @@
 // Rooms: flood-fills the open space of a level's start, with angled steel as triangles, and lists each closed room.
 // Steel, doors, filters, and gates count as walls; breakable blocks and everything a ball flies through as open.
-import { isBreakable } from '../../src/sim/types';
+import { isBreakable, type Block } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
 import { options, readLevel, showBoard } from './lib';
 
@@ -15,7 +15,7 @@ for (const [board, grid] of [['front', w.grid], ['back', w.back?.grid]] as const
     const c = grid[rows - 1 - Math.floor(i / N)][Math.floor(j / N)], x = ((j % N) + 0.5) / N, y = ((i % N) + 0.5) / N;
     if (!c || PASS.has(c.t)) return false;
     if (c.t !== 'block') return true;
-    if (c.slope !== undefined && c.kind === 'steel') return [y >= x, y >= 1 - x, y <= 1 - x, y <= x][c.slope];
+    if (c.slope !== undefined) return ([c, c.other] as (Block | undefined)[]).some((h) => h && [y >= x, y >= 1 - x, y <= 1 - x, y <= x][h.slope!] && !isBreakable(h));
     return !isBreakable(c);
   };
   const seen = new Uint8Array(H * W);

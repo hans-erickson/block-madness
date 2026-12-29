@@ -31,7 +31,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
       if (tok.steel) b.steel = true;
       if (tok.hidesPush) b.hidesPush = true;
       if (tok.slope !== undefined) b.slope = tok.slope;
-      if (tok.other) b.other = { t: 'block', id: newId(w), kind: tok.other.kind, hp: tok.other.hp, maxHp: tok.other.hp, hidesSpinner: false, webId: null, frozen: 0, burn: 0, slope: tok.other.slope };
+      if (tok.other) b.other = { t: 'block', id: newId(w), kind: tok.other.kind, hp: tok.other.hp, maxHp: tok.other.hp, hidesSpinner: false, webId: null, frozen: 0, burn: 0, slope: tok.other.slope, ...(tok.other.steel ? { steel: true as const } : {}) };
       if (tok.key) b.key = tok.key;
       if (tok.lamp) b.lamp = tok.lamp;
       if (tok.beacon) b.beacon = true;

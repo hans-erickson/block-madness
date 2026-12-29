@@ -78,8 +78,13 @@ export function mechanicsOf(L: Level): string[] {
   const m = new Set<string>();
   for (const row of [...L.rows, ...(L.back ?? [])]) for (const t of row) {
     if (t.t === 'empty') continue;
-    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel && t.kind === 'fire' ? 'steelFire' : t.steel && t.kind === 'ice' ? 'steelIce' : t.steel && t.kind === 'heavy' ? 'steelHeavy' : t.steel && t.kind === 'flare' ? 'steelFlare' : t.steel ? 'rotorSteel' : t.slope !== undefined && t.kind === 'steel' ? 'angledSteel' : t.kind);
-      if (t.slope !== undefined && t.kind !== 'steel') { m.add('halfBlock'); if (t.other && t.other.kind !== 'std') m.add(t.other.kind); } }
+    if (t.t === 'block') for (const h of [t, 'other' in t ? t.other : undefined]) {
+      if (!h) continue;
+      if (h.slope !== undefined) m.add(h.kind === 'steel' || h.steel ? 'angledSteel' : 'halfBlock');
+      if ('hidesSpinner' in h && h.hidesSpinner) m.add('spinner');
+      else if (h.steel) m.add(({ fire: 'steelFire', ice: 'steelIce', heavy: 'steelHeavy', flare: 'steelFlare' } as Record<string, string>)[h.kind] ?? (h.slope !== undefined ? 'steelPush' : 'rotorSteel'));
+      else if (h.kind !== 'std' && !(h.kind === 'steel' && h.slope !== undefined)) m.add(h.kind);
+    }
     else if (t.t === 'door' && t.pole) m.add('filter');
     else if (t.t === 'door' && t.and) m.add('twoKeyDoor');
     else if (t.t === 'well' && t.pole) m.add('magnet');

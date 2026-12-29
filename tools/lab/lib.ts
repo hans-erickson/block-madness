@@ -55,7 +55,7 @@ export function cellText(c: World['grid'][number][number]): string {
   const sign = (p: number) => (p > 0 ? '+' : '-');
   switch (c.t) {
     case 'block':
-      if (c.slope !== undefined) return (c.kind === 'steel' ? '' : PREFIX[c.kind] + c.hp) + ANGLED[c.slope] + (c.other ? PREFIX[c.other.kind] + c.other.hp + ANGLED[c.other.slope!] : '');
+      if (c.slope !== undefined) return [c, c.other].map((h) => (h ? (h.kind === 'steel' ? '' : h.steel ? (h.kind === 'push' ? 'U' : '#' + PREFIX[h.kind]) : PREFIX[h.kind] + h.hp) + ANGLED[h.slope!] : '')).join('');
       if (c.kind === 'steel') return c.beacon ? 'L*' : c.lamp ? `${c.bulb ? 'B' : 'L'}@${c.lamp}` : '#';
       if (c.steel) return c.kind === 'push' ? 'U' : c.kind === 'rotor' ? 'R' : '#' + PREFIX[c.kind];
       return `${c.pole ? sign(c.pole) : c.tough ? 'k' : PREFIX[c.kind]}${c.hp}${c.key ? '!' + c.key : ''}`;

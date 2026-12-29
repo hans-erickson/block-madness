@@ -115,7 +115,7 @@ export interface Block {
   warmAt?: number;
   /** Angled steel (REQ-084) or a half block (REQ-141): the solid half's corner, 0 lower-left, 1 lower-right, 2 upper-left, 3 upper-right. */
   slope?: Slope;
-  /** The half block that fills the other half of this one's cell (REQ-141). When this one breaks, that one takes the cell. */
+  /** The half block, or half steel, that fills the other half of this one's cell (REQ-141). When this one breaks, that one takes the cell. If only one of them breaks, it is the outer one. */
   other?: Block;
   /** Slag: what a melted steel block becomes (REQ-068). */
   slag?: boolean;
@@ -415,9 +415,12 @@ export interface SpiderSpec { atShot: number; col: number; webHp: number; type: 
 /** A web that is already there when the level starts, its spider in it, holding `balls` of the player's balls (REQ-113). */
 export interface WebSpec { row: number; col: number; type: SpiderType; webHp: number; balls: number }
 
+/** Half a cell: a half block, or half a steel block (REQ-084, REQ-141). */
+export interface HalfToken { kind: BlockKind; hp: number; slope: Slope; steel?: true }
+
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: Slope; other?: { kind: BlockKind; hp: number; slope: Slope }; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: Slope; other?: HalfToken; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: LaserDir }
   | { t: 'bumper' }
@@ -704,9 +707,9 @@ export const isBreakable = (c: Cell | null | undefined): c is Block =>
   !!c && c.t === 'block' && c.kind !== 'steel' && !c.steel && c.kind !== 'gem';
 
 /** The blocks to break in a cell: one, or two when half blocks share it (REQ-141). */
-export const breakablesIn = (c: Cell | null | undefined): number => (isBreakable(c) ? (c.other ? 2 : 1) : 0);
+export const breakablesIn = (c: Cell | null | undefined): number => (isBreakable(c) ? (isBreakable(c.other) ? 2 : 1) : 0);
 /** The HP left to break in a cell, both halves together. */
-export const breakableHp = (c: Cell | null | undefined): number => (isBreakable(c) ? c.hp + (c.other?.hp ?? 0) : 0);
+export const breakableHp = (c: Cell | null | undefined): number => (isBreakable(c) ? c.hp + (isBreakable(c.other) ? c.other.hp : 0) : 0);
 
 /** Rectangle of a moving wall in sim units. */
 export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {
