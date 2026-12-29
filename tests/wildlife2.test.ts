@@ -7,25 +7,38 @@ import { hits, ids, named, play } from './wildlife-lib';
 
 describe('Bird in the Hand (49)', () => {
   const L = named('Bird in the Hand');
-  /** Hits on the shelf, in shots that leave the roof whole, over a sweep of first shots with some cages open. (A shot can also break a key and free a dove itself.) */
-  const shelf = (level: Level, free: string[]) => {
+  const isShelf = (row: number, col: number) => row === 4 && col >= 4 && col <= 10;
+  const isRoof = (row: number, col: number) => row <= 2 && col >= 3 && col <= 11;
+  /** Hits on the shelf over a sweep of first shots with some cages open; `whole`: only shots that leave the roof whole. */
+  const shelf = (level: Level, free: string[], whole = false) => {
     let n = 0;
     for (let deg = 12; deg <= 168; deg += 4) {
-      const w = createWorld(level), of = ids(w, L, (row, col) => row === 4 && col >= 4 && col <= 10);
-      const roof = ids(w, L, (row, col) => row === 1 && col >= 4 && col <= 10);
-      expect([of.size, roof.size]).toEqual([7, 3]);
+      const w = createWorld(level), of = ids(w, L, isShelf), roof = ids(w, L, isRoof);
+      expect([of.size, roof.size]).toEqual([7, 5]);
       for (const ch of free) toggleChannel(w, ch, []);
       const ev = play(w, deg);
-      const roofWhole = [...roof].every((id) => w.grid.some((row) => row.some((c) => c?.id === id)));
-      if (roofWhole && !ev.some((e) => e.type === 'tornado')) n += hits(ev, of);
+      if (whole && ![...roof].every((id) => w.grid.some((row) => row.some((c) => c?.id === id)))) continue;
+      if (!ev.some((e) => e.type === 'tornado')) n += hits(ev, of);
     }
     return n;
   };
-  it('while the roof is whole, a first shot reaches the shelf only through a dove, and either dove does it', () => {
-    expect(shelf({ ...L, birds: [] }, [])).toBe(0);
-    const shut = shelf(L, []);
-    expect(shelf(L, ['1'])).toBeGreaterThan(shut + 40);
-    expect(shelf(L, ['2'])).toBeGreaterThan(shut + 40);
+  it('the closed house keeps shots out, and either pair of doves gets balls to the shelf', () => {
+    const alone = { ...L, birds: [] };
+    expect(shelf(alone, [], true)).toBe(0);
+    const none = shelf(alone, []);
+    expect(shelf(L, ['1'])).toBeGreaterThan(none + 300);
+    expect(shelf(L, ['2'])).toBeGreaterThan(none + 300);
+  }, 60_000);
+  it('with the shoulders broken, a volley from the middle gets in too', () => {
+    // The user's note: from the middle it was nearly impossible to bounce a ball in.
+    let inside = 0;
+    for (let deg = 12; deg <= 168; deg += 4) {
+      const w = createWorld({ ...L, birds: [] }), of = ids(w, L, isShelf), roof = ids(w, L, isRoof);
+      w.grid.forEach((row, r) => row.forEach((c, i) => { if (c && roof.has(c.id) && i !== 7) w.grid[r][i] = null; }));
+      w.launcherX = 360;
+      if (hits(play(w, deg), of) > 0) inside++;
+    }
+    expect(inside).toBeGreaterThanOrEqual(8);
   }, 60_000);
 });
 

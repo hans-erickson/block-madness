@@ -35,21 +35,22 @@ describe('The Thieving Magpie (46)', () => {
 describe('Pecking Order (47)', () => {
   const L = named('Pecking Order');
   /** Hits over a sweep of first shots with some cages open, on the blocks that `key` picks: a key's channel, or 'pit'. */
-  const count = (free: string[], key: string) => {
+  const count = (free: string[], key: string, level = L) => {
     let n = 0;
     for (let deg = 12; deg <= 168; deg += 2) {
-      const w = createWorld(L), of = new Set<number>();
+      const w = createWorld(level), of = new Set<number>();
       w.grid.forEach((row) => row.forEach((c, i) => { if (c?.t === 'block' && c.kind === 'std' && (c.key ?? (i >= 6 && i <= 8 ? 'pit' : '')) === key) of.add(c.id); }));
       for (const ch of free) toggleChannel(w, ch, []);
       n += hits(play(w, deg), of);
     }
     return n;
   };
-  it('each bird opens the way to the next: the dove to the crow\'s key, the crow to the hawk\'s, and the hawk to the pit', () => {
+  it('each bird opens the way to the next: the dove to the crow\'s key, the crow to the hawks\', and the hawks to the pit', () => {
     expect(count(['1'], '2')).toBeGreaterThan(1.5 * count([], '2'));
-    expect(count([], '3')).toBe(0);
+    const alone = { ...L, birds: [] }; // one lucky first shot in 79 frees all the birds, so the closed rooms are checked without them
+    expect(count([], '3', alone)).toBe(0);
     expect(count(['2'], '3')).toBeGreaterThan(3);
-    expect(count([], 'pit')).toBe(0);
+    expect(count([], 'pit', alone)).toBe(0);
     expect(count(['3'], 'pit')).toBeGreaterThan(40);
   }, 60_000);
 });

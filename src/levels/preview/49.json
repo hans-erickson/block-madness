@@ -10,15 +10,15 @@
   },
   "lowestRow": 9,
   "madness": "mitosis",
-  "idea": "The best blocks lie on a steel shelf inside a closed house, where shots can't land. Two doves are caged under its roof, each with a key out in the open. A free dove snatches one ball a shot from the lane beside the house, or from inside, and throws it down on the shelf, where it bounces until it finds a gate in the floor. The rest of the volley works on the breakable parts of the roof, and once those are open the shots get in as well. Aim up the side lanes to feed the birds.",
-  "hint": "Concept: Bird in the Hand. Break a key to open its cage. A dove takes a ball that passes close by, even through the wall, and throws it at the shelf.",
+  "idea": "The best blocks lie on a steel shelf inside a closed house. Four doves are caged under its roof, two to a key, and the keys are out in the open. Each free dove snatches one ball a shot from the lane beside the house, or from inside, and throws it down on the shelf. The floor has only one gate, so a ball that gets in stays a while and works. The sloped shoulders of the roof are breakable too: once they are gone, balls that bounce off the side walls get in from any launch point.",
+  "hint": "Concept: Bird in the Hand. Break a key to free two doves. A dove takes a ball that passes close by, even through the wall, and throws it at the shelf. The shoulders of the house break too.",
   "rows": [
     ". . . . . . . . . . . . . . .",
-    ". . . . 20◢ # # 20 # # 20◣ . . . .",
-    ". . . ◢ K@1 . . . . . K@2 ◣ . . .",
+    ". . . . 12◢ # # 12 # # 12◣ . . . .",
+    ". . . 12◢ K@1 K@1 . . . K@2 K@2 12◣ . . .",
     ". . . # . . . . . . . # . . .",
-    ". . . # 28 28 28 28 28 28 28 # . . .",
-    ". . . # v # v # v # v # . . .",
+    ". . . # 40 40 40 40 40 40 40 # . . .",
+    ". . . # # # # v # # # # . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". 4!1 . . . . . . . . . . . 4!2 .",
@@ -29,19 +29,36 @@
     {
       "row": 17,
       "col": 4,
+      "caged": true,
       "reach": 3,
       "speed": 6,
-      "kind": "dove",
-      "caged": true
+      "kind": "dove"
+    },
+    {
+      "row": 17,
+      "col": 5,
+      "caged": true,
+      "reach": 3,
+      "speed": 6,
+      "kind": "dove"
+    },
+    {
+      "row": 17,
+      "col": 9,
+      "caged": true,
+      "reach": 3,
+      "speed": 6,
+      "dir": "left",
+      "kind": "dove"
     },
     {
       "row": 17,
       "col": 10,
+      "caged": true,
       "reach": 3,
       "speed": 6,
       "dir": "left",
-      "kind": "dove",
-      "caged": true
+      "kind": "dove"
     }
   ]
 }
