@@ -117,6 +117,7 @@ describe('chapter 13 mechanisms (REQ-072, DES-039)', () => {
     const L = named('Skeletons in the Attic');
     expect(has(L.rows, (t) => t.t === 'switch' && t.ch === '1')).toBe(false);
     expect(has(L.back!, (t) => t.t === 'switch' && t.ch === '1')).toBe(true);
+    expect(L.rows.flat().filter((t) => t.t === 'switch' && t.ch === 'F'), 'one plane switch, so a shot can avoid it').toHaveLength(1);
     const upstairs = (level: Level) => {
       let n = 0;
       for (let deg = 10; deg <= 170; deg += 2) {
