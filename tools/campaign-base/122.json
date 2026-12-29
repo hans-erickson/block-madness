@@ -2,10 +2,10 @@
   "id": "smugglers",
   "name": "Smugglers",
   "seed": 3122,
-  "volley": 16,
+  "volley": 14,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 6,
   "madness": "mitosis",
@@ -29,9 +29,10 @@
   ],
   "idea": "The big vault on the board behind has no door, only a tunnel in a steel cup whose one-way gate lets balls out but not in, so three birds have to snatch passing balls and smuggle them in over the steel.",
   "hint": "No shot can reach the vault behind, but a bird that catches a ball will fly it in through the tunnel.",
-  "meter": 0.5,
+  "meter": 0.3,
   "waive": {
-    "long-watch": "The birds' trips are the show: each ball is caught, carried to the tunnel, and thrown from inside the vault. The concept level the user kept took as long (13.5 s)."
+    "long-watch": "The birds' trips are the show: each ball is caught, carried to the tunnel, and thrown from inside the vault. The concept level the user kept took as long (13.5 s).",
+    "rare-madness": "Birds deliver one ball at a time, so quick combos are rare even with a small meter."
   },
   "rows": [
     ". . . . . . . O . . . . . . .",
@@ -41,11 +42,11 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    "7 c7 7 7 . . ◢ ^ ◣ . . 7 7 c7 7",
-    "7 c7 c7 7 . . # T # . . 7 c7 c7 7",
-    "7 c7 7 . . . # # # . . . 7 c7 7",
-    ". 7 7 . . . . . . . . . 7 7 .",
+    ". . . . . . ◢ ^ ◣ . . . . . .",
+    "10 c10 10 10 . . # T # . . 10 10 c10 10",
+    "10 c10 c10 10 . . # # # . . 10 c10 c10 10",
+    "10 c10 10 . . . . . . . . . 10 c10 10",
+    ". 10 10 . . . . . . . . . 10 10 .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
@@ -57,12 +58,12 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
     ". # # # # # # # # # # # # # .",
-    ". # 21 c21 c21 21 . . . 21 c21 c21 21 # .",
-    ". # c21 p21 . . . . . . . p21 c21 # .",
-    ". # c21 . . . . . . . . . c21 # .",
-    ". # 21 21 21 . . . . . 21 21 21 # .",
+    ". # . . . . . . . . . . . # .",
+    ". # 29 c29 c29 29 . . . 29 c29 c29 29 # .",
+    ". # c29 29 . . . . . . . 29 c29 # .",
+    ". # c29 . . . . . . . . . c29 # .",
+    ". # 29 29 p29 . . . . . p29 29 29 # .",
     ". # # # # # # # # # # # # # ."
   ]
 }

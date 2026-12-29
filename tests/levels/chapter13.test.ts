@@ -73,11 +73,33 @@ describe('chapter 13 mechanisms (REQ-072, DES-039)', () => {
     expect(into(undefined)).toBe(0); // not even off the ceiling: the gate on the cup lets balls out, not in
     expect(into(L.birds)).toBeGreaterThan(20);
   }, 20_000);
-  it('Smugglers: the tunnel is level with the highest block in the vault, so it leaves no sooner than the vault does', () => {
-    const L = named('Smugglers');
-    const tunnel = L.rows.findIndex((row) => row.some((t) => t.t === 'tunnel'));
-    expect(tunnel).toBe(L.back!.findIndex((row) => row.some((t) => t.t === 'block' && t.kind !== 'steel')));
-  });
+  it('Smugglers: birds can still hit the last vault blocks once the floor has scrolled off, since the tunnel is above them all and no spinner is in the way', () => {
+    const L = named('Smugglers'), vault = (t: Token) => t.t === 'block' && t.kind !== 'steel';
+    // A bird can't throw flatter than about 10°, so blocks in the tunnel's own row are out of its aim.
+    expect(L.rows.findIndex((row) => row.some((t) => t.t === 'tunnel'))).toBeLessThan(L.back!.findIndex((row) => row.some(vault)));
+    const steel = L.back!.map((row) => row.filter((t) => t.t === 'block' && t.kind === 'steel').length), floor = steel.lastIndexOf(Math.max(...steel));
+    const ends = L.back!.flatMap((row, r) => [2, 12].filter((c) => vault(row[c])).map((c) => [r, c]));
+    expect(ends).toHaveLength(8);
+    for (const [r, c] of ends) {
+      // Only this block is left, and the spinners that the others hid are out.
+      const w = createWorld(L);
+      let last = -1;
+      for (const [g, back] of [[w.grid, false], [w.back!.grid, true]] as const) g.forEach((row, k) => row.forEach((x, m) => {
+        if (x?.t !== 'block' || x.kind === 'steel') return;
+        if (back && k === L.lowestRow + L.back!.length - 1 - r && m === c) { x.hp = x.maxHp = 999; last = x.id; }
+        else row[m] = x.hidesSpinner ? { t: 'spinner', id: x.id, spin: 0, angle: 0 } : null;
+      }));
+      for (let shot = L.lowestRow + L.back!.length - 1 - floor; shot > 0; shot--) playShot(w, { dir: toward(20) }, 1, undefined, true);
+      expect(w.phase).toBe('aiming');
+      let aims = 0;
+      for (let deg = 30; deg <= 150; deg += 10) {
+        let hit = false, tornado = false;
+        playShot(cloneWorld(w), { dir: toward(deg) }, 1, 240 * 14, true, undefined, (ev) => { for (const e of ev) { tornado ||= e.type === 'tornado'; hit ||= !tornado && e.type === 'hit' && e.id === last; } });
+        if (hit) aims++;
+      }
+      expect(aims, `row ${r}, column ${c}`).toBeGreaterThanOrEqual(7); // of 13
+    }
+  }, 60_000);
   it('Cold Storage: balls that come back through the freezer break more than without its ice or its tunnels', () => {
     const L = named('Cold Storage');
     const breaks = (level: typeof L) => {
