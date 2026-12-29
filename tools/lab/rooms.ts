@@ -15,7 +15,7 @@ for (const [board, grid] of [['front', w.grid], ['back', w.back?.grid]] as const
     const c = grid[rows - 1 - Math.floor(i / N)][Math.floor(j / N)], x = ((j % N) + 0.5) / N, y = ((i % N) + 0.5) / N;
     if (!c || PASS.has(c.t)) return false;
     if (c.t !== 'block') return true;
-    if (c.slope !== undefined) return [y >= x, y >= 1 - x, y <= 1 - x, y <= x][c.slope];
+    if (c.slope !== undefined && c.kind === 'steel') return [y >= x, y >= 1 - x, y <= 1 - x, y <= x][c.slope];
     return !isBreakable(c);
   };
   const seen = new Uint8Array(H * W);

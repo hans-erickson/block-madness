@@ -2,14 +2,14 @@
 // order of targets. A target is a point: a column (the middle of its cell) on the level's lowest row, aimed at from wherever the launcher is.
 import { cloneWorld } from '../../src/sim/clone';
 import { PATIENT, playShot } from '../../src/sim/replay';
-import { CELL, cellY, DT, isBreakable, LAUNCH_Y, type GameEvent, type World } from '../../src/sim/types';
+import { CELL, cellY, DT, breakableHp, breakablesIn, LAUNCH_Y, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
 import { options, readLevel } from './lib';
 
 const { pos, opt } = options(['cols', 'shots', 'beam']);
 const L = readLevel(pos[0], 'slots.ts <level> --cols 1,7,13,4,10 [--shots 10] [--beam 12]');
 const cols = (opt.cols ?? '1,7,13').split(',').map(Number), max = Number(opt.shots ?? 10), beam = Number(opt.beam ?? 12);
-const left = (w: World) => { let hp = 0, n = 0; for (const row of w.grid) for (const c of row) if (isBreakable(c)) { hp += c.hp; n++; } return { hp, n }; };
+const left = (w: World) => { let hp = 0, n = 0; for (const row of w.grid) for (const c of row) { hp += breakableHp(c); n += breakablesIn(c); } return { hp, n }; };
 const shoot = (w: World, col: number, row: number, onEv?: (e: GameEvent[]) => void) => {
   const dx = (col + 0.5) * CELL - w.launcherX, dy = cellY(row) + CELL / 2 - LAUNCH_Y, n = Math.hypot(dx, dy);
   playShot(w, { dir: [dx / n, dy / n] }, 1, undefined, true, undefined, onEv, PATIENT);

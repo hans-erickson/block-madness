@@ -246,7 +246,7 @@ export class Renderer {
 
   setLevel(w: World): void {
     let m = 1;
-    for (const row of w.grid) for (const c of row) if (c && c.t === 'block' && c.kind !== 'steel' && !c.steel) m = Math.max(m, c.hp);
+    for (const row of w.grid) for (const c of row) if (c && c.t === 'block' && c.kind !== 'steel' && !c.steel) m = Math.max(m, c.hp, c.other?.hp ?? 0);
     this.maxHp = m;
     this.particles = [];
     this.flashes = [];
@@ -279,7 +279,11 @@ export class Renderer {
   /** The shape of the level being drawn: hex levels shift every other row (block-madness/hex-madness DES-005). */
   private shape: Pick<World, 'hexOdd'> = {};
   /** The center of cell (r, c). */
-  mid(r: number, c: number): { x: number; y: number } { return { x: centerX(this.shape, r, c), y: centerY(r) }; }
+  /** The middle of a cell, or of the half of it whose solid corner is `slope` (REQ-141). */
+  mid(r: number, c: number, slope?: number): { x: number; y: number } {
+    const d = slope === undefined ? 0 : CELL * 0.19;
+    return { x: centerX(this.shape, r, c) + (slope! & 1 ? d : -d), y: centerY(r) + (slope! < 2 ? d : -d) };
+  }
   flashLine(kind: LaserDir, r: number, c: number): void {
     if (this.shape.hexOdd !== undefined) {
       // Across, or along a slanted line of hexagons.
@@ -704,7 +708,7 @@ export class Renderer {
         const rr = Math.floor((bottom - ny) / CELL), cc = Math.floor(nx / CELL);
         if (nx < 0 || nx >= W || rr < 0 || rr >= grid.length) break;
         const hit = grid[rr][cc];
-        if (hit && !(rr === r && cc === c) && !(hit.t === 'block' && hit.slope !== undefined && !inSlope(hit.slope, nx / CELL - cc, (ny - cellY(rr)) / CELL))) break;
+        if (hit && !(rr === r && cc === c) && !(hit.t === 'block' && hit.slope !== undefined && !hit.other && !inSlope(hit.slope, nx / CELL - cc, (ny - cellY(rr)) / CELL))) break;
         x = nx; y = ny;
       }
       rays.push([{ x0: sx, y0: sy, x1: x, y1: y, d0: 0, d1: d }]);
@@ -1265,6 +1269,7 @@ export class Renderer {
       if (!cell) return;
       const x = cell as unknown as Record<string, unknown>;
       parts.push(`${r},${c},${cell.id},${x.hp ?? ''},${x.turn ?? ''},${x.open ?? ''},${x.dir ?? ''},${x.off ?? ''},${x.pole ?? ''},${x.frozen ?? ''},${(x.burn as number) > 0},${cell.t === 'spinner' ? `${cell.angle.toFixed(1)},${(this.spinGlow.get(cell.id) ?? 0).toFixed(2)}` : ''},${Math.round(((x.heat as number) ?? 0) * 8)}`);
+      if (cell.t === 'block' && cell.other) parts.push(`${cell.other.id},${cell.other.hp},${cell.other.frozen},${cell.other.burn > 0}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
@@ -1683,6 +1688,35 @@ export class Renderer {
     g.beginPath(); g.moveTo(a[0] + ox, a[1] + oy); g.lineTo(c[0] + ox, c[1] + oy); g.stroke();
   }
 
+  /** A breakable half block (REQ-141): a triangle in the block's color, a little short of the diagonal so that two in a cell read as two, with its HP. */
+  private drawHalf(b: Block, x: number, y: number, s: number, row: number): void {
+    const g = this.ctx, slope = b.slope!, sx = slope & 1 ? -1 : 1, sy = slope < 2 ? -1 : 1; // from the solid corner into the cell
+    const rx = slope & 1 ? x + s : x, ry = slope < 2 ? y + s : y;
+    const path = (inset: number) => { // inset from all three sides
+      const leg = s - px(5) - inset * (2 + Math.SQRT2), ox = rx + sx * inset, oy = ry + sy * inset, k = px(9);
+      g.beginPath();
+      g.moveTo(ox + sx * leg / 2, oy);
+      g.arcTo(ox, oy, ox, oy + sy * leg / 2, k);
+      g.arcTo(ox, oy + sy * leg, ox + sx * leg / 2, oy + sy * leg / 2, k * 0.4);
+      g.arcTo(ox + sx * leg, oy, ox + sx * leg / 2, oy, k * 0.4);
+      g.closePath();
+    };
+    g.fillStyle = blockColor(b, this.maxHp);
+    path(0); g.fill();
+    // A light edge on the slope, so that the way balls leave it can be read at a glance.
+    const e = s - px(7);
+    g.lineCap = 'round'; g.lineWidth = px(3); g.strokeStyle = 'rgba(255,255,255,0.45)';
+    g.beginPath(); g.moveTo(rx + sx * (e - px(9)), ry + sy * px(7)); g.lineTo(rx + sx * px(7), ry + sy * (e - px(9))); g.stroke();
+    const cx = rx + sx * s * 0.31, cy = ry + sy * s * 0.31;
+    if (b.frozen > 0) {
+      g.fillStyle = `rgba(190,235,255,${b.frozen === 1 ? 0.28 : 0.55})`; path(0); g.fill();
+      g.strokeStyle = `rgba(255,255,255,${b.frozen === 1 ? 0.45 : 0.9})`; g.lineWidth = px(3); path(px(3)); g.stroke();
+    }
+    if (b.burn > 0) this.flames(cx - s * 0.3, cy - s * 0.3, s * 0.6, b.id);
+    if (row === 1 && !this.onBack) { g.strokeStyle = `rgba(255,59,85,${0.55 + 0.45 * Math.sin(this.time * 8)})`; g.lineWidth = px(6); path(px(3)); g.stroke(); }
+    if (!this.onBack) this.text(String(b.hp), cx, cy + px(2), px(b.hp >= 100 ? 25 : b.hp >= 10 ? 32 : 37), PAL.text);
+  }
+
   private drawSteelSquare(b: Block, x: number, y: number, s: number): void {
     const g = this.ctx, q = px, t = this.time;
     const grad = g.createLinearGradient(x, y, x + s, y + s);
@@ -1918,7 +1952,11 @@ export class Renderer {
     if (b.kind === 'rotor') { this.drawRotor(b, x0, y0, row); if (b.ch) this.badge(x0 + CELL / 2, y0 + CELL / 2, b.ch); return; }
     if (b.kind === 'gem') { this.drawGem(b, x0, y0); return; }
     const x = x0 + CELL_INSET, y = y0 + CELL_INSET, s = CELL - 2 * CELL_INSET;
-    if (b.slope !== undefined) { this.drawSteel(b, x, y, s); return; } // angled steel: only its half (REQ-084)
+    if (b.slope !== undefined) {
+      if (b.kind === 'steel') this.drawSteel(b, x, y, s); // angled steel: only its half (REQ-084)
+      else { this.drawHalf(b, x, y, s, row); if (b.other) this.drawHalf(b.other, x, y, s, row); }
+      return;
+    }
     if (b.steel && b.kind === 'push') { this.drawSteel(b, x, y, s); this.pushArrow(x, y, s, 'rgba(30,36,48,0.5)'); return; } // steel push block (REQ-050)
     if (b.steel && (b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy')) {
       // Steel fire, ice, and heavy blocks (REQ-126, REQ-133): a small colored icon on steel.

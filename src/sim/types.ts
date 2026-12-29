@@ -88,6 +88,8 @@ export const MAX_EVENTS_PER_STEP = 10000;
 export type BlockKind =
   | 'std' | 'bomb' | 'steel' | 'push' | 'harden' | 'spread' | 'chain' | 'fire' | 'ice' | 'heavy' | 'web' | 'mega' | 'rotor' | 'flare' | 'gem' | 'jar' | 'moon';
 
+export type Slope = 0 | 1 | 2 | 3;
+
 export interface Block {
   t: 'block';
   id: number;
@@ -111,8 +113,10 @@ export interface Block {
   heat?: number;
   heatPool?: number;
   warmAt?: number;
-  /** Angled steel (REQ-084): the solid half's corner, 0 lower-left, 1 lower-right, 2 upper-left, 3 upper-right. */
-  slope?: 0 | 1 | 2 | 3;
+  /** Angled steel (REQ-084) or a half block (REQ-141): the solid half's corner, 0 lower-left, 1 lower-right, 2 upper-left, 3 upper-right. */
+  slope?: Slope;
+  /** The half block that fills the other half of this one's cell (REQ-141). When this one breaks, that one takes the cell. */
+  other?: Block;
   /** Slag: what a melted steel block becomes (REQ-068). */
   slag?: boolean;
   /** Key block (REQ-088): its channel toggles once, when the last block with this key breaks. */
@@ -407,7 +411,7 @@ export interface WebSpec { row: number; col: number; type: SpiderType; webHp: nu
 
 export type Token =
   | { t: 'empty' }
-  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: 0 | 1 | 2 | 3; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
+  | { t: 'block'; kind: BlockKind; hp: number; hidesSpinner: boolean; hidesPush?: true; ch?: string; steel?: true; slope?: Slope; other?: { hp: number; slope: Slope }; key?: string; tough?: true; pole?: Pole; lamp?: string; bulb?: true; beacon?: true }
   | { t: 'pickup'; money?: true; pole?: Pole }
   | { t: 'laser'; dir: LaserDir }
   | { t: 'bumper' }
@@ -599,7 +603,7 @@ export type GameEvent = (
   | { type: 'hit'; id: number }
   | { type: 'dmg'; r: number; c: number; amount: number }
   | { type: 'ignite'; r: number; c: number }
-  | { type: 'break'; id: number; kind: BlockKind; r: number; c: number; /** Melted steel, which pays mad money (REQ-082). */ slag?: true }
+  | { type: 'break'; id: number; kind: BlockKind; r: number; c: number; /** Melted steel, which pays mad money (REQ-082). */ slag?: true; slope?: Slope }
   | { type: 'pickup'; r: number; c: number }
   | { type: 'bonusCoin'; r: number; c: number }
   | { type: 'bomb'; r: number; c: number }
@@ -692,6 +696,11 @@ export type GameEvent = (
 /** Blocks that count toward clearing and failing; not steel, rotating steel, or gems (REQ-016, REQ-074). */
 export const isBreakable = (c: Cell | null | undefined): c is Block =>
   !!c && c.t === 'block' && c.kind !== 'steel' && !c.steel && c.kind !== 'gem';
+
+/** The blocks to break in a cell: one, or two when half blocks share it (REQ-141). */
+export const breakablesIn = (c: Cell | null | undefined): number => (isBreakable(c) ? (c.other ? 2 : 1) : 0);
+/** The HP left to break in a cell, both halves together. */
+export const breakableHp = (c: Cell | null | undefined): number => (isBreakable(c) ? c.hp + (c.other?.hp ?? 0) : 0);
 
 /** Rectangle of a moving wall in sim units. */
 export function wallRect(m: MovingWall): { x0: number; y0: number; x1: number; y1: number } {

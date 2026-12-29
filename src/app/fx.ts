@@ -27,7 +27,7 @@ export const EFFECTS: { [T in EventType]: FxEntry<T> | null } = {
   ignite: null,
   break: {
     name: 'Block break',
-    visual: (r, e) => { const p = r.mid(e.r, e.c); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); if (e.slag) r.smallCash(p.x, p.y, SLAG_BREAK); },
+    visual: (r, e) => { const p = r.mid(e.r, e.c, e.slope); r.burst(p.x, p.y, e.kind === 'bomb' ? '#ffb347' : `hsl(${280 + (e.id % 60)}, 80%, 65%)`, 8, e.id); if (e.slag) r.smallCash(p.x, p.y, SLAG_BREAK); },
   },
   pickup: { name: '+1 ball pickup' },
   bonusCoin: { name: 'Bonus coin', visual: (r, e) => r.bonusCoin(e.r, e.c, BONUS_COIN) },

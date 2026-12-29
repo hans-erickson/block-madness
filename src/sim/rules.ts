@@ -7,7 +7,7 @@ import {
   cellX, cellY,
   type Ball, type Block, type GameEvent, type LaserDir, type MadnessKind, type Meter, type Pole, type Spider, type Switch, type Web, type World, isBreakable,
 } from './types';
-import { blockAt, forEachCell, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
+import { blockAt, blockWithId, forEachCell, getCell, makeBall, newId, onPlane, wallOccupies } from './world';
 import { ACCEL_HEAVY, ACCEL_MAX, ACCEL_STEP, BALL_R, CHANNEL_VEC, MELT_HITS, METEOR_HEAT, PLANE_CH } from './types';
 import { SPARK_STEPS, BURN_STEPS, BURN_TICK, CHARGE_BOOST, CHARGE_FROM_PASS, FROZEN_SHOTS, HEAVY_PIERCE, MADNESS_ORDER, OVERLOAD_MULT, OVERLOAD_PASSES, SPIDER_CURL_STEPS } from './types';
 
@@ -170,10 +170,10 @@ export class Rules {
   /** `spawned` receives balls released from webs mid-step; without it they join `w.balls` directly. */
   constructor(private w: World, private ev: GameEvent[], private spawned: Ball[] | null = null) {}
 
-  damage(r: number, c: number, amount: number, source: Source): void {
+  /** Damage the block at (r, c). Half blocks that share the cell (REQ-141) each take it, unless `id` names the one it is for. */
+  damage(r: number, c: number, amount: number, source: Source, id?: number): void {
     const b = blockAt(this.w, r, c);
-    if (!b) return;
-    this.queue.push({ r, c, id: b.id, amount, source });
+    for (const x of [b, b?.other]) if (x && (id === undefined || x.id === id)) this.queue.push({ r, c, id: x.id, amount, source });
   }
 
   /** Drain the damage queue FIFO, including cascades. */
@@ -181,8 +181,8 @@ export class Rules {
     while (this.queue.length) {
       if (++this.processed > MAX_EVENTS_PER_STEP) throw new Error('damage cascade exceeded cap');
       const d = this.queue.shift()!;
-      const b = blockAt(this.w, d.r, d.c);
-      if (!b || b.id !== d.id) continue; // already broken/replaced
+      const b = blockWithId(this.w, d.r, d.c, d.id);
+      if (!b) continue; // already broken/replaced
       this.applyDamage(b, d);
     }
   }
@@ -231,11 +231,12 @@ export class Rules {
   }
 
   /** Set a block burning for BURN_STEPS (REQ-044); restarts an existing burn. */
-  ignite(r: number, c: number): void {
-    const b = blockAt(this.w, r, c);
+  ignite(r: number, c: number, id?: number): void {
+    const b = id === undefined ? blockAt(this.w, r, c) : blockWithId(this.w, r, c, id);
+    if (id === undefined && b?.other) this.ignite(r, c, b.other.id); // both halves of a shared cell (REQ-141)
     if (!b || b.kind === 'steel' || b.steel || b.kind === 'gem' || b.webId !== null) return;
     if (b.kind === 'ice') { this.ev.push({ type: 'steam', r, c }); return; } // an ice block never burns (REQ-030)
-    if (b.frozen > 0) { this.shock(r, c, BURN_STEPS); return; } // fire meets ice (REQ-030)
+    if (b.frozen > 0) { this.shock(r, c, BURN_STEPS, b.id); return; } // fire meets ice (REQ-030)
     if (b.burn === 0) this.ev.push({ type: 'ignite', r, c });
     b.burn = BURN_STEPS;
   }
@@ -244,12 +245,12 @@ export class Rules {
    * Thermal shock (REQ-030): a block burning and frozen at once cracks; the fire goes out and the burn
    * still to come lands at once, doubled because the block is frozen, and a break shatters as usual.
    */
-  shock(r: number, c: number, burnSteps: number): void {
-    const b = blockAt(this.w, r, c);
+  shock(r: number, c: number, burnSteps: number, id: number): void {
+    const b = blockWithId(this.w, r, c, id);
     if (!b) return;
     b.burn = 0;
     this.ev.push({ type: 'thermalShock', r, c });
-    this.damage(r, c, Math.ceil(burnSteps / BURN_TICK), 'shock');
+    this.damage(r, c, Math.ceil(burnSteps / BURN_TICK), 'shock', id);
   }
 
   breakBlock(b: Block, r: number, c: number, source: Source = 'ball'): void {
@@ -263,10 +264,12 @@ export class Rules {
     }
     // Mad money counts blocks broken during a madness volley, or after a Mutual volley (REQ-082).
     if (w.madness.length || w.mutual.firedThisShot) w.madBreaks = (w.madBreaks ?? 0) + 1;
-    w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 }
+    const host = blockAt(w, r, c);
+    const left = host === b ? b.other : host; // the other half of a shared cell stays (REQ-141)
+    if (left) { delete left.other; w.grid[r][c] = left; } else w.grid[r][c] = b.hidesSpinner ? { t: 'spinner', id: newId(w), spin: 0, angle: 0 }
       : b.hidesPush ? { t: 'block', id: newId(w), kind: 'push', hp: 1, maxHp: 1, hidesSpinner: false, steel: true, webId: null, frozen: 0, burn: 0 }
       : null;
-    this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c, ...(b.slag ? { slag: true as const } : {}) });
+    this.ev.push({ type: 'break', id: b.id, kind: b.kind, r, c, ...(b.slag ? { slag: true as const } : {}), ...(b.slope !== undefined ? { slope: b.slope } : {}) });
     if (b.key && ![w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((x) => x?.t === 'block' && x.key === b.key))))
       this.ev.push({ type: 'keyDone', ch: b.key, on: toggleChannel(w, b.key, this.ev) }); // the last key block (REQ-088)
     if (b.hidesSpinner) this.ev.push({ type: 'spinnerReveal', r, c });
@@ -294,9 +297,10 @@ export class Rules {
     if (b.frozen > 0) {
       // A frozen block shatters: each frozen neighbor takes 2, so frozen clusters shatter in a chain (REQ-030).
       this.ev.push({ type: 'shatter', r, c });
+      if (left && left.frozen > 0) this.damage(r, c, 2, 'shatter'); // halves of one cell are neighbors (REQ-141)
       for (const [nr, nc] of orth) {
         const nb = blockAt(w, nr, nc);
-        if (nb && nb.frozen > 0 && nb.webId === null && nb.kind !== 'gem') this.damage(nr, nc, 2, 'shatter');
+        for (const x of [nb, nb?.other]) if (x && x.frozen > 0 && x.webId === null && x.kind !== 'gem') this.damage(nr, nc, 2, 'shatter', x.id);
       }
     }
     for (const [nr, nc] of orth) {
@@ -534,16 +538,16 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         const colored = b.kind === 'fire' || b.kind === 'ice' || b.kind === 'heavy';
         const madMeteor = ball.meteor > 0;
         const heavyPierce = ball.mutation === 'heavy' && ball.pierce > 0;
-        rules.damage(k.r, k.c, amount, 'ball');
+        rules.damage(k.r, k.c, amount, 'ball', b.id);
         rules.drain();
-        const still = blockAt(w, k.r, k.c);
-        if (still && still.id === b.id) {
+        const still = blockWithId(w, k.r, k.c, b.id);
+        if (still) {
           if (element === 'ice' && still.kind === 'fire') ev.push({ type: 'steam', r: k.r, c: k.c }); // a fire block never freezes (REQ-030)
           else if (element === 'ice') {
             still.frozen = FROZEN_SHOTS;
-            if (still.burn > 0) { rules.shock(k.r, k.c, still.burn); rules.drain(); } // ice meets fire (REQ-030)
+            if (still.burn > 0) { rules.shock(k.r, k.c, still.burn, still.id); rules.drain(); } // ice meets fire (REQ-030)
           }
-          if (element === 'fire' || ball.mad.includes('magma')) { rules.ignite(k.r, k.c); rules.drain(); }
+          if (element === 'fire' || ball.mad.includes('magma')) { rules.ignite(k.r, k.c, b.id); rules.drain(); }
         }
         if (colored) {
           ball.mutation = b.kind as 'fire' | 'ice' | 'heavy';
@@ -554,8 +558,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         if (heavyPierce) {
           // The heavy ball smashes through; the block crumbles (REQ-030).
           ball.pierce -= 1;
-          const left = blockAt(w, k.r, k.c);
-          ev.push({ type: 'crumble', r: k.r, c: k.c, broke: !left || left.id !== b.id });
+          ev.push({ type: 'crumble', r: k.r, c: k.c, broke: !blockWithId(w, k.r, k.c, b.id) });
           return 'pass';
         }
         return 'reflect';

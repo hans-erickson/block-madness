@@ -8,12 +8,12 @@ import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
 import { PATIENT, playShot, type ShotInput } from '../src/sim/replay';
 import { Rng } from '../src/sim/rng';
-import { isBreakable, type Level, type World } from '../src/sim/types';
+import { breakableHp, breakablesIn, type Level, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 export interface ModelOpts { trials?: number; k?: number; noise?: number; seed?: number; recall?: boolean }
 
-const left = (w: World) => { let s = 0; for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
+const left = (w: World) => { let s = 0; for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) s += breakableHp(c) + 2 * breakablesIn(c); return s; };
 const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
 
 /**

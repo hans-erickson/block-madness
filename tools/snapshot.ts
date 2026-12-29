@@ -4,11 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ReplayDiverged, isSnapshot, restoreSnapshot } from '../src/sim/snapshot';
 import { step } from '../src/sim/sim';
-import { DT, isBreakable, type GameEvent, type World } from '../src/sim/types';
+import { DT, breakableHp, type GameEvent, type World } from '../src/sim/types';
 
 const left = (w: World) => {
   let s = 0;
-  for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp;
+  for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) s += breakableHp(c);
   return s;
 };
 const f = (n: number) => n.toFixed(1);

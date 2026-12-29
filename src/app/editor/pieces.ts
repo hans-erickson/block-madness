@@ -75,6 +75,9 @@ const POLES: Option[] = [{ value: '+', label: '+', hint: 'Plus' }, { value: '-',
 const POLE: Field = { key: 'pole', label: 'Side', type: 'buttons', options: POLES };
 const ONOFF: Field = { key: 'start', label: 'At the start', type: 'buttons', options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], when: (p) => !!p.ch };
 
+const CORNERS: Option[] = [
+      { value: '2', label: '◤', hint: 'Upper left' }, { value: '3', label: '◥', hint: 'Upper right' }, { value: '0', label: '◣', hint: 'Lower left' }, { value: '1', label: '◢', hint: 'Lower right' }];
+
 const poleOf = (n: number | undefined): string => (n === 1 ? '+' : '-');
 const at = (p: Props) => (p.ch ? `@${p.ch}` : '');
 const bang = (p: Props) => (p.key ? `!${p.key}` : '');
@@ -88,7 +91,7 @@ function numbered(id: string, name: string, group: GroupId, prefix: string, abou
   };
 }
 const kind = (k: BlockKind) => (b: BlockT) => b.kind === k;
-const plain = (b: BlockT) => b.kind === 'std' && !b.hidesSpinner && !b.tough && !b.pole;
+const plain = (b: BlockT) => b.kind === 'std' && b.slope === undefined && !b.hidesSpinner && !b.tough && !b.pole;
 
 /** A piece without properties. */
 const fixed = (id: string, name: string, group: GroupId, tok: string, about: string, is: (t: Token) => boolean): Piece =>
@@ -146,14 +149,24 @@ export const PIECES: Piece[] = [
   },
   numbered('harden', 'Hardening block', 'effects', 'h', 'Gains a hit point each time a block next to it breaks.', kind('harden')),
   numbered('spread', 'Spreading block', 'effects', 's', 'Grows a new block into an empty cell beside it when a different kind of block next to it breaks.', kind('spread')),
+  {
+    id: 'half', name: 'Half block', group: 'blocks', about: 'Half a block, cut along a diagonal. Its slope turns balls sideways until it breaks. Two that fit together can share a square.',
+    fields: [
+      { key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }, HP,
+      { key: 'pair', label: 'Fill the other half', type: 'toggle', hint: 'A second half block in the same square, with its own hit points.' },
+      { ...HP, key: 'hp2', label: 'Other half’s hit points', when: (p) => !!p.pair }],
+    defaults: { corner: '0', hp: 5, pair: false, hp2: 5 },
+    read: (t) => (t.t === 'block' && t.kind === 'std' && t.slope !== undefined ? { corner: String(t.slope), hp: t.hp, pair: !!t.other, hp2: t.other?.hp ?? 5 } : null),
+    write: (p) => `${p.hp}${ANGLED[Number(p.corner)]}${p.pair ? `${p.hp2}${ANGLED[3 - Number(p.corner)]}` : ''}`,
+    flip: (p) => ({ ...p, corner: String(Number(p.corner) ^ 1) }),
+  },
   // Steel
   fixed('steel', 'Steel', 'steel', '#', 'Balls bounce off it, and nothing breaks it.', (t) => t.t === 'block' && t.kind === 'steel' && t.slope === undefined && !t.lamp && !t.beacon),
   {
     id: 'angled', name: 'Angled steel', group: 'steel', about: 'Half a steel block, cut along a diagonal. Its slope turns a ball a quarter turn.',
-    fields: [{ key: 'corner', label: 'Solid corner', type: 'buttons', options: [
-      { value: '2', label: '◤', hint: 'Upper left' }, { value: '3', label: '◥', hint: 'Upper right' }, { value: '0', label: '◣', hint: 'Lower left' }, { value: '1', label: '◢', hint: 'Lower right' }] }],
+    fields: [{ key: 'corner', label: 'Solid corner', type: 'buttons', options: CORNERS }],
     defaults: { corner: '0' },
-    read: (t) => (t.t === 'block' && t.slope !== undefined ? { corner: String(t.slope) } : null), write: (p) => ANGLED[Number(p.corner)],
+    read: (t) => (t.t === 'block' && t.kind === 'steel' && t.slope !== undefined ? { corner: String(t.slope) } : null), write: (p) => ANGLED[Number(p.corner)],
     flip: (p) => ({ ...p, corner: String(Number(p.corner) ^ 1) }),
   },
   {

@@ -5,7 +5,7 @@ import { Rng } from './rng';
 import {
   BALL_R, CELL, COLS, LAUNCH_Y, meterCap, SPIDER_HANG_Y, SPIDER_TYPES, VISIBLE_ROWS, W, cellX, cellY, vWallTop, wallRect, typeWebHp, PLANE_CH,
   type MadnessKind, type Meter, type SpiderType,
-  type Ball, type Block, type Cell, type GameEvent, type Level, type Portal, type Spider, type World, isBreakable,
+  type Ball, type Block, type Cell, type GameEvent, type Level, type Portal, type Spider, type World, breakableHp, breakablesIn, isBreakable,
 } from './types';
 
 /** One meter per madness type of the level (DES-011). */
@@ -31,6 +31,7 @@ export function tokenToCell(w: World, tok: Level['rows'][number][number]): Cell 
       if (tok.steel) b.steel = true;
       if (tok.hidesPush) b.hidesPush = true;
       if (tok.slope !== undefined) b.slope = tok.slope;
+      if (tok.other) b.other = { t: 'block', id: newId(w), kind: 'std', hp: tok.other.hp, maxHp: tok.other.hp, hidesSpinner: false, webId: null, frozen: 0, burn: 0, slope: tok.other.slope };
       if (tok.key) b.key = tok.key;
       if (tok.lamp) b.lamp = tok.lamp;
       if (tok.beacon) b.beacon = true;
@@ -166,12 +167,16 @@ export function spawnSpiders(w: World, events: GameEvent[]): void {
   }
 }
 
+/** Every cell with something in it; where two half blocks share one (REQ-141), each half in turn. */
 export function forEachCell(w: World, fn: (cell: Cell, r: number, c: number) => void): void {
   for (let r = 0; r < w.grid.length; r++) {
     const row = w.grid[r];
     for (let c = 0; c < COLS; c++) {
       const cell = row[c];
-      if (cell) fn(cell, r, c);
+      if (!cell) continue;
+      const other = cell.t === 'block' ? cell.other : undefined;
+      fn(cell, r, c);
+      if (other) fn(other, r, c);
     }
   }
 }
@@ -192,7 +197,7 @@ export const getCell = (w: World, r: number, c: number): Cell | null =>
 export function breakableCount(w: World): number {
   let n = 0;
   forEachCell(w, (cell) => { if (isBreakable(cell)) n++; });
-  for (const row of w.back?.grid ?? []) for (const cell of row) if (isBreakable(cell)) n++;
+  for (const row of w.back?.grid ?? []) for (const cell of row) n += breakablesIn(cell);
   return n;
 }
 
@@ -201,14 +206,14 @@ export function boardBreakables(w: World, board: 'A' | 'B'): number {
   const plane0 = !w.active; // swapPlanes may have the back rows in `grid` for a moment
   const grid = (board === 'A') === plane0 ? w.grid : w.back?.grid ?? [];
   let n = 0;
-  for (const row of grid) for (const cell of row) if (isBreakable(cell)) n++;
+  for (const row of grid) for (const cell of row) n += breakablesIn(cell);
   return n;
 }
 
 export function totalBreakableHp(w: World): number {
   let n = 0;
   forEachCell(w, (cell) => { if (isBreakable(cell)) n += cell.hp; });
-  for (const row of w.back?.grid ?? []) for (const cell of row) if (isBreakable(cell)) n += cell.hp;
+  for (const row of w.back?.grid ?? []) for (const cell of row) n += breakableHp(cell);
   return n;
 }
 
@@ -246,6 +251,12 @@ export function wallOccupies(w: World, r: number, c: number): boolean {
 export function blockAt(w: World, r: number, c: number): Block | null {
   const cell = getCell(w, r, c);
   return cell && cell.t === 'block' ? cell : null;
+}
+
+/** The block with this id at (r, c), when it is still there: with half blocks (REQ-141), either half of the cell. */
+export function blockWithId(w: World, r: number, c: number, id: number): Block | null {
+  const b = blockAt(w, r, c);
+  return b?.id === id ? b : b?.other?.id === id ? b.other : null;
 }
 
 export function makeBall(w: World, fireAt: number): Ball {

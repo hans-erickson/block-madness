@@ -14,7 +14,7 @@ import {
   MIRROR_KINDS, cellX, cellY, vWallTop,
   type Ball, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect, type Switch,
 } from './types';
-import { availableBalls, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
+import { availableBalls, blockWithId, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
 
 export { createWorld } from './world';
 
@@ -366,7 +366,7 @@ function stepWall(w: World, m: MovingWall): void {
 function push(w: World, p: PushReq, ev: GameEvent[]): void {
   const { c } = p;
   let r0 = p.r;
-  if (getCell(w, r0, c)?.id !== p.id) r0 += 1; // the hit broke the block: push what was above it
+  if (!blockWithId(w, r0, c, p.id) && getCell(w, r0, c)?.id !== p.id) r0 += 1; // the hit broke the block: push what was above it
   if (!getCell(w, r0, c)) return;
   let r1 = r0;
   while (r1 + 1 < w.grid.length && getCell(w, r1 + 1, c)) r1++;
@@ -611,7 +611,7 @@ export function step(w: World): GameEvent[] {
     forEachCell(w, (cell, r, c) => {
       if (cell.t !== 'block' || cell.burn <= 0) return;
       cell.burn -= 1;
-      if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn');
+      if (cell.burn % BURN_TICK === 0) rules.damage(r, c, 1, 'burn', cell.id);
       if (w.fuses) for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) rules.lightFuse(nr, nc); // a burning block lights a fuse line beside it (REQ-124)
     });
     if (w.fuses) rules.burnFuses();
@@ -688,7 +688,7 @@ function resolve(w: World, ev: GameEvent[]): void {
       if (cell.t !== 'block' || cell.burn <= 0) return;
       const n = Math.ceil(cell.burn / BURN_TICK);
       cell.burn = 0;
-      rules.damage(r, c, n, 'burn');
+      rules.damage(r, c, n, 'burn', cell.id);
     });
     rules.drain();
     if (pl !== frontPlane(w)) for (let k = n0; k < ev.length; k++) ev[k].plane = 1;

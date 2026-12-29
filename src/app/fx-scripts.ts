@@ -7,7 +7,7 @@ import { fire, step } from '../sim/sim';
 import { RELEASE_STEPS } from '../sim/tornado';
 import {
   BALL_R, CELL, CELL_INSET, COLS, EXPERIMENTAL_MADNESS, FROZEN_SHOTS, MADNESS_ORDER, SPIDER_R, SPIDER_TYPES, TRAP_HITS, cellX, cellY, typeWebHp,
-  type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
+  type Block, type GameEvent, type MadnessKind, type SpiderType, type TornadoCross, type World,
 } from '../sim/types';
 import { addWeb, createWorld, makeBall, newId } from '../sim/world';
 import { EFFECTS, type EventType } from './fx';
@@ -304,6 +304,31 @@ export const VIEWER: ViewerEntry[] = [
     const w = stage(['. . . . . . . . . . . . 9 9 9', '. . . ◣ . ◢ . . . . . . 9 9 9', '. . . . . . . . . . . . ◢ . .', '.', '. . . ◤ . ◥ . ◤ . . . . . . .'], { volley: 5, lowestRow: 9 });
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 3 };
+  } },
+  { id: 'halfBlock', name: 'A half block turns balls sideways until it breaks', stage: () => {
+    // REQ-141: the first balls leave ◤ to the right; once it is gone, the rest fly on to the block above.
+    const w = stage(['. . . . . . . 9', '.', '. . . . . . . 4◤ . . . 9'], { volley: 10, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 4 };
+  } },
+  { id: 'halfPair', name: 'Two half blocks share a square, each with its own HP', stage: () => {
+    // The lower half breaks first, and uncovers the slope of the upper one.
+    const w = stage(['. . . . . . . 9', '.', '. . . 9 . . . 4◥3◣ . . . 5◤12◢'], { volley: 14, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 5 };
+  } },
+  { id: 'halfDiamond', name: 'A shell of half blocks breaks open', stage: () => {
+    const w = stage(['. . . . . . 20◢ 24 24 20◣', '. . . . . . 24 + + 24', '. . . . . . 20◥ 24 24 20◤'], { volley: 30, lowestRow: 8 });
+    w.launcherX = cellX(4) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.35, y: -1 }), simulate: 30, again: { x: 0.12, y: -1 } };
+  } },
+  { id: 'halfElements', name: 'Half blocks freeze and burn one at a time, and bombs hit both', stage: () => {
+    const w = stage(['. . 6◤6◢ . . . 9◥9◣ . . . . 30◤25◢ b1 25◥30◣', '. . 120◣ . . . 8◢', '.'], { volley: 1, lowestRow: 8 });
+    const at = (r: number, c: number) => w.grid[r][c] as Block;
+    at(10, 2).frozen = FROZEN_SHOTS; at(9, 2).frozen = FROZEN_SHOTS;
+    at(10, 6).other!.burn = 4 * 240; at(9, 6).burn = 4 * 240;
+    w.launcherX = cellX(12) + CELL / 2;
+    return { world: w, events: fire(w, { x: 0.0001, y: -1 }), simulate: 4 };
   } },
   { id: 'rotor', event: 'rotor', name: 'Rotating block turns', stage: () => {
     const w = stage(['. . . . . . . r20'], { volley: 5, lowestRow: 10 });
@@ -975,6 +1000,7 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
+  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14,
   portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */

@@ -1,7 +1,7 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
 import { HEX_COLS } from './hex';
-import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
+import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type Slope, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -25,7 +25,7 @@ export function parseToken(tok: string): Token | null {
   const key = /^(.+)!([1-9])$/.exec(tok); // a key block of channel N (REQ-088)
   if (key) {
     const t = parseToken(key[1]);
-    return t?.t === 'block' && t.kind !== 'steel' && !t.steel && t.kind !== 'gem' ? { ...t, key: key[2] } : null;
+    return t?.t === 'block' && t.slope === undefined && t.kind !== 'steel' && !t.steel && t.kind !== 'gem' ? { ...t, key: key[2] } : null;
   }
   // Magnets and polarity (REQ-093..REQ-095): `+5` block, `(+)` gate, `[+]` filter, `M+` magnet, `E` electromagnet.
   const pol = /^(?:\(([+-])\)|\[([+-])\]|([+-])([1-9][0-9]{0,3})|M([+-]))$/.exec(tok);
@@ -77,6 +77,14 @@ export function parseToken(tok: string): Token | null {
   if (tok === '#l') return { t: 'block', kind: 'flare', hp: 1, hidesSpinner: false, steel: true }; // steel flare block (REQ-133)
   const slope = ANGLED.indexOf(tok); // angled steel, drawn as it looks (REQ-084)
   if (slope >= 0) return { t: 'block', kind: 'steel', hp: 1, hidesSpinner: false, slope: slope as 0 | 1 | 2 | 3 };
+  // Half blocks (REQ-141): `5◣`, or two that fill a cell, `5◣3◥`.
+  const half = /^([1-9][0-9]{0,3})([◣◢◤◥])(?:([1-9][0-9]{0,3})([◣◢◤◥]))?$/.exec(tok);
+  if (half) {
+    const at = ANGLED.indexOf(half[2]) as Slope, t = { t: 'block' as const, kind: 'std' as const, hp: Number(half[1]), hidesSpinner: false, slope: at };
+    if (!half[3]) return t;
+    const fits = ANGLED.indexOf(half[4]) as Slope;
+    return at + fits === 3 ? { ...t, other: { hp: Number(half[3]), slope: fits } } : null; // only opposite halves fit together
+  }
   if (tok === 'U') return { t: 'block', kind: 'push', hp: 1, hidesSpinner: false, steel: true }; // steel push block (REQ-050)
   if (tok === 'R') return { t: 'block', kind: 'rotor', hp: 1, hidesSpinner: false, steel: true };
   if (tok === '+') return { t: 'pickup' };

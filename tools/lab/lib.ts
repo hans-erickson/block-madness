@@ -5,7 +5,7 @@ import { cloneWorld } from '../../src/sim/clone';
 import { ANGLED, loadLevel } from '../../src/sim/level';
 import { PATIENT, playShot } from '../../src/sim/replay';
 import type { Rng } from '../../src/sim/rng';
-import { CHANNEL_DIRS, isBreakable, type GameEvent, type Level, type World } from '../../src/sim/types';
+import { CHANNEL_DIRS, breakableHp, breakablesIn, type GameEvent, type Level, type World } from '../../src/sim/types';
 
 const LEVELS = join(import.meta.dirname, '../../src/levels');
 
@@ -31,7 +31,7 @@ export function options(names: string[]): { pos: string[]; opt: Record<string, s
 
 export const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [Math.cos(a), -Math.sin(a)]; };
 
-const left = (w: World) => { let s = 0; for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2; return s; };
+const left = (w: World) => { let s = 0; for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) s += breakableHp(c) + 2 * breakablesIn(c); return s; };
 
 /** One shot of the player model (tools/human.ts): the best of 4 random aims, played with up to ±3° of error. */
 export function modelShot(w: World, rng: Rng, onEvents?: (ev: GameEvent[]) => void): void {
@@ -55,7 +55,7 @@ export function cellText(c: World['grid'][number][number]): string {
   const sign = (p: number) => (p > 0 ? '+' : '-');
   switch (c.t) {
     case 'block':
-      if (c.slope !== undefined) return ANGLED[c.slope];
+      if (c.slope !== undefined) return (c.kind === 'steel' ? '' : c.hp) + ANGLED[c.slope] + (c.other ? c.other.hp + ANGLED[c.other.slope!] : '');
       if (c.kind === 'steel') return c.beacon ? 'L*' : c.lamp ? `${c.bulb ? 'B' : 'L'}@${c.lamp}` : '#';
       if (c.steel) return c.kind === 'push' ? 'U' : c.kind === 'rotor' ? 'R' : '#' + PREFIX[c.kind];
       return `${c.pole ? sign(c.pole) : c.tough ? 'k' : PREFIX[c.kind]}${c.hp}${c.key ? '!' + c.key : ''}`;

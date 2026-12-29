@@ -8,7 +8,7 @@ import { cloneWorld } from '../src/sim/clone';
 import { loadLevel } from '../src/sim/level';
 import { playShot, replay, type Solution } from '../src/sim/replay';
 import { overlaps } from '../src/sim/physics';
-import { BALL_R, CELL, CHARGE_FROM_PASS, DT, LAUNCH_Y, PLANE_CH, W, cellX, cellY, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
+import { BALL_R, CELL, CHARGE_FROM_PASS, DT, LAUNCH_Y, PLANE_CH, W, cellX, cellY, breakableHp, breakablesIn, isBreakable, type GameEvent, type Level, type World } from '../src/sim/types';
 import { createWorld, makeBall, swapPlanes } from '../src/sim/world';
 import { Rng } from '../src/sim/rng';
 import { clearRate } from './human';
@@ -54,7 +54,7 @@ const portals = (w: World) => {
 };
 const left = (w: World) => {
   let s = 0;
-  for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) if (isBreakable(c)) s += c.hp + 2;
+  for (const row of [...w.grid, ...(w.back?.grid ?? [])]) for (const c of row) s += breakableHp(c) + 2 * breakablesIn(c);
   return s;
 };
 
@@ -78,7 +78,7 @@ export function mechanicsOf(L: Level): string[] {
   const m = new Set<string>();
   for (const row of [...L.rows, ...(L.back ?? [])]) for (const t of row) {
     if (t.t === 'empty') continue;
-    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel && t.kind === 'fire' ? 'steelFire' : t.steel && t.kind === 'ice' ? 'steelIce' : t.steel && t.kind === 'heavy' ? 'steelHeavy' : t.steel && t.kind === 'flare' ? 'steelFlare' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); }
+    if (t.t === 'block') { if (t.kind !== 'std' || t.hidesSpinner) m.add(t.hidesSpinner ? 'spinner' : t.steel && t.kind === 'fire' ? 'steelFire' : t.steel && t.kind === 'ice' ? 'steelIce' : t.steel && t.kind === 'heavy' ? 'steelHeavy' : t.steel && t.kind === 'flare' ? 'steelFlare' : t.steel ? 'rotorSteel' : t.slope !== undefined ? 'angledSteel' : t.kind); else if (t.slope !== undefined) m.add('halfBlock'); }
     else if (t.t === 'door' && t.pole) m.add('filter');
     else if (t.t === 'door' && t.and) m.add('twoKeyDoor');
     else if (t.t === 'well' && t.pole) m.add('magnet');
@@ -101,7 +101,7 @@ export function mechanicsOf(L: Level): string[] {
 }
 
 /** Pieces that shape the balls' paths (REQ-076): a level with none of them is an open field. */
-const SHAPERS = ['steel', 'angledSteel', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'emag', 'paddle', 'door', 'twoKeyDoor', 'filter', 'magnet', 'tunnel', 'channel', 'spinner', 'planes'];
+const SHAPERS = ['steel', 'angledSteel', 'halfBlock', 'rotor', 'rotorSteel', 'bumper', 'portal', 'gate', 'accel', 'well', 'emag', 'paddle', 'door', 'twoKeyDoor', 'filter', 'magnet', 'tunnel', 'channel', 'spinner', 'planes'];
 const shapes = (m: string) => SHAPERS.includes(m) || m.startsWith('wall:');
 
 const hasMutual = (L: Level) => L.madness === 'myriad' || (Array.isArray(L.madness) ? L.madness : [L.madness]).includes('mutual');

@@ -160,6 +160,9 @@ export function overlaps(w: World, ball: Ball): Found[] {
               : rectContact(ball.x, ball.y, ball.r, cx - h, cy - h, cx + h, cy + h);
           } else if (cell.slope !== undefined) {
             hit = triangleContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET, cell.slope);
+            const o = cell.other; // the half block in the rest of the cell (REQ-141)
+            const hit2 = o && triangleContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET, o.slope!);
+            if (hit2) out.push({ kind, k: { id: o.id, ...hit2, r, c, cell: o, wall: null, spider: null } });
           } else hit = rectContact(ball.x, ball.y, ball.r, x0 + CELL_INSET, y0 + CELL_INSET, x0 + CELL - CELL_INSET, y0 + CELL - CELL_INSET);
           break;
         case 'accel': kind = 'accel'; hit = circleContact(ball.x, ball.y, ball.r, cx, cy, ACCEL_R); break;
