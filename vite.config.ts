@@ -131,6 +131,9 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     strictPort: true,
+    // Scratch folders and saved notes never change the page. Watching them took nearly 9,000 of the system's file watches
+    // per server, so several servers at once (the browser tests) ran out: "ENOSPC: System limit for number of file watchers".
+    watch: { ignored: ['.tune-base', '.shots', '.npm-cache', 'snapshots', 'dist', 'playwright-report'].map((d) => join(import.meta.dirname, d, '**')) },
     // run.sh sets PORT. With a fixed port, the live-reload client doesn't fall back to ws://localhost, which from
     // another machine means that machine, and makes Firefox ask for local network access.
     ...(process.env.PORT ? { ws: { clientPort: Number(process.env.PORT) } } : {}),
