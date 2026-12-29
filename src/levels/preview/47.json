@@ -1,0 +1,52 @@
+{
+  "id": "p47",
+  "name": "Pecking Order",
+  "seed": 2047,
+  "volley": 26,
+  "meter": 0.4,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 9,
+  "madness": "mirrorTop",
+  "idea": "Three birds sit in cages, and each is worth more than the one before. Each cage is also the lid on what the next bird needs. Break the two keys in the open to free the dove: it hovers over its cup, takes one ball a shot, and throws it at the crow's key below. The crow flings balls in any direction, and some go down its own cup to the hawk's key. The hawk's cage is the lid of the deep pit in the middle, and the hawk chases balls and throws them in.",
+  "hint": "Concept: Pecking Order. Each bird can get at the key to the next cage. Start with the two keys you can reach.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "K@1 . . . . . . K@3 . . . . . . K@2",
+    ". ◣ . . . ◢ # . # ◣ . . . ◢ .",
+    ". # . . . # 9 . 9 # . . . # .",
+    "2!2 # . . . # 9 9 9 # . . . # 1!3",
+    "v ◤ . . . # 9 9 9 # . . . ◥ v",
+    ". . . . . ◥ v v v ◤ . . . . .",
+    "7 7 7 . . . . . . . . . 7 7 7",
+    "7 7 7 . . . 3!1 . 3!1 . . . 7 7 7",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "birds": [
+    {
+      "row": 17,
+      "col": 0,
+      "kind": "dove",
+      "caged": true,
+      "reach": 3,
+      "speed": 6
+    },
+    {
+      "row": 17,
+      "col": 14,
+      "kind": "crow",
+      "caged": true,
+      "dir": "left",
+      "speed": 24,
+      "reach": 1
+    },
+    {
+      "row": 17,
+      "col": 7,
+      "kind": "hawk",
+      "caged": true
+    }
+  ]
+}
