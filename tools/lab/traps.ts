@@ -1,4 +1,5 @@
 // Where balls are when tornadoes come, in level-file coordinates (row index of the file, column), over model games.
+import { isRescue } from '../../src/sim/flock';
 import { Rng } from '../../src/sim/rng';
 import { CELL } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
@@ -11,7 +12,7 @@ for (let g = 0; g < Number(opt.games ?? 8); g++) {
   const w = createWorld(L), rng = new Rng(7 + g);
   for (let s = 0; s < 14 && w.phase === 'aiming'; s++) {
     const shift = s; // rows advanced so far: one per shot (levels whose rows refill or stop are approximate)
-    modelShot(w, rng, (ev) => { for (const e of ev) if (e.type === 'tornado') for (const b of w.balls) if (b.state === 'flying') {
+    modelShot(w, rng, (ev) => { for (const e of ev) if (isRescue(e)) for (const b of w.balls) if (b.state === 'flying') {
       const gr = 19 - Math.floor(b.y / CELL), idx = L.rows.length - 1 - (gr + shift - L.lowestRow);
       const k = `${idx},${Math.floor(b.x / CELL)}`; H.set(k, (H.get(k) ?? 0) + 1); } });
   }

@@ -2,6 +2,7 @@
 // long watch offers a second shot. Deterministic: fixed sample states and a fixed sweep of angles.
 // --madness plays 24 model games a level instead, and flags one whose meter fills in too few of them (REQ-046).
 // Usage: npm run report -- <dir> [NNN…] [--json] [--madness]     (dir: campaign | preview | . for the 50-level campaign)
+import { isRescue } from '../src/sim/flock';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
@@ -216,8 +217,8 @@ export function reportLevel(L: Level, sol?: Solution): LevelReport {
       const t0 = w.time, p0 = portals(w0);
       let looped = false;
       const watch = (ev: GameEvent[]) => {
-        if (looped || !w.tornado || !ev.some((e) => e.type === 'tornado')) return;
-        const ids = new Set(w.tornado.targets);
+        if (looped || !ev.some(isRescue)) return;
+        const ids = new Set(w.tornado?.targets ?? w.flock?.birds.flatMap((d) => d.target ?? []));
         looped = w.balls.some((b) => ids.has(b.id) && b.passes >= CHARGE_FROM_PASS);
       };
       playShot(w, { dir: dir(deg) }, 1, undefined, true, undefined, watch);

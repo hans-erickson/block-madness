@@ -49,6 +49,8 @@ function spotsFor(w: World, near: { x: number; y: number }, n: number, taken: { 
   return out;
 }
 
+/** Did something just come for trapped balls: the tornado, or a flock (REQ-138, REQ-143)? */
+export const isRescue = (e: GameEvent): boolean => e.type === 'tornado' || e.type === 'starlings' || e.type === 'gulls' || e.type === 'bats';
 /** One bird rescue in this many is made by seagulls. */
 export const GULLS_ONE_IN = 8;
 /**

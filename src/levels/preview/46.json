@@ -10,6 +10,7 @@
   },
   "lowestRow": 7,
   "madness": "mirror",
+  "rescue": "birds",
   "idea": "Only one of the two big rooms is open at a time, and the switch that swaps their doors is boxed in, where no ball can get at it. A magpie can. It pecks the switch once a shot, about two seconds in, while the last balls are still on their way. So every shot starts with one room open and ends with the other, and balls that are inside when the doors shut stay in and keep working.",
   "hint": "Concept: The Thieving Magpie. The magpie can't resist its switch. Which doors are open now, and which will be open in two seconds?",
   "rows": [

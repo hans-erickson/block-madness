@@ -1,4 +1,5 @@
 // Concept levels 46 to 48, the first drafts of chapter 14 (IDEA-058, T-310): the birds matter, and do what the level says.
+import { isRescue } from '../src/sim/flock';
 import { describe, expect, it } from 'vitest';
 import { PATIENT, playShot } from '../src/sim/replay';
 import { toggleChannel } from '../src/sim/rules';
@@ -23,7 +24,7 @@ describe('The Thieving Magpie (46)', () => {
       let n = 0;
       for (let deg = 14; deg <= 166; deg += 8) {
         const w = createWorld(level), right = ids(w, L, (row, col) => row <= 3 && col >= 9);
-        for (let k = 0; k < 2 && w.phase === 'aiming'; k++) { const ev = play(w, deg); if (ev.some((e) => e.type === 'tornado')) break; n += hits(ev, right); }
+        for (let k = 0; k < 2 && w.phase === 'aiming'; k++) { const ev = play(w, deg); if (ev.some(isRescue)) break; n += hits(ev, right); }
       }
       return n;
     };
@@ -82,7 +83,7 @@ describe('Nest Egg (48)', () => {
       let n = 0;
       for (let deg = 14; deg <= 166; deg += 8) {
         const w = createWorld(level), nest = ids(w, L, inNest);
-        for (let k = 0; k < 2 && w.phase === 'aiming'; k++) { const ev = play(w, deg); if (ev.some((e) => e.type === 'tornado')) break; n += hits(ev, nest); }
+        for (let k = 0; k < 2 && w.phase === 'aiming'; k++) { const ev = play(w, deg); if (ev.some(isRescue)) break; n += hits(ev, nest); }
       }
       return n;
     };

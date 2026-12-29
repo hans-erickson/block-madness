@@ -1,0 +1,85 @@
+{
+  "id": "p53",
+  "name": "Creatures of the Night",
+  "seed": 2053,
+  "volley": 16,
+  "meter": 0.4,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 9,
+  "madness": "moonlight",
+  "rescue": "bats",
+  "midnight": true,
+  "idea": "It is dark, and only what glows or was just hit shows. Spiders come down to spin between the moon blocks, and two of them already sit in the nests with some of your balls. Two owls carry balls up to the nests and strike twice as hard. The flares light a wide area, so a shot at one first shows where the rest should go. Trapped balls are fetched by bats.",
+  "hint": "Concept: Creatures of the Night. Hit a flare to see where the nests are. The owls catch your balls and throw them hard, and the spiders are holding some of them.",
+  "rows": [
+    "o8 o8 . o8 o8 . o8 o8 o8 . o8 o8 . o8 o8",
+    "o8 . . . o8 . . . . . o8 . . . o8",
+    "o8 o8 . o8 o8 . . l8 . . o8 o8 . o8 o8",
+    ". . . . . . . . . . . . . . .",
+    ". . . # . . . . . . . # . . .",
+    "7 7 . . . o7 . . . o7 . . . 7 7",
+    "7 l7 . . . . . . . . . . . l7 7"
+  ],
+  "webs": [
+    {
+      "row": 14,
+      "col": 2,
+      "type": "standard",
+      "webHp": 10,
+      "balls": 2
+    },
+    {
+      "row": 14,
+      "col": 12,
+      "type": "standard",
+      "webHp": 10,
+      "balls": 2
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 5,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 2,
+      "col": 9,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 4,
+      "col": 2,
+      "webHp": 8,
+      "type": "standard"
+    },
+    {
+      "atShot": 5,
+      "col": 12,
+      "webHp": 8,
+      "type": "standard"
+    },
+    {
+      "atShot": 7,
+      "col": 7,
+      "webHp": 8,
+      "type": "large"
+    }
+  ],
+  "birds": [
+    {
+      "row": 12,
+      "col": 2
+    },
+    {
+      "row": 12,
+      "col": 12,
+      "dir": "left"
+    }
+  ]
+}

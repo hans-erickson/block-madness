@@ -1,4 +1,5 @@
 // Concept levels 49 to 51, drafts of chapter 14 (IDEA-058, T-311): the birds matter, and there is no dead end.
+import { isRescue } from '../src/sim/flock';
 import { describe, expect, it } from 'vitest';
 import { toggleChannel } from '../src/sim/rules';
 import type { Level } from '../src/sim/types';
@@ -18,7 +19,7 @@ describe('Bird in the Hand (49)', () => {
       for (const ch of free) toggleChannel(w, ch, []);
       const ev = play(w, deg);
       if (whole && ![...roof].every((id) => w.grid.some((row) => row.some((c) => c?.id === id)))) continue;
-      if (!ev.some((e) => e.type === 'tornado')) n += hits(ev, of);
+      if (!ev.some(isRescue)) n += hits(ev, of);
     }
     return n;
   };
@@ -77,7 +78,7 @@ describe('Bait and Switch (51)', () => {
         w.grid.forEach((row, r) => row.forEach((c, i) => { if (c?.t === 'block' && c.kind !== 'steel' && !c.steel && !(c.kind === 'web' && i === side)) w.grid[r][i] = null; }));
         for (let k = 0; k < pecks; k++) toggleChannel(w, '1', []);
         w.launcherX = x;
-        const ev = play(w, deg), storm = ev.findIndex((e) => e.type === 'tornado'), web = ev.findIndex((e) => e.type === 'webBreak');
+        const ev = play(w, deg), storm = ev.findIndex(isRescue), web = ev.findIndex((e) => e.type === 'webBreak');
         if (web >= 0 && (storm < 0 || web < storm)) broke++;
       }
       expect(broke, `web in column ${side} after ${pecks} pecks`).toBeGreaterThan(3);

@@ -1,0 +1,42 @@
+{
+  "id": "p52",
+  "name": "Turnstile Justice",
+  "seed": 2052,
+  "volley": 14,
+  "meter": 0.12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 8,
+  "madness": "myriad",
+  "rescue": "birds",
+  "idea": "Two side cells hold a third of the blocks, and their keys hide among twenty turnstiles. Every hit turns a turnstile 45 degrees, so no path stays the same for long; the twelve in the outer lanes break in time, and the eight steel ones never do. Two crows fling whatever they catch in any direction. Aim for the keys first: the open blocks in the middle can wait. Myriad brings a different madness each time.",
+  "hint": "Concept: Turnstile Justice. The keys to the two cells are out among the turnstiles, each on the far side from its cell. Every hit turns a turnstile, and the crows obey no law at all.",
+  "rows": [
+    "# 11 11 11 # 11 11 11 11 11 # 11 11 11 #",
+    "# 11 11 11 # 11 p11 11 p11 11 # 11 11 11 #",
+    "# D@1 D@1 D@1 # . . . . . # D@2 D@2 D@2 #",
+    ". . . . . . R . R . . . . . .",
+    ". r8 . r8 . . . . . . . r8 . r8 .",
+    ". . . . . R . . . R . . . . .",
+    "7 . p10 . 10!2 . . R . . 10!1 . p10 . 7",
+    ". r8 . r8 . . . . . . . r8 . r8 .",
+    ". . . . . R . . . R . . . . .",
+    "10 . 10 . 10 . . R . . 10 . 10 . 10",
+    ". r8 . r8 . . . . . . . r8 . r8 ."
+  ],
+  "birds": [
+    {
+      "row": 14,
+      "col": 2,
+      "kind": "crow"
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "dir": "left",
+      "kind": "crow"
+    }
+  ]
+}

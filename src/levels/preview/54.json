@@ -1,0 +1,147 @@
+{
+  "id": "p54",
+  "name": "Feeding Frenzy",
+  "seed": 2054,
+  "volley": 24,
+  "meter": 0.4,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 10,
+  "madness": [
+    "mitosis",
+    "mega"
+  ],
+  "rescue": "birds",
+  "idea": "Everything is hungry. Three pairs of birds are caged, and any pair makes the next cage easier to open. The crows' keys are in the pod in the middle, and crows fling balls everywhere; the hawks' keys sit low in the corners, open only toward the middle, and hawks chase balls and throw them hard; the shrikes' keys are deep in the top corners, and shrikes eat the spiders and give back the balls in their webs. Until then the spiders keep taking more of your volley.",
+  "hint": "Concept: Feeding Frenzy. Spiders take more of your balls every shot, so get some birds out early. Each cage helps you open the next.",
+  "rows": [
+    "6 6 6 . . K@2 . . . K@2 . . 6 6 6",
+    "6 3!3 6 . . . . . . . . . 6 3!3 6",
+    "6 6◤ . . . 6◢ 6 6 6 6◣ . . . 6◥ 6",
+    ". . . . . 6 3!2 . 3!2 6 . . . . .",
+    ". . . . . 6◥ 6 6 6 6◤ . . . . .",
+    ". . K@1 . . . . . . . . . K@1 . .",
+    "# # . . . . K@3 . K@3 . . . . # #",
+    "# 4!1 . . . . . . . . . . . 4!1 #",
+    "8 8◤ . . . 6◢ . . . 6◣ . . . 8◥ 8"
+  ],
+  "webs": [
+    {
+      "row": 17,
+      "col": 3,
+      "type": "large",
+      "webHp": 10,
+      "balls": 2
+    },
+    {
+      "row": 17,
+      "col": 11,
+      "type": "large",
+      "webHp": 10,
+      "balls": 2
+    },
+    {
+      "row": 17,
+      "col": 7,
+      "type": "standard",
+      "webHp": 10,
+      "balls": 2
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 4,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 1,
+      "col": 10,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 2,
+      "col": 7,
+      "webHp": 8,
+      "type": "large"
+    },
+    {
+      "atShot": 3,
+      "col": 2,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 4,
+      "col": 12,
+      "webHp": 8,
+      "type": "small"
+    },
+    {
+      "atShot": 5,
+      "col": 6,
+      "webHp": 8,
+      "type": "large"
+    },
+    {
+      "atShot": 6,
+      "col": 9,
+      "webHp": 8,
+      "type": "standard"
+    },
+    {
+      "atShot": 7,
+      "col": 4,
+      "webHp": 8,
+      "type": "standard"
+    }
+  ],
+  "birds": [
+    {
+      "row": 18,
+      "col": 5,
+      "dir": "right",
+      "kind": "crow",
+      "caged": true
+    },
+    {
+      "row": 18,
+      "col": 9,
+      "dir": "left",
+      "kind": "crow",
+      "caged": true
+    },
+    {
+      "row": 13,
+      "col": 2,
+      "dir": "right",
+      "kind": "hawk",
+      "caged": true
+    },
+    {
+      "row": 13,
+      "col": 12,
+      "dir": "left",
+      "kind": "hawk",
+      "caged": true
+    },
+    {
+      "row": 12,
+      "col": 6,
+      "dir": "right",
+      "kind": "shrike",
+      "caged": true
+    },
+    {
+      "row": 12,
+      "col": 8,
+      "dir": "left",
+      "kind": "shrike",
+      "caged": true
+    }
+  ]
+}

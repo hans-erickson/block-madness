@@ -10,6 +10,7 @@
   },
   "lowestRow": 9,
   "madness": "mirrorTop",
+  "rescue": "birds",
   "idea": "Birds sit in cages, and each is worth more than the one before. Each cage is also the lid on what the next bird needs. Break the two keys in the open to free the dove: it hovers over its cup, takes one ball a shot, and throws it at the crow's key below. The crow flings balls in any direction, and some go down its own cup to the hawks' key. The hawks' wide cage is the lid of the deep pit in the middle. Two hawks chase balls and throw them in, and with only one gate in the floor the balls stay in there and work.",
   "hint": "Concept: Pecking Order. Each bird can get at the key to the next cage. Start with the two keys you can reach.",
   "rows": [

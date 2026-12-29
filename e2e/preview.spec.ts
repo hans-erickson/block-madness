@@ -6,8 +6,8 @@ test('preview mode lists only the concept levels, all unlocked, and plays them',
   await expect(page.getByTestId('set-tag')).toHaveText(/concept preview/i);
   await page.getByTestId('play').click();
   const grid = page.getByTestId('levels-scroll');
-  await expect(grid.locator("button")).toHaveCount(16);
-  for (const n of [5, 7, 8, 9, 10, 11, 12, 17, 22, 45, 46, 47, 48, 49, 50, 51]) await expect(page.getByTestId(`level-${n}`)).toBeEnabled();
+  await expect(grid.locator("button")).toHaveCount(19);
+  for (const n of [5, 7, 8, 9, 10, 11, 12, 17, 22, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54]) await expect(page.getByTestId(`level-${n}`)).toBeEnabled();
   await expect(page.getByTestId('level-5')).toHaveText(/^5/); // numbers stay when levels are deleted
   await page.getByTestId('level-10').click();
   await expect(page.locator('.hud')).toContainText('10. Both Sides');

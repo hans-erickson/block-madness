@@ -2,6 +2,7 @@
 // Each shot: simulate K random aims (10°–170°), keep the one leaving the least HP, then play it with
 // up to ±NOISE° aim error. It lets every shot play out instead of recalling the balls. Reports the clear rate over seeded attempts.
 // Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3] [--recall] [--dir preview]
+import { isRescue } from '../src/sim/flock';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneWorld } from '../src/sim/clone';
@@ -43,7 +44,7 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       const shot: ShotInput = { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) };
       const before = w.madnessVolleys;
       let tornado = false;
-      playShot(w, shot, 1, undefined, true, undefined, (ev) => { tornado ||= ev.some((e) => e.type === 'tornado'); }, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
+      playShot(w, shot, 1, undefined, true, undefined, (ev) => { tornado ||= ev.some(isRescue); }, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
       n++;
       allShots++;
       if (tornado) tornadoShots++;

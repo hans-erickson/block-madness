@@ -1077,8 +1077,8 @@ export const VIEWER: ViewerEntry[] = [
  * is decided (REQ-053). Take an entry out once a level uses it.
  */
 export const AHEAD: Record<string, number | 'idea'> = {
-  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, steelHalfKinds: 14, steelHalves: 14, steelPair: 14, halfMixed: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14,
-  portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea', flock: 'idea', flockOne: 'idea', flockBats: 'idea', flockGulls: 'idea',
+  halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, steelHalfKinds: 14, steelHalves: 14, steelPair: 14, halfMixed: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14, flock: 14, flockOne: 14, flockBats: 14, flockGulls: 14,
+  portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

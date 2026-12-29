@@ -1,5 +1,6 @@
 // How balls get trapped: for every tornado in the player model's games, the idlest ball's last bounces, as file row,column@angle
 // (0 is right, 90 up). The same few points and angles over and over are a loop in the level's geometry.
+import { isRescue } from '../../src/sim/flock';
 import { Rng } from '../../src/sim/rng';
 import { CELL, isBreakable, VISIBLE_ROWS } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
@@ -24,7 +25,7 @@ for (let g = 0; g < Number(opt.games ?? 6); g++) {
         h.push(`${row},${Math.floor(b.x / CELL)}@${deg}`);
         hist.set(b.id, h.slice(-12));
       }
-      if (seen || !ev.some((e) => e.type === 'tornado')) return;
+      if (seen || !ev.some(isRescue)) return;
       seen = true;
       const flying = w.balls.filter((b) => b.state === 'flying').sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0));
       const blocks = w.grid.flat().filter((c) => isBreakable(c)).length;
