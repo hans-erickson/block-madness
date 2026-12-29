@@ -1,6 +1,6 @@
 // The rescue flock (REQ-143, DES-076).
 import { describe, expect, it } from 'vitest';
-import { FLOCK_MIN } from '../../src/sim/flock';
+import { FLOCK_MIN, gullsCome } from '../../src/sim/flock';
 import { hashWorld } from '../../src/sim/hash';
 import { recall, step } from '../../src/sim/sim';
 import { RELEASE_STEPS } from '../../src/sim/tornado';
@@ -10,7 +10,7 @@ import { X, lvl } from './helpers';
 
 // Steel at rows 10 and 6 of column 7 traps balls flying straight up and down; the 9s are out of their reach.
 const CAGE = ['9 . . . . . . # . . . . . . 9', '.', '.', '.', '. . . . . . . #'];
-const board = (rows = CAGE, opts: Record<string, unknown> = {}) => createWorld(lvl(rows, { lowestRow: 6, rescue: 'birds', ...opts }));
+const board = (rows = CAGE, opts: Record<string, unknown> = {}) => createWorld(lvl(rows, { lowestRow: 6, rescue: 'starlings', ...opts }));
 function trap(w: World, idle: number[]): Ball[] {
   w.phase = 'flying';
   w.balls = idle.map((n, i): Ball => ({ ...makeBall(w, 0), state: 'flying', x: X(7) + (i % 3) * 4 - 4, y: cellY(8) + CELL / 2 + i * 9, vx: 0, vy: i % 2 ? BALL_SPEED : -BALL_SPEED, idle: n, idleHits: TRAP_HITS }));
@@ -45,7 +45,7 @@ describe('the rescue flock (REQ-143)', () => {
     expect(flung.size).toBe(3);
     for (const v of flung.values()) expect(v).toBeCloseTo(BALL_SPEED, 0);
     expect(balls[0].mad).toEqual(['magma']);
-    expect([count(ev, 'flock'), count(ev, 'tornado'), count(ev, 'birdCatch'), count(ev, 'birdRelease')]).toEqual([1, 0, 3, 3]);
+    expect([count(ev, 'starlings'), count(ev, 'tornado'), count(ev, 'birdCatch'), count(ev, 'birdRelease')]).toEqual([1, 0, 3, 3]);
   });
   it('sends a whole flock for one ball, and is gone soon after', () => {
     const w = board();
@@ -74,6 +74,25 @@ describe('the rescue flock (REQ-143)', () => {
     run(w, () => w.phase !== 'flying', 5 * 240);
     expect(w.flock).toBeUndefined();
   });
+  it('on a level with birds, seagulls make about one rescue in eight, whenever it comes', () => {
+    const w = board(CAGE, { rescue: 'birds' });
+    let gulls = 0;
+    for (w.time = 0; w.time < 40_000; w.time += 5) gulls += gullsCome(w) ? 1 : 0;
+    expect(gulls / 8000).toBeGreaterThan(0.11);
+    expect(gulls / 8000).toBeLessThan(0.14);
+    // The flock that comes is the one picked, and the pick uses up none of the level's random numbers.
+    const seen = new Set<string>();
+    for (let t = 0; t < 60; t++) {
+      const v = board(CAGE, { rescue: 'birds' });
+      v.time = t * 7;
+      trap(v, [RELEASE_STEPS]);
+      const rng = v.rng.state, ev = run(v, () => !!v.flock, 240);
+      expect(v.rng.state).toBe(rng);
+      expect(count(ev, v.flock!.kind)).toBe(1);
+      seen.add(v.flock!.kind);
+    }
+    expect([...seen].sort()).toEqual(['gulls', 'starlings']);
+  });
   it('is deterministic', () => {
     const go = () => { const w = board(); trap(w, [RELEASE_STEPS - 5, 6 * 240, 6 * 240]); for (let i = 0; i < 5 * 240; i++) step(w); return hashWorld(w); };
     expect(go()).toBe(go());
@@ -82,7 +101,7 @@ describe('the rescue flock (REQ-143)', () => {
     const shut = board(['# # # . . . . #', '# 9 # . . . . .', '# # # . . . . .', '.', '. . . . . . . #']);
     trap(shut, [RELEASE_STEPS - 5]);
     const ev = run(shut, () => shut.balls.some((b) => b.state === 'falling'), 240);
-    expect([count(ev, 'freed'), count(ev, 'flock')]).toEqual([1, 0]);
+    expect([count(ev, 'freed'), count(ev, 'starlings')]).toEqual([1, 0]);
     const usual = board(CAGE, { rescue: undefined });
     trap(usual, [RELEASE_STEPS - 5]);
     run(usual, () => !!usual.tornado, 240);

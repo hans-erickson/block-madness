@@ -1,6 +1,7 @@
 // The rescue flock (REQ-143, DES-076): on a level that names it, birds or bats come for trapped balls instead of
 // the tornado. One takes each ball and carries it to its own spot in sight of a block; the rest wheel about meanwhile.
 import { rotate } from './math';
+import { Rng } from './rng';
 import { drop, fling, releaseSpots } from './tornado';
 import { CELL, DT, W, cellY, type Ball, type Flock, type FlockBird, type FlockKind, type GameEvent, type World } from './types';
 import { newId } from './world';
@@ -48,8 +49,16 @@ function spotsFor(w: World, near: { x: number; y: number }, n: number, taken: { 
   return out;
 }
 
+/** One bird rescue in this many is made by seagulls. */
+export const GULLS_ONE_IN = 8;
+/**
+ * Whether seagulls come this time. The level's own random numbers start the same in every attempt, so the moment is mixed
+ * in; they are not used up, and a replay still matches (REQ-036).
+ */
+export const gullsCome = (w: World): boolean => new Rng(w.rng.state ^ Math.imul(w.time + 1, 0x9e3779b1)).int(GULLS_ONE_IN) === 0;
+
 /** Call the flock for these balls. False if there is nowhere to take them. */
-export function summonFlock(w: World, group: Ball[], at: { x: number; y: number }, kind: FlockKind, ev: GameEvent[]): boolean {
+export function summonFlock(w: World, group: Ball[], at: { x: number; y: number }, rescue: FlockKind | 'birds', ev: GameEvent[]): boolean {
   const spots = spotsFor(w, at, group.length);
   if (!spots.length) return false;
   const side = at.x < W / 2 ? -1 : 1, n = Math.max(FLOCK_MIN, group.length + FLOCK_SPARE);
@@ -62,9 +71,10 @@ export function summonFlock(w: World, group: Ball[], at: { x: number; y: number 
     const b = group[i];
     birds.push({ id: newId(w), x, y, vx: -side * FLOCK_SPEED, vy: 0, dir: side < 0 ? 1 : -1, ball: null, ox: o.x, oy: o.y, ...(b ? { target: b.id, aim: { x: b.x, y: b.y }, dest: spots[i] } : {}) });
   }
+  const kind = rescue !== 'birds' ? rescue : gullsCome(w) ? 'gulls' : 'starlings';
   w.flock = { kind, side, x: at.x, y: at.y, t: 0, birds };
   w.tornadoes = (w.tornadoes ?? 0) + 1;
-  ev.push({ type: kind === 'bats' ? 'bats' : 'flock', x: birds[0].x, y: at.y });
+  ev.push({ type: kind, x: birds[0].x, y: at.y });
   return true;
 }
 

@@ -432,7 +432,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
       ...(webs.length ? { webs } : {}),
       ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),
-      ...(json.rescue === 'birds' || json.rescue === 'bats' ? { rescue: json.rescue } : {}),
+      ...(json.rescue === 'birds' || json.rescue === 'starlings' || json.rescue === 'gulls' || json.rescue === 'bats' ? { rescue: json.rescue } : {}),
       ...(json.midnight ? { midnight: json.midnight } : {}),
       ...(json.owls === true ? { owls: true } : {}),
       ...(back ? { back } : {}),

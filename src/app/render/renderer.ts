@@ -3,7 +3,7 @@ import { HEX_R, HEX_W, centerX, centerY, rowLength } from '../../sim/hex';
 import {
   ACCEL_R, ACCEL_MAX, BACK_SCALE, BALL_R, BUMPER_R, CELL, GATE_HALF, GATE_VEC, isAngled, ROTOR_SIDE, CELL_INSET, COLS, LAUNCH_Y, PICKUP_R, PORTAL_R, SPIDER_R, SPINNER_R, TUNNEL_R, VISIBLE_ROWS, W,
   cellX, cellY, channelColor, PLANE_CH,
-  MIRROR_KINDS, SPARK_STEPS, type BirdKind, type Block, type Cell, type Channel, type Door, type FuseLine, type Emag, type GameEvent, type LaserDir, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
+  MIRROR_KINDS, SPARK_STEPS, type BirdKind, type FlockKind, type Block, type Cell, type Channel, type Door, type FuseLine, type Emag, type GameEvent, type LaserDir, type MadnessKind, type Paddle, type PlaneState, type Pole, type Well, type SpiderType, type World,
 } from '../../sim/types';
 import { portalCharges } from '../../sim/rules';
 import { TIMER_STEPS, switchReady } from '../../sim/rules';
@@ -160,14 +160,15 @@ const fireflyGlow = (ph: number): number => { const v = Math.sin(ph * 2.3) * 0.5
 
 /** Feathers for each kind of bird (REQ-110); plain birds are blue. */
 /** What `drawBird` needs of a bird on the board, or in a rescue flock (REQ-143). */
-type DrawnBird = Pick<NonNullable<World['birds']>[number], 'id' | 'x' | 'y' | 'dir' | 'ball' | 'trip' | 'hunt'> & { kind?: BirdKind | 'starling' | 'bat' };
-const PLUMAGE: Record<BirdKind | 'blue' | 'starling', { body: string; head: string; belly: string; far: string; near: string; beak: string; eye: string; mask?: string }> = {
+type DrawnBird = Pick<NonNullable<World['birds']>[number], 'id' | 'x' | 'y' | 'dir' | 'ball' | 'trip' | 'hunt'> & { kind?: BirdKind | 'starling' | 'gull' | 'bat' };
+const PLUMAGE: Record<BirdKind | 'blue' | 'starling' | 'gull', { body: string; head: string; belly: string; far: string; near: string; beak: string; eye: string; mask?: string }> = {
   blue: { body: '#4fa3d9', head: '#4fa3d9', belly: '#e9f5ff', far: '#2f6f9f', near: '#79c2ee', beak: '#ffb13d', eye: '#101522' },
   hawk: { body: '#c9402c', head: '#b03222', belly: '#ffdcb8', far: '#842417', near: '#ee7050', beak: '#ffd23a', eye: '#ffe98a' },
   crow: { body: '#4a4f6b', head: '#4a4f6b', belly: '#5d6384', far: '#31354c', near: '#747ba0', beak: '#b9bfd6', eye: '#ffffff' },
   dove: { body: '#e6eaf4', head: '#f6f8ff', belly: '#ffffff', far: '#b4bdd2', near: '#ffffff', beak: '#f4a6a0', eye: '#101522' },
   shrike: { body: '#a9aeba', head: '#c3c8d2', belly: '#f3e2d2', far: '#4c515e', near: '#6c7282', beak: '#30343e', eye: '#ffffff', mask: '#14161c' },
   starling: { body: '#3d4a78', head: '#4a3f78', belly: '#6f86b8', far: '#29325a', near: '#5f7cc0', beak: '#f2c94c', eye: '#ffffff' },
+  gull: { body: '#f4f7fc', head: '#ffffff', belly: '#ffffff', far: '#8d99ad', near: '#b4bfd1', beak: '#ffc02e', eye: '#101522' },
   magpie: { body: '#2f5fc4', head: '#3a3f58', belly: '#ffffff', far: '#262b40', near: '#f1f4fb', beak: '#8a90a6', eye: '#ffffff' },
 };
 
@@ -547,7 +548,36 @@ export class Renderer {
     g.fillStyle = p.eye;
     g.beginPath(); g.arc(14 * u, -6.5 * u, 1.6 * u, 0, Math.PI * 2); g.fill();
     wing(flap, p.near, 0);
+    if (d.kind === 'gull') this.drawHair(d.id % 3, u);
     g.restore();
+  }
+  /** Seagulls wear their hair like an 80s band (REQ-143): swept up with a fringe over the face, spiked, or teased with a headband. */
+  private drawHair(style: number, u: number): void {
+    const g = this.ctx;
+    /** Shapes from a start point and quadratic curves: control x, y, end x, y. */
+    const lock = (color: string, x: number, y: number, ...q: [number, number, number, number][]) => {
+      g.fillStyle = color; g.beginPath(); g.moveTo(x * u, y * u);
+      for (const [a, b, c, e] of q) g.quadraticCurveTo(a * u, b * u, c * u, e * u);
+      g.closePath(); g.fill();
+    };
+    if (style === 0) {
+      lock('#d99a2b', 9, -3, [-4, -10, -10, -25], [2, -22, 13, -11]); // the wing at the back
+      lock('#ffd35c', 5, -8, [0, -26, 10, -33], [11, -20, 19, -9]); // the one on top
+      lock('#ffe9a0', 8, -11, [20, -19, 16.5, 4], [12, -3, 8, -9]); // and the long fringe
+    } else if (style === 1) {
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const a = -2.75 + (i * 1.75) / (n - 1), c = Math.cos(a), s = Math.sin(a), len = i % 2 ? 19 : 24;
+        g.fillStyle = i % 2 ? '#ff9be4' : '#ff3fb4';
+        g.beginPath(); g.moveTo((12 + c * 4 - s * 3.4) * u, (-5 + s * 4 + c * 3.4) * u); g.lineTo((12 + c * len) * u, (-5 + s * len) * u); g.lineTo((12 + c * 4 + s * 3.4) * u, (-5 + s * 4 - c * 3.4) * u); g.closePath(); g.fill();
+      }
+    } else {
+      for (const [x, y, r, color] of [[2, 2, 6, '#7a3f1d'], [0, -5, 7, '#7a3f1d'], [3, -13, 7.5, '#9c5526'], [11, -17, 7.5, '#9c5526'], [18, -13, 5, '#b96a33'], [7, -12, 6, '#b96a33']] as const) {
+        g.fillStyle = color; g.beginPath(); g.arc(x * u, y * u, r * u, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = '#27e0e6'; g.lineWidth = 2.6 * u;
+      g.beginPath(); g.moveTo(5 * u, -8.5 * u); g.quadraticCurveTo(12 * u, -13 * u, 19 * u, -9 * u); g.stroke();
+    }
   }
   /** Where a caged bird looks (REQ-111): a magpie at the switch it wants, a shrike at the nearest spider, others this way and that. */
   private gaze(w: World, d: NonNullable<World['birds']>[number]): { dir: 1 | -1; keen: boolean } {
@@ -958,8 +988,8 @@ export class Renderer {
     this.midnight.light(Math.max(0, Math.min(W, x)), y, 3, 1.2, 0.8);
   }
   /** A rescue flock arrives (REQ-143). */
-  rescueIn(): void {
-    this.floater('To the rescue!', W / 2, CELL * 1.6, '#cfe0f5', CELL * 1.1, true, 1.6);
+  rescueIn(kind: FlockKind): void {
+    this.floater({ starlings: 'Starlings!', gulls: 'Seagulls!', bats: 'Bats!' }[kind], W / 2, CELL * 1.6, kind === 'gulls' ? '#ff7ad9' : '#cfe0f5', CELL * 1.1, true, 1.6);
   }
   /** The tornado flings its balls out (REQ-079): a burst of dust and a gust of light. */
   tornadoRelease(x: number, y: number): void {
@@ -1236,7 +1266,7 @@ export class Renderer {
     // effects, balls, text, launcher, and aim line so those stay visible.
     // Balls in a bird's claws look and light as they do in flight.
     const birds = (w.birds ?? []).filter((d) => d.cage === undefined && (!w.back || (d.plane ?? 0) === front)); // a caged one is drawn in its cage
-    const flock: DrawnBird[] = (w.flock?.birds ?? []).map((d) => ({ ...d, hunt: 1, kind: w.flock!.kind === 'bats' ? 'bat' : 'starling' })); // over the steel, so high up (REQ-143)
+    const flock: DrawnBird[] = (w.flock?.birds ?? []).map((d) => ({ ...d, hunt: 1, kind: ({ starlings: 'starling', gulls: 'gull', bats: 'bat' } as const)[w.flock!.kind] })); // over the steel, so high up (REQ-143)
     const carried = [...birds, ...flock].flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;

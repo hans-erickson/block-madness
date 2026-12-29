@@ -932,9 +932,10 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'tornadoDrop', event: 'tornado', name: 'Tornado changes boards C: drops balls in', stage: () => crossStage('drop') },
   // REQ-086: birds in the funnel's way tumble round and round, then right themselves.
   // REQ-143: other rescuers, to compare with the tornado.
-  { id: 'flock', event: 'flock', name: 'A flock of starlings rescues trapped balls, one each', stage: () => flockStage('birds', 5) },
-  { id: 'flockOne', event: 'flock', name: 'A flock of starlings comes for a single trapped ball', stage: () => flockStage('birds', 1) },
+  { id: 'flock', event: 'starlings', name: 'A flock of starlings rescues trapped balls, one each', stage: () => flockStage('starlings', 5) },
+  { id: 'flockOne', event: 'starlings', name: 'A flock of starlings comes for a single trapped ball', stage: () => flockStage('starlings', 1) },
   { id: 'flockBats', event: 'bats', name: 'Bats rescue trapped balls in the dark', stage: () => flockStage('bats', 5) },
+  { id: 'flockGulls', event: 'gulls', name: 'A flock of seagulls, one bird rescue in eight', stage: () => flockStage('gulls', 5) },
   { id: 'tornadoBirds', event: 'tornado', name: 'The tornado tumbles the birds in its way', stage: () => {
     const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '. . . . . . # # # . . . . . .', '. . . . . . # . # . . . . . .', '. . . . . . # # # . . . . . .'],
       { volley: 1, lowestRow: 10, birds: [{ row: 11, col: 2, speed: 40 }, { row: 13, col: 4, dir: 'left', speed: 40 }] }));
@@ -1077,7 +1078,7 @@ export const VIEWER: ViewerEntry[] = [
  */
 export const AHEAD: Record<string, number | 'idea'> = {
   halfBlock: 14, halfPair: 14, halfDiamond: 14, halfElements: 14, halfKinds: 14, halfFireIce: 14, halfBomb: 14, halfOthers: 14, steelHalfKinds: 14, steelHalves: 14, steelPair: 14, halfMixed: 14, gateAngled: 14, gateAngledRoom: 14, gateAngledSwitch: 14,
-  portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea', flock: 'idea', flockOne: 'idea', flockBats: 'idea',
+  portalFlare: 'idea', steelFlare: 'idea', birdHawk: 'idea', birdCrow: 'idea', birdDove: 'idea', birdShrike: 'idea', birdMagpie: 'idea', cage: 'idea', shrikeWeb: 'idea', jailbreak: 'idea', spinGlow: 'idea', lid: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea', flock: 'idea', flockOne: 'idea', flockBats: 'idea', flockGulls: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

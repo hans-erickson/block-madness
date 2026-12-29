@@ -466,8 +466,8 @@ export interface Level {
   seal?: boolean;
   /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */
   cross?: TornadoCross;
-  /** Who comes for trapped balls instead of the tornado (REQ-143); one-board levels only. */
-  rescue?: FlockKind;
+  /** Who comes for trapped balls instead of the tornado (REQ-143); one-board levels only. `birds`: starlings, or now and then seagulls. */
+  rescue?: FlockKind | 'birds';
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
   midnight?: boolean | 'A' | 'B'; // a letter: only that board of two is dark
@@ -611,7 +611,7 @@ export interface Tornado {
   seal?: { r: number; c: number }[];
 }
 
-export type FlockKind = 'birds' | 'bats';
+export type FlockKind = 'starlings' | 'gulls' | 'bats';
 /** A rescue flock (REQ-143, DES-076): the side it came from (-1 left), the trap it wheels about, and its age (steps). */
 export interface Flock { kind: FlockKind; side: 1 | -1; x: number; y: number; t: number; birds: FlockBird[] }
 /** Held balls are out of `World.balls` until the bird lets go. */
@@ -703,8 +703,9 @@ export type GameEvent = (
   | { type: 'tornadoGrab'; x: number; y: number; n: number }
   | { type: 'tornadoRelease'; x: number; y: number; n: number }
   | { type: 'tornadoGone' }
-  /** A flock of birds, or of bats, comes for trapped balls (REQ-143). */
-  | { type: 'flock'; x: number; y: number }
+  /** A flock comes for trapped balls (REQ-143). */
+  | { type: 'starlings'; x: number; y: number }
+  | { type: 'gulls'; x: number; y: number }
   | { type: 'bats'; x: number; y: number }
   | { type: 'spinnerReveal'; r: number; c: number }
   | { type: 'pushReveal'; r: number; c: number }
