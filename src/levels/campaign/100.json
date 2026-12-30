@@ -4,19 +4,19 @@
   "seed": 3100,
   "volley": 14,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 12,
   "rows": [
-    "14 12 14 12 14 12 14 12 14 12 14 12 14 12 14",
-    "12 f14 i14 f14 12 # 14 w14 14 # 12 f14 i14 f14 12",
-    "14 i14 f14 i14 14 # w14 . w14 # 14 i14 f14 i14 14",
+    "17 15 17 15 17 15 17 15 17 15 17 15 17 15 17",
+    "15 f17 i17 f17 15 # 17 w17 17 # 15 f17 i17 f17 15",
+    "17 i17 f17 i17 17 # w17 . w17 # 17 i17 f17 i17 17",
     ". . Pa . . # D@1 D@1 D@1 # . . Pb . .",
-    ". . . . . . . r14 . . . . . . .",
+    ". . . . . . . r17 . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    ". Pb . . r14 . . S1t . . r14 . . Pa .",
-    "12 12 . . . . . . . . . . . 12 12"
+    ". Pb . . r17 . . S1t . . r17 . . Pa .",
+    "15 15 . . . . . . . . . . . 15 15"
   ],
   "idea": "Fire and ice from chapter 3 fill the side rooms, portals and turnstiles from chapter 2 decide which room a ball reaches, and a timer switch opens the heavy vault for a while.",
   "madness": [

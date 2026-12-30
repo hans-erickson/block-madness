@@ -4,17 +4,17 @@
   "seed": 3084,
   "volley": 20,
   "stars": {
-    "three": 5,
-    "two": 8
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 13,
   "rows": [
-    ". . . . . . c4 c4 c4 . . . . . .",
-    "# . . . # . c4 c4 c4 . # . . . #",
-    "# 16 14 16 # . c4 c4 c4 . # 16 14 16 #",
-    "# 14 16 14 # . c4 c4 c4 . # 14 16 14 #",
+    ". . . . . . c6 c6 c6 . . . . . .",
+    "# . . . # . c6 c6 c6 . # . . . #",
+    "# 24 21 24 # . c6 c6 c6 . # 24 21 24 #",
+    "# 21 24 21 # . c6 c6 c6 . # 21 24 21 #",
     "# # # # # . # # # . # # # # #",
-    ". 16 16 . . . . . . . . . 16 16 ."
+    ". 24 24 . . . . . . . . . 24 24 ."
   ],
   "idea": "The nests are open only at the top, so the surest way in is to feed the birds and let them throw the balls at the blocks.",
   "hint": "Birds catch balls and throw them at blocks they can see. Send some up to them.",

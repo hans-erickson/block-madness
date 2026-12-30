@@ -29,7 +29,7 @@ export function target(n: number, intro = false): number {
   return Math.min(0.92, t + (intro ? 0.1 : 0));
 }
 
-const MULTS = Array.from({ length: 19 }, (_, i) => Math.round((0.3 + 0.1 * i) * 100) / 100); // 0.3 … 2.1
+const MULTS = Array.from({ length: 30 }, (_, i) => Math.round((0.3 + 0.1 * i) * 100) / 100); // 0.3 … 3.2
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
