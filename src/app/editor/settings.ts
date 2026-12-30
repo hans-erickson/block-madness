@@ -1,6 +1,6 @@
 // The level's own settings (DES-009 of block-madness/level-editor), as the same kind of fields as a piece's: which there
 // are depends on the level, so a setting is shown only when it does something there. DOM-free.
-import { MADNESS_CAP, SHOT_MADNESS, EXPERIMENTAL_MADNESS, type MadnessKind } from '../../sim/types';
+import { MADNESS_CAP, PAIR_MADNESS, type MadnessKind } from '../../sim/types';
 import { MADNESS_NAME, MADNESS_TEXT } from '../madness';
 import { hasPiece, madnessChoices } from './links';
 import { objsOf, type Draft } from './model';
@@ -18,7 +18,7 @@ const KNOWN = ['name', 'seed', 'volley', 'madness', 'stars', 'hint', 'idea', 'me
 export const keptFields = (d: Draft): string[] => Object.keys(d.rest).filter((k) => !KNOWN.includes(k));
 
 const kinds = (d: Draft): MadnessKind[] => [d.rest.madness ?? 'mitosis'].flat().map((k: string) => (['rotating', 'cycle'].includes(k) ? 'myriad' : k)) as MadnessKind[];
-const pairable = (k: string) => ([...SHOT_MADNESS, ...EXPERIMENTAL_MADNESS] as string[]).includes(k);
+const pairable = (k: string) => (PAIR_MADNESS as string[]).includes(k);
 const madOptions = (d: Draft, pair: boolean): Option[] => madnessChoices(d, pair).map((k) => ({ value: k, label: MADNESS_NAME[k] }));
 /** What a madness does, without its "Name madness!" and the "next shot" of the announcement in the game. */
 const madHint = (k: string): string => MADNESS_TEXT[k as MadnessKind]?.replace(/^[^!]*!\s*/, '') ?? '';

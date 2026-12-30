@@ -7,8 +7,8 @@ import { cellX, cellY, type Level } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 import { dir, hits, ids, named, play } from './wildlife-lib';
 
-describe('The Thieving Magpie (46)', () => {
-  const L = named('The Thieving Magpie');
+describe('The Meddling Magpie (46)', () => {
+  const L = named('The Meddling Magpie');
   it('the magpie pecks even when only a shut room is left, so its doors open again', () => {
     // The dead end of an early draft: an empty field, the last blocks behind shut doors, and balls home before the peck.
     for (const deg of [30, 60, 90, 120, 150]) for (const shots of [0, 5]) {
@@ -46,9 +46,10 @@ describe('Pecking Order (47)', () => {
     }
     return n;
   };
-  it('each bird opens the way to the next: the dove to the crow\'s key, the crow to the hawks\', and the hawks to the pit', () => {
+  it('each bird opens the way to the next: the dove to the crow\'s key, the crow to the hawk\'s, and the hawk to the pit', () => {
     expect(count(['1'], '2')).toBeGreaterThan(1.5 * count([], '2'));
-    const alone = { ...L, birds: [] }; // one lucky first shot in 79 frees all the birds, so the closed rooms are checked without them
+    // The closed rooms are checked without birds and with one volley: a lucky first shot can free all the birds, or break every key with its Mutual volley.
+    const alone: Level = { ...L, birds: [], madness: 'mirrorTop' };
     expect(count([], '3', alone)).toBe(0);
     expect(count(['2'], '3')).toBeGreaterThan(3);
     expect(count([], 'pit', alone)).toBe(0);

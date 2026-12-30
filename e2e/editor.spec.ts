@@ -164,7 +164,8 @@ test('settings show when they apply (REQ-009)', async ({ page }) => {
   await page.getByTestId('f-midnight').selectOption('on');
   await page.getByTestId('f-mad1').selectOption({ label: 'Moonlight' });
   await page.getByTestId('f-madMode').getByText('Two together').click();
-  await expect(page.getByTestId('f-mad2').locator('option').filter({ hasText: 'Mutual' })).toHaveCount(0);
+  await expect(page.getByTestId('f-mad2').locator('option').filter({ hasText: 'Mutual' })).toHaveCount(1);
+  await expect(page.getByTestId('f-mad2').locator('option').filter({ hasText: 'Myriad' })).toHaveCount(0);
   expect((await level(page)).madness).toEqual(['moonlight', 'mitosis']);
   await page.getByTestId('f-midnight').selectOption('');
   expect((await level(page)).madness).toBe('mitosis');

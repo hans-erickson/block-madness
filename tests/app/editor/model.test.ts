@@ -160,7 +160,8 @@ describe('links (REQ-003)', () => {
     const d = base();
     expect(madnessChoices(d, false)).not.toContain('moonlight');
     expect(madnessChoices(d, false)).toContain('mutual');
-    expect(madnessChoices(d, true)).not.toContain('mutual');
+    expect(madnessChoices(d, true)).toContain('mutual');
+    expect(madnessChoices(d, true)).not.toContain('myriad');
     d.rest.midnight = true;
     expect(madnessChoices(d, true)).toContain('moonlight');
     for (const k of madnessChoices(d, false)) { d.rest.madness = k; expect(texts(d)).toEqual([]); }

@@ -261,10 +261,12 @@ export const CREEP_SPEED = 24;
 export type MadnessKind = 'mitosis' | 'mirror' | 'mega' | 'meteor' | 'magma' | 'mutual' | 'mirrorTop' | 'mirrorSide' | 'mirrorBack' | 'magnet' | 'moonlight';
 /** Myriad madness order (REQ-047). */
 export const MADNESS_ORDER: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma', 'mutual'];
-/** Types that change a shot (and may pair up for multi-madness, REQ-048). */
+/** Types that change a shot. */
 export const SHOT_MADNESS: MadnessKind[] = ['mitosis', 'mirror', 'mega', 'meteor', 'magma'];
 /** Experimental types (REQ-063): usable by a level or the showcase override, but not in Myriad's cycle. */
 export const EXPERIMENTAL_MADNESS: MadnessKind[] = ['mirrorTop', 'mirrorSide', 'mirrorBack', 'magnet', 'moonlight'];
+/** Types that may be one of two in a level (REQ-048): with Mutual, one meter changes a shot and the other gives a second volley. */
+export const PAIR_MADNESS: MadnessKind[] = [...SHOT_MADNESS, 'mutual', ...EXPERIMENTAL_MADNESS];
 /** The Mirror family: each fires a twin volley, from the bottom, the top, or a side (REQ-024, REQ-063). */
 export const MIRROR_KINDS: MadnessKind[] = ['mirror', 'mirrorTop', 'mirrorSide', 'mirrorBack'];
 /** Meter capacity per type, in half-points (DES-011, DEC-015, REQ-046). */

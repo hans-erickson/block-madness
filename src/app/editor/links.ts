@@ -1,6 +1,6 @@
 // What is linked to what (DES-004 of block-madness/level-editor): switch numbers and portal letters, for the lists that
 // offer them and for finding a piece's partners. DOM-free.
-import { EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, type MadnessKind } from '../../sim/types';
+import { EXPERIMENTAL_MADNESS, MADNESS_ORDER, PAIR_MADNESS, type MadnessKind } from '../../sim/types';
 import { eachCell, eachObj, type Board, type Draft, type ObjRef } from './model';
 import { defOf } from './objects';
 import { describe } from './pieces';
@@ -81,7 +81,7 @@ export function linksOf(d: Draft, at: Target): { title: string; color: string; u
 
 /** The madness types a level may have; `pair`: as one of two together. */
 export function madnessChoices(d: Draft, pair: boolean): MadnessKind[] {
-  return [...(pair ? SHOT_MADNESS : MADNESS_ORDER), ...EXPERIMENTAL_MADNESS].filter((k) => (k !== 'moonlight' || d.rest.midnight) && (k !== 'mirrorBack' || d.b));
+  return (pair ? PAIR_MADNESS : [...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS]).filter((k) => (k !== 'moonlight' || d.rest.midnight) && (k !== 'mirrorBack' || d.b));
 }
 export function hasPiece(d: Draft, id: string): boolean {
   let yes = false;

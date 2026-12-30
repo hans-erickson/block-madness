@@ -5,11 +5,12 @@
   "volley": 20,
   "meter": 0.5,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 3,
+    "two": 5
   },
   "lowestRow": 5,
   "rows": [
+    ". . . . . G . . . G . . . . .",
     ". . . . . . . . . . . . . . .",
     "# # # # . . . . . . . # # # #",
     "# 9 9 9 . . . . . . . 9 9 9 #",
@@ -23,7 +24,7 @@
     ". . . . . . . . . . . . . . .",
     ". 5 6◢4◤ . . . . . . . . . 6◣4◥ 5 ."
   ],
-  "idea": "A first try at breakable half blocks. Slopes hang over the lanes at the sides and send balls into the two side vaults, until they break. The shell in the middle hides two more. Break the shell to reach them, or save the slopes and use them well.",
+  "idea": "A first try at breakable half blocks. Slopes hang over the lanes at the sides and send balls into the two side vaults, until they break. The shell in the middle hides two more. Break the shell to reach them, or save the slopes and use them well. Two gravity wells near the top bend balls that would bounce to and fro up there.",
   "hint": "Concept: Half Measures (draft). Slopes turn balls into the side vaults until they break.",
   "madness": "mitosis"
 }

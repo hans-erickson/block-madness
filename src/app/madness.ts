@@ -24,7 +24,7 @@ export const MADNESS_NAME: Record<MadnessKind, string> = {
 /** Extra line for multi-madness and Myriad levels (REQ-047, REQ-048). */
 export function madnessText(kind: MadnessKind, spec: MadnessSpec, next?: MadnessKind): string {
   let t = MADNESS_TEXT[kind];
-  if (Array.isArray(spec)) t += ' When both meters are full, their effects combine.';
+  if (Array.isArray(spec)) t += spec.includes('mutual') ? (kind === 'mutual' ? ' Fired during a madness shot, it gets that effect too.' : ' A Mutual volley fired during that shot gets it too.') : ' When both meters are full, their effects combine.';
   else if (spec === 'myriad' && next) t += ` After that, the meter fills toward ${next} madness.`;
   return t;
 }

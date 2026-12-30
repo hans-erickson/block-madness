@@ -1,5 +1,5 @@
 // Point-to-aim (REQ-002, DES-008, DEC-004). DOM-free.
-import { clampAim, twinStart } from '../sim/sim';
+import { canFireMutual, clampAim, mutualOrigin, twinStart } from '../sim/sim';
 import { BALL_R, LAUNCH_Y, MIRROR_KINDS, type World } from '../sim/types';
 
 export interface Aim {
@@ -14,12 +14,14 @@ export function aimAt(origin: { x: number; y: number }, p: { x: number; y: numbe
 }
 
 /**
- * Start point and direction of each twin volley the next shot will fire (one per ready Mirror-family
- * meter: Mirror, Top Mirror, Side Mirror), for the faint twin preview lines (REQ-002, REQ-063).
+ * Start point and direction of each twin volley that firing now would send (one per Mirror-family madness), for the
+ * faint twin preview lines (REQ-002, REQ-063): the ready meters' for a shot, and the current shot's for a Mutual volley (REQ-048).
  */
 export function twinAims(w: World, dir: { x: number; y: number }): { start: { x: number; y: number }; dir: { x: number; y: number }; behind: boolean }[] {
-  if (w.phase !== 'aiming') return [];
-  return w.meters
-    .filter((m) => m.ready && MIRROR_KINDS.includes(m.type))
-    .map((m) => { const t = twinStart(w, m.type, w.launcherX, dir); return { start: { x: t.x, y: t.y }, dir: t.dir, behind: m.type === 'mirrorBack' && !!w.back }; });
+  const second = canFireMutual(w);
+  if (w.phase !== 'aiming' && !second) return [];
+  const kinds = second ? w.madness : w.meters.filter((m) => m.ready).map((m) => m.type);
+  return kinds
+    .filter((k) => MIRROR_KINDS.includes(k))
+    .map((k) => { const t = twinStart(w, k, second ? mutualOrigin(w) : w.launcherX, dir); return { start: { x: t.x, y: t.y }, dir: t.dir, behind: k === 'mirrorBack' && !!w.back }; });
 }

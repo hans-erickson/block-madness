@@ -1,7 +1,7 @@
 // Level format and loader (DES-007).
 import { paddleCells } from './paddles';
 import { HEX_COLS } from './hex';
-import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, SHOT_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type HalfToken, type Slope, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
+import { BIRD_KINDS, CELL, CHANNEL_DIRS, COLS, CREEP_SPEED, EXPERIMENTAL_MADNESS, MADNESS_ORDER, PAIR_MADNESS, SPIDER_TYPES, VISIBLE_ROWS, PLANE_CH, type BirdSpec, type HalfToken, type Slope, type BlockKind, type GateDir, type MadnessSpec, type Level, type PaddleSpec, type SpiderSpec, type Token, type WallSpec, type WebSpec } from './types';
 
 export interface LevelError {
   path: string;
@@ -131,15 +131,15 @@ export function parseToken(tok: string): Token | null {
   return null;
 }
 
-/** One type, 'myriad' ('rotating' and 'cycle' are old names), or two different shot types (DES-007). */
+/** One type, 'myriad' ('rotating' and 'cycle' are old names), or two different types (DES-007). */
 function parseMadness(v: unknown, err: (p: string, m: string) => void): MadnessSpec {
   if (v === undefined) return 'mitosis';
   if (v === 'myriad' || v === 'rotating' || v === 'cycle') return 'myriad';
-  const shot = [...SHOT_MADNESS, ...EXPERIMENTAL_MADNESS] as string[];
+  const pair = PAIR_MADNESS as string[];
   if (typeof v === 'string' && ([...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS] as string[]).includes(v)) return v as MadnessSpec;
-  if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => shot.includes(k)))
+  if (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((k) => pair.includes(k)))
     return [v[0], v[1]] as MadnessSpec;
-  err('madness', `must be one of ${[...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS].join(', ')}, myriad, or two different of ${shot.join(', ')}`);
+  err('madness', `must be one of ${[...MADNESS_ORDER, ...EXPERIMENTAL_MADNESS].join(', ')}, myriad, or two different of ${pair.join(', ')}`);
   return 'mitosis';
 }
 

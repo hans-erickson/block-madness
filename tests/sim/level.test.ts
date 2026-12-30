@@ -70,10 +70,12 @@ describe('new level fields (DES-007)', () => {
     expect(ok({ madness: 'cycle' }).madness).toBe('myriad');
     expect(ok({ madness: 'rotating' }).madness).toBe('myriad');
     expect(ok({ madness: ['mega', 'meteor'] }).madness).toEqual(['mega', 'meteor']);
+    expect(ok({ madness: ['mirrorTop', 'mutual'] }).madness).toEqual(['mirrorTop', 'mutual']);
   });
   it('rejects bad multi-madness pairs and trigger tokens', () => {
     expect(errs({ madness: ['mega', 'mega'] })).toMatch(/madness/);
-    expect(errs({ madness: ['mutual', 'mega'] })).toMatch(/madness/);
+    expect(errs({ madness: ['mutual', 'mutual'] })).toMatch(/madness/);
+    expect(errs({ madness: ['mutual', 'myriad'] })).toMatch(/madness/);
     expect(errs({ madness: ['mega'] })).toMatch(/madness/);
   });
   it('reads a wall range and speed, and converts an old route to its range', () => {

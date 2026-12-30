@@ -528,7 +528,7 @@ export class Game {
         ? previewPath(mutual && !r ? { ...w, launcherX: mutualOrigin(w) } : w, aimDir)
         : null;
       this.lastPreviewLength = preview?.length ?? 0;
-      // One faint line per twin volley the next shot will fire (Mirror, Top Mirror, Side Mirror).
+      // One faint line per twin volley (Mirror, Top Mirror, Side Mirror).
       const twins = preview && aimDir ? twinAims(w, aimDir) : [];
       const cw = w; // narrowed, for the closure
       const mirrorPreview = twins.length ? twins.map((t) => ({ pts: previewPath(t.behind ? { ...cw, flipped: !cw.flipped } : cw, t.dir, 2, 900, t.start), behind: t.behind })) : null;
