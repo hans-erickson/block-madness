@@ -1,12 +1,12 @@
-// Concept levels 49 to 51, drafts of chapter 14 (IDEA-058, T-311): the birds matter, and there is no dead end.
-import { isRescue } from '../src/sim/flock';
+// Chapter 14, Wildlife (REQ-072, DES-039): 131, 133, and 138. The birds matter, and there is no dead end.
+import { isRescue } from '../../src/sim/flock';
 import { describe, expect, it } from 'vitest';
-import { toggleChannel } from '../src/sim/rules';
-import type { Level } from '../src/sim/types';
-import { createWorld } from '../src/sim/world';
+import { toggleChannel } from '../../src/sim/rules';
+import type { Level } from '../../src/sim/types';
+import { createWorld } from '../../src/sim/world';
 import { hits, ids, named, play } from './wildlife-lib';
 
-describe('Bird in the Hand (49)', () => {
+describe('Bird in the Hand (131)', () => {
   const L = named('Bird in the Hand');
   const isShelf = (row: number, col: number) => row === 4 && col >= 4 && col <= 10;
   const isRoof = (row: number, col: number) => row <= 2 && col >= 3 && col <= 11;
@@ -43,7 +43,7 @@ describe('Bird in the Hand (49)', () => {
   }, 60_000);
 });
 
-describe('Pest Control (50)', () => {
+describe('Pest Control (133)', () => {
   const L = named('Pest Control');
   it('a free shrike opens far more of the webs in the shaft than the balls do', () => {
     const broken = (free: boolean) => {
@@ -59,7 +59,7 @@ describe('Pest Control (50)', () => {
   }, 60_000);
 });
 
-describe('Bait and Switch (51)', () => {
+describe('Bait and Switch (138)', () => {
   const L = named('Bait and Switch');
   it('one trap door is open and one shut, and a peck swaps them', () => {
     const w = createWorld(L), down = () => w.paddles!.map((p) => (p.from + p.turn * (p.on ? 1 : 0) + 4) % 4 === 1);

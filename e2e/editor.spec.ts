@@ -201,12 +201,12 @@ test('problems are in plain words, lead to their place, and stop Play (REQ-011)'
 });
 
 test('opening, saving, and JSON (REQ-013, REQ-014)', async ({ page }) => {
-  await open(page, 'concept 17');
-  await expect(page.getByTestId('title')).toContainText('As in Concept 17');
-  const file = JSON.parse(readFileSync('src/levels/preview/17.json', 'utf8'));
+  await open(page, 'level 134');
+  await expect(page.getByTestId('title')).toContainText('As in Level 134');
+  const file = JSON.parse(readFileSync('src/levels/campaign/134.json', 'utf8'));
   expect({ ...(await level(page)), id: file.id }).toEqual(file);
   await page.getByTestId('f-name').fill('E2E sketch');
-  await expect(page.getByTestId('title')).toContainText('Changed since Concept 17');
+  await expect(page.getByTestId('title')).toContainText('Changed since Level 134');
   await page.reload();
   await expect(page.getByTestId('f-name')).toHaveValue('E2E sketch');
   await page.keyboard.press('Control+s');

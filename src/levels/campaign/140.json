@@ -1,12 +1,12 @@
 {
-  "id": "p54",
+  "id": "feeding-frenzy",
   "name": "Feeding Frenzy",
-  "seed": 2054,
-  "volley": 24,
-  "meter": 0.4,
+  "seed": 3140,
+  "volley": 23,
+  "meter": 0.2,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 10,
   "madness": [
@@ -14,18 +14,18 @@
     "mega"
   ],
   "rescue": "birds",
-  "idea": "Everything is hungry. Three pairs of birds are caged, and any pair makes the next cage easier to open. The crows' keys are in the pod in the middle, and crows fling balls everywhere; the hawks' keys sit low in the corners, open only toward the middle, and hawks chase balls and throw them hard; the shrikes' keys are deep in the top corners, and shrikes eat the spiders and give back the balls in their webs. Until then the spiders keep taking more of your volley.",
-  "hint": "Concept: Feeding Frenzy. Spiders take more of your balls every shot, so get some birds out early. Each cage helps you open the next.",
+  "idea": "Spiders take more of the volley every shot until the caged crows, hawks, and shrikes get out, and each pair of birds makes the next cage easier to open.",
+  "hint": "Spiders take more of your balls every shot, so get some birds out early. Each cage helps you open the next.",
   "rows": [
-    "6 6 6 . . K@2 . . . K@2 . . 6 6 6",
-    "6 3!3 6 . . . . . . . . . 6 3!3 6",
-    "6 6◤ . . . 6◢ 6 6 6 6◣ . . . 6◥ 6",
-    ". . . . . 6 3!2 . 3!2 6 . . . . .",
-    ". . . . . 6◥ 6 6 6 6◤ . . . . .",
+    "10 10 10 . . K@2 . . . K@2 . . 10 10 10",
+    "10 5!3 10 . . . . . . . . . 10 5!3 10",
+    "10 10◤ . . . 10◢ 10 10 10 10◣ . . . 10◥ 10",
+    ". . . . . 10 5!2 . 5!2 10 . . . . .",
+    ". . . . . 10◥ 10 10 10 10◤ . . . . .",
     ". . K@1 . . . . . . . . . K@1 . .",
     "# # . . . . K@3 . K@3 . . . . # #",
-    "# 4!1 . . . . . . . . . . . 4!1 #",
-    "8 8◤ . . . 6◢ . . . 6◣ . . . 8◥ 8"
+    "# 7!1 . . . . . . . . . . . 7!1 #",
+    "14 14◤ . . . 10◢ . . . 10◣ . . . 14◥ 14"
   ],
   "webs": [
     {

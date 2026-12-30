@@ -1,0 +1,80 @@
+{
+  "id": "pest-control",
+  "name": "Pest Control",
+  "seed": 3133,
+  "volley": 26,
+  "meter": 0.06,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "madness": "mega",
+  "rescue": "birds",
+  "idea": "Large spiders have webbed shut the only shaft into the vault with some of the balls inside, and the shrike that hunts them sits in a cage until both its keys break.",
+  "hint": "Spiders have webbed up the only way in. The shrike eats spiders, and its cage opens when both keys break.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". ↘ . . . . . . . . . . . ↙ .",
+    ". . . # # # . . . # # # . . .",
+    ". . . # 12 12 . . . 12 12 # . . .",
+    ". . . # ◣ 12 12 12 12 12 ◢ # . . .",
+    ". . . # v # # v # # v # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . K@1 . . . . . . .",
+    ". . . 7!1 . . . . . . . 7!1 . . .",
+    "12 12 . . . . . . . . . . . 12 12",
+    "12 12 . . . . . . . . . . . 12 12"
+  ],
+  "webs": [
+    {
+      "row": 17,
+      "col": 6,
+      "type": "large",
+      "webHp": 16,
+      "balls": 3
+    },
+    {
+      "row": 17,
+      "col": 7,
+      "type": "large",
+      "webHp": 16,
+      "balls": 3
+    },
+    {
+      "row": 17,
+      "col": 8,
+      "type": "large",
+      "webHp": 16,
+      "balls": 3
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 3,
+      "type": "large",
+      "webHp": 10
+    },
+    {
+      "atShot": 5,
+      "col": 11,
+      "type": "large",
+      "webHp": 10
+    },
+    {
+      "atShot": 7,
+      "col": 3,
+      "type": "large",
+      "webHp": 10
+    }
+  ],
+  "birds": [
+    {
+      "row": 12,
+      "col": 7,
+      "kind": "shrike",
+      "caged": true
+    }
+  ]
+}

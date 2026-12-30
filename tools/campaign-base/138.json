@@ -1,9 +1,9 @@
 {
-  "id": "p51",
+  "id": "bait-and-switch",
   "name": "Bait and Switch",
-  "seed": 2051,
-  "volley": 34,
-  "meter": 0.3,
+  "seed": 3138,
+  "volley": 29,
+  "meter": 0.06,
   "stars": {
     "three": 4,
     "two": 6
@@ -11,8 +11,8 @@
   "lowestRow": 9,
   "madness": "mirrorSide",
   "rescue": "birds",
-  "idea": "Two trap doors lead up to the attic, one open and one shut, and the magpie swaps them by pecking the boxed-in switch once a shot. A spider's nest fills the hole over each door, and more spiders keep coming. Each nest is bait: it holds some of your balls, but you can only get at it from below while its door hangs open, or from inside the attic. Every shot starts with one door open and ends with the other. The angled gates beside the doors turn balls up into the holes.",
-  "hint": "Concept: Bait and Switch. The magpie swaps the trap doors about two seconds into each shot. Hit the nest behind the open door before it shuts, or be ready at the other one.",
+  "idea": "A magpie swaps two trap doors once a shot, and the spider's nest over each one holds some of the balls but can only be hit from below while its door hangs open.",
+  "hint": "The magpie swaps the trap doors about two seconds into each shot. Hit the nest behind the open door before it shuts, or be ready at the other one.",
   "rows": [
     ". . . . . . . . . . . . . . .",
     ". 22 22 22 22 22 ◢ # ◣ 22 22 22 22 22 .",

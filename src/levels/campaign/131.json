@@ -1,0 +1,65 @@
+{
+  "id": "bird-in-the-hand",
+  "name": "Bird in the Hand",
+  "seed": 3131,
+  "volley": 20,
+  "meter": 0.08,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "madness": "mitosis",
+  "rescue": "birds",
+  "idea": "The best blocks lie on a steel shelf inside a closed house, and the doves caged under its roof can throw balls down on them once the keys outside are broken, while the breakable shoulders of the roof open a second way in.",
+  "hint": "Break a key to free two doves. A dove takes a ball that passes close by, even through the wall, and throws it at the shelf. The shoulders of the house break too.",
+  "rows": [
+    ". . . O . . . . . . . O . . .",
+    ". . . . 17◢ # # 17 # # 17◣ . . . .",
+    ". . . 17◢ K@1 K@1 . . . K@2 K@2 17◣ . . .",
+    ". . . # . . . . . . . # . . .",
+    ". . . # 56 56 56 56 56 56 56 # . . .",
+    ". . . # # # # v # # # # . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 6!1 . . . . . . . . . . . 6!2 .",
+    "10 10 . . . . . . . . . . . 10 10",
+    "10 10 . . . . . . . . . . . 10 10"
+  ],
+  "birds": [
+    {
+      "row": 17,
+      "col": 4,
+      "caged": true,
+      "reach": 3,
+      "speed": 6,
+      "kind": "dove"
+    },
+    {
+      "row": 17,
+      "col": 5,
+      "caged": true,
+      "reach": 3,
+      "speed": 6,
+      "kind": "dove"
+    },
+    {
+      "row": 17,
+      "col": 9,
+      "caged": true,
+      "reach": 3,
+      "speed": 6,
+      "dir": "left",
+      "kind": "dove"
+    },
+    {
+      "row": 17,
+      "col": 10,
+      "caged": true,
+      "reach": 3,
+      "speed": 6,
+      "dir": "left",
+      "kind": "dove"
+    }
+  ]
+}

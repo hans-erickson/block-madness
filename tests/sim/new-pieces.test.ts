@@ -243,6 +243,7 @@ describe('key blocks (REQ-088)', () => {
   });
   it('keeps its key when HP is scaled; steel and gems can\'t be keys', () => {
     expect(scaleLevelJson({ rows: ['4!1 c2!3 b5!2'] }, 2).rows).toEqual(['8!1 c4!3 b5!2']);
+    expect(scaleLevelJson({ rows: ['6◢ f5◣i3◥ ◢ #f◣ 4◢◣'] }, 2).rows).toEqual(['12◢ f10◣i6◥ ◢ #f◣ 8◢◣']); // half blocks (REQ-141)
     expect(parseToken('#!1')).toBeNull();
     expect(parseToken('*5!1')).toBeNull();
   });
@@ -411,8 +412,10 @@ describe('kinds of bird (REQ-110)', () => {
     }
     expect(parseLevel(json(['9'], { birds: [{ row: 12, col: 3, kind: 'dodo' }] })).errors[0].path).toBe('birds[0]');
   });
-  it('are only ideas so far: no campaign level has one', () => {
-    for (const L of CAMPAIGN_LEVELS) expect((L.birds ?? []).some((b) => b.kind), L.name).toBe(false);
+  it('come in with chapter 14, all five of them', () => {
+    const kinds = (from: number, to: number) => [...new Set(CAMPAIGN_LEVELS.slice(from, to).flatMap((L) => (L.birds ?? []).flatMap((b) => (b.kind ? [b.kind as string] : []))))].sort();
+    expect(kinds(0, 130)).toEqual([]);
+    expect(kinds(130, 140)).toEqual(['crow', 'dove', 'hawk', 'magpie', 'shrike']);
   });
 });
 
@@ -522,8 +525,8 @@ describe('cages, torn webs, and levels that start in trouble (REQ-111..REQ-113)'
     run(c, 240 * 16);
     expect(hashWorld(c)).toBe(hashWorld(w));
   });
-  it('no campaign level starts with webs before chapter 11, or has a cage, which is only an idea so far', () => {
-    CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 100 && !!L.webs) || (L.birds ?? []).some((b) => b.caged), L.name).toBe(false));
+  it('no campaign level starts with webs before chapter 11, or has a cage before chapter 14', () => {
+    CAMPAIGN_LEVELS.forEach((L, i) => expect((i < 100 && !!L.webs) || (i < 130 && (L.birds ?? []).some((b) => b.caged)), L.name).toBe(false));
   });
 });
 

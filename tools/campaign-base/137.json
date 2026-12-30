@@ -1,9 +1,9 @@
 {
-  "id": "p47",
+  "id": "pecking-order",
   "name": "Pecking Order",
-  "seed": 2047,
+  "seed": 3137,
   "volley": 26,
-  "meter": 0.1,
+  "meter": 0.05,
   "stars": {
     "three": 3,
     "two": 5
@@ -14,8 +14,8 @@
     "mutual"
   ],
   "rescue": "birds",
-  "idea": "Birds sit in cages, and each is worth more than the one before. Each cage is also the lid on what the next bird needs. Break the two keys in the open to free the dove: it hovers over its cup, takes one ball a shot, and throws it at the crow's key below. The crow flings balls in any direction, and some go down its own cup to the hawk's key. The hawk's wide cage is the lid of the deep pit in the middle. The hawk chases balls and throws them in, and with only one gate in the floor the balls stay in there and work. Birds can keep the last few balls busy for a while, so Mutual madness gives the player a second volley to aim meanwhile.",
-  "hint": "Concept: Pecking Order. Each bird can get at the key to the next cage. Start with the two keys you can reach.",
+  "idea": "Each caged bird can throw balls at the key to the next cage, from the dove to the crow to the hawk over the deep pit, and Mutual madness gives the player a second volley to aim while the birds are at work.",
+  "hint": "Each bird can get at the key to the next cage. Start with the two keys you can reach.",
   "rows": [
     ". . . . . . . . . . . . . . .",
     "K@1 . . . . . D@3 K@3 D@3 . . . . . K@2",

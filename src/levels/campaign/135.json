@@ -1,0 +1,42 @@
+{
+  "id": "turnstile-justice",
+  "name": "Turnstile Justice",
+  "seed": 3135,
+  "volley": 14,
+  "meter": 0.12,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 8,
+  "madness": "myriad",
+  "rescue": "birds",
+  "idea": "Two side cells hold a third of the blocks, and their keys hide on the far side of the board among twenty turnstiles that turn with every hit and two crows that fling balls anywhere.",
+  "hint": "The keys to the two cells are out among the turnstiles, each on the far side from its cell. Every hit turns a turnstile, and the crows obey no law at all.",
+  "rows": [
+    "# 15 15 15 # 15 15 15 15 15 # 15 15 15 #",
+    "# 15 15 15 # 15 p15 15 p15 15 # 15 15 15 #",
+    "# D@1 D@1 D@1 # . . . . . # D@2 D@2 D@2 #",
+    ". . . . . . R . R . . . . . .",
+    ". r11 . r11 . . . . . . . r11 . r11 .",
+    ". . . . . R . . . R . . . . .",
+    "9 . p13 . 13!2 . . R . . 13!1 . p13 . 9",
+    ". r11 . r11 . . . . . . . r11 . r11 .",
+    ". . . . . R . . . R . . . . .",
+    "13 . 13 . 13 . . R . . 13 . 13 . 13",
+    ". r11 . r11 . . . . . . . r11 . r11 ."
+  ],
+  "birds": [
+    {
+      "row": 14,
+      "col": 2,
+      "kind": "crow"
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "dir": "left",
+      "kind": "crow"
+    }
+  ]
+}

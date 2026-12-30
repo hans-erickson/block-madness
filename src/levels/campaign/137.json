@@ -1,0 +1,56 @@
+{
+  "id": "pecking-order",
+  "name": "Pecking Order",
+  "seed": 3137,
+  "volley": 26,
+  "meter": 0.05,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 9,
+  "madness": [
+    "mirrorTop",
+    "mutual"
+  ],
+  "rescue": "birds",
+  "idea": "Each caged bird can throw balls at the key to the next cage, from the dove to the crow to the hawk over the deep pit, and Mutual madness gives the player a second volley to aim while the birds are at work.",
+  "hint": "Each bird can get at the key to the next cage. Start with the two keys you can reach.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    "K@1 . . . . . D@3 K@3 D@3 . . . . . K@2",
+    ". ◣ . . . ◢ . . . ◣ . . . ◢ .",
+    ". # . . . # 17 . 17 # . . . # .",
+    "3!2 # . . . # 17 17 17 # . . . # 2!3",
+    "v ◤ . . . # 17 17 17 # . . . ◥ v",
+    ". . . . . ◥ # v # ◤ . . . . .",
+    "13 13 13 . . . . . . . . . 13 13 13",
+    "13 13 13 . . . 5!1 . 5!1 . . . 13 13 13",
+    ". . . . . . . . . . . . . . ."
+  ],
+  "birds": [
+    {
+      "row": 17,
+      "col": 0,
+      "kind": "dove",
+      "caged": true,
+      "reach": 3,
+      "speed": 6
+    },
+    {
+      "row": 17,
+      "col": 14,
+      "kind": "crow",
+      "caged": true,
+      "dir": "left",
+      "speed": 24,
+      "reach": 1
+    },
+    {
+      "row": 17,
+      "col": 7,
+      "caged": true,
+      "kind": "hawk"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "the-meddling-magpie",
+  "name": "The Meddling Magpie",
+  "seed": 3132,
+  "volley": 30,
+  "meter": 0.1,
+  "stars": {
+    "three": 6,
+    "two": 9
+  },
+  "lowestRow": 7,
+  "madness": "mirror",
+  "rescue": "birds",
+  "idea": "Only one of two rooms is open at a time, and a magpie swaps their doors about two seconds into every shot by pecking a switch no ball can reach, so each shot is planned for the doors about to open as well as the ones open now.",
+  "hint": "The magpie can't resist its switch. Which doors are open now, and which will be open in two seconds?",
+  "rows": [
+    "# # # # # # # # # # # # # # #",
+    "# 23 23 23 23 23 . # . 23 23 23 23 23 #",
+    "# 23 23 23 23 23 . # . 23 23 23 23 23 #",
+    "# 23 . . . . # . # . . . . 23 #",
+    "# . . . . . # S1 # . . . . . #",
+    "# d@1 d@1 d@1 d@1 v # # # v D@1 D@1 D@1 D@1 #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . 14 14 14 . . . . . .",
+    "11 . . . . . . . . . . . . . 11"
+  ],
+  "birds": [
+    {
+      "row": 7,
+      "col": 7,
+      "kind": "magpie",
+      "speed": 6
+    }
+  ]
+}

@@ -1,9 +1,10 @@
-// Helpers for the tests of chapter 14's levels (IDEA-058).
-import { PREVIEW_LEVELS } from '../src/levels/preview';
-import { PATIENT, playShot } from '../src/sim/replay';
-import type { GameEvent, Level, World } from '../src/sim/types';
+// Helpers for the tests of chapter 14, Wildlife (REQ-072, DES-039, IDEA-058).
+import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
+import { PATIENT, playShot } from '../../src/sim/replay';
+import type { GameEvent, Level, World } from '../../src/sim/types';
 
-export const named = (name: string): Level => PREVIEW_LEVELS.find((l) => l.name === name)!;
+export const CH14 = CAMPAIGN_LEVELS.slice(130, 140);
+export const named = (name: string): Level => CH14.find((l) => l.name === name)!;
 export const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
 export const play = (w: World, deg: number): GameEvent[] => {
   const all: GameEvent[] = [];

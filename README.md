@@ -26,7 +26,7 @@ Requires Podman. All tooling runs inside a container:
 
 The 50-level campaign is generated from `tools/levels-src.py`; `tools/tune-levels.py` re-tunes HP and stars with the solver. It is frozen: no more tuning, and broken solutions are re-recorded, not redesigned.
 
-The new chapters campaign (15 chapters of 10, built chapter by chapter; chapters 1–13, levels 001–130, are built so far, and 14 *Wildlife* is next) lives in `src/levels/campaign/NNN.json`:
+The new chapters campaign (15 chapters of 10, built chapter by chapter; chapters 1–14, levels 001–140, are built so far, and 15 *Total Madness* is next) lives in `src/levels/campaign/NNN.json`:
 
 ```bash
 ./build.sh npm run report -- campaign            # level report: aim spread, watch time, design flags

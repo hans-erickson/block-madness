@@ -1,13 +1,13 @@
-// Concept levels 46 to 48, the first drafts of chapter 14 (IDEA-058, T-310): the birds matter, and do what the level says.
-import { isRescue } from '../src/sim/flock';
+// Chapter 14, Wildlife (REQ-072, DES-039): 132, 137, and 139. The birds matter, and do what the level says.
+import { isRescue } from '../../src/sim/flock';
 import { describe, expect, it } from 'vitest';
-import { PATIENT, playShot } from '../src/sim/replay';
-import { toggleChannel } from '../src/sim/rules';
-import { cellX, cellY, type Level } from '../src/sim/types';
-import { createWorld } from '../src/sim/world';
+import { PATIENT, playShot } from '../../src/sim/replay';
+import { toggleChannel } from '../../src/sim/rules';
+import { cellX, cellY, type Level } from '../../src/sim/types';
+import { createWorld } from '../../src/sim/world';
 import { dir, hits, ids, named, play } from './wildlife-lib';
 
-describe('The Meddling Magpie (46)', () => {
+describe('The Meddling Magpie (132)', () => {
   const L = named('The Meddling Magpie');
   it('the magpie pecks even when only a shut room is left, so its doors open again', () => {
     // The dead end of an early draft: an empty field, the last blocks behind shut doors, and balls home before the peck.
@@ -33,7 +33,7 @@ describe('The Meddling Magpie (46)', () => {
   }, 30_000);
 });
 
-describe('Pecking Order (47)', () => {
+describe('Pecking Order (137)', () => {
   const L = named('Pecking Order');
   /** Hits over a sweep of first shots with some cages open, on the blocks that `key` picks: a key's channel, or 'pit'. */
   const count = (free: string[], key: string, level = L) => {
@@ -57,7 +57,7 @@ describe('Pecking Order (47)', () => {
   }, 60_000);
 });
 
-describe('Nest Egg (48)', () => {
+describe('Nest Egg (139)', () => {
   const L = named('Nest Egg');
   const inNest = (row: number, col: number) => row >= 2 && row <= 3 && col >= 5 && col <= 9;
   it('the magpie pecks its own switch, never a timer', () => {

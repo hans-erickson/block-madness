@@ -1,0 +1,91 @@
+{
+  "id": "bait-and-switch",
+  "name": "Bait and Switch",
+  "seed": 3138,
+  "volley": 29,
+  "meter": 0.06,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "madness": "mirrorSide",
+  "rescue": "birds",
+  "idea": "A magpie swaps two trap doors once a shot, and the spider's nest over each one holds some of the balls but can only be hit from below while its door hangs open.",
+  "hint": "The magpie swaps the trap doors about two seconds into each shot. Hit the nest behind the open door before it shuts, or be ready at the other one.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". 39 39 39 39 39 ◢ # ◣ 39 39 39 39 39 .",
+    ". 39 39 39 39 ◢ # # # ◣ 39 39 39 39 .",
+    "v # # . # # # # # # # . # # v",
+    ". # . . . # # # # # . . . # .",
+    ". ↙ . . . ↖ # S1 # ↗ . . . ↘ .",
+    ". . . . . . # # # . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "12 12 . . . . . . . . . . . 12 12",
+    "12 12 . . . . . . . . . . . 12 12"
+  ],
+  "paddles": [
+    {
+      "row": 15,
+      "col": 2,
+      "len": 3,
+      "ch": "1",
+      "from": "right",
+      "to": "down"
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "len": 3,
+      "ch": "1",
+      "from": "down",
+      "to": "left"
+    }
+  ],
+  "webs": [
+    {
+      "row": 16,
+      "col": 3,
+      "type": "small",
+      "webHp": 16,
+      "balls": 2
+    },
+    {
+      "row": 16,
+      "col": 11,
+      "type": "small",
+      "webHp": 16,
+      "balls": 2
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 3,
+      "col": 5,
+      "type": "small",
+      "webHp": 16
+    },
+    {
+      "atShot": 5,
+      "col": 9,
+      "type": "small",
+      "webHp": 16
+    },
+    {
+      "atShot": 7,
+      "col": 5,
+      "type": "small",
+      "webHp": 16
+    }
+  ],
+  "birds": [
+    {
+      "row": 9,
+      "col": 7,
+      "speed": 6,
+      "kind": "magpie"
+    }
+  ]
+}

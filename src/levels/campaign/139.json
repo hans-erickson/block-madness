@@ -1,0 +1,40 @@
+{
+  "id": "nest-egg",
+  "name": "Nest Egg",
+  "seed": 3139,
+  "volley": 25,
+  "meter": 0.2,
+  "stars": {
+    "three": 3,
+    "two": 5
+  },
+  "lowestRow": 7,
+  "madness": "magnet",
+  "rescue": "birds",
+  "idea": "The nest with the egg in it opens only while two switches are on, one that the magpie flips every shot and a timer that the player has to hit.",
+  "hint": "Two switches at once, and one of them belongs to the magpie. Watch whether its light is on before you shoot.",
+  "rows": [
+    ". . . . . ◢ # # # ◣ . . . . .",
+    ". . . ◢ # # # *80 # # # ◣ . . .",
+    "# # # # . 59 59 . 59 59 . # v v v",
+    "# S1 # # . 59 . . . 59 . # . 20 20",
+    "# # # ◥ v D@1&3 D@1&3 D@1&2 D@1&2 D@1&2 v ◤ . 20 20",
+    ". . . . . . . . . . . . . . .",
+    ". 16 16 . . . . R . . . . 16 16 .",
+    ". 16 16 . . . . . . . . . 16 16 .",
+    "S3t . . . R . . . . . R . . . S2t",
+    ". . . . . . . . . . . . . . .",
+    ". 20 20 . . . . . . . . . 20 20 ."
+  ],
+  "birds": [
+    {
+      "row": 12,
+      "col": 1,
+      "kind": "magpie",
+      "speed": 6
+    }
+  ],
+  "waive": {
+    "gem-sight": "Only once the nest has lost its floor, fourteen shots in; until then the doors and the steel hide it."
+  }
+}

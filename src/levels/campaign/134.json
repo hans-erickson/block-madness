@@ -1,0 +1,141 @@
+{
+  "id": "jailbreak",
+  "name": "Jailbreak",
+  "seed": 3134,
+  "volley": 19,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "lowestRow": 9,
+  "madness": "mitosis",
+  "meter": 0.3,
+  "idea": "Spiders web up the balls faster than webs can be broken, so the way out is over their heads, where a switch frees the magpie, the magpie frees the shrikes, and the shrikes eat the spiders.",
+  "hint": "The spiders are after your balls, and the birds that hunt spiders are locked up. Something above the spiders could change that.",
+  "rows": [
+    ". . . . . . 16 S1 16 . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "12 . . 12 . . 12 12 12 . . 12 . . 12",
+    "12 5 5 12 5 5 # # # 5 5 12 5 5 12",
+    ". . . . . . . . . . K@2 K@2 K@2 . .",
+    ". . . K@1 . . . . . . . . # # #",
+    ". . . . . . . . . . . . # S2 #",
+    ". . . . . . . . . . . . # # #",
+    "12 . 12 12 . 12 . . . 12 . 12 12 . 12",
+    "12 . 12 12 . 12 . . . 12 . 12 12 . 12",
+    "12 . 12 12 . 12 . . . 12 . 12 12 . 12"
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 0,
+      "webHp": 10
+    },
+    {
+      "atShot": 1,
+      "col": 0,
+      "webHp": 10
+    },
+    {
+      "atShot": 1,
+      "col": 3,
+      "webHp": 10,
+      "type": "large"
+    },
+    {
+      "atShot": 1,
+      "col": 3,
+      "webHp": 10,
+      "type": "large"
+    },
+    {
+      "atShot": 1,
+      "col": 11,
+      "webHp": 10,
+      "type": "large"
+    },
+    {
+      "atShot": 1,
+      "col": 11,
+      "webHp": 10,
+      "type": "large"
+    },
+    {
+      "atShot": 1,
+      "col": 14,
+      "webHp": 10
+    },
+    {
+      "atShot": 1,
+      "col": 14,
+      "webHp": 10
+    },
+    {
+      "atShot": 4,
+      "col": 2,
+      "webHp": 8
+    },
+    {
+      "atShot": 5,
+      "col": 12,
+      "webHp": 8
+    },
+    {
+      "atShot": 6,
+      "col": 5,
+      "webHp": 8
+    },
+    {
+      "atShot": 7,
+      "col": 9,
+      "webHp": 8
+    },
+    {
+      "atShot": 8,
+      "col": 1,
+      "webHp": 8
+    },
+    {
+      "atShot": 9,
+      "col": 13,
+      "webHp": 8
+    },
+    {
+      "atShot": 10,
+      "col": 4,
+      "webHp": 8
+    },
+    {
+      "atShot": 11,
+      "col": 10,
+      "webHp": 8
+    }
+  ],
+  "birds": [
+    {
+      "row": 14,
+      "col": 3,
+      "kind": "magpie",
+      "caged": true
+    },
+    {
+      "row": 15,
+      "col": 10,
+      "kind": "shrike",
+      "caged": true
+    },
+    {
+      "row": 15,
+      "col": 11,
+      "kind": "shrike",
+      "caged": true
+    },
+    {
+      "row": 15,
+      "col": 12,
+      "kind": "shrike",
+      "caged": true
+    }
+  ],
+  "rescue": "birds"
+}

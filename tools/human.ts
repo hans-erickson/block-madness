@@ -65,7 +65,9 @@ export function scaleLevelJson(json: any, m: number): any {
   const scale = (tok: string) => {
     if (/^b\d+(![1-9])?$/.test(tok)) return tok; // bombs keep their HP (DEC-013)
     const mm = /^([a-z+-]?)(\d+)(![1-9])?$/.exec(tok);
-    return mm ? `${mm[1]}${Math.max(1, Math.round(Number(mm[2]) * m))}${mm[3] ?? ''}` : tok;
+    if (mm) return `${mm[1]}${Math.max(1, Math.round(Number(mm[2]) * m))}${mm[3] ?? ''}`;
+    // Half blocks (REQ-141): `6◢`, or two in a cell, `f5◣i3◥`; bare slopes and steel ones have no HP.
+    return tok.replace(/(^|[◢◣◤◥])([a-z]?)(\d+)(?=[◢◣◤◥])/g, (_, a: string, k: string, hp: string) => `${a}${k}${Math.max(1, Math.round(Number(hp) * m))}`);
   };
   const rows = (rs: string[]) => rs.map((r: string) => r.split(/\s+/).map(scale).join(' '));
   return { ...json, rows: rows(json.rows), ...(json.back ? { back: rows(json.back) } : {}) };

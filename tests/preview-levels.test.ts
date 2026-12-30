@@ -22,7 +22,7 @@ describe('concept preview levels (REQ-064)', () => {
   it('keeps each level\'s number when others are deleted', () => {
     expect(PREVIEW_NUMBERS).toHaveLength(PREVIEW_LEVELS.length);
     PREVIEW_LEVELS.forEach((L, i) => expect(L.id).toBe(`p${PREVIEW_NUMBERS[i]}`));
-    expect(PREVIEW_LEVELS[PREVIEW_NUMBERS.indexOf(17)].name).toBe('Jailbreak');
+    expect(PREVIEW_LEVELS[PREVIEW_NUMBERS.indexOf(22)].name).toBe('Ice Shelf');
   });
   it('uses the experimental mechanics, and stays out of the campaign', () => {
     const toks = PREVIEW_LEVELS.flatMap((L) => L.rows.flat());

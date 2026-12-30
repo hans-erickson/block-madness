@@ -1,10 +1,10 @@
-// Concept levels 52 to 54, the last drafts of chapter 14 (IDEA-058, T-311), and who rescues trapped balls in the chapter.
+// Chapter 14, Wildlife (REQ-072, DES-039): its order and rules, and 135, 136, and 140.
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_LEVELS } from '../src/levels/preview';
-import { toggleChannel } from '../src/sim/rules';
-import { breakableHp, type Level, type World } from '../src/sim/types';
-import { createWorld } from '../src/sim/world';
-import { hits, ids, named, play } from './wildlife-lib';
+import { hasGem } from '../../src/app/game';
+import { toggleChannel } from '../../src/sim/rules';
+import { breakableHp, type Level, type World } from '../../src/sim/types';
+import { createWorld } from '../../src/sim/world';
+import { CH14, hits, ids, named, play } from './wildlife-lib';
 
 const hp = (w: World) => w.grid.reduce((s, row) => s + row.reduce((t, c) => t + breakableHp(c), 0), 0);
 /** Mean HP taken off by a sweep of first shots, with some cages or doors open. */
@@ -20,7 +20,7 @@ const damage = (L: Level, open: string[] = []) => {
   return sum / n;
 };
 
-describe('Turnstile Justice (52)', () => {
+describe('Turnstile Justice (135)', () => {
   const L = named('Turnstile Justice');
   it('has twenty turnstiles, eight of them steel', () => {
     const turnstiles = L.rows.flat().filter((t) => t.t === 'block' && t.kind === 'rotor');
@@ -44,7 +44,7 @@ describe('Turnstile Justice (52)', () => {
   }, 60_000);
 });
 
-describe('Creatures of the Night (53)', () => {
+describe('Creatures of the Night (136)', () => {
   const L = named('Creatures of the Night');
   it('is the only dark one, with owls that make shots count for more', () => {
     expect(L.midnight).toBe(true); // so its birds are drawn as owls
@@ -52,7 +52,7 @@ describe('Creatures of the Night (53)', () => {
   }, 60_000);
 });
 
-describe('Feeding Frenzy (54)', () => {
+describe('Feeding Frenzy (140)', () => {
   const L = named('Feeding Frenzy');
   it('some first shots open each of the first two cages, and birds that are out do much of the work', () => {
     const out = new Set<string>();
@@ -62,8 +62,16 @@ describe('Feeding Frenzy (54)', () => {
   }, 60_000);
 });
 
-it('chapter 14: birds come for trapped balls, and bats in the dark (REQ-143)', () => {
-  const drafts = PREVIEW_LEVELS.filter((l) => /^p(4[6-9]|5[0-4])$/.test(String(l.id)));
-  expect(drafts).toHaveLength(9);
-  for (const l of drafts) expect(l.rescue, l.name).toBe(l.midnight ? 'bats' : 'birds');
+describe('chapter 14, Wildlife (REQ-072, DES-039)', () => {
+  it('is in the agreed order, with its gem in Nest Egg', () => {
+    expect(CH14.map((l) => l.name)).toEqual(['Bird in the Hand', 'The Meddling Magpie', 'Pest Control', 'Jailbreak', 'Turnstile Justice', 'Creatures of the Night', 'Pecking Order', 'Bait and Switch', 'Nest Egg', 'Feeding Frenzy']);
+    expect(CH14.filter(hasGem).map((l) => l.name)).toEqual(['Nest Egg']);
+  });
+  it('every level has birds and one board, and only one is dark', () => {
+    for (const l of CH14) { expect(l.birds?.length, l.name).toBeGreaterThan(0); expect(l.back, l.name).toBeUndefined(); }
+    expect(CH14.filter((l) => l.midnight).map((l) => l.name)).toEqual(['Creatures of the Night']);
+  });
+  it('birds come for trapped balls, and bats in the dark (REQ-143)', () => {
+    for (const l of CH14) expect(l.rescue, l.name).toBe(l.midnight ? 'bats' : 'birds');
+  });
 });

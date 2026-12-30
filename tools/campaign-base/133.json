@@ -1,9 +1,9 @@
 {
-  "id": "p50",
+  "id": "pest-control",
   "name": "Pest Control",
-  "seed": 2050,
-  "volley": 38,
-  "meter": 0.25,
+  "seed": 3133,
+  "volley": 26,
+  "meter": 0.06,
   "stars": {
     "three": 4,
     "two": 6
@@ -11,8 +11,8 @@
   "lowestRow": 9,
   "madness": "mega",
   "rescue": "birds",
-  "idea": "The only way into the vault is the shaft in its roof, and three large spiders have webbed it shut with some of your balls inside. More spiders come to mend it. Break the two keys to let the shrike out, and it hunts the spiders and tears the webs, which frees the balls right over the shaft. The angled gates over the side lanes turn rising balls in along the roof toward the shaft.",
-  "hint": "Concept: Pest Control. Spiders have webbed up the only way in. The shrike eats spiders, and its cage opens when both keys break.",
+  "idea": "Large spiders have webbed shut the only shaft into the vault with some of the balls inside, and the shrike that hunts them sits in a cage until both its keys break.",
+  "hint": "Spiders have webbed up the only way in. The shrike eats spiders, and its cage opens when both keys break.",
   "rows": [
     ". . . . . . . . . . . . . . .",
     ". ↘ . . . . . . . . . . . ↙ .",

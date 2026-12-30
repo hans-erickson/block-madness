@@ -1,27 +1,27 @@
 {
-  "id": "p53",
+  "id": "creatures-of-the-night",
   "name": "Creatures of the Night",
-  "seed": 2053,
+  "seed": 3136,
   "volley": 16,
-  "meter": 0.4,
+  "meter": 0.15,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 9,
   "madness": "moonlight",
   "rescue": "bats",
   "midnight": true,
-  "idea": "It is dark, and only what glows or was just hit shows. Spiders come down to spin between the moon blocks, and two of them already sit in the nests with some of your balls. Two owls carry balls up to the nests and strike twice as hard. The flares light a wide area, so a shot at one first shows where the rest should go. Trapped balls are fetched by bats.",
-  "hint": "Concept: Creatures of the Night. Hit a flare to see where the nests are. The owls catch your balls and throw them hard, and the spiders are holding some of them.",
+  "idea": "In the dark, spiders spin between the moon blocks and hold some of the balls, and the flares show the player and the owls where their nests are.",
+  "hint": "Hit a flare to see where the nests are. The owls catch your balls and throw them hard, and the spiders are holding some of them.",
   "rows": [
-    "o8 o8 . o8 o8 . o8 o8 o8 . o8 o8 . o8 o8",
-    "o8 . . . o8 . . . . . o8 . . . o8",
-    "o8 o8 . o8 o8 . . l8 . . o8 o8 . o8 o8",
+    "o12 o12 . o12 o12 . o12 o12 o12 . o12 o12 . o12 o12",
+    "o12 . . . o12 . . . . . o12 . . . o12",
+    "o12 o12 . o12 o12 . . l12 . . o12 o12 . o12 o12",
     ". . . . . . . . . . . . . . .",
     ". . . # . . . . . . . # . . .",
-    "7 7 . . . o7 . . . o7 . . . 7 7",
-    "7 l7 . . . . . . . . . . . l7 7"
+    "11 11 . . . o11 . . . o11 . . . 11 11",
+    "11 l11 . . . . . . . . . . . l11 11"
   ],
   "webs": [
     {
