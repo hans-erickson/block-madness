@@ -1,7 +1,7 @@
 // Play-test notes (REQ-080, DES-042): the readable copy and the note riding along in a snapshot.
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/levels';
-import { noteText } from '../../src/app/note-text';
+import { fileStamp, noteText } from '../../src/app/note-text';
 import { fire, step } from '../../src/sim/sim';
 import { captureSnapshot, restoreSnapshot, type SnapshotInput } from '../../src/sim/snapshot';
 import { createWorld } from '../../src/sim/world';
@@ -29,5 +29,13 @@ describe('play-test notes (REQ-080)', () => {
     const snap = { ...captureSnapshot(w, inputs, { set: 'Campaign', levelNo: 1, levelId: 1 }), note: 'too easy' };
     const r = restoreSnapshot(JSON.parse(JSON.stringify(snap)));
     expect(r.exact).toBe(true);
+  });
+});
+
+describe('file names of saved notes and snapshots (REQ-078, REQ-080)', () => {
+  const now = new Date('2026-12-29T20:30:00.000Z');
+  it('take the time they were made', () => expect(fileStamp('2026-12-21T08:34:16.123Z', now)).toBe('20261221-083416'));
+  it('never take anything else from a request, so a file stays in its folder', () => {
+    for (const bad of ['../../etc/x', '2026-12-21T08:34:16Z/../../x', '', undefined, null, 5, { a: 1 }]) expect(fileStamp(bad, now), String(bad)).toBe('20261229-203000');
   });
 });

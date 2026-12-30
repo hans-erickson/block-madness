@@ -1,8 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { fxNoteText, noteText, type FxNote, type NoteSource } from './src/app/note-text';
+import { fileStamp, fxNoteText, noteText, type FxNote, type NoteSource } from './src/app/note-text';
 import { snapshotItem, sortItems, type SnapshotItem } from './src/app/snapshot-list';
+
+/** Answer 400 when a request's body lacks something, instead of letting the error stop the dev server. */
+function guard(send: (code: number, body: unknown) => void, run: () => void): void {
+  try { run(); } catch (e) { send(400, { error: String(e) }); }
+}
 
 /**
  * Snapshots (REQ-078, DES-040), dev server only: POST /__snapshot saves the JSON body to
@@ -25,18 +30,18 @@ function snapshots(): Plugin {
         if (req.method !== 'POST') return send(405, { error: 'POST' });
         let body = '';
         req.on('data', (c: Buffer) => { body += c; });
-        req.on('end', () => {
+        req.on('end', () => guard(send, () => {
           let n: Partial<FxNote>;
           try { n = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
           if (n.format !== 'block-madness-fx-note' || typeof n.note !== 'string' || !n.note.trim()) return send(400, { error: 'not a note' });
-          const when = (n.created ?? new Date().toISOString()).replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
+          const when = fileStamp(n.created);
           const id = String(n.id ?? 'entry').replace(/[^\w-]/g, '');
           mkdirSync(dir, { recursive: true });
           let file = `${when}-fx-${id}.txt`;
           for (let k = 2; existsSync(join(dir, file)); k++) file = `${when}-fx-${id}-${k}.txt`;
           writeFileSync(join(dir, file), fxNoteText(n as FxNote));
           send(200, { name: file });
-        });
+        }));
       });
       // Level editor drafts (REQ-136, DES-073): GET /__level lists snapshots/levels/, GET /__level/<name> returns one, and
       // POST /__level saves the body as snapshots/levels/<time>-<name>.json, plus a .txt with its note when it has one.
@@ -58,18 +63,18 @@ function snapshots(): Plugin {
         if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
         let body = '';
         req.on('data', (c: Buffer) => { body += c; });
-        req.on('end', () => {
+        req.on('end', () => guard(send, () => {
           let lv: { name?: unknown; rows?: unknown; note?: unknown };
           try { lv = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
           if (!Array.isArray(lv.rows)) return send(400, { error: 'not a level' });
-          const when = new Date().toISOString().replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
+          const when = fileStamp();
           const slug = String(lv.name ?? 'draft').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'draft';
           mkdirSync(ldir, { recursive: true });
           const file = `${when}-${slug}.json`;
           writeFileSync(join(ldir, file), JSON.stringify(lv, null, 2) + '\n');
           if (typeof lv.note === 'string' && lv.note.trim()) writeFileSync(join(ldir, file.replace(/\.json$/, '.txt')), `${String(lv.name ?? 'Draft')} (level editor draft)\nDraft ${file}\n\n${lv.note.trim()}\n`);
           send(200, { name: file });
-        });
+        }));
       });
       server.middlewares.use('/__snapshot', (req, res) => {
         const send = (code: number, body: unknown) => {
@@ -92,11 +97,11 @@ function snapshots(): Plugin {
         if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
         let body = '';
         req.on('data', (c: Buffer) => { body += c; });
-        req.on('end', () => {
+        req.on('end', () => guard(send, () => {
           let snap: Partial<NoteSource> & { format?: string };
           try { snap = JSON.parse(body); } catch { return send(400, { error: 'not JSON' }); }
           if (snap.format !== 'block-madness-snapshot') return send(400, { error: 'not a snapshot' });
-          const when = (snap.created ?? new Date().toISOString()).replace(/\.\d+Z$/, '').replace(/[-:]/g, '').replace('T', '-');
+          const when = fileStamp(snap.created);
           const level = String(snap.levelId ?? (snap.levelNo || 'custom')).replace(/[^\w-]/g, '');
           mkdirSync(dir, { recursive: true });
           let file = `${when}-${level}.json`;
@@ -104,7 +109,7 @@ function snapshots(): Plugin {
           writeFileSync(join(dir, file), body.endsWith('\n') ? body : `${body}\n`);
           if (typeof snap.note === 'string' && snap.note.trim()) writeFileSync(join(dir, file.replace(/\.json$/, '.txt')), noteText(snap as NoteSource, file));
           send(200, { name: file });
-        });
+        }));
       });
     },
   };

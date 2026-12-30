@@ -54,3 +54,9 @@ export function fxNoteText(n: FxNote): string {
     '',
   ].join('\n');
 }
+
+/** The time part of a saved file's name, from `created` in the request if that is a time, else now. The name must stay inside `snapshots/`. */
+export function fileStamp(created?: unknown, now = new Date()): string {
+  const t = typeof created === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(created) ? created : now.toISOString();
+  return t.replace(/\.\d+Z$/, '').replace(/[-:Z]/g, '').replace('T', '-');
+}
