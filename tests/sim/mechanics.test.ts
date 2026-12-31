@@ -241,21 +241,16 @@ describe('rotating blocks (REQ-059)', () => {
     expect(cell && cell.t === 'block' && cell.turn).toBe(2);
   });
   it('spreading blocks never grow next to one', () => {
-    const w = createWorld(lvl(['. . . s1 . r9', '. . . 1 . .'], { lowestRow: 10 }));
-    const ev: GameEvent[] = [];
-    const rules = new Rules(w, ev);
-    rules.damage(10, 3, 1, 'ball'); // a non-spreading neighbor breaks
-    rules.drain();
-    // The spread block at (11, 3) may grow up or left, but never right to (11, 4), beside the rotor at (11, 5).
+    // No room above the vine at (11, 3); it grows left, never right to (11, 4), beside the rotor at (11, 5).
+    const w = createWorld(lvl(['. . . # . .', '. . . s1 . r9'], { lowestRow: 11 }));
+    new Rules(w, []).growVines();
     expect(w.grid[11][4]).toBeNull();
-    expect(w.grid[12][3] ?? w.grid[11][2]).toBeTruthy();
+    expect(w.grid[11][2]).toMatchObject({ kind: 'spread' });
   });
   it('spreading blocks may grow at its corners', () => {
-    // The spread block at (11, 3) grows up first, to (12, 3), a corner of the rotor at (13, 4).
-    const w = createWorld(lvl(['. . . . r9', '.', '. . . s1', '. . . 1'], { lowestRow: 10 }));
-    const rules = new Rules(w, []);
-    rules.damage(10, 3, 1, 'ball');
-    rules.drain();
+    // The vine at (11, 3) grows up, to (12, 3), a corner of the rotor at (13, 4).
+    const w = createWorld(lvl(['. . . . r9', '.', '. . . s1'], { lowestRow: 11 }));
+    new Rules(w, []).growVines();
     expect(w.grid[12][3]).toMatchObject({ kind: 'spread' });
   });
   it('balls do not get stuck in the pockets between it and blocks at its corners', () => {

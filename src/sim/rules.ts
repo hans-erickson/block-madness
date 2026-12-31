@@ -309,14 +309,6 @@ export class Rules {
       if (!nb || nb.frozen > 0 || nb.webId !== null) continue;
       if (nb.kind === 'harden') { nb.hp += 1; nb.maxHp += 1; }
     }
-    // Spreading is triggered by non-spreading neighbours only, so a spread cluster can be cleared (REQ-026).
-    if (b.kind !== 'spread') {
-      for (const [nr, nc] of orth) {
-        const nb = blockAt(w, nr, nc);
-        if (!nb || nb.frozen > 0 || nb.webId !== null || nb.kind !== 'spread') continue;
-        this.spreadFrom(nr, nc);
-      }
-    }
     this.meterBreak();
   }
 
@@ -348,15 +340,11 @@ export class Rules {
   private plantVine(r: number, c: number): void {
     this.w.grid[r][c] = { t: 'block', id: newId(this.w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
   }
-  private spreadFrom(r: number, c: number): void {
-    const to = neighbors(this.w, r, c).find(([nr, nc]) => this.vineRoom(nr, nc));
-    if (to) this.plantVine(...to);
-  }
 
   /**
    * Vines grow after every shot (REQ-026), on the current plane: each patch of touching vines puts out one new vine above or beside it,
-   * from its highest vine that has room there; a patch with no such room gets 1 HP stronger throughout. It never grows downward by
-   * itself, toward the red line. Frozen and webbed vines neither grow nor join a patch.
+   * from its highest vine that has room there; a patch with no such room gets 1 HP stronger throughout. It never grows
+   * downward, toward the red line. Frozen and webbed vines neither grow nor join a patch.
    */
   growVines(): void {
     const w = this.w, seen = new Set<string>(), sprouts: [number, number][] = [];

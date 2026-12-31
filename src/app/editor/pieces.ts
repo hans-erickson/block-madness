@@ -160,7 +160,7 @@ export const PIECES: Piece[] = [
     write: (p) => `${p.steel ? 'U' : 'u'}${p.hp}${bang(p)}`,
   },
   numbered('harden', 'Hardening block', 'effects', 'h', 'Gains a hit point each time a block next to it breaks.', kind('harden')),
-  numbered('spread', 'Spreading block', 'effects', 's', 'A vine. After every shot its patch grows one new vine above or beside it, or gains 1 HP if there is no room. It also grows into an empty cell when a different kind of block next to it breaks.', kind('spread')),
+  numbered('spread', 'Spreading block', 'effects', 's', 'A vine. After every shot its patch grows one new vine above or beside it, or gains 1 HP if there is no room.', kind('spread')),
   {
     id: 'half', name: 'Half block', group: 'blocks', about: 'Half a block, cut along a diagonal. Its slope turns balls sideways until it breaks. Two halves that fit together can share a square.',
     fields: [

@@ -8,7 +8,7 @@
     "two": 13
   },
   "lowestRow": 10,
-  "hint": "Vines grow after every shot, and into the gap whenever a neighbor breaks.",
+  "hint": "Vines grow after every shot, or get stronger where they have no room.",
   "rows": [
     "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
     "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",

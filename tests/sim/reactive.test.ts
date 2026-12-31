@@ -16,44 +16,6 @@ describe('hardening (REQ-025)', () => {
   });
 });
 
-describe('spreading (REQ-026)', () => {
-  it('immediately grows a HP-1 spread block into an empty neighbour cell', () => {
-    // Spread at (4,1); breaking (4,0) → spread grows up first: (5,1).
-    const w = createWorld(lvl(['. . . . . . .', '1 s3 . . . . .'], { lowestRow: 4 }));
-    hit(w, 4, 0);
-    expect(w.grid[5][1]).toMatchObject({ kind: 'spread', hp: 1 });
-  });
-  it('falls back to the next direction when blocked', () => {
-    const w = createWorld(lvl(['. 9 . . . . .', '1 s3 9 . . . .', '. . . . . . .'], { lowestRow: 3 }));
-    hit(w, 4, 0);
-    // up (5,1) and right (4,2) blocked → down (3,1).
-    expect(w.grid[3][1]).toMatchObject({ kind: 'spread', hp: 1 });
-  });
-  it('new block is solid for balls already in flight', () => {
-    const w = createWorld(lvl(['. . . . . . .', '. . 1 s3 . . .'], { lowestRow: 4 }));
-    // Breaking (4,2) grows (5,3) — directly above the launcher column 3.
-    hit(w, 4, 2);
-    w.grid[4][3] = null; // clear the path below
-    w.launcherX = X(3);
-    fire(w, { x: 0.0001, y: -1 });
-    const hits: number[] = [];
-    while (w.phase === 'flying') for (const e of step(w)) if (e.type === 'break') hits.push(e.id);
-    expect(hits.length).toBe(1);
-  });
-});
-
-describe('spread clusters (REQ-026)', () => {
-  it('breaking a spread block does not make its spread neighbours grow', () => {
-    const w = createWorld(lvl(['. . . . . . .', '. s1 s3 . . . .', '. s3 s3 . . . .', '. . . . . . 9'], { lowestRow: 3 }));
-    const ev = hit(w, 5, 1);
-    expect(ev.filter((e) => e.type === 'break')).toHaveLength(1);
-    expect(w.grid[5][1]).toBeNull();
-    let spreads = 0;
-    w.grid.forEach((row) => row.forEach((c) => { if (c && c.t === 'block' && c.kind === 'spread') spreads++; }));
-    expect(spreads).toBe(3);
-  });
-});
-
 describe('vines grow after every shot (REQ-026)', () => {
   /** One shot that comes home without touching the vines; the rows have then come down by one. */
   const shot = (rows: string[], o: object = {}) => {
@@ -67,6 +29,12 @@ describe('vines grow after every shot (REQ-026)', () => {
   it('a patch puts out one new vine, however many vines it has: above first, then beside', () => {
     expect(vines(shot(['s3 s3', 's3 s3']).grid)).toEqual([[7, 0, 3], [7, 1, 3], [8, 0, 3], [8, 1, 3], [9, 0, 1]]);
     expect(vines(shot(['# # #', '. s3 #']).grid)).toEqual([[7, 0, 1], [7, 1, 3]]);
+  });
+  it('nothing grows when a neighbor breaks, only after the shot', () => {
+    const w = createWorld(lvl(['. . . . . . .', '1 s3 1 . . . .', '. . . . . . .'], { lowestRow: 3 }));
+    hit(w, 4, 0);
+    hit(w, 4, 2);
+    expect(vines(w.grid)).toEqual([[4, 1, 3]]);
   });
   it('separate patches each grow', () => expect(vines(shot(['s3 . . . s3']).grid)).toHaveLength(4));
   it('with room only below, it stays put and every vine in it gains 1 HP', () => {

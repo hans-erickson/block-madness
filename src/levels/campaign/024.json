@@ -4,12 +4,12 @@
   "seed": 3024,
   "volley": 6,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 10,
-  "hint": "Vines grow after every shot, and into the gap whenever a neighbor breaks.",
-  "idea": "Vines grow after every shot and when a neighbor breaks, so clear the vine patches before they fill the gaps.",
+  "hint": "Vines grow after every shot, or get stronger where they have no room.",
+  "idea": "Vines grow after every shot, so clear the vine patches before they fill the gaps.",
   "intro": true,
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",

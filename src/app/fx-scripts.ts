@@ -480,11 +480,6 @@ export const VIEWER: ViewerEntry[] = [
     return { world: w, events: fire(w, UP), simulate: 2 };
   } },
   { id: 'vines', name: 'Vines: a patch joins up, and loose ends curl', stage: () => ({ world: stage(['. . . . s12 s12 s9 . 4 s2 4', '. . . . s7 . s30 s120 . s1', '. . . . . . s5'], { volley: 1, lowestRow: 9 }), events: [], simulate: 1 }) },
-  { id: 'spread', name: 'Vines spread into the gap when a neighbor breaks', stage: () => {
-    const w = stage(['. . . . . 5 s5 1 s5 5', '. . . . . . . 1'], { volley: 2, lowestRow: 9 });
-    w.launcherX = cellX(7) + CELL / 2;
-    return { world: w, events: fire(w, UP), simulate: 2 };
-  } },
   { id: 'vinesGrow', name: 'After each shot a patch of vines grows by one, or gets stronger where it has no room', stage: () => {
     const w = stage(['. . . # # # . . . . . .', '. . . # s2 # . . . s2 s2 .', '. . . # s2 # . . . . . .'], { volley: 1, lowestRow: 9 });
     w.launcherX = cellX(7) + CELL / 2;
