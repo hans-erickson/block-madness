@@ -29,6 +29,10 @@ const BACK_RES = 0.5;
 /** Back plane look (REQ-067): dimmed to this opacity and blurred by this many logical units. */
 const BACK_ALPHA = 0.5;
 const BACK_BLUR = 5;
+/** Spiders are small: the full blur would leave only a smudge. */
+const BACK_SPIDER_BLUR = 2.5;
+/** Room around the field for creatures that come from beyond its edges, when they are blurred. */
+const BACK_MARGIN = 3 * CELL;
 /** How strongly the back plane's fail line shows. */
 const BACK_FAIL_ALPHA = 0.55;
 
@@ -215,6 +219,7 @@ export class Renderer {
   /** The back plane, drawn sharp and then blurred, redrawn only when it changes. */
   private backSharp: HTMLCanvasElement | null = null;
   private backBlur: HTMLCanvasElement | null = null;
+  private backLive: HTMLCanvasElement[] | null = null;
   private backFail: HTMLCanvasElement | null = null;
   private backKey = '';
   /** Midnight darkness and lights (REQ-070). */
@@ -1239,8 +1244,8 @@ export class Renderer {
       g.save();
       g.translate(0, off);
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
-      // Spiders move all the time, so they aren't in the cached picture; like birds, they are only dimmed (REQ-144).
-      this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA, () => this.drawSpiders({ ...w, ...back }, 0, true));
+      // Spiders and birds move all the time, so they aren't in the cached picture; they are blurred each frame (REQ-144).
+      if (back.spiders.length) this.withBackBlur(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA, BACK_SPIDER_BLUR, back.spiders.flatMap((q) => (q.state === 'webbing' || q.state === 'crawling' || q.state === 'settling' ? [q] : [q, { x: q.x, y: 0 }])), () => this.drawSpiders({ ...w, ...back }, 0, true));
       g.restore();
       if (darkBehind) this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, 1, () => this.midnight.draw(g, { ...w, ...back }, w.balls.filter((b) => (b.plane ?? 0) !== front), [], off, dt, Math.min(1, 3 * (1 - k))));
       // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
@@ -1248,8 +1253,10 @@ export class Renderer {
       this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => g.drawImage(line, -CELL, cellY(0) - CELL, W + 2 * CELL, 3 * CELL));
       const behind = (w.birds ?? []).filter((d) => d.cage === undefined && (d.plane ?? 0) !== front), flockBehind = flockOn(front ? 0 : 1);
       this.withBack(BACK_SCALE, 1, () => this.drawBackBalls([...w.balls.filter((b) => (b.plane ?? 0) !== front), ...[...behind, ...flockBehind].flatMap((d) => (d.ball ? [d.ball] : []))]));
-      if (behind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of behind) this.drawBird(d, owls, w.tornado?.plane === front ? undefined : w.tornado, dt); });
-      if (flockBehind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of flockBehind) this.drawBird(d, false, undefined, dt); });
+      if (behind.length || flockBehind.length) this.withBackBlur(BACK_SCALE, BACK_ALPHA, BACK_BLUR, [...behind, ...flockBehind], () => {
+        for (const d of behind) this.drawBird(d, owls, w.tornado?.plane === front ? undefined : w.tornado, dt);
+        for (const d of flockBehind) this.drawBird(d, false, undefined, dt);
+      });
       const t = w.tornado;
       if (t && t.plane !== front) this.withBack(BACK_SCALE, 1, () => this.drawTornado(t, false));
     }
@@ -1338,6 +1345,41 @@ export class Renderer {
     g.translate(FCX, FCY); g.scale(s, s); g.translate(-FCX, -FCY);
     fn();
     g.restore();
+  }
+
+  /**
+   * Like `withBack`, but blurred by `soft` units, like the back plane's blocks: for creatures, which move every frame (REQ-144). `at` are their
+   * places: only a box around them is blurred, at the cache's low resolution, since blurring the whole screen is slow.
+   */
+  private withBackBlur(s: number, alpha: number, soft: number, at: { x: number; y: number }[], fn: () => void): void {
+    const m = BACK_MARGIN, w = W + 2 * m, h = FIELD_H + 2 * m;
+    if (!this.backLive) {
+      this.backLive = [0, 1].map(() => {
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil(w * BACK_RES); cv.height = Math.ceil(h * BACK_RES);
+        return cv;
+      });
+    }
+    const [sharp, blur] = this.backLive, g = sharp.getContext('2d')!, b = blur.getContext('2d')!, main = this.ctx;
+    // The box around them all, with room for wings, carried balls, and the blur.
+    const x0 = Math.max(-m, Math.min(...at.map((p) => p.x)) - m), x1 = Math.min(W + m, Math.max(...at.map((p) => p.x)) + m);
+    const y0 = Math.max(-m, Math.min(...at.map((p) => p.y)) - m), y1 = Math.min(FIELD_H + m, Math.max(...at.map((p) => p.y)) + m);
+    if (x1 <= x0 || y1 <= y0) return;
+    const px0 = Math.floor((x0 + m) * BACK_RES), py0 = Math.floor((y0 + m) * BACK_RES);
+    const pw = Math.min(sharp.width - px0, Math.ceil((x1 - x0) * BACK_RES)), ph = Math.min(sharp.height - py0, Math.ceil((y1 - y0) * BACK_RES));
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, sharp.width, sharp.height);
+    g.setTransform(BACK_RES, 0, 0, BACK_RES, m * BACK_RES, m * BACK_RES);
+    this.ctx = g;
+    fn();
+    this.ctx = main;
+    b.clearRect(px0, py0, pw, ph);
+    b.save();
+    b.beginPath(); b.rect(px0, py0, pw, ph); b.clip();
+    b.filter = `blur(${soft * BACK_RES}px)`;
+    b.drawImage(sharp, px0, py0, pw, ph, px0, py0, pw, ph);
+    b.restore();
+    this.withBack(s, alpha, () => main.drawImage(blur, px0, py0, pw, ph, px0 / BACK_RES - m, py0 / BACK_RES - m, pw / BACK_RES, ph / BACK_RES));
   }
 
   /** What the back plane looks like right now, so its cached image is redrawn only when it changes. */
