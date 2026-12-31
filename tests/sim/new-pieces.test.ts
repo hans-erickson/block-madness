@@ -391,6 +391,20 @@ describe('kinds of bird (REQ-110)', () => {
     expect(paid).toBe(0); // only a ball's knockdown pays (REQ-116)
     expect(caught).toBe(0);
   });
+  it('every shot waits for the peck of a magpie whose switch the rows have carried far below its lane, unless the player recalls', () => {
+    const play = (called: boolean): { on: boolean; phase: string } => {
+      const w = createWorld(parseLevel(json(['9 9 9', ...Array<string>(9).fill('.'), '. . . . . . . . . . # S1 # . .', '. D@1 . . . . . . . . # # # . .'], { lowestRow: 2, birds: [{ row: 12, col: 0, kind: 'magpie' }] })).level!);
+      fire(w, UP);
+      w.balls = []; // every ball is home before the magpie has even set out
+      run(w, 120);
+      expect(w.phase).toBe('flying');
+      if (called) { w.canRecall = true; recall(w); }
+      run(w, 240 * 20);
+      return { on: !!w.channels?.['1'], phase: w.phase };
+    };
+    expect(play(false)).toEqual({ on: true, phase: 'aiming' });
+    expect(play(true)).toEqual({ on: false, phase: 'aiming' });
+  });
   it('a magpie pecks one switch a shot, even behind steel, and the door it opens stays open', () => {
     const w = world('magpie', ['9 9 9 . . . . . . . . . . . .', '. D@1 . . . . . . . . . . . . .', '. . . # S1 # . . . # S1 # . . .'], { lowestRow: 12 });
     let hits = 0;

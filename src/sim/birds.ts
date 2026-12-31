@@ -202,9 +202,15 @@ function switchesFor(w: World): { x: number; y: number; r: number; c: number }[]
 
 /** A shot waits for a bird let out of its cage during it (REQ-111), but no longer than this (steps). */
 export const ERRAND_STEPS = 12 * 240;
-/** Is a bird that got out this shot still on its way to a switch or a spider? Then the shot isn't over, even with every ball home. */
-export const birdsBusy = (w: World): boolean => w.haltAt === null && !!w.birds?.some((d) => d.out !== undefined && w.time - d.out < ERRAND_STEPS
-  && onPlane(w, d.plane, () => (d.kind === 'magpie' ? d.deed !== w.shot && switchesFor(w).length > 0 : d.kind === 'shrike' && spidersFor(w).length > 0)));
+/**
+ * Is a bird still on its way to a switch or a spider? Then the shot isn't over, even with every ball home: a bird that got
+ * out this shot, and any free magpie, which pecks once every shot however far the rows have carried its switch (REQ-110).
+ */
+export const birdsBusy = (w: World): boolean => w.haltAt === null && !w.called && !!w.birds?.some((d) => {
+  const since = d.out ?? (d.kind === 'magpie' && d.cage === undefined ? w.shotStart : undefined);
+  return since !== undefined && w.time - since < ERRAND_STEPS
+    && onPlane(w, d.plane, () => (d.kind === 'magpie' ? d.deed !== w.shot && switchesFor(w).length > 0 : d.kind === 'shrike' && spidersFor(w).length > 0));
+});
 /** The shot is over, or the player called it off: nothing waits for the birds any longer. */
 export function endErrands(w: World): void { for (const d of w.birds ?? []) delete d.out; }
 

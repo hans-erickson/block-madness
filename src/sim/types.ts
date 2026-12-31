@@ -513,6 +513,8 @@ export interface World {
   madness: MadnessKind[];
   madnessVolleys: number;
   shotsUsed: number;
+  /** The player recalled this shot, so it no longer waits for any bird (REQ-110, REQ-111). Absent otherwise. */
+  called?: boolean;
   /** The level's gem was broken in this attempt (REQ-074). */
   gemTaken?: boolean;
   /** Breakable blocks broken during madness volleys this attempt (REQ-082, DES-043). */

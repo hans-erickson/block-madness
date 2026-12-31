@@ -129,6 +129,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   }
   w.phase = 'flying';
   w.shotStart = w.time;
+  delete w.called;
   w.firstReturnX = null;
   w.mutual.firedThisShot = false;
   delete w.mutual.fired;
@@ -183,6 +184,7 @@ export function recall(w: World): void {
   dropFlock(w);
   dropBirds(w);
   endErrands(w);
+  if (w.birds) w.called = true;
   w.balls = w.balls.filter(inPlay);
 }
 
