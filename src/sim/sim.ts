@@ -2,7 +2,7 @@
 // spiders (DES-012). Public simulation API.
 import { rowLength } from './hex';
 import { stars } from './stars';
-import { COS_8DEG, SIN_8DEG, normalize } from './math';
+import { COS_8DEG, SIN_8DEG, normalize, sq } from './math';
 import { bendByWells, fixVelocity, homeIn, homeThrown, letPassOut, overlaps, stepBall, wellsOf } from './physics';
 import { Rules, gameHandler, meterFull, progress, spendMeter, timersBack, type PushReq } from './rules';
 import { birdsBusy, dropBirds, endErrands, settleCages, stepBirds } from './birds';
@@ -394,7 +394,7 @@ function push(w: World, p: PushReq, ev: GameEvent[]): void {
   for (const b of w.balls) {
     if (b.state !== 'flying' || !onActive(w, b)) continue;
     const nx = Math.max(x0, Math.min(b.x, x0 + CELL)), ny = Math.max(y0, Math.min(b.y, y0 + CELL));
-    if ((b.x - nx) ** 2 + (b.y - ny) ** 2 < b.r * b.r) return;
+    if (sq(b.x - nx) + sq(b.y - ny) < b.r * b.r) return;
   }
   for (let r = r1; r >= r0; r--) w.grid[r + 1][c] = w.grid[r][c];
   w.grid[r0][c] = null;

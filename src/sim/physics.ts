@@ -1,5 +1,5 @@
 // Ball physics and collision (DES-004, DEC-003).
-import { SIN_5DEG, normalize, reflect } from './math';
+import { SIN_5DEG, normalize, reflect, sq } from './math';
 import { HEX_W, centerX, centerY, hexContact, shortRow } from './hex';
 import { paddleContact } from './paddles';
 import { wallOccupies } from './world';
@@ -99,7 +99,7 @@ export function triangleContact(bx: number, by: number, R: number, x0: number, y
     if (!leastPen || -dist < leastPen.pen) leastPen = { nx, ny, pen: -dist };
     const t = Math.max(0, Math.min(1, ((bx - px0) * ex + (by - py0) * ey) / (len * len)));
     const qx = px0 + ex * t, qy = py0 + ey * t;
-    const d2 = (bx - qx) ** 2 + (by - qy) ** 2;
+    const d2 = sq(bx - qx) + sq(by - qy);
     if (!closest || d2 < closest.d2) closest = { d2, qx, qy };
   }
   if (inside) best = { nx: leastPen!.nx, ny: leastPen!.ny, depth: R + leastPen!.pen };
@@ -306,7 +306,7 @@ function open(w: World, r: number, c: number): boolean {
 
 /** Can the ball see the center of cell (r, c)? Every cell on the way there must be open. */
 function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
-  const dx = cellX(c) + CELL / 2 - x0, dy = cellY(r) + CELL / 2 - y0, n = Math.ceil(Math.hypot(dx, dy) / (CELL / 4));
+  const dx = cellX(c) + CELL / 2 - x0, dy = cellY(r) + CELL / 2 - y0, n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / (CELL / 4));
   for (let i = 1; i < n; i++) {
     const rr = rowOfY(y0 + (dy * i) / n), cc = Math.floor((x0 + (dx * i) / n) / CELL);
     if (rr === r && cc === c) return true;
@@ -337,7 +337,7 @@ function stepsToBlocks(w: World): Int16Array {
 
 function steerToBlocks(w: World, ball: Ball, dist: number): void {
   const br = rowOfY(ball.y), bc = Math.floor(ball.x / CELL), R = HOME_CELLS * CELL;
-  const v = Math.hypot(ball.vx, ball.vy), ux = ball.vx / v, uy = ball.vy / v;
+  const v = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy), ux = ball.vx / v, uy = ball.vy / v;
   // Cells in range and outside the turning circle: blocks first (nearest first), then the way in (fewest steps first).
   const blocks: [number, number, number, number, number][] = [], ways: [number, number, number, number, number][] = [];
   const field = stepsToBlocks(w);

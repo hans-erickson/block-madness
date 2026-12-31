@@ -1,5 +1,5 @@
 // Paddles (REQ-097, DES-050): a long bar on a hinge that swings a quarter turn when its switch channel toggles.
-import { dir } from './math';
+import { dir, sq } from './math';
 import { CELL, DT, cellX, cellY, type Paddle, type World } from './types';
 
 /** Half the bar's thickness (its ends are round). */
@@ -19,9 +19,9 @@ export const paddleLen = (p: Paddle): number => (p.len - 0.5) * CELL - PADDLE_R;
 export function paddleCells(p: { row: number; col: number; len: number; from: number; turn: 1 | -1 }): [number, number][] {
   const STEP = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // right, down, left, up, as [row, column]
   const a = STEP[p.from], b = STEP[(p.from + p.turn + 4) % 4], out: [number, number][] = [];
-  const near = (i: number) => Math.max(0, i - 0.5) ** 2;
+  const near = (i: number) => sq(Math.max(0, i - 0.5));
   for (let i = 0; i < p.len; i++) for (let j = 0; j < p.len; j++) {
-    if (near(i) + near(j) < (p.len - 0.5) ** 2) out.push([p.row + a[0] * i + b[0] * j, p.col + a[1] * i + b[1] * j]);
+    if (near(i) + near(j) < sq(p.len - 0.5)) out.push([p.row + a[0] * i + b[0] * j, p.col + a[1] * i + b[1] * j]);
   }
   return out;
 }

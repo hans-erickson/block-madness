@@ -50,7 +50,8 @@ describe('math kernel', () => {
     const dir = join(__dirname, '../../src/sim');
     for (const f of readdirSync(dir)) {
       const src = readFileSync(join(dir, f), 'utf8').replace(/\/\/.*$/gm, '');
-      expect(src, f).not.toMatch(/Math\.(sin|cos|tan|atan2?|asin|acos|random|exp|log|pow)\b/);
+      expect(src, f).not.toMatch(/Math\.(a?(sin|cos|tan)h?|atan2|random|expm1|exp|log(10|2|1p)?|pow|hypot|cbrt)\b/);
+      expect(src.replace(/\/\*[^]*?\*\//g, ''), f).not.toMatch(/\*\*/); // x ** 2 need not round like x * x
     }
   });
 });

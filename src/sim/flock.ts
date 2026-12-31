@@ -1,6 +1,6 @@
 // The rescue flock (REQ-143, DES-076): on a level that names it, birds or bats come for trapped balls instead of
 // the tornado. One takes each ball and carries it to its own spot in sight of a block; the rest wheel about meanwhile.
-import { rotate } from './math';
+import { rotate, sq } from './math';
 import { Rng } from './rng';
 import { drop, fling, releaseSpots } from './tornado';
 import { CELL, DT, W, cellY, type Ball, type Flock, type FlockBird, type FlockKind, type GameEvent, type World } from './types';
@@ -42,7 +42,7 @@ function spotsFor(w: World, near: { x: number; y: number }, n: number, taken: { 
   all.sort((p, q) => q.score - p.score || p.d - q.d || q.y - p.y || p.x - q.x);
   const used = [...taken], out: { x: number; y: number }[] = [];
   while (out.length < n) {
-    const s = all.find((p) => used.every((u) => (p.x - u.x) ** 2 + (p.y - u.y) ** 2 >= APART * APART)) ?? all[out.length % all.length];
+    const s = all.find((p) => used.every((u) => sq(p.x - u.x) + sq(p.y - u.y) >= APART * APART)) ?? all[out.length % all.length];
     used.push(s);
     out.push({ x: s.x, y: s.y });
   }
@@ -135,7 +135,7 @@ export function stepFlock(w: World, ev: GameEvent[]): void {
       d.swing = Math.max(0, (d.swing ?? 0) - 1);
       const k = d.swing / SWING;
       d.ball.x = d.x + d.ox * k; d.ball.y = d.y + CLAWS + d.oy * k;
-      if ((d.dest!.x - d.x) ** 2 + (d.dest!.y - CLAWS - d.y) ** 2 < 16 && !d.swing) {
+      if (sq(d.dest!.x - d.x) + sq(d.dest!.y - CLAWS - d.y) < 16 && !d.swing) {
         // In its own pseudo-random direction, like the tornado's (REQ-079).
         ev.push({ type: 'birdRelease', x: d.ball.x, y: d.ball.y });
         fling(w, d.ball, d.dest!.x, d.dest!.y, 0);
@@ -149,7 +149,7 @@ export function stepFlock(w: World, ev: GameEvent[]): void {
       d.aim!.x += (b.x - d.aim!.x) * 0.02; d.aim!.y += (b.y - d.aim!.y) * 0.02;
       steer(f, d, d.aim!.x, d.aim!.y - CLAWS);
       d.wait = (d.wait ?? 0) + 1;
-      if ((b.x - d.x) ** 2 + (b.y - d.y - CLAWS) ** 2 < SNATCH * SNATCH || d.wait >= FETCH_MAX) {
+      if (sq(b.x - d.x) + sq(b.y - d.y - CLAWS) < SNATCH * SNATCH || d.wait >= FETCH_MAX) {
         w.balls = w.balls.filter((o) => o !== b);
         d.ball = b;
         d.ox = b.x - d.x; d.oy = b.y - d.y - CLAWS; d.swing = SWING;

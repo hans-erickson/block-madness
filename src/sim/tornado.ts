@@ -3,7 +3,7 @@
 // see a breakable block, and flings them out in pseudo-random directions before it dissipates.
 import { joinFlock, summonFlock } from './flock';
 import { cellAt, centerX, centerY, neighbors, rowLength } from './hex';
-import { PI, dir, rotate } from './math';
+import { PI, dir, rotate, sq } from './math';
 import { fixVelocity } from './physics';
 import {
   CELL, COLS, DT, GATE_VEC, VISIBLE_ROWS, W, cellX, cellY, isAngled, isBreakable,
@@ -129,7 +129,7 @@ const centroid = (bs: Ball[]) => ({ x: bs.reduce((s, b) => s + b.x, 0) / bs.leng
 function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
   const x1 = centerX(w, r, c), y1 = centerY(r);
   const [r0, c0] = cellAt(w, x0, y0);
-  const n = Math.ceil(Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) / (CELL / 4));
+  const n = Math.ceil(Math.sqrt(sq(x1 - x0) + sq(y1 - y0)) / (CELL / 4));
   for (let i = 1; i < n; i++) {
     const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
     const [rr, cc] = cellAt(w, x, y);
@@ -171,7 +171,7 @@ export function releaseSpots(w: World, plane: 0 | 1, near: { x: number; y: numbe
     for (let r = 0; r < rows; r++) for (let c = 0; c < rowLength(w, r); c++) {
       if (w.grid[r][c] || wallOccupies(w, r, c)) continue;
       const x = centerX(w, r, c), y = centerY(r);
-      const d = Math.sqrt((x - near.x) ** 2 + (y - near.y) ** 2);
+      const d = Math.sqrt(sq(x - near.x) + sq(y - near.y));
       if (d < away) continue;
       let score = 0;
       for (const [tr, tc] of targets) if (sees(w, x, y, tr, tc)) score++;
@@ -198,7 +198,7 @@ function crossing(w: World, plane: 0 | 1, at: { x: number; y: number }): { via: 
   const kind = named ?? 'drop';
   for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
     if (w.grid[r][c]?.t !== 'tunnel') continue;
-    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2, d = (x - at.x) ** 2 + (y - at.y) ** 2;
+    const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2, d = sq(x - at.x) + sq(y - at.y);
     if (d >= best) continue;
     if (kind === 'drop' && !onPlane(w, other, () => breakables(w).some(([tr, tc]) => sees(w, x, y, tr, tc)))) continue;
     best = d;
@@ -292,7 +292,7 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
     if (!live.length) { t.targets = []; t.phase = t.held.length ? 'carry' : 'out'; t.t = 0; }
     else {
       const at = centroid(live);
-      if (moveToward(t, at.x, at.y) || (at.x - t.x) ** 2 + (at.y - t.y) ** 2 < CELL * CELL || t.t >= IN_MAX_STEPS) {
+      if (moveToward(t, at.x, at.y) || sq(at.x - t.x) + sq(at.y - t.y) < CELL * CELL || t.t >= IN_MAX_STEPS) {
         // It takes them all at once; each spirals in from where it was.
         for (const b of live) t.held.push({ ball: b, ox: b.x - t.x, oy: (b.y - t.y) / SQUASH });
         w.balls = w.balls.filter((b) => !live.includes(b));
@@ -304,7 +304,7 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
     }
   } else if (t.phase === 'seal') {
     // Still holding the balls, it touches each gate, the nearest first, and leaves loose rubble there (REQ-091).
-    const far = (g: { r: number; c: number }) => (cellX(g.c) + CELL / 2 - t.x) ** 2 + (cellY(g.r) + CELL / 2 - t.y) ** 2;
+    const far = (g: { r: number; c: number }) => sq(cellX(g.c) + CELL / 2 - t.x) + sq(cellY(g.r) + CELL / 2 - t.y);
     const g = t.seal!.reduce((a, b) => (far(b) < far(a) - 1e-9 ? b : a));
     if (!moveToward(t, cellX(g.c) + CELL / 2, cellY(g.r) + CELL / 2)) t.t = 0;
     else {
@@ -346,7 +346,7 @@ export function stepTornado(w: World, ev: GameEvent[]): void {
       if (!t.held.length) t.phase = 'out';
     }
   } else if (t.phase === 'carry') {
-    if (moveToward(t, t.dest.x, t.dest.y) && t.held.every((h) => h.ox * h.ox + h.oy * h.oy <= (ORBIT_R + 1e-6) ** 2)) { t.phase = 'release'; t.t = 0; }
+    if (moveToward(t, t.dest.x, t.dest.y) && t.held.every((h) => h.ox * h.ox + h.oy * h.oy <= sq(ORBIT_R + 1e-6))) { t.phase = 'release'; t.t = 0; }
   } else if (t.phase === 'release') {
     if (t.t >= HOLD_STEPS) {
       // Chaos: each ball leaves in its own pseudo-random direction (REQ-079, REQ-036).

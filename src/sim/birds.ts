@@ -1,6 +1,6 @@
 // Birds (REQ-086, DES-047): they fly back and forth above the board during a shot. A ball that touches one
 // is caught, carried a moment, and thrown at a block in sight, or else at the way out.
-import { PI, dir } from './math';
+import { PI, dir, sq } from './math';
 import { THROW_HOMING_STEPS, fixVelocity, letPassOut, overlaps } from './physics';
 import { BALL_R, CELL, COLS, DT, PLANE_CH, VISIBLE_ROWS, W, cellX, cellY, isBreakable, type Ball, type Bird, type GameEvent, type Spider, type World } from './types';
 import { hurtSpider, peckSwitch, switchReady, tearWeb } from './rules';
@@ -99,7 +99,7 @@ function nearestTunnel(w: World, x: number, y: number): { r: number; c: number; 
   let best: { r: number; c: number; x: number; y: number } | null = null, bd = Infinity;
   for (let r = 0; r < Math.min(VISIBLE_ROWS, w.grid.length); r++) for (let c = 0; c < COLS; c++) {
     if (w.grid[r][c]?.t !== 'tunnel') continue;
-    const tx = cellX(c) + CELL / 2, ty = cellY(r) + CELL / 2, q = (tx - x) ** 2 + (ty - y) ** 2;
+    const tx = cellX(c) + CELL / 2, ty = cellY(r) + CELL / 2, q = sq(tx - x) + sq(ty - y);
     if (q < bd) { bd = q; best = { r, c, x: tx, y: ty }; }
   }
   return best;
@@ -174,7 +174,7 @@ const HAWK_REACH = 0.4 * CELL, SHY_R = 2.5 * CELL, SHY_SPEED = 9 * CELL, MAGPIE_
 
 const near = <T extends { x: number; y: number }>(d: Bird, all: T[], within = Infinity): T | null => {
   let best: T | null = null, bd = within * within;
-  for (const o of all) { const q = (o.x - d.x) ** 2 + (o.y - d.y) ** 2; if (q < bd) { bd = q; best = o; } }
+  for (const o of all) { const q = sq(o.x - d.x) + sq(o.y - d.y); if (q < bd) { bd = q; best = o; } }
   return best;
 };
 const prey = (w: World, d: Bird): Ball[] => w.balls.filter((o) => o.state === 'flying' && (o.plane ?? 0) === (d.plane ?? 0) && (o.idle ?? 0) < trapSteps(w));
@@ -229,7 +229,7 @@ function hunt(w: World, d: Bird, ev: GameEvent[]): boolean {
       const b = near(d, prey(w, d), HUNT_R);
       if (b) {
         // It flies to where the ball will be, a little ahead of it.
-        const lead = Math.min(0.2, Math.sqrt((b.x - d.x) ** 2 + (b.y - d.y) ** 2) / (HUNT_SPEED.hawk + 1500));
+        const lead = Math.min(0.2, Math.sqrt(sq(b.x - d.x) + sq(b.y - d.y)) / (HUNT_SPEED.hawk + 1500));
         flyAt(d, Math.max(BIRD_R, Math.min(W - BIRD_R, b.x + b.vx * lead)), b.y + b.vy * lead, HUNT_SPEED.hawk);
         on = true;
       }
@@ -313,7 +313,7 @@ function lane(w: World, d: Bird): void {
     // A dove flutters away from any ball that comes near.
     const b = near(d, prey(w, d), SHY_R);
     if (b) {
-      const n = Math.sqrt((b.x - d.x) ** 2 + (b.y - d.y) ** 2) || 1;
+      const n = Math.sqrt(sq(b.x - d.x) + sq(b.y - d.y)) || 1;
       d.x -= ((b.x - d.x) / n) * SHY_SPEED * DT;
       d.y = Math.max(d.y0 - 2 * CELL, Math.min(d.y0 + Math.max(0, Math.min(2 * CELL, room(w, d.x, d.y0))), d.y - ((b.y - d.y) / n) * SHY_SPEED * DT));
     }
@@ -356,8 +356,8 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
   let hit: Ball | undefined, best = Infinity;
   for (const o of w.balls) {
     if (o.state !== 'flying' || (o.plane ?? 0) !== (d.plane ?? 0) || (o.idle ?? 0) >= trapSteps(w)) continue;
-    const q = (o.x - d.x) ** 2 + (o.y - d.y) ** 2;
-    if (q >= (BIRD_R + o.r + reach) ** 2) continue;
+    const q = sq(o.x - d.x) + sq(o.y - d.y);
+    if (q >= sq(BIRD_R + o.r + reach)) continue;
     if (!reach) { hit = o; break; }
     if (q < best) { best = q; hit = o; }
   }

@@ -1,11 +1,14 @@
 // Deterministic vector math (DES-002, DEC-002).
 // Only + - * / and Math.sqrt are used: IEEE-754 rounds these identically on every engine.
-// Never use Math.sin/cos/atan2/random anywhere under src/sim.
+// Never use Math.sin/cos/atan2/hypot/pow/random or ** anywhere under src/sim: engines round them differently (tests/sim/math.test.ts checks).
 
 export interface Vec {
   x: number;
   y: number;
 }
+
+/** x², rounded the same everywhere (`**` need not be). */
+export const sq = (x: number): number => x * x;
 
 export const vec = (x: number, y: number): Vec => ({ x, y });
 export const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
