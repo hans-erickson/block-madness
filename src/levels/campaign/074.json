@@ -2,24 +2,28 @@
   "id": "beat-the-clock",
   "name": "Beat the Clock",
   "seed": 3074,
-  "volley": 18,
+  "volley": 14,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 13,
   "rows": [
+    ". . . O . . . . . . . O . . .",
+    ". . . . . . . O . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
     "# # # # # # . . . # # # # # #",
-    "11 9 11 9 11 # . . . # 11 9 11 9 11",
-    "9 c11 c9 11 9 # . . . # 9 11 c9 c11 9",
+    "9 8 9 8 9 # . . . # 9 8 9 8 9",
+    "8 c9 c8 9 8 # . . . # 8 9 c8 c9 8",
     "D@1 D@1 D@1 D@1 D@1 # . . . # D@2 D@2 D@2 D@2 D@2",
     ". . S1t . . . . . . . . . S2t . .",
     ". . . . . . . . . . . . . . .",
-    "9 11 . . 9 . . . . . 9 . . 11 9"
+    "8 9 . . 8 . . . . . 8 . . 9 8"
   ],
   "idea": "Each switch opens the doors right above it for four seconds, so bounce balls off it and up through them, and whatever gets inside stays to finish the job.",
   "hint": "This switch opens the doors above it for four seconds.",
   "intro": true,
   "madness": "mutual",
-  "meter": 0.3
+  "meter": 0.22
 }

@@ -14,9 +14,11 @@ describe('chapter 12 mechanisms (REQ-072, DES-039)', () => {
   const named = (name: string): Level => CH12.find((l) => l.name === name)!;
   const aim = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
   const swap = (L: Level, f: (t: Token) => Token): Level => ({ ...L, rows: L.rows.map((row) => row.map(f)) });
+  /** The rows of empty space and bumpers above the level's own top row, which the file rows below don't count. */
+  const lead = (L: Level): number => L.rows.findIndex((row) => row.some((t) => t.t !== 'empty' && t.t !== 'bumper'));
   /** First shots at 10° to 170° by 2°: their events, and whether one hits a breakable block whose file row and column pass `at` (before any tornado, which drops balls anywhere). */
   const firsts = (L: Level, at: (row: number, col: number) => boolean = () => false): { ev: GameEvent[]; hit: boolean; w: World }[] => {
-    const out = [], top = L.lowestRow + L.rows.length - 1;
+    const out = [], top = L.lowestRow + L.rows.length - 1 - lead(L);
     for (let deg = 10; deg <= 170; deg += 2) {
       const w = createWorld(L), ids = new Set<number>(), ev: GameEvent[] = [];
       w.grid.forEach((row, r) => row.forEach((c, k) => { if (c?.t === 'block' && c.kind !== 'steel' && !c.steel && at(top - r, k)) ids.add(c.id); }));

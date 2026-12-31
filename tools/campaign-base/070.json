@@ -2,20 +2,21 @@
   "id": "perfect-storm",
   "name": "Perfect Storm",
   "seed": 3070,
-  "volley": 24,
+  "volley": 20,
   "stars": {
     "three": 3,
     "two": 6
   },
   "lowestRow": 12,
   "rows": [
-    "# # 8 # . . . . . . . # 8 # #",
-    "8 7!2 8 # 7 c8 c7 c8 c7 c8 7 # 8 7!3 8",
+    ". . . . . . . O . . . . . . .",
+    "# # 5 # . . . . . . . # 5 # #",
+    ". 5!2 . # . c5 c5 c5 c5 c5 . # . 5!3 .",
     "[+] [+] [+] # D@2&3 D@2&3 . E@1 . D@2&3 D@2&3 # [-] [-] [-]",
     ". . . . . . . . . . . . . . .",
-    ". M- . . . . . . . . . . . M+ .",
+    ". M- . . . . O . O . . . . M+ .",
     ". . (+) . (+) . . S1 . . (-) . (-) . .",
-    "c8 c8 . u8 . . . . . . . u8 . c8 c8"
+    "c5 c5 . u5 . . . . . . . u5 . c5 c5"
   ],
   "idea": "Signed doorways guard the two keys, a magnet-held gate and a two-key door guard the middle, and push blocks buy time.",
   "walls": [

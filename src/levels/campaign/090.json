@@ -2,20 +2,20 @@
   "id": "midnight-madness",
   "name": "Midnight Madness",
   "seed": 3090,
-  "volley": 14,
+  "volley": 10,
   "stars": {
-    "three": 8,
-    "two": 12
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 12,
   "rescue": "bats",
   "rows": [
     ". . . # c6 c6 c6 m25 c6 c6 c6 # . . .",
     "# f22 . # 22 22 c6 22 c6 22 22 # . f22 #",
-    "# 22 22 # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # 22 22 #",
-    "# # # # . . . . . . . # # # #",
+    "# 22 . # D@1 D@1 D@1 D@1 D@1 D@1 D@1 # . 22 #",
+    "# v # # . . . . . . . # # v #",
     ". . l22 . . . . S1t . . . . l22 . .",
-    "22 22 . . j8 . . . . . . . . 22 22"
+    ". . . . j8 . . . . . . . . . 22"
   ],
   "idea": "Birds feed the two side nests, and the timer opens the vault between them, all of it in the dark and with two kinds of madness.",
   "madness": [

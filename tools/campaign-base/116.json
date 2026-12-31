@@ -11,6 +11,12 @@
   "madness": "mirrorSide",
   "hint": "Only a ball flying dead level gets down the lane to the gem. Swing one around the well by its mouth.",
   "rows": [
+    ". . . . . . O . . . . . . O .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . O . . . . . . . . . . .",
+    ". . . . . . . O . . . . . . .",
+    ". . . . . . . . . . . . O . .",
     ". . . . . . . . . . . . . . ◥",
     "^ ^ ^ ^ ^ # ^ ^ ^ ^ ^ . . . .",
     ". . . . . . . . . . . . . . .",

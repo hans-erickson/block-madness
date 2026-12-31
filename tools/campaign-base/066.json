@@ -10,13 +10,13 @@
   "lowestRow": 12,
   "rows": [
     "# # # # # # # # # # # # # # #",
-    "9 8 c9 c8 9 8 # Pa # 8 9 c8 c9 8 9",
-    "8 9 8 c9 c8 . . . . . c8 c9 8 9 8",
-    "9 8 9 8 c9 8 # Pa # 8 c9 8 9 8 9",
-    "# # v # # # # ^ # # # # v # #",
-    ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    "9 8 9 8 c9 c8 . . . c8 c9 8 9 8 9"
+    "7 7 c7 c7 7 7 # Pa # 7 7 c7 c7 7 7",
+    "7 . . c7 c7 . . . . . c7 c7 . . 7",
+    "7 7 7 7 c7 7 # Pa # 7 c7 7 7 7 7",
+    "# v v # # # # ^ # # # # v v #",
+    ". . . O . . . . . . . O . . .",
+    ". . O . . . . . . . . . O . .",
+    "7 7 7 7 c7 c7 . . . c7 c7 7 7 7 7"
   ],
   "idea": "Balls shot into the steel pipe loop through its portals until the pair overloads, and then the pipe opens into the sealed vault.",
   "madness": "mitosis",

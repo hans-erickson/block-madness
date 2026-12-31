@@ -10,18 +10,22 @@
   "lowestRow": 8,
   "rescue": "birds",
   "rows": [
+    ". ◤ . ◢ . ◣ . O . ◢ . ◣ . ◥ .",
     ". . . . . . . . . . . . . . .",
-    "12 12 12 12 12 12 12 12 12 12 12 12 12 12 12",
-    "12 12 12 12 12 12 12 M 12 12 12 12 12 12 12",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". 12 . 12 12 12 12 . 12 12 12 12 . 12 .",
+    "12 12 . 12 12 12 12 M 12 12 12 12 . 12 12",
     ". . . . . . . . . . . . . . .",
     ". ◢ . ◣ . . ◢ . ◣ . . ◢ . ◣ .",
     "◢ ◤ . ◥ ◣ ◢ ◤ . ◥ ◣ ◢ ◤ . ◥ ◣",
     ". #w . #w . . #w . #w . . #w . #w .",
     ". w9 . w9 . . w9 . w9 . . w9 . w9 .",
-    "9 9 . . . 9 . . . 9 . . . 9 9",
+    ". 9 . . . 9 . . . 9 . . . 9 .",
     ". . . . . . . . . . . . . . .",
-    "6 6 6 . . 6 6 . 6 6 . . 6 6 6",
-    "6 6 6 . . 6 6 . 6 6 . . 6 6 6"
+    "6 6 6 . . 6 . . . 6 . . 6 6 6",
+    ". . 6 . . 6 6 . 6 6 . . 6 . ."
   ],
   "webs": [
     {
@@ -64,5 +68,5 @@
   "idea": "Webs plug the peaks of a sawtooth steel roof and swallow ordinary balls, but steel heavy blocks at the foot of each notch turn balls heavy, and a heavy ball that bounces up into a peak tears through into the attic.",
   "hint": "Webs catch ordinary balls, but a heavy ball tears right through them.",
   "intro": true,
-  "meter": 0.8
+  "meter": 0.45
 }

@@ -2,20 +2,23 @@
   "id": "carrier-pigeons",
   "name": "Carrier Pigeons",
   "seed": 3084,
-  "volley": 20,
+  "volley": 15,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 8,
+    "two": 12
   },
   "lowestRow": 13,
   "rescue": "birds",
   "rows": [
-    ". . . . . . c6 c6 c6 . . . . . .",
-    "# . . . # . c6 c6 c6 . # . . . #",
-    "# 24 21 24 # . c6 c6 c6 . # 24 21 24 #",
-    "# 21 24 21 # . c6 c6 c6 . # 21 24 21 #",
-    "# # # # # . # # # . # # # # #",
-    ". 24 24 . . . . . . . . . 24 24 ."
+    ". ◤ . . . . . . . . . . . ◥ .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . c4 c4 c4 . . . . . .",
+    "# . . . # . c4 c4 c4 . # . . . #",
+    "# 15 14 15 # . c4 c4 c4 . # 15 14 15 #",
+    "# 14 15 14 # . c4 c4 c4 . # 14 15 14 #",
+    "# # v v # . # # # . # v v # #",
+    ". 15 . . . . . . . . . . . 15 ."
   ],
   "idea": "The nests are open only at the top, so the surest way in is to feed the birds and let them throw the balls at the blocks.",
   "hint": "Birds catch balls and throw them at blocks they can see. Send some up to them.",

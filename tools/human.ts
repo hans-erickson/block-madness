@@ -1,7 +1,7 @@
 // Player model for difficulty tuning (DES-017, DEC-010, REQ-040).
 // Each shot: simulate K random aims (10°–170°), keep the one leaving the least HP, then play it with
 // up to ±NOISE° aim error. It lets every shot play out instead of recalling the balls. Reports the clear rate over seeded attempts.
-// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3] [--recall] [--dir preview]
+// Usage: tsx tools/human.ts [NN] [--trials 30] [--k 4] [--noise 3] [--seed 12345] [--recall] [--dir preview]
 import { isRescue } from '../src/sim/flock';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,13 +21,14 @@ const aim = (deg: number): [number, number] => { const a = (deg * Math.PI) / 180
  * Fraction of attempts the model clears, the mean shots of the cleared ones, and the mean number of
  * normal shots per madness volley or mutual volley (REQ-046; Infinity if none happened), and the meter
  * rate: the share of games with at least one madness volley or Mutual reserve (DES-035, DES-039); `mads` is their mean number a game;
- * `tornado` is the share of played shots that needed a tornado to free trapped balls (REQ-079).
+ * `tornado` is the share of played shots that needed a rescue, a tornado or a flock, to free trapped balls (REQ-079); `rescues` is the
+ * number of rescues per shot, every one counted, and `repeats` the share of shots that needed more than one (REQ-138).
  */
-export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number; mads: number; tornado: number } {
+export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shots: number; gap: number; meter: number; mads: number; tornado: number; rescues: number; repeats: number } {
   const { trials = 30, k = 4, noise = 3, seed = 12345, recall = false } = o;
   const until = recall ? 0 : PATIENT;
   const rng = new Rng(seed);
-  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0, meterGames = 0, tornadoShots = 0;
+  let wins = 0, shotsSum = 0, allShots = 0, madVolleys = 0, meterGames = 0, tornadoShots = 0, rescues = 0, repeatShots = 0;
   for (let t = 0; t < trials; t++) {
     const w = createWorld(level);
     const madBefore = madVolleys;
@@ -43,11 +44,13 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
       }
       const shot: ShotInput = { dir: aim(Math.min(170, Math.max(10, best + (rng.next() * 2 - 1) * noise))) };
       const before = w.madnessVolleys;
-      let tornado = false;
-      playShot(w, shot, 1, undefined, true, undefined, (ev) => { tornado ||= ev.some(isRescue); }, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
+      let came = 0;
+      playShot(w, shot, 1, undefined, true, undefined, (ev) => { came += ev.filter(isRescue).length; }, until); // mutual reserves: fixed policy along the same (noisy) aim (DEC-014)
       n++;
       allShots++;
-      if (tornado) tornadoShots++;
+      rescues += came;
+      if (came) tornadoShots++;
+      if (came > 1) repeatShots++;
       madVolleys += (w.madnessVolleys - before) + (shot.mutual ? 1 : 0);
     }
     if (w.phase === 'cleared') { wins++; shotsSum += n; }
@@ -56,7 +59,7 @@ export function clearRate(level: Level, o: ModelOpts = {}): { rate: number; shot
   return {
     rate: wins / trials, shots: wins ? shotsSum / wins : 0,
     gap: madVolleys ? (allShots - madVolleys) / madVolleys : Infinity, meter: meterGames / trials, mads: madVolleys / trials,
-    tornado: allShots ? tornadoShots / allShots : 0,
+    tornado: allShots ? tornadoShots / allShots : 0, rescues: allShots ? rescues / allShots : 0, repeats: allShots ? repeatShots / allShots : 0,
   };
 }
 
@@ -80,9 +83,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = join(import.meta.dirname, '../src/levels', args.includes('--dir') ? args[args.indexOf('--dir') + 1] : '');
   for (const f of readdirSync(dir).filter((f) => /^\d{2,3}\.json$/.test(f) && (!only || f === `${only}.json`)).sort()) {
     const level = loadLevel(JSON.parse(readFileSync(join(dir, f), 'utf8')));
-    const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3), recall: args.includes('--recall') });
+    const r = clearRate(level, { trials: opt('trials', 30), k: opt('k', 4), noise: opt('noise', 3), seed: opt('seed', 12345), recall: args.includes('--recall') });
     const mad = Array.isArray(level.madness) ? level.madness.join('+') : level.madness;
     console.log(`${f.replace('.json', '')}: clear rate ${Math.round(100 * r.rate)}%` + (r.rate ? `, avg ${r.shots.toFixed(1)} shots` : '') +
-      `  (three-star ${level.stars.three}; ${mad} madness every ${Number.isFinite(r.gap) ? (r.gap + 1).toFixed(1) : '–'} shots, gap ${Number.isFinite(r.gap) ? r.gap.toFixed(1) : '–'})`);
+      `  (three-star ${level.stars.three}; ${mad} madness every ${Number.isFinite(r.gap) ? (r.gap + 1).toFixed(1) : '–'} shots, gap ${Number.isFinite(r.gap) ? r.gap.toFixed(1) : '–'}; rescues ${(100 * r.rescues).toFixed(1)} per 100 shots, several on ${(100 * r.repeats).toFixed(1)}% of shots)`);
   }
 }

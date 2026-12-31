@@ -4,13 +4,19 @@
   "seed": 3116,
   "volley": 17,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 4,
+    "two": 6
   },
   "lowestRow": 6,
   "madness": "mirrorSide",
   "hint": "Only a ball flying dead level gets down the lane to the gem. Swing one around the well by its mouth.",
   "rows": [
+    ". . . . . . O . . . . . . O .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . O . . . . . . . . . . .",
+    ". . . . . . . O . . . . . . .",
+    ". . . . . . . . . . . . O . .",
     ". . . . . . . . . . . . . . ◥",
     "^ ^ ^ ^ ^ # ^ ^ ^ ^ ^ . . . .",
     ". . . . . . . . . . . . . . .",

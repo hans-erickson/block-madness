@@ -4,19 +4,19 @@
   "seed": 3066,
   "volley": 8,
   "stars": {
-    "three": 3,
-    "two": 5
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
     "# # # # # # # # # # # # # # #",
-    "14 13 c14 c13 14 13 # Pa # 13 14 c13 c14 13 14",
-    "13 14 13 c14 c13 . . . . . c13 c14 13 14 13",
-    "14 13 14 13 c14 13 # Pa # 13 c14 13 14 13 14",
-    "# # v # # # # ^ # # # # v # #",
-    ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    "14 13 14 13 c14 c13 . . . c13 c14 13 14 13 14"
+    "12 11 c12 c11 12 11 # Pa # 11 12 c11 c12 11 12",
+    "11 . . c12 c11 . . . . . c11 c12 . . 11",
+    "12 11 12 11 c12 11 # Pa # 11 c12 11 12 11 12",
+    "# v v # # # # ^ # # # # v v #",
+    ". . . O . . . . . . . O . . .",
+    ". . O . . . . . . . . . O . .",
+    "12 11 12 11 c12 c11 . . . c11 c12 11 12 11 12"
   ],
   "idea": "Balls shot into the steel pipe loop through its portals until the pair overloads, and then the pipe opens into the sealed vault.",
   "madness": "mitosis",

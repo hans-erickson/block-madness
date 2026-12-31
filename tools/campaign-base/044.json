@@ -9,13 +9,13 @@
   },
   "lowestRow": 13,
   "rows": [
-    "# # # # 5 5 6 6 6 5 5 # # # #",
-    "+ + b5 . 5 . 6 # 6 . 5 . b5 + +",
-    "+ 5 5 . 5 . . . . . 5 . 5 5 +",
-    "# # # # . . 5 5 5 . . # # # #",
+    "# # # # 4 4 5 6 5 4 4 # # # #",
+    "+ + b5 . 4 . 5 v 5 . 4 . b5 + +",
+    "+ 4 . . 5 . . . . . 5 . . 4 +",
+    "v # v v . . 4 4 4 . . v v # v",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    "4 4 4 . . 4 4 4 4 4 . . 4 4 4"
+    ". . O . . . . . . . . . O . .",
+    ". 4 4 . . . 4 4 4 . . . 4 4 ."
   ],
   "idea": "Creeping walls seal the treasure rooms, and breaking the blocks ahead of a wall draws it out of the doorway.",
   "hint": "A creeping wall moves into the space you clear ahead of it.",
@@ -43,5 +43,5 @@
     }
   ],
   "intro": true,
-  "meter": 0.5
+  "meter": 0.25
 }

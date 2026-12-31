@@ -4,18 +4,18 @@
   "seed": 3044,
   "volley": 10,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 13,
   "rows": [
-    "# # # # 6 6 7 7 7 6 6 # # # #",
-    "+ + b5 . 6 . 7 # 7 . 6 . b5 + +",
-    "+ 6 6 . 6 . . . . . 6 . 6 6 +",
-    "# # # # . . 6 6 6 . . # # # #",
+    "# # # # 5 5 6 6 6 5 5 # # # #",
+    "+ + b5 . 5 . 6 v 6 . 5 . b5 + +",
+    "+ 5 . . 5 . . . . . 5 . . 5 +",
+    "v # v v . . 5 5 5 . . v v # v",
     ". . . . . . . . . . . . . . .",
-    ". . . . . . . . . . . . . . .",
-    "4 4 4 . . 4 4 4 4 4 . . 4 4 4"
+    ". . O . . . . . . . . . O . .",
+    ". 4 4 . . . 4 4 4 . . . 4 4 ."
   ],
   "idea": "Creeping walls seal the treasure rooms, and breaking the blocks ahead of a wall draws it out of the doorway.",
   "hint": "A creeping wall moves into the space you clear ahead of it.",
@@ -43,5 +43,5 @@
     }
   ],
   "intro": true,
-  "meter": 0.5
+  "meter": 0.25
 }
