@@ -172,6 +172,10 @@ const HUNT_SPEED = { hawk: 13 * CELL, shrike: 8 * CELL, magpie: 7 * CELL };
 /** A hawk's reach unless the level gives one; how near a ball startles a dove, and how fast it flees; a magpie's wait at the start of a shot. */
 const HAWK_REACH = 0.4 * CELL, SHY_R = 2.5 * CELL, SHY_SPEED = 9 * CELL, MAGPIE_WAIT = 360;
 
+/** Birds pass a ball on at most this many times before it hits a block; then they leave it alone (REQ-110). */
+export const MAX_PASSES = 4;
+const passable = (b: Ball): boolean => (b.caught ?? 0) <= MAX_PASSES; // the first catch isn't a pass
+
 const near = <T extends { x: number; y: number }>(d: Bird, all: T[], within = Infinity): T | null => {
   let best: T | null = null, bd = within * within;
   for (const o of all) { const q = sq(o.x - d.x) + sq(o.y - d.y); if (q < bd) { bd = q; best = o; } }
@@ -232,7 +236,7 @@ function hunt(w: World, d: Bird, ev: GameEvent[]): boolean {
   let on = false;
   if (d.t >= REST_STEPS && (d.hunt ?? 0) < HUNT_STEPS) {
     if (d.kind === 'hawk') {
-      const b = near(d, prey(w, d), HUNT_R);
+      const b = near(d, prey(w, d).filter(passable), HUNT_R);
       if (b) {
         // It flies to where the ball will be, a little ahead of it.
         const lead = Math.min(0.2, Math.sqrt(sq(b.x - d.x) + sq(b.y - d.y)) / (HUNT_SPEED.hawk + 1500));
@@ -361,7 +365,7 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
   // A ball trapped for long enough is left for the tornado. With a reach, it snatches the nearest ball that comes close (REQ-109).
   let hit: Ball | undefined, best = Infinity;
   for (const o of w.balls) {
-    if (o.state !== 'flying' || (o.plane ?? 0) !== (d.plane ?? 0) || (o.idle ?? 0) >= trapSteps(w)) continue;
+    if (o.state !== 'flying' || (o.plane ?? 0) !== (d.plane ?? 0) || (o.idle ?? 0) >= trapSteps(w) || !passable(o)) continue;
     const q = sq(o.x - d.x) + sq(o.y - d.y);
     if (q >= sq(BIRD_R + o.r + reach)) continue;
     if (!reach) { hit = o; break; }
@@ -371,6 +375,7 @@ function stepBird(w: World, d: Bird, ev: GameEvent[]): void {
   const got = hit;
   w.balls = w.balls.filter((o) => o !== got);
   d.ball = got;
+  got.caught = (got.caught ?? 0) + 1;
   d.t = 0;
   delete d.hunt;
   if (d.kind === 'dove') d.deed = w.shot;

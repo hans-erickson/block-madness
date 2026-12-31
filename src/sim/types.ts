@@ -372,6 +372,8 @@ export interface Ball {
   lantern?: true;
   /** Talon strike (REQ-103): the next block it damages takes double. */
   talon?: boolean;
+  /** How many times birds have caught it since it last hit a block or a web (REQ-110). */
+  caught?: number;
   /** Steps left in which a thrown ball curves toward nearby blocks (REQ-103). */
   homing?: number;
 }

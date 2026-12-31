@@ -487,6 +487,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
             return 'absorb';
           }
           progress(ball);
+          delete ball.caught;
           rules.damage(k.r, k.c, 1, 'ball');
           rules.drain();
           return 'reflect';
@@ -534,6 +535,7 @@ export function gameHandler(w: World, rules: Rules, ev: GameEvent[], spawned: Ba
         // A Giga ball doubles that again (REQ-058).
         // A bird's throw is a talon strike: its first damage is doubled (REQ-103).
         const amount = ((ball.giga ? 4 : ball.mad.includes('mega') ? 2 : 1) + (ball.accel >= ACCEL_HEAVY ? 1 : 0)) * (ball.talon ? 2 : 1);
+        delete ball.caught; // it did something, so birds may pass it on again (REQ-110)
         if (ball.talon) { ball.talon = false; ev.push({ type: 'talon', r: k.r, c: k.c }); }
         if (b.kind === 'rotor') {
           // Each hit turns a rotating block 45° (REQ-059).

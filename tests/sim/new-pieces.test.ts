@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { VIEWER } from '../../src/app/fx-scripts';
 import { CAMPAIGN_LEVELS } from '../../src/levels/campaign';
-import { BIRD_R, DIVE_DEPTH, birdTarget } from '../../src/sim/birds';
+import { BIRD_R, DIVE_DEPTH, MAX_PASSES, birdTarget } from '../../src/sim/birds';
 import { cloneWorld } from '../../src/sim/clone';
 import { hashWorld } from '../../src/sim/hash';
 import { parseLevel, parseToken } from '../../src/sim/level';
 import { Rules, TIMER_STEPS, peckSwitch, toggleChannel } from '../../src/sim/rules';
 import { fire, recall, step } from '../../src/sim/sim';
-import { BALL_R, BALL_SPEED, CELL, COLS, SPARK_STEPS, W, cellY, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_R, BALL_SPEED, CELL, COLS, SPARK_STEPS, W, cellX, cellY, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { scaleLevelJson } from '../../tools/human';
 import { UP, X, lvl } from './helpers';
@@ -346,6 +346,32 @@ describe('kinds of bird (REQ-110)', () => {
     };
     expect(caught()).toBe(0);
     expect(caught('hawk')).toBeGreaterThan(0);
+  });
+  it('birds pass a ball on at most four times before it hits a block', () => {
+    // Two hawks and one ball with no block in reach: caught once, passed on four times, then left alone.
+    const play = (reset: boolean) => {
+      const w = world(undefined, ['# # #', '# 9 #', '# # #'], { birds: [{ row: 9, col: 5, kind: 'hawk' }, { row: 9, col: 9, kind: 'hawk', dir: 'left' }] });
+      ball(w, w.birds![0].x + 60, w.birds![0].y, 0, 1);
+      const b = w.balls[w.balls.length - 1];
+      b.caught = 0;
+      let n = 0;
+      run(w, 240 * 20, (ev) => {
+        n += ev.filter((e) => e.type === 'birdCatch').length;
+        for (const o of w.balls) { o.idle = 0; if (o === b && o.state === 'flying' && o.y > 1000) { o.y = 500; o.vy = -Math.abs(o.vy); } } // keep it in the air
+        if (reset) delete b.caught; // as a block hit does
+      });
+      return n;
+    };
+    expect(play(false)).toBe(1 + MAX_PASSES);
+    expect(play(true)).toBeGreaterThan(1 + MAX_PASSES);
+  });
+  it('a block hit lets birds catch a ball again', () => {
+    const w = world(undefined, ['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9']);
+    ball(w, cellX(3) + CELL / 2, cellY(14) + CELL + 40, 0, -1500);
+    const b = w.balls[w.balls.length - 1];
+    b.caught = 1 + MAX_PASSES;
+    run(w, 60);
+    expect(b.caught).toBeUndefined();
   });
   it('a crow throws in any direction, without a strike or homing', () => {
     const up: boolean[] = [];
