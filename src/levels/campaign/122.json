@@ -2,11 +2,12 @@
   "id": "smugglers",
   "name": "Smugglers",
   "seed": 3122,
-  "volley": 14,
+  "volley": 13,
   "stars": {
     "three": 6,
-    "two": 9
+    "two": 7
   },
+  "handStars": "Set by hand (2026-12-31): the level is lost after shot 7 to 10, so the usual 2-star limit of 9 gave nearly every win two stars. In the player model's games, wins now split about evenly.",
   "lowestRow": 6,
   "madness": "mitosis",
   "birds": [
@@ -35,6 +36,12 @@
     "rare-madness": "Birds deliver one ball at a time, so quick combos are rare even with a small meter."
   },
   "rows": [
+    ". . O . . . . O . . . O . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . O . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . O . . . O . . .",
+    ". . O . . . . . . . . . . . .",
     ". . . . . . . O . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
@@ -58,12 +65,18 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
     ". # # # # # # # # # # # # # .",
     ". # . . . . . . . . . . . # .",
-    ". # 29 c29 c29 29 . . . 29 c29 c29 29 # .",
-    ". # c29 29 . . . . . . . 29 c29 # .",
-    ". # c29 . . . . . . . . . c29 # .",
-    ". # 29 29 p29 . . . . . p29 29 29 # .",
+    ". # 32 c32 c32 p32 . . . p32 c32 c32 32 # .",
+    ". # c26 26 . . . . . . . 26 c26 # .",
+    ". # c20 . . . . . . . . . c20 # .",
+    ". # 14 14 14 . . . . . 14 14 14 # .",
     ". # # # # # # # # # # # # # ."
   ]
 }
