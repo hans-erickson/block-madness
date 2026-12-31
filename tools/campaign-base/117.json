@@ -12,10 +12,10 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". # # # # # # # # # . . 10 10 .",
-    ". # 10 10 M 10 10 10 10 # . . 10 10 .",
-    ". # 10 10 10 10 10 10 10 # . . . . .",
-    ". # # ~ # # # # # # . . . . .",
-    ". . # ~ # . . . . . . . . . .",
+    ". # 10!1 10!1 M 10!1 10!1 10!1 10!1 # . . 10 10 .",
+    ". # 10!1 10!1 10!1 10!1 10!1 10!1 10!1 # . . . . .",
+    ". # # ~ # D@1 D@1 D@1 D@1 # . . . . .",
+    ". . # ~ # v v v v . . . . . .",
     ". . # ~ # . . . . . 10 10 . . .",
     ". . # ~ # . . . . . . . #f . .",
     ". . # ~ # . . . . . . . . . .",
@@ -25,7 +25,7 @@
     ". . . . . . . . . . . . . . ."
   ],
   "madness": "mitosis",
-  "idea": "A sealed steel vault can only be entered by the tube that its own long fuse burns open, so a fire ball has to light the fuse before other balls can be banked up into the vault.",
+  "idea": "A sealed steel vault can only be entered by the tube that its own long fuse burns open, so a fire ball has to light the fuse before other balls can be banked up into the vault; the last block in there opens a one-way way out.",
   "hint": "A fire ball lights the fuse's loose end. When it has burned out, the tube it left is the way into the vault.",
   "meter": 0.3
 }

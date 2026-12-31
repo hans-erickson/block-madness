@@ -4,10 +4,10 @@
   "seed": 3078,
   "volley": 10,
   "stars": {
-    "three": 7,
-    "two": 11
+    "three": 6,
+    "two": 9
   },
-  "lowestRow": 12,
+  "lowestRow": 10,
   "rows": [
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
@@ -15,11 +15,13 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "# 8 8 c8 c8 . 8 8 8 . c8 c8 8 8 #",
+    "# 8!1 8!1 c8!1 c8!1 . 8!1 8!1 8!1 . c8!1 c8!1 8!1 8!1 #",
     "# . . . . . . . . . . . . . #",
-    "# # # # ^ ^ ^ # ^ ^ ^ # # # #",
-    "# # # # T T T # T T T # # # #",
-    "# # # # v v v # v v v # # # #",
+    "# . . . . . . . . . . . . . #",
+    "# . . . . . . . . . . . . . #",
+    "# D@1 D@1 # ^ ^ ^ # ^ ^ ^ # D@1 D@1 #",
+    "# v v # T T T # T T T # v v #",
+    "# v v # v v v # v v v # v v #",
     ". . . . . . . . . . . . . . .",
     ". . . . T . . . . . T . . . .",
     "8 8 . . . . . 8 . . . . . 8 8"
@@ -35,12 +37,14 @@
     ". . ◣ . . . . . . . . . ◢ . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
     ". . . 4 . . . # . . . 4 . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "The vault is sealed in front, but the tunnels in its floor start on the board behind, and its one-way gates keep every ball that gets in.",
+  "idea": "The vault is sealed in front, but the tunnels in its floor start on the board behind, and its one-way gates keep every ball that gets in until the last key block there breaks and opens a way out.",
   "madness": "mutual",
   "meter": 0.16
 }

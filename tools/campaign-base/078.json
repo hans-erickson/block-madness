@@ -7,7 +7,7 @@
     "three": 3,
     "two": 6
   },
-  "lowestRow": 12,
+  "lowestRow": 10,
   "rows": [
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
@@ -15,11 +15,13 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
-    "# 8 5 c5 c5 . 8 5 8 . c5 c5 5 8 #",
+    "# 8!1 5!1 c5!1 c5!1 . 8!1 5!1 8!1 . c5!1 c5!1 5!1 8!1 #",
     "# . . . . . . . . . . . . . #",
-    "# # # # ^ ^ ^ # ^ ^ ^ # # # #",
-    "# # # # T T T # T T T # # # #",
-    "# # # # v v v # v v v # # # #",
+    "# . . . . . . . . . . . . . #",
+    "# . . . . . . . . . . . . . #",
+    "# D@1 D@1 # ^ ^ ^ # ^ ^ ^ # D@1 D@1 #",
+    "# v v # T T T # T T T # v v #",
+    "# v v # v v v # v v v # v v #",
     ". . . . . . . . . . . . . . .",
     ". . . . T . . . . . T . . . .",
     "5 5 . . . . . 5 . . . . . 5 5"
@@ -35,12 +37,14 @@
     ". . ◣ . . . . . . . . . ◢ . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
     ". . . 2 . . . # . . . 2 . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "The vault is sealed in front, but the tunnels in its floor start on the board behind, and its one-way gates keep every ball that gets in.",
+  "idea": "The vault is sealed in front, but the tunnels in its floor start on the board behind, and its one-way gates keep every ball that gets in until the last key block there breaks and opens a way out.",
   "madness": "mutual",
   "meter": 0.16
 }
