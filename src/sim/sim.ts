@@ -15,7 +15,7 @@ import {
   MIRROR_KINDS, cellX, cellY, vWallTop,
   type Ball, type Block, type GameEvent, type MadnessKind, type MovingWall, type Spider, type World, isBreakable, wallRect, type Switch,
 } from './types';
-import { availableBalls, blockWithId, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, spawnSpiders, tokenToCell, wallOccupies } from './world';
+import { availableBalls, blockWithId, boardBreakables, breakableCount, emptyRow, forEachCell, getCell, frontPlane, makeBall, newId, onActive, onPlane, onPlaneTagged, spawnSpiders, tokenToCell, wallOccupies } from './world';
 
 export { createWorld } from './world';
 
@@ -137,7 +137,7 @@ export function fire(w: World, dir: { x: number; y: number }): GameEvent[] {
   w.haltAt = null;
   w.shotsUsed += 1;
   queueBalls(w, availableBalls(w), w.launcherX, d, w.time + 1);
-  for (const s of w.spiders) if (s.state === 'hanging') s.state = 'descending';
+  for (const s of [...w.spiders, ...(w.back?.spiders ?? [])]) if (s.state === 'hanging') s.state = 'descending';
   ev.push({ type: 'launch' });
   return ev;
 }
@@ -222,6 +222,11 @@ function nearestLandable(w: World, from: number): number | null {
   for (let d = 0; d < COLS; d++)
     for (const c of [from - d, from + d]) if (c >= 0 && c < COLS && landingLane(w, c) !== null) return c;
   return null;
+}
+
+/** Spiders still on their way go back up. */
+function spidersLeave(w: World): void {
+  for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
 }
 
 function stepSpiders(w: World, ev: GameEvent[]): void {
@@ -528,7 +533,7 @@ export function step(w: World): GameEvent[] {
   const spawned: Ball[] = [];
   const rules = new Rules(w, ev, spawned);
   for (const pl of planesOf(w)) onPlane(w, pl, () => stepWalls(w));
-  stepPaddles(w);
+  eachPlane(w, () => stepPaddles(w));
   const pushes: PushReq[] = [];
   const h = gameHandler(w, rules, ev, spawned, pushes);
 
@@ -603,11 +608,11 @@ export function step(w: World): GameEvent[] {
   if (w.timing) timersBack(w, ev);
   if (halt === 0) for (const b of w.balls) if (b.state === 'flying') startFall(b);
   w.balls = w.balls.filter(inPlay);
-  for (const p of pushes) onPlane(w, p.plane, () => push(w, p, ev));
+  for (const p of pushes) onPlaneTagged(w, p.plane, ev, () => push(w, p, ev));
 
   if (w.heating) {
     let warm = false;
-    for (const pl of planesOf(w)) onPlane(w, pl, () => { warm = heatSteel(w, ev) || warm; });
+    for (const pl of planesOf(w)) onPlaneTagged(w, pl, ev, () => { warm = heatSteel(w, ev) || warm; });
     if (!warm) delete w.heating;
   }
   // Burning blocks lose 1 HP per second of game time (REQ-044).
@@ -623,7 +628,7 @@ export function step(w: World): GameEvent[] {
     rules.drain();
     if (pl !== frontPlane(w)) for (let k = n0; k < ev.length; k++) ev[k].plane = 1;
   });
-  stepSpiders(w, ev);
+  for (const pl of planesOf(w)) onPlaneTagged(w, pl, ev, () => stepSpiders(w, ev));
   for (const pl of planesOf(w)) onPlane(w, pl, () => forEachCell(w, (cell) => {
     if (cell.t === 'spinner' && cell.spin > 0) {
       cell.angle += cell.spin * 0.35;
@@ -640,6 +645,7 @@ export function step(w: World): GameEvent[] {
       if (!rows.flat().some((t) => t.t === 'block' && t.kind !== 'steel' && !t.steel && t.kind !== 'gem')) continue; // never had blocks
       if (boardBreakables(w, board === 'A' ? 'B' : 'A') === 0) continue; // both: only Success!
       (w.boardsClear ??= []).push(board);
+      onPlane(w, board === 'A' ? 0 : 1, () => spidersLeave(w)); // a new web would undo it (REQ-144)
       ev.push({ type: 'boardClear', board, front: (board === 'B') === !!w.flipped });
     }
   }
@@ -651,7 +657,7 @@ export function step(w: World): GameEvent[] {
     for (const b of w.balls) if (b.state === 'queued') b.state = 'returned';
     w.balls = w.balls.filter(inPlay);
     // Spiders still on their way leave: a new web block would keep the level from clearing.
-    for (const s of w.spiders) if (s.state !== 'webbing') { s.state = 'leaving'; s.curl = 0; }
+    eachPlane(w, () => spidersLeave(w));
     ev.push({ type: 'allClear', ...(w.mutual.firedThisShot && stars(w.shotsUsed, w.level.stars) === 3 ? { mutual: true as const } : {}), ...(w.shot === 1 ? { oneShot: true as const } : {}) });
   }
   if (w.balls.length === 0 && !w.tornado && !w.flock && !w.birds?.some((d) => d.ball) && !birdsBusy(w)) resolve(w, ev);
@@ -678,7 +684,7 @@ function findPortal(w: World, id: number): { x: number; y: number; channel: bool
 function resolve(w: World, ev: GameEvent[]): void {
   endErrands(w);
   if (w.timing) timersBack(w, ev, true);
-  settlePaddles(w);
+  eachPlane(w, () => settlePaddles(w));
   for (const pl of planesOf(w)) onPlane(w, pl, () => forEachCell(w, (cell, r, c) => {
     if (cell.t === 'laser' && cell.touched) w.grid[r][c] = null;
     if (cell.t === 'spinner') cell.spin = 0;
@@ -711,7 +717,7 @@ function resolve(w: World, ev: GameEvent[]): void {
     return;
   }
 
-  for (const pl of planesOf(w)) onPlane(w, pl, () => new Rules(w, ev).growVines()); // REQ-026
+  for (const pl of planesOf(w)) onPlaneTagged(w, pl, ev, () => new Rules(w, ev).growVines()); // REQ-026
 
   // Both planes advance; either one reaching the red line ends the level (REQ-067, DEC-034).
   let failed = false;
@@ -724,15 +730,14 @@ function resolve(w: World, ev: GameEvent[]): void {
     advanceWalls(w);
   });
   if (w.hexOdd !== undefined) w.hexOdd = w.hexOdd ? 0 : 1; // each row keeps its shift
-  advancePaddles(w);
+  eachPlane(w, () => advancePaddles(w));
   ev.push({ type: 'advance' });
-  wrapPortals(w, ev);
-  if (w.back) onPlane(w, 1, () => wrapPortals(w, ev));
+  for (const pl of planesOf(w)) onPlaneTagged(w, pl, ev, () => wrapPortals(w, ev));
   wrapTwins(w);
   const arrivedTwins = takeTwins(w);
   const late: [number, Switch][][] = [];
   // The top row refills with the level's fixed objects (REQ-092).
-  w.level.refill?.forEach((t, c) => { if (!w.grid[TOP][c] && !wallOccupies(w, TOP, c)) w.grid[TOP][c] = tokenToCell(w, t); });
+  for (const pl of planesOf(w)) onPlane(w, pl, () => (pl ? w.level.refillBack : w.level.refill)?.forEach((t, c) => { if (!w.grid[TOP][c] && !wallOccupies(w, TOP, c)) w.grid[TOP][c] = tokenToCell(w, t); }));
   planesOf(w).forEach((pl, i) => onPlane(w, pl, () => {
     const arrived = takeSwitches(w);
     for (let c = 0; c < COLS; c++) {
@@ -752,7 +757,7 @@ function resolve(w: World, ev: GameEvent[]): void {
   planesOf(w).forEach((pl, i) => onPlane(w, pl, () => {
     for (const [c, sw] of late[i]) { const to = parkSwitch(w, c, sw); if (to !== undefined) ev.push({ type: 'switchStay', id: sw.id, c: to }); }
   }));
-  syncSpiders(w, true);
+  eachPlane(w, () => syncSpiders(w, true));
   settleCages(w);
 
   if (failed) {
@@ -800,6 +805,7 @@ function heatSteel(w: World, ev: GameEvent[]): boolean {
 
 /** The planes of the level: [0], or [0, 1] with a back plane. */
 const planesOf = (w: World): (0 | 1)[] => (w.back ? [0, 1] : [0]);
+const eachPlane = (w: World, fn: () => void): void => { for (const pl of planesOf(w)) onPlane(w, pl, fn); };
 
 const TOP = VISIBLE_ROWS - 1;
 /** The free column in the top row nearest to c, if any; `free` decides what counts as free. */
@@ -842,7 +848,7 @@ function takeSwitches(w: World): [number, Switch][] {
 /** Is anything left on either board that channel `ch` works? */
 function hasTarget(w: World, ch: string): boolean {
   return [w.grid, w.back?.grid ?? []].some((g) => g.some((row) => row.some((c) => !!c && c.t !== 'switch' && (('ch' in c && c.ch === ch) || (c.t === 'door' && c.and === ch) || (c.t === 'block' && c.lamp === ch)))))
-    || [...w.walls, ...(w.back?.walls ?? [])].some((m) => m.ch === ch) || !!w.paddles?.some((p) => p.ch === ch);
+    || [...w.walls, ...(w.back?.walls ?? [])].some((m) => m.ch === ch) || [...(w.paddles ?? []), ...(w.back?.paddles ?? [])].some((p) => p.ch === ch);
 }
 /**
  * A switch that rides into the bottom row stays there, in its column or the nearest free one, for as long as anything it

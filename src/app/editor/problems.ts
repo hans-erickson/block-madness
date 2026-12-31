@@ -12,7 +12,7 @@ export const placeText = (r: number, c: number): string => `row ${r}, column ${c
 
 const SETTING: Record<string, string> = {
   name: 'Name', seed: 'Seed', volley: 'Balls', meter: 'Meter size', bombBlast: 'Bomb blast', chainDamage: 'Chain damage', stars: 'Stars', lowestRow: 'Rows',
-  hint: 'Hint', idea: 'Idea', intro: 'Introduces something new', waive: 'Accepted report flags', handStars: 'Reason the stars were set by hand', refill: 'Refill row', midnight: 'Darkness', madness: 'Madness',
+  hint: 'Hint', idea: 'Idea', intro: 'Introduces something new', waive: 'Accepted report flags', handStars: 'Reason the stars were set by hand', refill: 'Refill row', refillBack: 'Refill row of board B', midnight: 'Darkness', madness: 'Madness',
 };
 
 function translate(d: Draft, e: LevelError): Problem {
@@ -56,7 +56,7 @@ function translate(d: Draft, e: LevelError): Problem {
   if (/need a back plane/.test(e.message)) return { text: 'Tunnels and board switches need a second board.', at: LEVEL };
   if (e.path === 'webs') return { text: 'The webs hold every ball. Leave at least one to shoot.', at: { obj: { list: 'webs', i: 0 } } };
   if (e.path === 'stars' && /three must/.test(e.message)) return { text: 'Stars: three stars must take no more shots than two.', at: LEVEL };
-  if (e.path === 'refill') return { text: 'The refill row may hold only steel, bumpers, and gates without a switch.', at: LEVEL };
+  if (e.path === 'refill' || /may hold only steel/.test(e.message)) return { text: 'The refill row may hold only steel, bumpers, and gates without a switch.', at: LEVEL };
   if (e.path === 'waive') return { text: 'Give a reason for each accepted report flag.', at: LEVEL };
   if (e.message === 'moonlight needs midnight') return { text: 'Moonlight madness needs a dark level.', at: LEVEL };
   if (/^mirrorBack needs/.test(e.message)) return { text: 'Mirror World madness needs a second board.', at: LEVEL };

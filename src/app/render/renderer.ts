@@ -39,7 +39,9 @@ interface Flash { kind: LaserDir; r: number; c: number; life: number; /** Hex le
 interface Streak { x: number; y: number; a: number; life: number }
 interface Blast { x: number; y: number; t: number }
 interface Floater { text: string; x: number; y: number; t: number; life: number; color: string; size: number; pop: boolean; coin: boolean; back?: boolean }
-interface Faller { x: number; y: number; vy: number; life: number; type: SpiderType }
+interface Faller { x: number; y: number; vy: number; life: number; type: SpiderType;
+  /** It fell on the plane that was behind. */
+  back?: boolean }
 interface Ring { x: number; y: number; t: number; life: number; color: string; r0: number; r1: number; width: number }
 interface Strand { x: number; y: number; vx: number; vy: number; a: number; va: number; len: number; life: number }
 
@@ -419,7 +421,7 @@ export class Renderer {
     const was = this.swings.get(p.id) ?? p.k, most = (dt / SWING_TIME) * 1.5;
     const k = was + Math.max(-most, Math.min(most, p.k - was));
     this.swings.set(p.id, k);
-    const a = paddleAngle(p, k), rest = paddleAngle(p, 0), end = paddleAngle(p, 1), pulse = this.pulses.get(p.ch) ?? 0;
+    const a = paddleAngle(p, k), rest = paddleAngle(p, 0), end = paddleAngle(p, 1), pulse = this.onBack ? 0 : this.pulses.get(p.ch) ?? 0; // the back plane's picture is kept, so nothing in it may fade
     g.save();
     g.translate(x, y);
     // The path of the tip, and a dashed outline at the other position.
@@ -854,6 +856,11 @@ export class Renderer {
   }
   fall(x: number, y: number, type: SpiderType): void { this.fallers.push({ x, y, vy: 0, life: 1.2, type }); }
   advance(): void { this.advanceT = 1; }
+  /** A spider falls on the back plane (REQ-144); what a ball earned shows sharp. */
+  backFall(e: Extract<GameEvent, { type: 'spiderFall' }>, money: number): void {
+    this.fallers.push({ x: e.x, y: e.y, vy: 0, life: 1.2, type: e.spider, back: true });
+    if (e.pays) { const p = projectBack(e.x, e.y); this.smallCash(p.x, p.y, money); }
+  }
   slide(c: number, r0: number, r1: number): void { this.slides.push({ c, r0, r1, k: 1 }); }
   ring(x: number, y: number, color: string, r0: number, r1: number, life: number, width: number): void {
     this.rings.push({ x, y, t: 0, life, color, r0, r1, width });
@@ -1217,8 +1224,8 @@ export class Renderer {
     // The plane in front is drawn sharp (REQ-067): plane 1 while the plane switch has flipped them.
     const front = frontPlane(w);
     const owls = w.level.owls === true || !!w.level.midnight; // dark levels have owls (REQ-086)
-    const back: PlaneState | undefined = w.back && (w.flipped ? { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs } : w.back);
-    const wv: World = w.back && w.flipped ? { ...w, grid: w.back.grid, walls: w.back.walls, spiders: w.back.spiders, webs: w.back.webs } : w;
+    const back: PlaneState | undefined = w.back && (w.flipped ? { grid: w.grid, walls: w.walls, spiders: w.spiders, webs: w.webs, paddles: w.paddles } : w.back);
+    const wv: World = w.back && w.flipped ? { ...w, grid: w.back.grid, walls: w.back.walls, spiders: w.back.spiders, webs: w.back.webs, paddles: w.back.paddles } : w;
     this.midnight.plane = front;
     this.lit = new Set(Object.keys(w.channels ?? {}).filter((ch) => w.channels![ch]));
     this.stepLights(w, dt);
@@ -1232,6 +1239,8 @@ export class Renderer {
       g.save();
       g.translate(0, off);
       this.drawBack(wv, back, BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA + (1 - BACK_ALPHA) * k);
+      // Spiders move all the time, so they aren't in the cached picture; like birds, they are only dimmed (REQ-144).
+      this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_ALPHA, () => this.drawSpiders({ ...w, ...back }, 0, true));
       g.restore();
       if (darkBehind) this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, 1, () => this.midnight.draw(g, { ...w, ...back }, w.balls.filter((b) => (b.plane ?? 0) !== front), [], off, dt, Math.min(1, 3 * (1 - k))));
       // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
@@ -1256,7 +1265,7 @@ export class Renderer {
     this.drawCells(wv, dt);
     this.drawHeat(dt);
     this.drawWalls(wv);
-    for (const p of w.paddles ?? []) this.drawPaddle(p, dt, w.grid.reduce((n, row) => n + row.filter((c) => c?.t === 'block' && c.key === p.ch).length, 0));
+    for (const p of wv.paddles ?? []) this.drawPaddle(p, dt, [...w.grid, ...(w.back?.grid ?? [])].reduce((n, row) => n + row.filter((c) => c?.t === 'block' && c.key === p.ch).length, 0));
     this.drawWebs(wv);
     g.globalAlpha = 1;
     g.restore();
@@ -1341,6 +1350,7 @@ export class Renderer {
       if (cell.t === 'block' && cell.other) parts.push(`${cell.other.id},${cell.other.hp},${cell.other.frozen},${cell.other.burn > 0},${Math.round((cell.other.heat ?? 0) * 8)}`);
     }));
     for (const m of b.walls) parts.push(`w${m.x},${m.y}`);
+    for (const p of b.paddles ?? []) parts.push(`p${p.row},${p.k}`);
     return parts.join(';') + `|${JSON.stringify(w.channels ?? {})}`;
   }
 
@@ -1360,10 +1370,12 @@ export class Renderer {
       sharp.setTransform(BACK_RES, 0, 0, BACK_RES, 0, 0);
       const main = this.ctx, slides = this.slides;
       this.ctx = sharp; this.slides = []; this.onBack = true;
-      const bw = { ...w, grid: b.grid, walls: b.walls, webs: b.webs, spiders: b.spiders, balls: [] };
+      const bw = { ...w, grid: b.grid, walls: b.walls, webs: b.webs, spiders: b.spiders, paddles: b.paddles, balls: [] };
       this.drawCells(bw, 0);
       this.drawHeat(0);
       this.drawWalls(bw);
+      for (const p of b.paddles ?? []) this.drawPaddle(p, 1);
+      this.drawWebs(bw);
       this.ctx = main; this.slides = slides; this.onBack = false;
       blur.clearRect(0, 0, this.backBlur.width, this.backBlur.height);
       blur.filter = `blur(${BACK_BLUR * BACK_RES}px)`;
@@ -2518,7 +2530,7 @@ export class Renderer {
       const half = (m.len * CELL) / 2;
       const [x, y] = m.axis === 'h' ? [m.x + half, cellY(m.row) + CELL / 2] : m.axis === 'creep' ? [cellX(m.col) + half, m.y + CELL / 2]
         : m.axis === 'v' ? [cellX(m.col) + CELL / 2, m.y + half] : [m.x + CELL / 2, m.y + half];
-      const across = m.axis === 'h' || m.axis === 'creep', hw = across ? half : CELL / 2, hh = across ? CELL / 2 : half, pulse = this.pulses.get(m.ch) ?? 0;
+      const across = m.axis === 'h' || m.axis === 'creep', hw = across ? half : CELL / 2, hh = across ? CELL / 2 : half, pulse = this.onBack ? 0 : this.pulses.get(m.ch) ?? 0;
       if (pulse > 0) {
         this.ctx.save();
         this.ctx.globalAlpha = pulse; this.ctx.strokeStyle = channelColor(m.ch); this.ctx.lineWidth = px(8);
@@ -2651,6 +2663,7 @@ export class Renderer {
         }
         g.stroke();
       }
+      if (this.onBack) continue; // no numbers there (REQ-067)
       const [r0, c0] = cells[0];
       const cx = cellX(c0) + CELL / 2, cy = cellY(r0) + CELL - px(18);
       g.fillStyle = 'rgba(20,20,40,0.8)';
@@ -2659,8 +2672,8 @@ export class Renderer {
     }
   }
 
-  private drawSpiders(w: World, off: number): void {
-    const g = this.ctx;
+  private drawSpiders(w: World, off: number, back = false): void {
+    const g = this.ctx, a0 = g.globalAlpha;
     for (const s of w.spiders) {
       const onGrid = s.state === 'webbing' || s.state === 'crawling' || s.state === 'settling';
       const curled = s.curl > 0;
@@ -2674,11 +2687,11 @@ export class Renderer {
       const speed = s.state === 'crawling' ? 10 : 18;
       if (s.state === 'webbing') this.spiderBody(s.x, y - px(8), 0, false, 0.8, false, s.type);
       else if (curled) {
-        g.globalAlpha = 0.75;
+        g.globalAlpha = 0.75 * a0;
         this.spiderBody(s.x, y + px(6), 0, false, 0.8, true, s.type);
-        g.globalAlpha = 1;
+        g.globalAlpha = a0;
       } else this.spiderBody(s.x, y, moving ? Math.sin(this.time * speed) * 0.25 : 0, false, 1, false, s.type);
-      if (s.state !== 'webbing') {
+      if (s.state !== 'webbing' && !back) {
         // Hit points as pips above the spider.
         g.fillStyle = curled ? 'rgba(255,255,255,0.4)' : '#ff8fb0';
         // Above the spider, or below it when it hangs at the top edge.
@@ -2690,12 +2703,13 @@ export class Renderer {
       }
     }
     for (const f of this.fallers) {
+      if (!!f.back !== back) continue;
       f.vy += px(1800) * (1 / 60);
       f.y += f.vy * (1 / 60);
       f.life -= 1 / 60;
-      g.globalAlpha = Math.max(0, f.life);
+      g.globalAlpha = Math.max(0, Math.min(1, f.life)) * a0;
       this.spiderBody(f.x, f.y, 0, true, 1, false, f.type);
-      g.globalAlpha = 1;
+      g.globalAlpha = a0;
     }
     this.fallers = this.fallers.filter((f) => f.life > 0 && f.y < LOGICAL_H + 50);
   }

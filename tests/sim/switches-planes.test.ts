@@ -52,7 +52,7 @@ describe('level tokens and checks for switches, doors, and tunnels', () => {
     expect(errs(['F 5'])).toMatch(/need a back plane/);
     expect(errs(['T 5'], { back: [R15('5 5')] })).toMatch(/must be "\." behind a tunnel/);
     expect(errs(['F 5'], { back: [R15('. 5')] })).toBe('');
-    expect(errs(['T 5'], { back: [R15('. 5')], spiders: [{ atShot: 1, col: 3 }] })).toMatch(/cannot have spiders/);
+    expect(errs(['T 5'], { back: [R15('. 5')], spiders: [{ atShot: 1, col: 3 }, { atShot: 1, col: 3, board: 'B' }] })).toBe(''); // REQ-144
   });
 });
 

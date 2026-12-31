@@ -14,7 +14,7 @@ const FLAGS: Record<string, string> = {
   'easy-gem': 'The gem comes by luck', 'gem-sight': 'The gem is in plain sight', 'rare-madness': 'Madness seldom comes', 'lone-chain': 'Chain blocks with no chain',
 };
 /** Fields the editor shows or that belong to the format's bookkeeping; any other is listed as kept. */
-const KNOWN = ['name', 'seed', 'volley', 'madness', 'stars', 'hint', 'idea', 'meter', 'midnight', 'owls', 'bombBlast', 'chainDamage', 'seal', 'cross', 'refill', 'intro', 'handStars', 'waive', 'walls', 'paddles', 'birds', 'spiders', 'webs'];
+const KNOWN = ['name', 'seed', 'volley', 'madness', 'stars', 'hint', 'idea', 'meter', 'midnight', 'owls', 'bombBlast', 'chainDamage', 'seal', 'cross', 'refill', 'refillBack', 'intro', 'handStars', 'waive', 'walls', 'paddles', 'birds', 'spiders', 'webs'];
 export const keptFields = (d: Draft): string[] => Object.keys(d.rest).filter((k) => !KNOWN.includes(k));
 
 const kinds = (d: Draft): MadnessKind[] => [d.rest.madness ?? 'mitosis'].flat().map((k: string) => (['rotating', 'cycle'].includes(k) ? 'myriad' : k)) as MadnessKind[];
@@ -53,7 +53,8 @@ export function sections(d: Draft): Section[] {
       { key: 'seal', label: 'Seals emptied rooms', type: 'toggle', hint: 'It fills the gates into an empty room with rubble, so no ball gets back in.' },
       ...(d.b ? [{ key: 'cross', label: 'Way to the other board', type: 'choice' as const, options: [{ value: '', label: 'The usual' }, { value: 'side', label: 'Around the side' }, { value: 'tunnel', label: 'Through a tunnel' }, { value: 'drop', label: 'Drops the balls into a tunnel' }] }] : []),
     ] },
-    { id: 'refill', title: 'Refill row', folded: true, about: 'Each time the rows come down, the empty cells of the new top row take this pattern.', fields: [] },
+    { id: 'refill', title: d.b ? 'Refill row, board A' : 'Refill row', folded: true, about: 'Each time the rows come down, the empty cells of the new top row take this pattern.', fields: [] },
+    ...(d.b ? [{ id: 'refillBack', title: 'Refill row, board B', folded: true, about: 'The same, for the second board.', fields: [] }] : []),
     { id: 'notes', title: 'Design notes and report', folded: true, about: 'Never shown to the player.', fields: [
       { key: 'idea', label: 'Idea', type: 'note', hint: 'What the level is about, in a sentence.' },
       { key: 'intro', label: 'Introduces something new', type: 'toggle', hint: 'It may then be easier than the levels around it.' },
@@ -118,12 +119,14 @@ export function setSetting(d: Draft, key: string, v: Value): void {
 
 /** What the refill row may hold, for its editor; the game takes no switches or blocks there (REQ-092 of block-madness). */
 export const REFILL_TOKENS = ['.', '#', '◣', '◢', '◤', '◥', 'O', '^', 'v', '<', '>'];
-export const refillRow = (d: Draft): string[] => {
-  const t = typeof d.rest.refill === 'string' ? d.rest.refill.trim().split(/\s+/) : [];
+/** Each board has its own. */
+export type RefillKey = 'refill' | 'refillBack';
+export const refillRow = (d: Draft, key: RefillKey = 'refill'): string[] => {
+  const t = typeof d.rest[key] === 'string' ? d.rest[key].trim().split(/\s+/) : [];
   return Array.from({ length: 15 }, (_, i) => t[i] ?? '.');
 };
-export function setRefill(d: Draft, c: number, tok: string): void {
-  const row = refillRow(d);
+export function setRefill(d: Draft, key: RefillKey, c: number, tok: string): void {
+  const row = refillRow(d, key);
   row[c] = tok;
-  if (row.every((t) => t === '.')) delete d.rest.refill; else d.rest.refill = row.join(' ');
+  if (row.every((t) => t === '.')) delete d.rest[key]; else d.rest[key] = row.join(' ');
 }

@@ -104,10 +104,12 @@ export function removeObjs(d: Draft, refs: ObjRef[]): void {
     if (!d.rest[list].length) delete d.rest[list];
   }
 }
-/** Birds live on one board; walls and the rest on the first. */
-export const boardOf = (list: ListId, o: Obj): Board => (list === 'birds' && o.board === 'B' ? 'B' : 'A');
+/** The board an object is on; the first unless it says so. */
+export const boardOf = (o: Obj): Board => (o.board === 'B' ? 'B' : 'A');
+/** Puts an object on a board; on a level with one, `board` is null. */
+export function setBoard(o: Obj, board: Board | null): void { if (board === 'B') o.board = 'B'; else delete o.board; }
 export function eachObj(d: Draft, fn: (o: Obj, ref: ObjRef, board: Board) => void): void {
-  for (const list of LISTS) objsOf(d, list).forEach((o, i) => fn(o, { list, i }, boardOf(list, o)));
+  for (const list of LISTS) objsOf(d, list).forEach((o, i) => fn(o, { list, i }, boardOf(o)));
 }
 /** The objects over a cell, the ones drawn on top first. */
 export function objsOver(d: Draft, board: Board, r: number, c: number): ObjRef[] {
@@ -116,7 +118,7 @@ export function objsOver(d: Draft, board: Board, r: number, c: number): ObjRef[]
   const z: ListId[] = ['birds', 'paddles', 'webs', 'walls', 'spiders'];
   return out.sort((p, q) => z.indexOf(p.list) - z.indexOf(q.list));
 }
-export const isCage = (d: Draft, o: Obj): boolean => describe(getTok(d, boardOf('birds', o), o.row, o.col))?.piece.id === 'cage';
+export const isCage = (d: Draft, o: Obj): boolean => describe(getTok(d, boardOf(o), o.row, o.col))?.piece.id === 'cage';
 /** A bird that is no longer on a cage isn't in it. Called after every change. */
 export function tidy(d: Draft): void {
   for (const o of objsOf(d, 'birds')) if (o.caged && !isCage(d, o)) delete o.caged;
@@ -193,8 +195,7 @@ export function paste(d: Draft, board: Board, clip: Clip, to?: { r: number; c: n
   }
   for (const { list, o } of clip.objs) {
     const def = defOf(list, o), copy = structuredClone(o);
-    if ((d.b && !def.twoBoards) || (board === 'B' && list !== 'birds')) continue;
-    if (list === 'birds') { if (d.b) copy.board = board; else delete copy.board; }
+    setBoard(copy, d.b ? board : null);
     def.move(copy, dr, dc);
     sel.objs.push(addObj(d, list, copy));
   }
@@ -214,18 +215,16 @@ export function besideSel(d: Draft, board: Board, sel: Selection): { r: number; 
 }
 
 // Two boards --------------------------------------------------------------------------------------------------------------
-/** Why the level can't have a second board; null when it can. */
-export function whyOneBoard(d: Draft): string | null {
-  const has = (['spiders', 'webs', 'paddles'] as const).filter((l) => objsOf(d, l).length);
-  return has.length ? `A level with two boards can’t have spiders, webs, or paddles. Remove the ${has.join(' and the ')} first.` : null;
-}
-export function addBoard(d: Draft): void { d.b = {}; for (const o of objsOf(d, 'birds')) o.board = 'A'; }
+export function addBoard(d: Draft): void { d.b = {}; }
 export function removeBoard(d: Draft): void {
   d.b = null;
   for (const cells of [d.a]) for (const row of Object.values(cells)) row.forEach((t, c) => { if (onBoth(t)) row[c] = '.'; });
-  removeObjs(d, objsOf(d, 'birds').flatMap((o, i) => (o.board === 'B' ? [{ list: 'birds' as const, i }] : [])));
-  for (const o of objsOf(d, 'birds')) delete o.board;
+  const gone: ObjRef[] = [];
+  eachObj(d, (_, ref, board) => { if (board === 'B') gone.push(ref); });
+  removeObjs(d, gone);
+  eachObj(d, (o) => setBoard(o, null));
   delete d.rest.cross;
+  delete d.rest.refillBack;
   if (d.rest.midnight === 'A' || d.rest.midnight === 'B') d.rest.midnight = true;
   const m = d.rest.madness;
   if (m === 'mirrorBack') d.rest.madness = 'mirror';

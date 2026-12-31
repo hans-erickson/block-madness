@@ -6,7 +6,7 @@ import { createWorld } from '../../sim/world';
 import { Renderer } from '../render/renderer';
 import { el } from '../ui/screens';
 import { linksOf, type Target } from './links';
-import { getTok, objAt, objsOf, toJson, type Board, type Draft, type ObjRef, type Selection } from './model';
+import { boardOf, getTok, objAt, objsOf, toJson, type Board, type Draft, type ObjRef, type Selection } from './model';
 import { defOf, objById, pathOf, sweepOf, type CellRC } from './objects';
 import { flipToken } from './pieces';
 import { STILL, pieceImage } from './pictures';
@@ -124,7 +124,7 @@ export class BoardView {
     return { r, c, strip, spider };
   }
   private spidersAt(c: number): { i: number; shot: number }[] {
-    return objsOf(this.s!.draft, 'spiders').map((o, i) => ({ i, shot: o.atShot as number, col: o.col as number })).filter((o) => o.col === c).sort((a, b) => a.shot - b.shot);
+    return objsOf(this.s!.draft, 'spiders').map((o, i) => ({ i, shot: o.atShot as number, col: o.col as number, board: boardOf(o) })).filter((o) => o.col === c && o.board === this.s!.board).sort((a, b) => a.shot - b.shot);
   }
 
   // The overlay ---------------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ export class BoardView {
       g.textAlign = 'right'; g.fillStyle = '#8a90b5'; g.font = '600 13px system-ui, sans-serif'; g.fillText('Shot', -4, -TOP + STRIP / 2);
     }
 
-    const objCells = (ref: ObjRef): CellRC[] => { const o = objAt(d, ref); return o ? defOf(ref.list, o).cells(o) : []; };
+    const objCells = (ref: ObjRef): CellRC[] => { const o = objAt(d, ref); return o && (!d.b || boardOf(o) === s.board) ? defOf(ref.list, o).cells(o) : []; };
     // Problems: a red frame and a mark. An object the game won't show (since it is in the way of something) still has its frame.
     for (const p of s.problems) {
       const cells = 'cell' in p.at ? (p.at.cell.board === s.board ? [[p.at.cell.r, p.at.cell.c] as CellRC] : []) : 'obj' in p.at ? objCells(p.at.obj) : [];
@@ -235,7 +235,7 @@ export class BoardView {
         if (s.mirror && hv.c !== COLS - 1 - hv.c) { ghost(hv.r, COLS - 1 - hv.c, flipToken(s.ghost.tok)); box(hv.r, COLS - 1 - hv.c, 'rgba(107,200,255,.8)', 2); }
       }
       if (s.ghost && 'obj' in s.ghost) {
-        const def = objById(s.ghost.obj), put = def.cells(def.create(hv.r, hv.c, '1', null));
+        const def = objById(s.ghost.obj), put = def.cells(def.create(hv.r, hv.c, '1'));
         if (put.length) outline(put, '#6bc8ff', 3); else { g.fillStyle = 'rgba(107,200,255,.18)'; g.fillRect(cellX(hv.c), -TOP, CELL, STRIP + NUMBERS + CELL); }
       } else box(hv.r, hv.c, 'rgba(255,255,255,.7)', 2);
     }

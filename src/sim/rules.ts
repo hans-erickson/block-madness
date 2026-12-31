@@ -37,7 +37,7 @@ export function toggleChannel(w: World, ch: string, ev: GameEvent[]): boolean {
     else [m.speed, m.alt] = [m.alt, m.speed];
   }
   for (const b of w.balls) if (b.state === 'flying') onPlane(w, b.plane, () => letPassOut(w, b));
-  for (const p of w.paddles ?? []) if (p.ch === ch) { p.on = !p.on; ev.push({ type: 'paddle', id: p.id, on: p.on }); } // REQ-097
+  for (const p of [...(w.paddles ?? []), ...(w.back?.paddles ?? [])]) if (p.ch === ch) { p.on = !p.on; ev.push({ type: 'paddle', id: p.id, on: p.on }); } // REQ-097
   return on;
 }
 
@@ -437,7 +437,7 @@ export class Rules {
       // The captured ball itself flies out, with its madness, element, and charge (REQ-018, DEC-022).
       Object.assign(b, {
         state: 'flying', fireAt: w.time, extra: false, contacts: [], passing: [], portalLock: null,
-        passes: 0, lastPair: null, boost: 1,
+        passes: 0, lastPair: null, boost: 1, ...(w.back ? { plane: w.active ?? 0 } : {}),
       });
       b.x = cellX(c) + CELL / 2;
       b.y = cellY(r) + CELL / 2;

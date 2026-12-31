@@ -130,8 +130,8 @@ export function playEffects(renderer: Renderer, audio: AudioFx, evs: GameEvent[]
   for (const t of notices(evs)) renderer.notice(t);
   for (const e of evs) {
     const fx = EFFECTS[e.type] as FxEntry | null;
-    // Split planes: a back-plane event shows only a break, where the back plane is drawn (REQ-067).
-    if (e.plane) { renderer.backLight(e); if (e.type === 'break') renderer.backBurst(e.r, e.c); }
+    // Split planes: a back-plane event shows only a break or a falling spider, where the back plane is drawn (REQ-067).
+    if (e.plane) { renderer.backLight(e); if (e.type === 'break') renderer.backBurst(e.r, e.c); if (e.type === 'spiderFall') renderer.backFall(e, SPIDER_DOWN); }
     else fx?.visual?.(renderer, e);
     const s = e.type === 'grow' && e.giga ? 'giga' : e.type === 'gem' && e.coin ? 'coin' : EVENT_SFX[e.type];
     // Portal charge rises a semitone per level; an accelerator kick rises with the ball's speed.

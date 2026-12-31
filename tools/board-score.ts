@@ -12,5 +12,5 @@ export function boardScore(w: World): number {
   // The other plane's blocks still count (REQ-067); only the front plane can reach the red line.
   for (const row of w.back?.grid ?? []) for (const c of row) if (isBreakable(c)) { hp += breakableHp(c); count += breakablesIn(c); }
   const danger = Math.max(0, 4 - lowest);
-  return hp + count * 2 + danger * danger * 40 + w.webs.length * 15 - (w.volley - w.captured) * 4;
+  return hp + count * 2 + danger * danger * 40 + (w.webs.length + (w.back?.webs.length ?? 0)) * 15 - (w.volley - w.captured) * 4;
 }

@@ -220,7 +220,9 @@ export const PLANE_CH = 'F';
 /** A paddle or trap door (REQ-097): hinged in the middle of cell (row, col), `len` cells long. */
 export interface PaddleSpec { row: number; col: number; len: number; ch: string;
   /** Resting direction: 0 right, 1 down, 2 left, 3 up; `turn` +1 swings it clockwise, −1 counterclockwise. */
-  from: number; turn: 1 | -1 }
+  from: number; turn: 1 | -1;
+  /** Two boards: the one it is on; A unless given (REQ-144). The same goes for walls, spiders, and webs. */
+  board?: 'A' | 'B' }
 export interface Paddle extends PaddleSpec { id: number; on: boolean;
   /** How far it has swung, 0 to 1. */
   k: number }
@@ -404,7 +406,7 @@ export interface MutualState {
   fired?: number;
 }
 
-export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1; ch?: string; alt?: number }
+export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; col: number; len: number; min: number; max: number; speed: number; dir?: 1 | -1; ch?: string; alt?: number; board?: 'A' | 'B' }
 /** A bird (REQ-086): starts at (row, col) and flies left and right at that height. */
 /**
  * Kinds of bird (REQ-110): a hawk chases balls, a crow flings them anywhere, a dove keeps away from them,
@@ -413,9 +415,9 @@ export interface WallSpec { axis: 'h' | 'v' | 'creep' | 'creepX'; row: number; c
 export const BIRD_KINDS = ['hawk', 'crow', 'dove', 'shrike', 'magpie'] as const;
 export type BirdKind = typeof BIRD_KINDS[number];
 export interface BirdSpec { row: number; col: number; dir: 1 | -1; speed: number; board?: 'A' | 'B'; reach?: number; kind?: BirdKind; caged?: true }
-export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType }
+export interface SpiderSpec { atShot: number; col: number; webHp: number; type: SpiderType; board?: 'A' | 'B' }
 /** A web that is already there when the level starts, its spider in it, holding `balls` of the player's balls (REQ-113). */
-export interface WebSpec { row: number; col: number; type: SpiderType; webHp: number; balls: number }
+export interface WebSpec { row: number; col: number; type: SpiderType; webHp: number; balls: number; board?: 'A' | 'B' }
 
 /** Half a cell: a half block, or half a steel block (REQ-084, REQ-141). */
 export interface HalfToken { kind: BlockKind; hp: number; slope: Slope; steel?: true }
@@ -437,8 +439,8 @@ export type Token =
   | { t: 'tunnel' }
   | { t: 'fuseLine' };
 
-/** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs. */
-export interface PlaneState { grid: (Cell | null)[][]; walls: MovingWall[]; spiders: Spider[]; webs: Web[] }
+/** What a plane holds besides the balls; the active one lives in World.grid/walls/spiders/webs/paddles. */
+export interface PlaneState { grid: (Cell | null)[][]; walls: MovingWall[]; spiders: Spider[]; webs: Web[]; paddles?: Paddle[] }
 
 export interface Level {
   id: number | string;
@@ -464,6 +466,8 @@ export interface Level {
   paddles?: PaddleSpec[];
   /** Fixed objects that refill the top row on every advance (REQ-092). */
   refill?: Token[];
+  /** The same for the second board (REQ-144). */
+  refillBack?: Token[];
   /** The tornado seals emptied rooms with rubble (REQ-091). */
   seal?: boolean;
   /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */

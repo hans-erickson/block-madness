@@ -19,15 +19,13 @@ export interface ObjDef {
   fields: (o: Obj) => Field[];
   is: (o: Obj) => boolean;
   /** A new one at a cell; `ch` is the switch number to use when it needs one. */
-  create: (row: number, col: number, ch: string, board: 'A' | 'B' | null) => Obj;
+  create: (row: number, col: number, ch: string) => Obj;
   get: (o: Obj) => Props;
   set: (o: Obj, key: string, v: Value) => void;
   /** The cells it covers at the start; a spider has none, since it comes from above. */
   cells: (o: Obj) => CellRC[];
   move: (o: Obj, dr: number, dc: number) => void;
   flip: (o: Obj) => void;
-  /** Allowed on a two-board level. */
-  twoBoards: boolean;
 }
 
 const TOP = VISIBLE_ROWS - 1;
@@ -68,7 +66,7 @@ function setRange(o: Obj, lo: number, hi: number): void {
   o.range = [clamp(Math.min(lo, o[key]), least, most), clamp(Math.max(hi, o[key]), least, most)];
 }
 const sliding: ObjDef = {
-  id: 'slidingWall', name: 'Sliding wall', list: 'walls', twoBoards: true,
+  id: 'slidingWall', name: 'Sliding wall', list: 'walls',
   about: 'Slides back and forth while balls fly, and turns around where something is in its way.',
   is: (o) => o.axis !== 'creep',
   fields: (o) => {
@@ -123,7 +121,7 @@ function keepCreeper(o: Obj): void {
   else { o.len = clamp(o.len, 1, COLS); o.col = clamp(o.col, 0, COLS - o.len); o.row = clamp(o.row, 1, TOP); }
 }
 const creeping: ObjDef = {
-  id: 'creepingWall', name: 'Creeping wall', list: 'walls', twoBoards: true,
+  id: 'creepingWall', name: 'Creeping wall', list: 'walls',
   about: 'Waits against the blocks ahead of it, and creeps into the space once they are gone.',
   is: (o) => o.axis === 'creep',
   fields: (o) => [
@@ -148,7 +146,7 @@ const paddleSpec = (o: Obj) => ({ row: o.row as number, col: o.col as number, le
 export const sweepOf = (o: Obj): CellRC[] => paddleCells(paddleSpec(o));
 const sweepFits = (o: Obj) => sweepOf(o).every(([r, c]) => r >= 1 && r <= TOP && c >= 0 && c < COLS);
 const paddle: ObjDef = {
-  id: 'paddle', name: 'Paddle', list: 'paddles', twoBoards: false,
+  id: 'paddle', name: 'Paddle', list: 'paddles',
   about: 'A bar on a hinge that blocks balls like steel. Its switch swings it a quarter turn, and back. The cells it sweeps must be empty.',
   is: () => true,
   fields: (o) => {
@@ -181,7 +179,7 @@ const BIRDS: Option[] = [
   { value: 'shrike', label: 'Shrike', hint: 'Hunts spiders and tears webs. Leaves balls alone.' }, { value: 'magpie', label: 'Magpie', hint: 'Pecks the nearest switch once a shot. Leaves balls alone.' },
 ];
 const bird: ObjDef = {
-  id: 'bird', name: 'Bird', list: 'birds', twoBoards: true,
+  id: 'bird', name: 'Bird', list: 'birds',
   about: 'Flies left and right at its height. What it does with balls depends on its kind.',
   is: () => true,
   fields: () => [
@@ -191,7 +189,7 @@ const bird: ObjDef = {
     { key: 'reach', label: 'Reach', type: 'number', min: 0, max: 3, step: 0.1, unit: 'cells', hint: 'How near a ball must come to be snatched. 0 is the usual for its kind.', when: (p) => p.kind !== 'shrike' && p.kind !== 'magpie' },
     { key: 'caged', label: 'Starts in the cage', type: 'toggle', hint: 'It leaves when the cage’s switch opens it.', when: (p, c) => c.onCage || !!p.caged },
   ],
-  create: (row, col, _ch, board) => ({ row: clamp(row, 2, TOP), col, dir: 'right', ...(board ? { board } : {}) }),
+  create: (row, col) => ({ row: clamp(row, 2, TOP), col, dir: 'right' }),
   get: (o) => ({ kind: o.kind ?? '', dir: o.dir === 'left' ? 'left' : 'right', speed: round((o.speed ?? 4.5 * CELL) / CELL), reach: o.reach ?? 0, caged: o.caged === true }),
   set: (o, key, v) => {
     if (key === 'speed') o.speed = Number(v) * CELL;
@@ -221,7 +219,7 @@ const setSpider = (o: Obj, key: string, v: Value) => {
   if (o.balls !== undefined) o.balls = Math.min(o.balls, SPIDER_TYPES[typeOf(o)].capture);
 };
 const spider: ObjDef = {
-  id: 'spider', name: 'Spider', list: 'spiders', twoBoards: false,
+  id: 'spider', name: 'Spider', list: 'spiders',
   about: 'Comes down on a thread at the start of its shot, crawls over the blocks, and spins a web that catches balls.',
   is: () => true,
   fields: (o) => [
@@ -234,7 +232,7 @@ const spider: ObjDef = {
   flip: (o) => { o.col = COLS - 1 - o.col; },
 };
 const web: ObjDef = {
-  id: 'web', name: 'Web', list: 'webs', twoBoards: false,
+  id: 'web', name: 'Web', list: 'webs',
   about: 'A web that is there from the start, with its spider in it. It can already hold some of the player’s balls; breaking it frees them.',
   is: () => true,
   fields: (o) => [spiderType, webField(o), { key: 'balls', label: 'Balls caught in it', type: 'number', min: 0, max: SPIDER_TYPES[typeOf(o)].capture, hint: 'They come out of the level’s balls. At least one ball must be left to shoot.' }],

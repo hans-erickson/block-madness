@@ -178,11 +178,18 @@ test('a second board (REQ-005, REQ-010)', async ({ page }) => {
   await expect(page.getByTestId('add-tunnel')).toBeHidden();
   await page.getByTestId('add-spider').click(); await click(page, 14, 3); await page.keyboard.press('Escape');
   await page.getByTestId('boards').click();
-  await expect(page.getByTestId('ed-toast')).toContainText('Remove the spiders first');
-  await page.keyboard.press('Control+z');
-  await page.getByTestId('boards').click();
-  await expect(page.getByTestId('add-spider')).toBeHidden();
   await page.getByTestId('board-B').click();
+  await page.getByTestId('add-paddle').click(); await click(page, 8, 2);
+  await page.getByTestId('add-web').click(); await click(page, 10, 8); await page.keyboard.press('Escape');
+  const made = await level(page);
+  expect([made.spiders[0].board, made.paddles[0].board, made.webs[0].board]).toEqual([undefined, 'B', 'B']);
+  await click(page, 10, 8);
+  await expect(subject(page)).toHaveText('Web');
+  await page.getByTestId('board-A').click();
+  await click(page, 10, 8);
+  await expect(subject(page)).not.toHaveText('Web'); // it isn't on this board
+  await page.getByTestId('board-B').click();
+  await click(page, 8, 2); await page.keyboard.press('Delete');
   await page.getByTestId('add-tunnel').click(); await click(page, 12, 4);
   await page.getByTestId('add-block').click(); await click(page, 13, 4);
   expect([await tok(page, 12, 4), await tok(page, 12, 4, 'back'), await tok(page, 13, 4), await tok(page, 13, 4, 'back')]).toEqual(['T', '.', '.', '5']);

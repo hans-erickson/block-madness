@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { linksOf, madnessChoices, nextPair, pairOptions, switchOptions } from '../../../src/app/editor/links';
 import {
-  History, addBoard, addObj, besideSel, copySel, extent, flipSel, fromJson, getTok, inRect, moveSel, newDraft, objsOf, paste, removeBoard, setTok, toJson, whyOneBoard, type Draft,
+  History, addBoard, addObj, besideSel, copySel, extent, flipSel, fromJson, getTok, inRect, moveSel, newDraft, objsOf, paste, removeBoard, setTok, toJson, type Draft,
 } from '../../../src/app/editor/model';
-import { OBJECTS, defOf, objById, pathOf, sweepOf, type Obj } from '../../../src/app/editor/objects';
+import { LISTS, OBJECTS, defOf, objById, pathOf, sweepOf, type Obj } from '../../../src/app/editor/objects';
 import { visibleFields } from '../../../src/app/editor/pieces';
 import { problems } from '../../../src/app/editor/problems';
 import { loadLevel, parseLevel, readLevel } from '../../../src/sim/level';
@@ -83,7 +83,7 @@ describe('selections (REQ-007)', () => {
 describe('objects (REQ-008)', () => {
   it.each(OBJECTS.map((o) => [o.name, o] as const))('%s: placed anywhere open, it makes no problem, and every field keeps it legal', (_n, def) => {
     for (const row of [6, 10, 14]) for (const col of [0, 4, 7, 14]) {
-      const make = () => { const d = base(); return { d, o: objsOf(d, addObj(d, def.list, def.create(row, col, '1', null)).list)[0] }; };
+      const make = () => { const d = base(); return { d, o: objsOf(d, addObj(d, def.list, def.create(row, col, '1')).list)[0] }; };
       const { d, o } = make();
       expect(texts(d), `${row},${col}`).toEqual([]);
       const ctx = { twoBoards: false, midnight: false, onCage: false };
@@ -101,7 +101,7 @@ describe('objects (REQ-008)', () => {
     }
   });
   it('a paddle’s two directions stay a quarter turn apart', () => {
-    const def = objById('paddle'), o = def.create(10, 7, '1', null);
+    const def = objById('paddle'), o = def.create(10, 7, '1');
     for (const from of ['up', 'right', 'down', 'left']) {
       def.set(o, 'from', from);
       const to = def.fields(o).find((f) => f.key === 'to')!.options!.map((x) => x.value);
@@ -123,7 +123,7 @@ describe('objects (REQ-008)', () => {
     expect([o.col, o.range]).toEqual([10, [2, 10]]);
   });
   it('a small spider’s web holds at most two balls', () => {
-    const def = objById('web'), o = { ...def.create(9, 5, '1', null), balls: 6, type: 'large' };
+    const def = objById('web'), o = { ...def.create(9, 5, '1'), balls: 6, type: 'large' };
     def.set(o, 'type', 'small');
     expect(o.balls).toBe(2);
     expect(def.fields(o).find((f) => f.key === 'balls')!.max).toBe(2);
@@ -180,10 +180,28 @@ describe('two boards (REQ-010)', () => {
     setTok(d, 'B', 12, 4, '9');
     expect([getTok(d, 'A', 12, 4), getTok(d, 'B', 12, 4)]).toEqual(['.', '9']);
   });
-  it('is refused with spiders, webs, or paddles; removing it leaves a playable level', () => {
+  it('has any object on either board: a copy lands on the board it is pasted on, and removing board B removes what is on it', () => {
     const d = base();
-    addObj(d, 'spiders', { atShot: 1, col: 3 });
-    expect(whyOneBoard(d)).toContain('spiders');
+    addBoard(d);
+    setTok(d, 'B', 14, 7, '5');
+    for (const def of OBJECTS) addObj(d, def.list, def.create(9, 5, '1'));
+    const all = objsOf(d, 'webs').length, sel = inRect(d, 'A', 9, 5, 9, 5), clip = copySel(d, 'A', sel)!;
+    expect(sel.objs.some((x) => x.list === 'webs')).toBe(true);
+    const got = paste(d, 'B', clip);
+    expect(got.objs.map((x) => [x.list, objsOf(d, x.list)[x.i].board])).toEqual(sel.objs.map((x) => [x.list, 'B']));
+    expect(inRect(d, 'B', 9, 5, 9, 5).objs).toHaveLength(got.objs.length);
+    removeBoard(d);
+    expect(objsOf(d, 'webs')).toHaveLength(all);
+    for (const l of LISTS) for (const o of objsOf(d, l)) expect('board' in o, l).toBe(false);
+  });
+  it('a spider, web, paddle, and wall painted on B play; removing B leaves a playable level', () => {
+    const d = base();
+    addBoard(d);
+    setTok(d, 'B', 14, 7, '5'); setTok(d, 'B', 14, 1, 'S1');
+    addObj(d, 'spiders', { atShot: 1, col: 3, board: 'B' }); addObj(d, 'webs', { row: 9, col: 5, board: 'B' });
+    addObj(d, 'paddles', { row: 4, col: 5, len: 3, from: 'right', to: 'up', ch: '1', board: 'B' }); addObj(d, 'walls', { axis: 'h', row: 2, col: 5, len: 3, board: 'B' });
+    d.rest.refillBack = '# . . . . . . . . . . . . . #';
+    expect(texts(d)).toEqual([]);
     for (const f of files.filter((x) => load(x).back)) { const t = fromJson(load(f)); removeBoard(t); expect(texts(t).filter((x) => !/switch|Portal|clear/i.test(x)), f).toEqual([]); }
   });
 });

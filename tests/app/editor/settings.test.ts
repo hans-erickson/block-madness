@@ -38,10 +38,10 @@ describe('level settings (REQ-009)', () => {
   });
   it('the refill row is legal, and gone when empty', () => {
     const d = draft();
-    setRefill(d, 14, '#');
+    setRefill(d, 'refill', 14, '#');
     expect(refillRow(d)[14]).toBe('#');
     expect(problems(d)).toEqual([]);
-    setRefill(d, 14, '.');
+    setRefill(d, 'refill', 14, '.');
     expect('refill' in d.rest).toBe(false);
   });
   it('fields it does not know are listed', () => { const d = draft(); d.rest.zebra = 1; expect(keptFields(d)).toEqual(['zebra']); });

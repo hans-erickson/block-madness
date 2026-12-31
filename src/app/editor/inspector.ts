@@ -4,12 +4,12 @@ import { channelColor } from '../../sim/types';
 import { el } from '../ui/screens';
 import { control, type Control } from './fields';
 import { linksOf, pairOptions, switchOptions, type Target, type Use } from './links';
-import { getTok, isCage, isEmptySel, objAt, setTok, type Board, type Draft, type Selection } from './model';
+import { boardOf, getTok, isCage, isEmptySel, objAt, setTok, type Board, type Draft, type Selection } from './model';
 import { defOf, objById } from './objects';
 import { GROUPS, PIECES, convert, describe, pieceById, pieceFits, setTokProp, visibleFields, withProp, type Ctx, type Field, type Option, type Props, type Value } from './pieces';
 import { picture } from './pictures';
 import { placeText } from './problems';
-import { REFILL_TOKENS, getSetting, keptFields, refillRow, sections, setRefill, setSetting } from './settings';
+import { REFILL_TOKENS, getSetting, keptFields, refillRow, sections, setRefill, setSetting, type RefillKey } from './settings';
 
 export type Brush = { piece: string; props: Props } | { object: string };
 export type Tool = 'select' | 'paint' | 'erase';
@@ -174,7 +174,7 @@ export class Inspector {
     if (color) dot.style.background = channelColor(color);
     const where = (u: Use): string => {
       if ('cell' in u.at) return `${placeText(u.at.cell.r, u.at.cell.c)}${this.host.draft.b ? `, board ${u.at.cell.board}` : ''}`;
-      if ('obj' in u.at) { const o = objAt(this.host.draft, u.at.obj), c = o && defOf(u.at.obj.list, o).cells(o)[0]; return c ? placeText(...c) : ''; }
+      if ('obj' in u.at) { const o = objAt(this.host.draft, u.at.obj), c = o && defOf(u.at.obj.list, o).cells(o)[0]; return c ? `${placeText(...c)}${this.host.draft.b ? `, board ${boardOf(o)}` : ''}` : ''; }
       return '';
     };
     return el('div', { class: 'ed-links', 'data-testid': 'links' }, el('h3', {}, ...(color ? [dot] : []), title),
@@ -197,16 +197,16 @@ export class Inspector {
   }
 
   private level(): void {
-    const h = this.host, d = h.draft, secs = sections(d), kept = keptFields(d), refill = refillRow(d);
+    const h = this.host, d = h.draft, secs = sections(d), kept = keptFields(d), refills = { refill: refillRow(d, 'refill'), refillBack: refillRow(d, 'refillBack') };
     const values = new Map(secs.flatMap((s) => s.fields.map((f) => [f.key, getSetting(d, f.key)] as const)));
-    this.show(`level ${JSON.stringify([secs, kept, !!d.b, refill, this.refillTok])}`, values, () => [
+    this.show(`level ${JSON.stringify([secs, kept, !!d.b, refills, this.refillTok])}`, values, () => [
       this.head(null, 'Nothing selected', 'Level settings', 'Click a piece or object on the board to edit it, or choose one on the left to add it.'),
       ...secs.map((s) => {
         const body = [...(s.about ? [el('p', { class: 'ed-tip' }, s.about)] : []), el('div', { class: 'ed-fields' }, ...s.fields.map((f) => {
           const c = control(f, f.options ?? [], values.get(f.key), (v) => h.edit(`level:${f.key}`, (nd) => setSetting(nd, f.key, v)), () => h.seal());
           this.controls.set(f.key, c);
           return c.row;
-        })), ...(s.id === 'refill' ? [this.refill(refill)] : [])];
+        })), ...(s.id === 'refill' || s.id === 'refillBack' ? [this.refill(s.id, refills[s.id])] : [])];
         if (!s.folded) return el('section', { class: 'ed-section', 'data-testid': `sec-${s.id}` }, el('h3', {}, s.title), ...body);
         const det = el('details', { class: 'ed-section', 'data-testid': `sec-${s.id}` }, el('summary', {}, s.title), ...body);
         det.open = this.open.has(s.id);
@@ -219,18 +219,18 @@ export class Inspector {
     ]);
   }
 
-  private refill(row: string[]): HTMLElement {
+  private refill(key: RefillKey, row: string[]): HTMLElement {
     const name = (t: string) => (t === '.' ? 'Empty' : describe(t)!.piece.id === 'angled' ? `Angled steel ${t}` : describe(t)!.piece.id === 'gate' ? `One-way gate ${t}` : describe(t)!.piece.id === 'angledGate' ? `Angled one-way gate ${t}` : describe(t)!.piece.name);
     const pics = (t: string, size: number) => (t === '.' ? el('span', { class: 'ed-none' }) : picture({ tok: t }, size));
     return el('div', { class: 'ed-refill' },
       el('div', { class: 'ed-buttons', role: 'group', 'aria-label': 'What to put in the refill row' }, ...REFILL_TOKENS.map((t) => {
-        const b = el('button', { type: 'button', title: name(t), 'aria-label': name(t), 'aria-pressed': String(t === this.refillTok), 'data-key': `refill-${t}` }, pics(t, 20));
+        const b = el('button', { type: 'button', title: name(t), 'aria-label': name(t), 'aria-pressed': String(t === this.refillTok), 'data-key': `${key}-${t}` }, pics(t, 20));
         b.addEventListener('click', () => { this.refillTok = t; this.render(); });
         return b;
       })),
-      el('div', { class: 'ed-refill-row', 'data-testid': 'refill-row' }, ...row.map((t, c) => {
-        const b = el('button', { type: 'button', title: `Column ${c}: ${name(t)}`, 'aria-label': `Column ${c}: ${name(t)}`, 'data-key': `refill-c${c}` }, pics(t, 18));
-        b.addEventListener('click', () => this.host.edit('', (d) => setRefill(d, c, t === this.refillTok ? '.' : this.refillTok)));
+      el('div', { class: 'ed-refill-row', 'data-testid': key === 'refill' ? 'refill-row' : 'refill-row-b' }, ...row.map((t, c) => {
+        const b = el('button', { type: 'button', title: `Column ${c}: ${name(t)}`, 'aria-label': `Column ${c}: ${name(t)}`, 'data-key': `${key}-c${c}` }, pics(t, 18));
+        b.addEventListener('click', () => this.host.edit('', (d) => setRefill(d, key, c, t === this.refillTok ? '.' : this.refillTok)));
         return b;
       })));
   }

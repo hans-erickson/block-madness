@@ -39,7 +39,7 @@ export const pieceImage = (tok: string): HTMLCanvasElement => draw(tok, tok, {},
 
 function objImage(id: string): HTMLCanvasElement {
   const def = objById(id), at = (r: number, c: number, w: number, h: number) => ({ x: cellX(c), y: cellY(r), w: w * CELL, h: h * CELL });
-  const o = id === 'paddle' ? { row: ROW, col: COL, len: 2, from: 'right', to: 'down', ch: '1' } : def.create(ROW, COL, '1', null);
+  const o = id === 'paddle' ? { row: ROW, col: COL, len: 2, from: 'right', to: 'down', ch: '1' } : def.create(ROW, COL, '1');
   if (id === 'spider') return draw(id, '.', { spiders: [o] }, { x: cellX(COL) - 4, y: 0, w: CELL + 8, h: CELL + 8 });
   if (id === 'paddle') return draw(id, 'S1', { paddles: [{ ...o, row: ROW - 2 }] }, at(ROW - 2, COL, 2, 2));
   if (def.list === 'walls') return draw(id, '.', { walls: [o] }, at(ROW, COL - 1, 3, 1));

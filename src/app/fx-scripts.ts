@@ -842,6 +842,27 @@ export const VIEWER: ViewerEntry[] = [
     for (let i = 0; i < 5; i++) w.balls.push({ ...makeBall(w, 120 + i * 200), state: 'queued', x: cellX(10 + i) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
     return { world: w, events: [], simulate: 6 };
   } },
+  // REQ-144: everything can be on the board behind too. In both, the board switch then brings that board to the front.
+  { id: 'spiderBehind', event: 'web', name: 'Spiders on the board behind: one webs a hole there, and its web catches balls', stage: () => {
+    const back = ['5 5 5 . 5 5 5 5 5 5 5 . 5 5 5', '.', '.', '.', '.', '.', '.'].map(padRow);
+    const w = stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '. . . . . . . . . . . . . F', '.', '.', '.'], {
+      volley: 2, lowestRow: 9, back, spiders: [{ atShot: 1, col: 1, board: 'B' }, { atShot: 1, col: 12, type: 'large', board: 'B' }], webs: [{ row: 11, col: 7, balls: 1, webHp: 4, board: 'B' }],
+    });
+    const ev = fire(w, UP);
+    w.balls = [];
+    for (let i = 0; i < 8; i++) w.balls.push({ ...makeBall(w, 60 + i * 90), state: 'queued', plane: 1, x: cellX(i < 4 ? 7 : i % 2 ? 3 : 11) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    w.balls.push({ ...makeBall(w, 700), state: 'queued', x: cellX(13) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    return { world: w, events: ev, simulate: 7 };
+  } },
+  { id: 'paddleBehind', event: 'paddle', name: 'A paddle and a sliding wall on the board behind, worked by a switch in front', stage: () => {
+    const back = ['. . 9 9 9 9 9 9', '.', '.', '.', '# # . . . . # # # # # # # # #', '.', '.', '.'].map(padRow);
+    const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '. . . . . . . . . . S1 . S1 . F'], {
+      volley: 1, lowestRow: 7, back, paddles: [{ row: 10, col: 2, len: 4, from: 'right', to: 'up', ch: '1', board: 'B' }], walls: [{ axis: 'h', row: 12, col: 8, len: 3, range: [7, 12], board: 'B' }],
+    }));
+    for (let i = 0; i < 14; i++) w.balls.push({ ...makeBall(w, 1 + i * 60), state: 'queued', plane: 1, x: cellX(4) + CELL / 2 + (i % 3) * 10, y: 1040, vx: 0, vy: -1500 });
+    for (const [c, t] of [[10, 200], [14, 500], [12, 900]]) w.balls.push({ ...makeBall(w, t), state: 'queued', plane: 0, x: cellX(c) + CELL / 2, y: 1040, vx: 0, vy: -1500 });
+    return { world: w, events: [], simulate: 6 };
+  } },
   { id: 'trapDoorFuse', event: 'paddle', name: 'A fuse opens a trap door for good', stage: () => {
     const w = stage(['. . . . . 9 9 9 9', '.', '.', '.', '# # # # # . . . . # # # # # #', '.', '.', '. . . . . . . S1x'], {
       volley: 8, lowestRow: 7, paddles: [{ row: 10, col: 5, len: 4, from: 'right', to: 'up', ch: '1' }],
@@ -1084,7 +1105,7 @@ export const VIEWER: ViewerEntry[] = [
  */
 export const AHEAD: Record<string, number | 'idea'> = {
   halfPair: 'idea', halfElements: 'idea', halfKinds: 'idea', halfFireIce: 'idea', halfBomb: 'idea', halfOthers: 'idea', steelHalfKinds: 'idea', steelHalves: 'idea', steelPair: 'idea', halfMixed: 'idea', gateAngledSwitch: 'idea',
-  steelFlare: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea',
+  steelFlare: 'idea', wallSpeed: 'idea', refill: 'idea', tornadoTunnel: 'idea', spiderBehind: 'idea', paddleBehind: 'idea',
 };
 /** "Planned for chapter 7", "Idea", or nothing for what is already in the game. */
 export const statusOf = (id: string): string => {

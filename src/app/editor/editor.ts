@@ -9,7 +9,7 @@ import { Inspector, type Brush, type Host, type Tool } from './inspector';
 import { likelySwitch, nextPair, portalUses, type Target } from './links';
 import {
   History, MAX_ROW, NOTHING, addBoard, addObj, besideSel, boardOf, copySel, eraseSel, extent, flipSel, fromJson, getTok, inRect, isEmptySel, moveSel, newDraft, objAt,
-  objsOver, paste, removeBoard, removeObjs, setTok, tidy, toJson, whyOneBoard, type Board, type Clip, type Draft, type ObjRef, type Selection,
+  objsOver, paste, removeBoard, removeObjs, setBoard, setTok, tidy, toJson, type Board, type Clip, type Draft, type ObjRef, type Selection,
 } from './model';
 import { objById, type CellRC, type Obj } from './objects';
 import { Palette } from './palette';
@@ -164,7 +164,7 @@ export class Editor {
       draft: d, board: this.board, sel: this.tool === 'select' ? this.sel : NOTHING, problems: this.issues, mirror: this.mirror && this.tool !== 'select', dark: this.dark && !!d.rest.midnight, scroll: this.scroll,
       ghost: !painting ? null : 'piece' in b ? { tok: tokenOf(b.piece, b.props) } : { obj: b.object }, rect: this.rect,
     }, rebuild);
-    this.palette.show(painting ? ('piece' in b ? b.piece : b.object) : null, !!d.b, this.board);
+    this.palette.show(painting ? ('piece' in b ? b.piece : b.object) : null, !!d.b);
     this.inspector.render();
     for (const [t, btn] of this.toolBtns) btn.setAttribute('aria-pressed', String(t === this.tool));
     this.mirrorBtn.setAttribute('aria-pressed', String(this.mirror));
@@ -197,7 +197,7 @@ export class Editor {
     this.tabs.hidden = !d.b;
     this.tabs.replaceChildren(...(['A', 'B'] as const).map((b) => {
       const t = el('button', { type: 'button', class: 'ed-btn', 'data-testid': `board-${b}`, 'aria-pressed': String(this.board === b) }, `Board ${b}`);
-      t.addEventListener('click', () => { this.board = b; this.sel = NOTHING; if ('object' in this.brush && this.brush.object !== 'bird' && b === 'B') this.setTool('select'); this.refresh(true); });
+      t.addEventListener('click', () => { this.board = b; this.sel = NOTHING; this.refresh(true); });
       return t;
     }));
     const step = (label: string, id: string, title: string, n: number, off: boolean) => { const b = el('button', { type: 'button', class: 'ed-btn', 'data-testid': id, title, 'aria-label': title }, label); b.disabled = off; b.addEventListener('click', () => this.scrollBy(n)); return b; };
@@ -237,7 +237,7 @@ export class Editor {
       if (r < 1 + this.scroll || r > this.scroll + VISIBLE_ROWS - 1) this.scroll = Math.max(0, r - VISIBLE_ROWS + 1);
     } else if ('obj' in t) {
       const o = objAt(this.draft, t.obj);
-      if (o) this.board = boardOf(t.obj.list, o);
+      if (o) this.board = boardOf(o);
       this.sel = { cells: [], objs: [t.obj] };
     } else this.sel = NOTHING;
     this.history.seal();
@@ -307,7 +307,7 @@ export class Editor {
     const def = objById(this.brush.object);
     if ((s.r < 1 || s.strip) && def.list !== 'spiders') return;
     let ref: ObjRef | null = null;
-    this.edit((d) => { ref = addObj(d, def.list, def.create(s.r, s.c, likelySwitch(d), d.b ? this.board : null)); });
+    this.edit((d) => { const o = def.create(s.r, s.c, likelySwitch(d)); setBoard(o, d.b ? this.board : null); ref = addObj(d, def.list, o); });
     if (ref) this.select({ obj: ref });
   }
   /** What is under the pointer: a spider in the strip, the topmost object, or a piece. */
@@ -371,8 +371,6 @@ export class Editor {
   private redo(): void { const d = this.history.redo(this.draft); if (d) { this.draft = d; this.changed(); } }
   private toggleBoards(): void {
     if (this.draft.b) { this.edit(removeBoard); this.toast('Board B is gone. Undo brings it back.'); return; }
-    const why = whyOneBoard(this.draft);
-    if (why) { this.toast(why); return; }
     this.edit(addBoard);
   }
 

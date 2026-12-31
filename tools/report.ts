@@ -167,7 +167,7 @@ export function gemInSight(L: Level): boolean {
   // so steel below a vault cannot scroll away first (REQ-074). Vines and spiders make new blocks, so a level
   // with them gets no such limit.
   let last = Infinity;
-  if (!w0.grid.flat().some((c) => c?.t === 'block' && c.kind === 'spread') && !w0.spiders.length) {
+  if (!w0.grid.flat().some((c) => c?.t === 'block' && c.kind === 'spread') && !w0.spiders.length && !w0.back?.spiders.length) {
     last = 0;
     for (const g of [w0.grid, w0.back?.grid ?? []]) g.forEach((row, r) => { if (row.some(isBreakable)) last = Math.max(last, r); });
   }

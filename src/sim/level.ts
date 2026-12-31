@@ -155,7 +155,7 @@ export function madnessFromParam(s: string): MadnessSpec | null {
 }
 
 /** What a hex level can't have, and what it can (block-madness/hex-madness REQ-006). */
-const NOT_HEX = ['back', 'walls', 'spiders', 'webs', 'birds', 'owls', 'paddles', 'refill', 'seal', 'cross', 'rescue', 'midnight'];
+const NOT_HEX = ['back', 'walls', 'spiders', 'webs', 'birds', 'owls', 'paddles', 'refill', 'refillBack', 'seal', 'cross', 'rescue', 'midnight'];
 const HEX_MADNESS: string[] = ['mitosis', 'mirror', 'mega'];
 const hexPiece = (t: Token): boolean =>
   t.t === 'empty' || (t.t === 'laser' && t.dir !== 'v') || (t.t === 'pickup' && !t.pole && !t.money) ||
@@ -236,7 +236,6 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
   const both = (t: Token) => t.t === 'tunnel' || (t.t === 'switch' && t.ch === PLANE_CH);
   if (back) {
     if (back.length !== rows.length) err('back', `must have as many rows as rows (${rows.length})`);
-    if ((json.spiders ?? []).length) err('spiders', 'a two-plane level cannot have spiders');
     back.forEach((row, i) => row.forEach((t, j) => {
       if (both(t)) err(`back[${i}][${j}]`, 'tunnels and plane switches go in rows; the back plane gets one at the same cell');
       const f = rows[i]?.[j];
@@ -280,16 +279,22 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
   }));
 
   // Row index helper: rows[i] sits at visible row lowestRow + (rows.length - 1 - i).
-  const rowAt = (r: number): Token[] | undefined => {
-    const i = rows.length - 1 - (r - (lowestRow ?? 1));
-    return rows[i];
+  // Board B's rows show the tunnels and plane switches that `rows` has for both.
+  const backAll = back?.map((row, i) => row.map((t, j) => { const f = rows[i]?.[j]; return f && both(f) ? f : t; }));
+  const rowAt = (r: number, o: any): Token[] | undefined => (o.board === 'B' && backAll ? backAll : rows)[rows.length - 1 - (r - (lowestRow ?? 1))];
+  // Walls, paddles, spiders, and webs may be on either board (REQ-144).
+  const boardOf = (o: any, p: string): { board?: 'B' } => {
+    if (o?.board !== undefined && (!back || (o.board !== 'A' && o.board !== 'B'))) err(p, 'board must be "A" or "B", on a two-board level');
+    return o?.board === 'B' ? { board: 'B' } : {};
   };
 
   const walls: WallSpec[] = [];
   (json.walls ?? []).forEach((w: any, i: number) => {
     const n = walls.length;
     addWall(w, i);
-    if (walls.length === n || w.ch === undefined) return;
+    if (walls.length === n) return;
+    Object.assign(walls[n], boardOf(w, `walls[${i}]`));
+    if (w.ch === undefined) return;
     // A switched wall (REQ-087): the channel reverses it, or with `fast` trades its speed for that one.
     if (typeof w.ch !== 'string' || !/^[1-9]$/.test(w.ch)) return err(`walls[${i}]`, 'ch must be a channel "1".."9"');
     if (w.fast !== undefined && !(typeof w.fast === 'number' && w.fast >= 0)) return err(`walls[${i}]`, 'fast must be ≥ 0');
@@ -311,7 +316,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     for (const c of [w.col]) { // only the start must be clear; in flight the wall turns at blocks (DES-018)
       if (!isInt(c, 0) || c + w.len > COLS) err(p, `position ${c} with len ${w.len} leaves the grid`);
       else {
-        const row = rowAt(w.row);
+        const row = rowAt(w.row, w);
         if (row) for (let k = c; k < c + w.len; k++) if (row[k] && row[k].t !== 'empty') err(p, `overlaps a cell at row ${w.row} col ${k}`);
       }
     }
@@ -323,7 +328,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     if (w.row + w.len > VISIBLE_ROWS) return void err(p, `rows ${w.row}..${w.row + w.len - 1} leave the grid`);
     const speed = w.speed === undefined ? CREEP_SPEED : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CREEP_SPEED);
     for (let r = w.row; r < w.row + w.len; r++) {
-      const row = rowAt(r);
+      const row = rowAt(r, w);
       if (row && row[w.col] && row[w.col].t !== 'empty') err(p, `overlaps a cell at row ${r} col ${w.col}`);
     }
     walls.push({ axis: 'creepX', row: w.row, col: w.col, len: w.len, min: 0, max: COLS - 1, speed, dir: w.dir === 'right' ? 1 : -1 });
@@ -334,7 +339,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     if (w.col + w.len > COLS) return void err(p, `position ${w.col} with len ${w.len} leaves the grid`);
     if (w.row >= VISIBLE_ROWS) return void err(p, `row must be below ${VISIBLE_ROWS}`);
     const speed = w.speed === undefined ? CREEP_SPEED : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CREEP_SPEED);
-    const row = rowAt(w.row);
+    const row = rowAt(w.row, w);
     if (row) for (let k = w.col; k < w.col + w.len; k++) if (row[k] && row[k].t !== 'empty') err(p, `overlaps a cell at row ${w.row} col ${k}`);
     walls.push({ axis: 'creep', row: w.row, col: w.col, len: w.len, min: 1, max: VISIBLE_ROWS - 1, speed, dir: w.dir === 'up' ? 1 : -1 });
   }
@@ -347,7 +352,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     if (w.col >= COLS) return void err(p, 'col out of range');
     const speed = w.speed === undefined ? CELL : typeof w.speed === 'number' && w.speed >= 0 ? w.speed : (err(p, 'speed must be ≥ 0'), CELL);
     for (let r = w.row; r < w.row + w.len; r++) {
-      const row = rowAt(r);
+      const row = rowAt(r, w);
       if (row && row[w.col] && row[w.col].t !== 'empty') err(p, `overlaps a cell at row ${r} col ${w.col}`);
     }
     walls.push({ axis: 'v', row: w.row, col: w.col, len: w.len, min, max, speed });
@@ -368,26 +373,29 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     birds.push({ row: b.row, col: b.col, dir: b.dir === 'left' ? -1 : 1, speed: b.speed ?? 4.5 * CELL, ...(b.board ? { board: b.board } : {}), ...(b.reach ? { reach: b.reach } : {}), ...(b.kind ? { kind: b.kind } : {}), ...(b.caged ? { caged: true as const } : {}) });
   });
   // Paddles (REQ-097): everything they sweep must stay empty.
-  const paddles: PaddleSpec[] = [], swept = new Set<number>();
+  const paddles: PaddleSpec[] = [], swept = new Set<number>(), BOARD_B = 10_000;
   const DIRS = ['right', 'down', 'left', 'up'];
   (json.paddles ?? []).forEach((b: any, i: number) => {
     const p = `paddles[${i}]`, from = DIRS.indexOf(b?.from), to = DIRS.indexOf(b?.to);
     if (!b || !isInt(b.row, 1) || !isInt(b.col, 0) || !isInt(b.len, 2)) return err(p, 'needs integer row ≥ 1, col, and len ≥ 2');
     if (from < 0 || to < 0 || (from + to) % 2 === 0) return err(p, 'from and to must be directions a quarter turn apart');
     if (typeof b.ch !== 'string' || !/^[1-9]$/.test(b.ch)) return err(p, 'ch must be a channel "1".."9"');
-    if (back) return err(p, 'paddles need a one-plane level');
-    const spec: PaddleSpec = { row: b.row, col: b.col, len: b.len, ch: b.ch, from, turn: (from + 1) % 4 === to ? 1 : -1 };
+    const spec: PaddleSpec = { row: b.row, col: b.col, len: b.len, ch: b.ch, from, turn: (from + 1) % 4 === to ? 1 : -1, ...boardOf(b, p) }, on = spec.board ? BOARD_B : 0;
     for (const [r, c] of paddleCells(spec)) {
       if (r < 1 || r >= VISIBLE_ROWS || c < 0 || c >= COLS) return err(p, 'swings off the board');
-      const t = rowAt(r)?.[c];
-      if ((t && t.t !== 'empty') || swept.has(r * COLS + c)) return err(p, `would hit something at row ${r} col ${c}`);
+      const t = rowAt(r, b)?.[c];
+      if ((t && t.t !== 'empty') || swept.has(on + r * COLS + c)) return err(p, `would hit something at row ${r} col ${c}`);
     }
-    for (const [r, c] of paddleCells(spec)) swept.add(r * COLS + c);
+    for (const [r, c] of paddleCells(spec)) swept.add(on + r * COLS + c);
     paddles.push(spec);
   });
   // Fixed objects only, so a level can always be cleared (REQ-092).
   const refill = json.refill === undefined ? undefined : parseRows([json.refill], 'refill')[0];
-  if (refill?.some((t) => !(t.t === 'empty' || t.t === 'bumper' || (t.t === 'gate' && !t.ch) || (t.t === 'block' && t.kind === 'steel')))) err('refill', 'may hold only steel, bumpers, and gates');
+  const refillable = (t: Token) => t.t === 'empty' || t.t === 'bumper' || (t.t === 'gate' && !t.ch) || (t.t === 'block' && t.kind === 'steel');
+  if (refill?.some((t) => !refillable(t))) err('refill', 'may hold only steel, bumpers, and gates');
+  const refillBack = json.refillBack === undefined ? undefined : parseRows([json.refillBack], 'refillBack')[0];
+  if (refillBack && !back) err('refillBack', 'needs a second board');
+  if (refillBack?.some((t) => !refillable(t))) err('refillBack', 'may hold only steel, bumpers, and gates');
 
   const spiders: SpiderSpec[] = [];
   (json.spiders ?? []).forEach((s: any, i: number) => {
@@ -399,21 +407,20 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
     if ('hp' in s || 'capture' in s) return err(p, 'hp and capture come from the spider type');
     if (!(type in SPIDER_TYPES)) return err(p, `unknown spider type ${type}`);
     if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
-    spiders.push({ atShot: s.atShot, col: s.col, webHp, type });
+    spiders.push({ atShot: s.atShot, col: s.col, webHp, type, ...boardOf(s, p) });
   });
 
   // Webs already spun when the level starts (REQ-113). At least one ball is left to shoot.
   const webs: WebSpec[] = [];
   (json.webs ?? []).forEach((s: any, i: number) => {
     const p = `webs[${i}]`, type = s?.type ?? 'standard', webHp = s?.webHp ?? 8, balls = s?.balls ?? 0;
-    if (back) return err(p, 'a two-plane level cannot have webs');
     if (!s || !isInt(s.row, 1) || s.row >= VISIBLE_ROWS || !isInt(s.col, 0) || s.col >= COLS) return err(p, 'needs a row 1..19 and a col');
     if (!(type in SPIDER_TYPES)) return err(p, `unknown spider type ${type}`);
     if (!isInt(webHp, 1)) return err(p, 'webHp must be ≥ 1');
     if (!isInt(balls, 0) || balls > SPIDER_TYPES[type as keyof typeof SPIDER_TYPES].capture) return err(p, `a ${type} spider's web holds at most ${SPIDER_TYPES[type as keyof typeof SPIDER_TYPES].capture} balls`);
-    const t = rowAt(s.row)?.[s.col];
-    if ((t && t.t !== 'empty') || webs.some((q) => q.row === s.row && q.col === s.col)) return err(p, `overlaps a cell at row ${s.row} col ${s.col}`);
-    webs.push({ row: s.row, col: s.col, type, webHp, balls });
+    const t = rowAt(s.row, s)?.[s.col], on = boardOf(s, p);
+    if ((t && t.t !== 'empty') || webs.some((q) => q.row === s.row && q.col === s.col && q.board === on.board)) return err(p, `overlaps a cell at row ${s.row} col ${s.col}`);
+    webs.push({ row: s.row, col: s.col, type, webHp, balls, ...on });
   });
   if (webs.reduce((n, s) => n + s.balls, 0) >= volley && webs.length) err('webs', 'must leave at least one ball to shoot');
 
@@ -430,7 +437,7 @@ export function readLevel(json: any): { level: Level | null; errors: LevelError[
       id, name, seed, volley, bombBlast, chainDamage, madness, stars: { three: stars?.three, two: stars?.two }, ...(json.meter !== undefined && json.meter !== 1 ? { meter: json.meter } : {}),
       rows, ...(json.hex === true ? { hex: true as const } : {}), lowestRow, walls, spiders, hint: typeof json.hint === 'string' ? json.hint : undefined,
       ...(webs.length ? { webs } : {}),
-      ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(json.seal === true ? { seal: true } : {}),
+      ...(birds.length ? { birds } : {}), ...(paddles.length ? { paddles } : {}), ...(refill ? { refill } : {}), ...(refillBack ? { refillBack } : {}), ...(json.seal === true ? { seal: true } : {}),
       ...(json.cross === 'side' || json.cross === 'tunnel' || json.cross === 'drop' ? { cross: json.cross } : {}),
       ...(json.rescue === 'birds' || json.rescue === 'starlings' || json.rescue === 'gulls' || json.rescue === 'bats' ? { rescue: json.rescue } : {}),
       ...(json.midnight ? { midnight: json.midnight } : {}),

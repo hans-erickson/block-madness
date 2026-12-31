@@ -58,11 +58,16 @@ export function piecesOf(L: Level): string[] {
   for (const x of L.spiders) s.add(`${x.type} spider`);
   if (L.webs) s.add('webs from the start');
   if (L.paddles) s.add('paddle');
-  if (L.back) s.add('two boards');
+  if (L.back) {
+    s.add('two boards');
+    if (L.spiders.length || L.webs) s.add('spiders on two boards');
+    if (L.paddles) s.add('paddle on two boards');
+    if (L.walls.some((w) => w.board === 'B')) s.add('wall on the second board');
+  }
   if (L.back && s.has('key block')) s.add('key block on two boards');
   if (L.midnight) s.add(L.midnight === true ? 'dark level' : 'one dark board of two');
   if (L.owls) s.add('owls by day');
-  if (L.refill) s.add('refill rows');
+  if (L.refill || L.refillBack) s.add('refill rows');
   if (L.seal) s.add('tornado rubble');
   // Without a named way, the tornado changes boards by dropping balls into a tunnel or going around the side.
   if (L.cross === 'tunnel') s.add('tornado through a tunnel');
