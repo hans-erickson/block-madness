@@ -8,6 +8,7 @@
     "two": 9
   },
   "lowestRow": 6,
+  "rescue": "bats",
   "midnight": true,
   "rows": [
     ". . . . . . . . . . . . . . .",

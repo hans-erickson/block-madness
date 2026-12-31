@@ -8,6 +8,7 @@
     "two": 6
   },
   "lowestRow": 7,
+  "rescue": "birds",
   "rows": [
     "c21 c21 c21 . . . . . . . . . c21 c21 c21",
     "c21 b3 c21 . . . ^ ^ ^ . . . c21 b3 c21",

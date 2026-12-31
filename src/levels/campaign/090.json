@@ -8,6 +8,7 @@
     "two": 12
   },
   "lowestRow": 12,
+  "rescue": "bats",
   "rows": [
     ". . . # c6 c6 c6 m25 c6 c6 c6 # . . .",
     "# f22 . # 22 22 c6 22 c6 22 22 # . f22 #",

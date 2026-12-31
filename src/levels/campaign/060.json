@@ -4,10 +4,11 @@
   "seed": 3060,
   "volley": 22,
   "stars": {
-    "three": 4,
-    "two": 6
+    "three": 6,
+    "two": 9
   },
   "lowestRow": 12,
+  "rescue": "birds",
   "rows": [
     "# # # # . . . . . . . # # # #",
     "# 9 8 # 9 8 . . . 8 9 # 8 9 #",

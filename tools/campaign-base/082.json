@@ -8,6 +8,7 @@
     "two": 6
   },
   "lowestRow": 12,
+  "rescue": "bats",
   "rows": [
     "8 7 8 7 # c2 c2 c2 c2 c2 # 7 8 7 8",
     "7 8 l8 8 # c2 c2 l8 c2 c2 # 8 l8 8 7",

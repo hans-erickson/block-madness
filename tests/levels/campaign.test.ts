@@ -27,6 +27,13 @@ describe('chapters campaign (REQ-072)', () => {
     for (const x of L) expect(String(x.id)).toMatch(/^[a-z][a-z0-9-]+$/);
     expect(CAMPAIGN_SET.storeKey).toBe('block-madness.campaign.v1');
   });
+  it('birds rescue balls on every one-board level with birds or spiders, and bats on every dark one (REQ-143)', () => {
+    for (const x of L) {
+      if (x.back) continue;
+      const creatures = x.spiders.length + (x.birds?.length ?? 0) > 0;
+      expect(x.rescue, x.name).toBe(x.midnight ? 'bats' : creatures ? 'birds' : undefined);
+    }
+  });
   it('every level states its idea in one sentence (REQ-076)', () => {
     for (const x of L) {
       expect(x.idea, x.name).toBeTruthy();
