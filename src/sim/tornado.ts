@@ -28,6 +28,8 @@ export const TORNADO_MAX = 12;
 export const TORNADO_SPEED = 520;
 export const ORBIT_R = CELL * 0.45;
 const PULL_SPEED = 900;
+/** A ball the funnel touches without taking it is thrown another way (REQ-079): how near its center that is, besides the ball's radius. */
+export const TOUCH_R = CELL;
 /** Funnel rotation per step (radians, for drawing): about two turns a second. */
 const SPIN = (2 * 2 * PI) / 240;
 /** Held balls orbit a little faster than the funnel: tan(θ/2) of 1.3·SPIN, for `rotate` (DEC-018). */
@@ -142,6 +144,36 @@ function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
   return true;
 }
 
+/**
+ * The cells of every closed room with a gem on its edge (REQ-079): a rescue sets no ball down there, since the way in is what the
+ * player has to find. A flood fill from the free cells beside each gem; every object is an edge, and so is a door, open or not.
+ * A gem that can be reached from below the grid through free cells has no room.
+ */
+export function gemRooms(w: World): Set<number> {
+  const free = (r: number, c: number): boolean => { const t = w.grid[r]?.[c]?.t; return (!t || t === 'pickup' || t === 'laser') && !wallOccupies(w, r, c); };
+  const closed = new Set<number>(), seen = new Set<number>();
+  const rows = Math.min(VISIBLE_ROWS, w.grid.length);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) {
+    const gem = w.grid[r][c];
+    if (gem?.t !== 'block' || gem.kind !== 'gem') continue;
+    for (const from of neighbors(w, r, c)) {
+      const room: number[] = [], stack = [from];
+      let open = false;
+      while (stack.length) {
+        const [a, b] = stack.pop()!;
+        if (b < 0 || b >= rowLength(w, a) || a >= VISIBLE_ROWS) continue; // side walls and ceiling
+        if (a < 0) { open = true; continue; }
+        if (seen.has(key(a, b)) || !free(a, b)) continue;
+        seen.add(key(a, b));
+        room.push(key(a, b));
+        stack.push(...neighbors(w, a, b));
+      }
+      if (!open) for (const k of room) closed.add(k);
+    }
+  }
+  return closed;
+}
+
 /** Every breakable, non-gem block in the visible rows of the active plane. */
 function breakables(w: World): [number, number][] {
   const out: [number, number][] = [];
@@ -153,7 +185,7 @@ function breakables(w: World): [number, number][] {
  * The release spot (DES-041): the empty visible cell that sees the most breakable, non-gem blocks; cells
  * within AWAY of the trapped balls (`near`) are skipped, so the balls never go back where they were stuck;
  * ties go to the cell nearest `near`, then the lowest row and column. Null when no cell sees any.
- * On the other board (REQ-099) nothing is near the trap, so `away` is 0.
+ * Cells of a gem's closed room are skipped too (`gemRooms`). On the other board (REQ-099) nothing is near the trap, so `away` is 0.
  */
 export function findRelease(w: World, plane: 0 | 1, near: { x: number; y: number }, away = AWAY): { x: number; y: number } | null {
   let best: Spot | null = null;
@@ -168,8 +200,9 @@ export function releaseSpots(w: World, plane: 0 | 1, near: { x: number; y: numbe
     const targets = breakables(w);
     const out: Spot[] = [];
     if (!targets.length) return out;
+    const barred = gemRooms(w);
     for (let r = 0; r < rows; r++) for (let c = 0; c < rowLength(w, r); c++) {
-      if (w.grid[r][c] || wallOccupies(w, r, c)) continue;
+      if (w.grid[r][c] || wallOccupies(w, r, c) || barred.has(key(r, c))) continue;
       const x = centerX(w, r, c), y = centerY(r);
       const d = Math.sqrt(sq(x - near.x) + sq(y - near.y));
       if (d < away) continue;
@@ -200,7 +233,10 @@ function crossing(w: World, plane: 0 | 1, at: { x: number; y: number }): { via: 
     if (w.grid[r][c]?.t !== 'tunnel') continue;
     const x = cellX(c) + CELL / 2, y = cellY(r) + CELL / 2, d = sq(x - at.x) + sq(y - at.y);
     if (d >= best) continue;
-    if (kind === 'drop' && !onPlane(w, other, () => breakables(w).some(([tr, tc]) => sees(w, x, y, tr, tc)))) continue;
+    if (kind === 'drop' && !onPlane(w, other, () => {
+      const barred = gemRooms(w);
+      return breakables(w).some(([tr, tc]) => sees(w, x, y, tr, tc)) && !neighbors(w, r, c).some(([a, d]) => barred.has(key(a, d)));
+    })) continue;
     best = d;
     via = { kind, x, y, r, c };
   }
@@ -281,12 +317,29 @@ export function dropTornado(w: World): void {
   t.t = 0;
 }
 
+/**
+ * The funnel throws aside every ball it touches but doesn't take, once each: a new pseudo-random direction, and a fresh start for its
+ * trap timer (REQ-079). So a ball that only keeps to the same round leaves it, even when the tornado is full.
+ */
+function throwAside(w: World, t: Tornado): void {
+  for (const b of w.balls) {
+    if (b.state !== 'flying' || (b.plane ?? 0) !== t.plane || t.targets.includes(b.id) || t.touched?.includes(b.id)) continue;
+    if (sq(b.x - t.x) + sq(b.y - t.y) > sq(TOUCH_R + b.r)) continue;
+    (t.touched ??= []).push(b.id);
+    const d = dir(w.rng.next() * 2 * PI);
+    b.vx = d.x; b.vy = d.y;
+    fixVelocity(b);
+    b.idle = 0; b.idleHits = 0;
+  }
+}
+
 /** One sim step of the tornado; call after the balls have moved. */
 export function stepTornado(w: World, ev: GameEvent[]): void {
   const t = w.tornado;
   if (!t) return;
   t.t += 1;
   t.spin += SPIN;
+  if (t.phase !== 'out' && t.phase !== 'dive') throwAside(w, t);
   if (t.phase === 'in') {
     const live = w.balls.filter((b) => t.targets.includes(b.id) && b.state === 'flying');
     if (!live.length) { t.targets = []; t.phase = t.held.length ? 'carry' : 'out'; t.t = 0; }

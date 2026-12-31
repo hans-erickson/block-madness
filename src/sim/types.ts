@@ -611,6 +611,8 @@ export interface Tornado {
   targets: number[];
   /** Held balls with their orbit offset from the center (before the vertical squash). */
   held: { ball: Ball; ox: number; oy: number }[];
+  /** Balls it has thrown aside in passing (ids), each only once (REQ-079). */
+  touched?: number[];
   /** Gates it still has to fill with rubble on its way (REQ-091). */
   seal?: { r: number; c: number }[];
 }

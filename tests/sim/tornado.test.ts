@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { hashWorld } from '../../src/sim/hash';
 import { recall, step } from '../../src/sim/sim';
-import { AGAIN_STEPS, GATHER_STEPS, RELEASE_STEPS, trapRoom } from '../../src/sim/tornado';
+import { AGAIN_STEPS, GATHER_STEPS, RELEASE_STEPS, TORNADO_MAX, gemRooms, releaseSpots, trapRoom } from '../../src/sim/tornado';
 import { BALL_SPEED, CELL, TRAP_HITS, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { X, lvl } from './helpers';
@@ -209,5 +209,46 @@ describe('the tornado (REQ-079)', () => {
     expect(w.balls).toContain(b);
     expect(b.state).toBe('falling');
     expect(w.tornado!.phase).toBe('out');
+  });
+});
+
+describe('balls the tornado touches but does not take (REQ-079)', () => {
+  it('takes 12, and throws the others another way, once each, with a fresh trap timer', () => {
+    const w = board(), balls = trap(w, Array<number>(TORNADO_MAX + 3).fill(RELEASE_STEPS - 1));
+    for (const [i, b] of balls.entries()) b.y = cellY(8) + CELL / 2 + (i % 5) * 9; // all inside the cage
+    const { ev } = runUntil(w, 'tornadoGrab');
+    expect(ev.find((e) => e.type === 'tornadoGrab')).toMatchObject({ n: TORNADO_MAX });
+    const left = balls.filter((b) => !w.tornado!.held.some((h) => h.ball === b));
+    expect(left).toHaveLength(3);
+    for (let i = 0; i < 60; i++) step(w);
+    const thrown = left.filter((b) => w.tornado!.touched?.includes(b.id));
+    expect(thrown.length).toBeGreaterThan(0);
+    expect(new Set(w.tornado!.touched).size).toBe(w.tornado!.touched!.length);
+    for (const b of thrown) expect(b.idle).toBeLessThan(RELEASE_STEPS / 2);
+    expect(thrown.some((b) => Math.abs(b.vx) > 1)).toBe(true); // it no longer goes straight up and down
+  });
+  it('leaves alone balls out of its reach', () => {
+    const w = board(), [, far] = trap(w, [RELEASE_STEPS - 1, 0]);
+    far.x = X(13); far.y = cellY(1); far.vx = 0; far.vy = -BALL_SPEED;
+    runUntil(w, 'tornadoGrab');
+    expect(w.tornado!.touched ?? []).not.toContain(far.id);
+  });
+});
+
+describe("a gem's closed room is no place to be set down (REQ-079, REQ-143)", () => {
+  // The room at the top right holds a gem and a 9; the door below it is its only way in.
+  const room = (gem: string, door: string) => ['9 . . . . . . . . # # # # # .', `. . . . . . . . . # 9 . ${gem} # .`, '. . . . . . . . . # . . . # .', `. . . . . . . . . # # ${door} # # .`, '. . . . . . . . . . . S1 . . .'];
+  const at = (gem: string, door: string) => board(room(gem, door), { lowestRow: 11 });
+  const inRoom = (w: World) => releaseSpots(w, 0, { x: X(1), y: cellY(3) }, 0).filter((s) => s.x > X(9) && s.x < X(13) && s.y < cellY(12) && s.y > cellY(15));
+  it('no spot is in it, whether its door is shut or open; without the gem there are some', () => {
+    expect(gemRooms(at('*9', 'D@1')).size).toBe(4);
+    expect(inRoom(at('*9', 'D@1'))).toHaveLength(0);
+    expect(inRoom(at('*9', 'd@1'))).toHaveLength(0);
+    expect(inRoom(at('.', 'D@1')).length).toBeGreaterThan(0);
+  });
+  it('a gem that free cells lead to from below has no such room', () => {
+    const w = board(room('*9', '.').slice(0, 4), { lowestRow: 11 });
+    expect(gemRooms(w).size).toBe(0);
+    expect(inRoom(w).length).toBeGreaterThan(0);
   });
 });
