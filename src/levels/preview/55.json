@@ -1,0 +1,85 @@
+{
+  "id": "p55",
+  "name": "Cellar Door",
+  "seed": 2055,
+  "rescue": "birds",
+  "volley": 22,
+  "meter": 0.15,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "lowestRow": 8,
+  "madness": "mirrorBack",
+  "paddles": [
+    {
+      "row": 12,
+      "col": 3,
+      "len": 4,
+      "from": "right",
+      "to": "up",
+      "ch": "1",
+      "board": "B"
+    },
+    {
+      "row": 12,
+      "col": 11,
+      "len": 4,
+      "from": "left",
+      "to": "up",
+      "ch": "2",
+      "board": "B"
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 2,
+      "type": "standard",
+      "webHp": 8,
+      "board": "B"
+    },
+    {
+      "atShot": 3,
+      "col": 12,
+      "type": "standard",
+      "webHp": 8,
+      "board": "B"
+    },
+    {
+      "atShot": 5,
+      "col": 6,
+      "type": "large",
+      "webHp": 8,
+      "board": "B"
+    }
+  ],
+  "idea": "The board behind is a cellar with two trap doors in its floor, and the switches that work them are upstairs, on the board in front, while spiders web the gaps between the cellar's blocks.",
+  "hint": "Concept: spiders and trap doors on the board behind. Each switch upstairs opens one door, and shuts it again on a later shot. The tunnels come out right under the doors.",
+  "rows": [
+    ". . . . . . . . . . . . . . .",
+    ". 9 c9 9 . . . . . . . 9 c9 9 .",
+    ". 9 c9 . . . c9 p9 c9 . . . c9 9 .",
+    ". . . . . . c9 . c9 . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . S1 . . . . . . . . . S2 . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . T . . . T . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . F . . . . . . ."
+  ],
+  "back": [
+    ". . . . . . . . . . . . . . .",
+    "9 c9 c9 . c9 c9 9 . 9 c9 c9 . c9 c9 9",
+    "9 9 c9 9 9 . 9 p9 9 . 9 9 c9 9 9",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "# # # . . . . # . . . . # # #",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . ."
+  ]
+}

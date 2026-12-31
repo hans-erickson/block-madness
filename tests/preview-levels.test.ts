@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { LEVELS } from '../src/levels';
 import { CAMPAIGN_LEVELS } from '../src/levels/campaign';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
+import { isRescue } from '../src/sim/flock';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
 import { type GameEvent, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
@@ -87,4 +88,20 @@ describe('concept preview levels (REQ-064)', () => {
   it('keeps its own save key', () => {
     expect(PREVIEW_SET.storeKey).not.toBe('block-madness.v1');
   });
+  it('Cellar Door: no ball gets into the cellar behind while its trap doors are shut, and spiders web it from the first shot (REQ-144)', () => {
+    const L = named('Cellar Door');
+    /** Aims that hit a cellar block before any door moves or anyone rescues balls, with board B in front. */
+    const into = (open: boolean) => {
+      let cellar = new Set<number>();
+      return sweep(L, (ev) => { const stop = ev.findIndex((e) => e.type === 'paddle' || isRescue(e)); return (stop < 0 ? ev : ev.slice(0, stop)).some((e) => e.type === 'hit' && cellar.has(e.id)); }, (w) => {
+        w.flipped = true;
+        cellar = new Set(w.back!.grid.flat().flatMap((c) => (c?.t === 'block' && c.kind !== 'steel' ? [c.id] : [])));
+        for (const p of w.back!.paddles!) { p.on = open; p.k = open ? 1 : 0; }
+      });
+    };
+    expect(into(false)).toBe(0);
+    expect(into(true)).toBeGreaterThanOrEqual(20); // of 81
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'paddle'))).toBeGreaterThanOrEqual(40);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'web'))).toBe(81);
+  }, 60_000);
 });
