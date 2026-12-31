@@ -54,6 +54,38 @@ describe('spread clusters (REQ-026)', () => {
   });
 });
 
+describe('vines grow after every shot (REQ-026)', () => {
+  /** One shot that comes home without touching the vines; the rows have then come down by one. */
+  const shot = (rows: string[], o: object = {}) => {
+    const w = createWorld(lvl(rows, { lowestRow: 8, ...o }));
+    w.launcherX = X(13);
+    fire(w, { x: 0.0001, y: -1 });
+    while (w.phase === 'flying') step(w);
+    return w;
+  };
+  const vines = (g: ReturnType<typeof shot>['grid']) => g.flatMap((row, r) => row.flatMap((c, k) => (c?.t === 'block' && c.kind === 'spread' ? [[r, k, c.hp]] : [])));
+  it('a patch puts out one new vine, however many vines it has: above first, then beside', () => {
+    expect(vines(shot(['s3 s3', 's3 s3']).grid)).toEqual([[7, 0, 3], [7, 1, 3], [8, 0, 3], [8, 1, 3], [9, 0, 1]]);
+    expect(vines(shot(['# # #', '. s3 #']).grid)).toEqual([[7, 0, 1], [7, 1, 3]]);
+  });
+  it('separate patches each grow', () => expect(vines(shot(['s3 . . . s3']).grid)).toHaveLength(4));
+  it('with room only below, it stays put and every vine in it gains 1 HP', () => {
+    expect(vines(shot(['# # # #', '# s3 s5 #', '. . . .']).grid)).toEqual([[8, 1, 4], [8, 2, 6]]);
+  });
+  it('a frozen patch does neither', () => {
+    const w = createWorld(lvl(['# # #', '# s3 #'], { lowestRow: 8 }));
+    const b = w.grid[8][1]; if (b?.t === 'block') b.frozen = 3;
+    w.launcherX = X(13);
+    fire(w, { x: 0.0001, y: -1 });
+    while (w.phase === 'flying') step(w);
+    expect(vines(w.grid)).toEqual([[7, 1, 3]]);
+  });
+  it('they grow on the board behind too', () => {
+    const w = shot(['9', '.'], { back: ['s3 . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . .'] });
+    expect(vines(w.back!.grid)).toHaveLength(2);
+  });
+});
+
 describe('chain (REQ-027)', () => {
   it('breaking one costs every other block in the chain the chain damage', () => {
     const w = createWorld(lvl(['c5 c5 c5 c5 . . 1'], { lowestRow: 3 }));

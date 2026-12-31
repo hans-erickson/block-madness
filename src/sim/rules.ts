@@ -1,6 +1,6 @@
 // Damage and rules pipeline (DES-006), plus webs (DES-012) and the madness meter (DES-011).
 import { PI, T_15DEG, T_40DEG, evenDirs, rotate } from './math';
-import { laserLine, neighbors, ring2 } from './hex';
+import { laserLine, neighbors, ring2, rowLength } from './hex';
 import { fixVelocity, letPassOut, type Contact, type Handler, type SolidKind, type SolidResult } from './physics';
 import {
   BALL_SPEED, CELL, COLS, COMBO_WINDOW_STEPS, meterCap, MAX_EVENTS_PER_STEP, PORTAL_R, VISIBLE_ROWS,
@@ -340,14 +340,42 @@ export class Rules {
     return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   }
 
-  private spreadFrom(r: number, c: number): void {
+  /** Can a new vine grow in this cell? */
+  private vineRoom(r: number, c: number): boolean {
     const w = this.w;
-    for (const [nr, nc] of [[r + 1, c], [r, c + 1], [r - 1, c], [r, c - 1]] as [number, number][]) {
-      if (nr < 1 || nr >= VISIBLE_ROWS || nc < 0 || nc >= COLS) continue;
-      if (getCell(w, nr, nc) || wallOccupies(w, nr, nc) || nextToRotor(w, nr, nc)) continue;
-      w.grid[nr][nc] = { t: 'block', id: newId(w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
-      return;
+    return r >= 1 && r < VISIBLE_ROWS && c >= 0 && c < rowLength(w, r) && !getCell(w, r, c) && !wallOccupies(w, r, c) && !nextToRotor(w, r, c);
+  }
+  private plantVine(r: number, c: number): void {
+    this.w.grid[r][c] = { t: 'block', id: newId(this.w), kind: 'spread', hp: 1, maxHp: 1, hidesSpinner: false, webId: null, frozen: 0, burn: 0 };
+  }
+  private spreadFrom(r: number, c: number): void {
+    const to = neighbors(this.w, r, c).find(([nr, nc]) => this.vineRoom(nr, nc));
+    if (to) this.plantVine(...to);
+  }
+
+  /**
+   * Vines grow after every shot (REQ-026), on the current plane: each patch of touching vines puts out one new vine above or beside it,
+   * from its highest vine that has room there; a patch with no such room gets 1 HP stronger throughout. It never grows downward by
+   * itself, toward the red line. Frozen and webbed vines neither grow nor join a patch.
+   */
+  growVines(): void {
+    const w = this.w, seen = new Set<string>(), sprouts: [number, number][] = [];
+    const vine = (r: number, c: number): Block | null => { const b = blockAt(w, r, c); return b?.kind === 'spread' && b.frozen <= 0 && b.webId === null ? b : null; };
+    for (let r0 = VISIBLE_ROWS - 1; r0 >= 0; r0--) for (let c0 = 0; c0 < COLS; c0++) {
+      if (seen.has(`${r0},${c0}`) || !vine(r0, c0)) continue;
+      const patch: [number, number][] = [], stack: [number, number][] = [[r0, c0]];
+      seen.add(`${r0},${c0}`);
+      while (stack.length) {
+        const at = stack.pop()!;
+        patch.push(at);
+        for (const [r, c] of neighbors(w, ...at)) if (!seen.has(`${r},${c}`) && r < VISIBLE_ROWS && vine(r, c)) { seen.add(`${r},${c}`); stack.push([r, c]); }
+      }
+      patch.sort((p, q) => q[0] - p[0] || p[1] - q[1]);
+      const to = patch.flatMap(([r, c]) => neighbors(w, r, c).filter(([nr]) => nr >= r)).find(([r, c]) => this.vineRoom(r, c));
+      if (to) sprouts.push(to);
+      else for (const [r, c] of patch) { const b = vine(r, c)!; b.hp += 1; b.maxHp = Math.max(b.maxHp, b.hp); }
     }
+    for (const [r, c] of sprouts) if (this.vineRoom(r, c)) this.plantVine(r, c); // two patches may want the same cell
   }
 
   /** Combo breaks fill every meter; half rate during madness or after an mutual volley (DES-011, REQ-046). */

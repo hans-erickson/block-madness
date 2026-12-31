@@ -4,8 +4,8 @@
   "seed": 3094,
   "volley": 26,
   "stars": {
-    "three": 6,
-    "two": 9
+    "three": 5,
+    "two": 8
   },
   "lowestRow": 12,
   "rows": [
@@ -24,8 +24,8 @@
     ". . . . . . . . . . . . . . .",
     ". . . . . . . . . . . . . . ."
   ],
-  "idea": "Vines grow on both boards, and the ones behind can only be reached through the tunnels, so leaving them for later lets them spread.",
-  "hint": "Vines grow into an empty cell whenever a neighbor breaks, and a tunnel takes a ball to the board behind.",
+  "idea": "Vines grow on both boards, and the ones behind can only be reached through the tunnels, so leaving them for later lets them spread shot by shot.",
+  "hint": "Vines grow after every shot, and a tunnel takes a ball to the board behind.",
   "madness": "mega",
   "meter": 0.22
 }

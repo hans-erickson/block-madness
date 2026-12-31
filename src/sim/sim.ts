@@ -711,6 +711,8 @@ function resolve(w: World, ev: GameEvent[]): void {
     return;
   }
 
+  for (const pl of planesOf(w)) onPlane(w, pl, () => new Rules(w, ev).growVines()); // REQ-026
+
   // Both planes advance; either one reaching the red line ends the level (REQ-067, DEC-034).
   let failed = false;
   // Switches in the bottom row stay there (REQ-065): out of the grid while the rows come down, then back in.

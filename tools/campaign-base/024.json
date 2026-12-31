@@ -8,8 +8,8 @@
     "two": 8
   },
   "lowestRow": 10,
-  "hint": "Vines grow into an empty cell whenever a neighbor breaks.",
-  "idea": "Vines grow into empty cells when a neighbor breaks, so clear the vine patches before they fill the gaps.",
+  "hint": "Vines grow after every shot, and into the gap whenever a neighbor breaks.",
+  "idea": "Vines grow after every shot and when a neighbor breaks, so clear the vine patches before they fill the gaps.",
   "intro": true,
   "rows": [
     "4 4 4 4 4 4 4 4 4 4 4 4 4 4 4",

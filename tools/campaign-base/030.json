@@ -2,17 +2,17 @@
   "id": "greenhouse",
   "name": "Greenhouse",
   "seed": 3030,
-  "volley": 10,
+  "volley": 14,
   "stars": {
     "three": 3,
     "two": 8
   },
   "lowestRow": 12,
   "hint": "A gem. Find the way into the greenhouse.",
-  "idea": "Gem: the gem sits around a corner of angled steel at the top of a vine-choked shaft, and a heavy ball sent up the shaft turns and smashes through to it.",
+  "idea": "Gem: the gem sits around a corner of angled steel at the top of a shaft where a vine toughens up with every shot, and a heavy ball sent up the shaft turns and smashes through to it.",
   "rows": [
     "4 s2 s2 4 # # # # # # # 4 s2 s2 4",
-    "4 s2 4 4 # *30 s2 ◥ # # # 4 4 s2 4",
+    "4 s2 4 4 # *30 5 ◥ # # # 4 4 s2 4",
     "4 4 4 4 # # # s2 # # # 4 4 4 4",
     "3 3 3 3 # # # . # # # 3 3 3 3",
     ". . . . . . . . . . . . . . .",

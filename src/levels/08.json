@@ -2,13 +2,13 @@
   "id": 8,
   "name": "Overgrowth",
   "seed": 1008,
-  "volley": 6,
+  "volley": 8,
   "stars": {
     "three": 5,
     "two": 13
   },
   "lowestRow": 10,
-  "hint": "Vines grow into empty space when a neighbor breaks.",
+  "hint": "Vines grow after every shot, and into the gap whenever a neighbor breaks.",
   "rows": [
     "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",
     "3 3 3 3 3 3 3 3 3 3 3 3 3 3 3",

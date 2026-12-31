@@ -485,6 +485,11 @@ export const VIEWER: ViewerEntry[] = [
     w.launcherX = cellX(7) + CELL / 2;
     return { world: w, events: fire(w, UP), simulate: 2 };
   } },
+  { id: 'vinesGrow', name: 'After each shot a patch of vines grows by one, or gets stronger where it has no room', stage: () => {
+    const w = stage(['. . . # # # . . . . . .', '. . . # s2 # . . . s2 s2 .', '. . . # s2 # . . . . . .'], { volley: 1, lowestRow: 9 });
+    w.launcherX = cellX(7) + CELL / 2;
+    return { world: w, events: fire(w, UP), simulate: 5, again: UP };
+  } },
   ...([['f', 'burn', 'A fire block makes fire balls, which set blocks burning'], ['i', 'freeze', 'An ice block makes ice balls, which freeze blocks']] as const).map(([k, id, name]): ViewerEntry => ({
     id, name, stage: () => {
       // The volley hits the element block in front, drops to the steel below it, and comes back up at the 9s.
