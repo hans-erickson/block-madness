@@ -2,6 +2,7 @@
   "id": "northern-lights",
   "name": "Northern Lights",
   "seed": 3126,
+  "rescue": "bats",
   "volley": 20,
   "stars": {
     "three": 6,

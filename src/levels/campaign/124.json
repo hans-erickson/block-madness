@@ -2,6 +2,7 @@
   "id": "skeletons-in-the-attic",
   "name": "Skeletons in the Attic",
   "seed": 3124,
+  "rescue": "bats",
   "volley": 28,
   "stars": {
     "three": 7,

@@ -1,10 +1,12 @@
 // The rescue flock (REQ-143, DES-076).
 import { describe, expect, it } from 'vitest';
+import { VIEWER } from '../../src/app/fx-scripts';
+import { cloneWorld } from '../../src/sim/clone';
 import { FLOCK_MIN, gullsCome } from '../../src/sim/flock';
 import { hashWorld } from '../../src/sim/hash';
 import { recall, step } from '../../src/sim/sim';
 import { RELEASE_STEPS } from '../../src/sim/tornado';
-import { BALL_SPEED, CELL, TRAP_HITS, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
+import { BALL_SPEED, CELL, TRAP_HITS, W, cellY, type Ball, type GameEvent, type World } from '../../src/sim/types';
 import { createWorld, makeBall } from '../../src/sim/world';
 import { X, lvl } from './helpers';
 
@@ -106,5 +108,67 @@ describe('the rescue flock (REQ-143)', () => {
     trap(usual, [RELEASE_STEPS - 5]);
     run(usual, () => !!usual.tornado, 240);
     expect(usual.flock).toBeUndefined();
+  });
+  describe('on two boards', () => {
+    // The cage of rows 10 and 6 on one board; `near` puts blocks beside it, else they are only on the other one.
+    const WORK = ['9 . . . . . . . . . . . . . 9', '.', '.', '.', '3 3 3 . . . . . . . . 3 3 3 3'], BARE = ['. . . . . . . #', '.', '.', '.', '. . . . . . . #'];
+    const two = (plane: 0 | 1, near: boolean) => {
+      const pad = (rows: string[]) => rows.map((r) => { const t = r.split(' '); while (t.length < 15) t.push('.'); return t.join(' '); });
+      const home = pad(near ? CAGE : BARE), work = pad(WORK), w = createWorld(lvl(plane ? work : home, { lowestRow: 6, rescue: 'starlings', back: plane ? home : work }));
+      trap(w, [RELEASE_STEPS - 5, 6 * 240, 6 * 240]).forEach((b) => (b.plane = plane));
+      return w;
+    };
+    it.each([0, 1] as const)('stays on board %i when there is a good spot there', (plane) => {
+      const w = two(plane, true);
+      run(w, () => !!w.flock);
+      const held = new Set<unknown>();
+      const ev = run(w, () => { for (const d of w.flock?.birds ?? []) { expect(d.plane).toBe(plane); if (d.ball) held.add(d.ball.id); } return !w.flock; }, 10 * 240);
+      expect([held.size, count(ev, 'birdRelease'), count(ev, 'tornado')]).toEqual([3, 3, 0]);
+    });
+    it.each([0, 1] as const)('carries the balls off board %i around the side when it has no blocks to see', (plane) => {
+      const w = two(plane, false), ev: GameEvent[] = [];
+      run(w, () => !!w.flock);
+      const out: number[] = [];
+      for (let i = 0; i < 12 * 240 && w.flock; i++) {
+        const had = w.flock.birds.flatMap((d) => (d.ball ? [d.ball] : [])), was = had.map((b) => b.plane);
+        ev.push(...step(w));
+        had.forEach((b, k) => { if (b.plane !== was[k]) expect(b.x < 0 || b.x > W).toBe(true); });
+        for (const b of had) if (w.balls.includes(b)) out.push(b.plane ?? 0);
+        for (const d of w.flock?.birds ?? []) if (d.ball) expect(d.ball.plane).toBe(d.plane);
+      }
+      expect(out).toEqual([0, 0, 0].map(() => (plane ? 0 : 1)));
+      expect(w.flock).toBeUndefined();
+      expect(count(ev, 'freed')).toBe(0);
+    });
+    it('fetches a ball trapped on the other board too', () => {
+      const w = two(0, true);
+      const late: Ball = { ...makeBall(w, 0), state: 'flying', plane: 1, x: X(7), y: cellY(8), vx: 0, vy: BALL_SPEED, idle: 0, idleHits: 0 };
+      w.back!.grid[10][7] = { ...w.grid[10][7]!, id: 9001 }; w.back!.grid[6][7] = { ...w.grid[6][7]!, id: 9002 };
+      w.balls.push(late);
+      run(w, () => !!w.flock);
+      late.idle = RELEASE_STEPS; late.idleHits = TRAP_HITS;
+      run(w, () => w.flock!.birds.some((d) => d.ball?.id === late.id), 8 * 240);
+      run(w, () => w.balls.includes(late), 5 * 240);
+      expect(late.state).toBe('flying');
+    });
+    it('Recall on the way across drops the balls inside the field, on the board the bird is on', () => {
+      const w = two(1, false);
+      run(w, () => !!w.flock?.birds.some((d) => d.ball && (d.x < 0 || d.x > W)), 10 * 240);
+      w.canRecall = true;
+      recall(w);
+      expect(w.balls.every((b) => b.x > 0 && b.x < W && b.state === 'falling')).toBe(true);
+      run(w, () => w.phase !== 'flying', 5 * 240);
+    });
+    it('is deterministic and survives a copy', () => {
+      const go = (w: World) => { for (let i = 0; i < 1500; i++) step(w); return hashWorld(w); };
+      const a = two(1, false);
+      run(a, () => !!a.flock?.birds.some((d) => d.ball));
+      expect(go(cloneWorld(a))).toBe(go(a));
+    });
+    it('the viewer entry plays the whole rescue', () => {
+      const s = VIEWER.find((v) => v.id === 'flockCross')!.stage(), ev: GameEvent[] = [];
+      for (let i = 0; i < s.simulate * 240 && s.world.phase === 'flying'; i++) ev.push(...step(s.world));
+      expect([count(ev, 'starlings'), count(ev, 'birdRelease'), count(ev, 'freed')]).toEqual([1, 4, 0]);
+    });
   });
 });

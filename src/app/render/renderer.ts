@@ -1225,6 +1225,9 @@ export class Renderer {
     this.stepSpinGlow(w, dt);
     // Only one board of two dark (REQ-105): is it the one behind?
     const darkBehind = this.midnight.on && this.midnight.only !== null && this.midnight.only !== front;
+    // A rescue flock flies over the steel, so high up (REQ-143); on two boards each bird is on one.
+    const flockOn = (p: 0 | 1): DrawnBird[] => (w.flock?.birds ?? []).filter((d) => !w.back || (d.plane ?? 0) === p)
+      .map((d) => ({ ...d, hunt: 1, kind: ({ starlings: 'starling', gulls: 'gull', bats: 'bat' } as const)[w.flock!.kind] }));
     if (back) {
       g.save();
       g.translate(0, off);
@@ -1234,9 +1237,10 @@ export class Renderer {
       // The back plane's own fail line, faint and blurred, so it is clear when its blocks cross it (REQ-067).
       const line = this.backFailLine();
       this.withBack(BACK_SCALE + (1 - BACK_SCALE) * k, BACK_FAIL_ALPHA * (1 - k), () => g.drawImage(line, -CELL, cellY(0) - CELL, W + 2 * CELL, 3 * CELL));
-      const behind = (w.birds ?? []).filter((d) => d.cage === undefined && (d.plane ?? 0) !== front);
-      this.withBack(BACK_SCALE, 1, () => this.drawBackBalls([...w.balls.filter((b) => (b.plane ?? 0) !== front), ...behind.flatMap((d) => (d.ball ? [d.ball] : []))]));
+      const behind = (w.birds ?? []).filter((d) => d.cage === undefined && (d.plane ?? 0) !== front), flockBehind = flockOn(front ? 0 : 1);
+      this.withBack(BACK_SCALE, 1, () => this.drawBackBalls([...w.balls.filter((b) => (b.plane ?? 0) !== front), ...[...behind, ...flockBehind].flatMap((d) => (d.ball ? [d.ball] : []))]));
       if (behind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of behind) this.drawBird(d, owls, w.tornado?.plane === front ? undefined : w.tornado, dt); });
+      if (flockBehind.length) this.withBack(BACK_SCALE, BACK_ALPHA, () => { for (const d of flockBehind) this.drawBird(d, false, undefined, dt); });
       const t = w.tornado;
       if (t && t.plane !== front) this.withBack(BACK_SCALE, 1, () => this.drawTornado(t, false));
     }
@@ -1266,7 +1270,7 @@ export class Renderer {
     // effects, balls, text, launcher, and aim line so those stay visible.
     // Balls in a bird's claws look and light as they do in flight.
     const birds = (w.birds ?? []).filter((d) => d.cage === undefined && (!w.back || (d.plane ?? 0) === front)); // a caged one is drawn in its cage
-    const flock: DrawnBird[] = (w.flock?.birds ?? []).map((d) => ({ ...d, hunt: 1, kind: ({ starlings: 'starling', gulls: 'gull', bats: 'bat' } as const)[w.flock!.kind] })); // over the steel, so high up (REQ-143)
+    const flock = flockOn(front);
     const carried = [...birds, ...flock].flatMap((d) => (d.ball ? [d.ball] : []));
     if (this.midnight.on && !darkBehind) {
       const inFront = (b: World['balls'][number]) => !w.back || (b.plane ?? 0) === front;

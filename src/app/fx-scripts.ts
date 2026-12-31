@@ -186,9 +186,9 @@ function tornadoStage() {
  * Four balls trapped on the emptied board behind, with blocks left only on the board in front: the tornado
  * takes them across in one of three ways (REQ-099). The stage is the same for all three, to compare them.
  */
-function crossStage(cross: TornadoCross): Staged {
+function crossStage(cross: TornadoCross, rescue?: FlockKind): Staged {
   const back = ['. . . . # . .', '.', '.', '.', '. . . . # . .', '.', '.', '.', '.', '.'].map(padRow);
-  const w = flying(stage(['.', '.', '. . . . . . . . . . . T', '.', '.', '.', '.', '3 3 . . 3 3 . . . 3 3 . . 3 3', '2 2 2 . . . 2 2 2 . . . 2 2 2', '.'], { volley: 4, lowestRow: 5, back, cross }));
+  const w = flying(stage(['.', '.', '. . . . . . . . . . . T', '.', '.', '.', '.', '3 3 . . 3 3 . . . 3 3 . . 3 3', '2 2 2 . . . 2 2 2 . . . 2 2 2', '.'], { volley: 4, lowestRow: 5, back, cross, ...(rescue ? { rescue } : {}) }));
   for (let i = 0; i < 4; i++) {
     w.balls.push({ ...makeBall(w, 0), state: 'flying', plane: 1, x: cellX(4) + CELL / 2 - 9 + i * 6, y: cellY(12) + CELL / 2 + (i - 1.5) * 20, vx: 0, vy: i % 2 ? 1500 : -1500, idle: i ? 6 * 240 : RELEASE_STEPS - 120, idleHits: TRAP_HITS });
   }
@@ -940,6 +940,7 @@ export const VIEWER: ViewerEntry[] = [
   { id: 'flock', event: 'starlings', name: 'A flock of starlings rescues trapped balls, one each', stage: () => flockStage('starlings', 5) },
   { id: 'flockOne', event: 'starlings', name: 'A flock of starlings comes for a single trapped ball', stage: () => flockStage('starlings', 1) },
   { id: 'flockBats', event: 'bats', name: 'Bats rescue trapped balls in the dark', stage: () => flockStage('bats', 5) },
+  { id: 'flockCross', event: 'starlings', name: 'A flock carries trapped balls around the side to the other board', stage: () => ({ ...crossStage('side', 'starlings'), simulate: 9 }) },
   { id: 'flockGulls', event: 'gulls', name: 'A flock of seagulls, one bird rescue in eight', stage: () => flockStage('gulls', 5) },
   { id: 'tornadoBirds', event: 'tornado', name: 'The tornado tumbles the birds in its way', stage: () => {
     const w = flying(stage(['9 9 9 9 9 9 9 9 9 9 9 9 9 9 9', '.', '.', '.', '.', '.', '.', '. . . . . . # # # . . . . . .', '. . . . . . # . # . . . . . .', '. . . . . . # # # . . . . . .'],

@@ -2,6 +2,7 @@
   "id": "smugglers",
   "name": "Smugglers",
   "seed": 3122,
+  "rescue": "birds",
   "volley": 13,
   "stars": {
     "three": 6,

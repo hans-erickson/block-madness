@@ -2,7 +2,7 @@
 // the tornado. One takes each ball and carries it to its own spot in sight of a block; the rest wheel about meanwhile.
 import { rotate, sq } from './math';
 import { Rng } from './rng';
-import { drop, fling, releaseSpots } from './tornado';
+import { AWAY, SIDE_OUT, drop, fling, releaseSpots } from './tornado';
 import { CELL, DT, W, cellY, type Ball, type Flock, type FlockBird, type FlockKind, type GameEvent, type World } from './types';
 import { newId } from './world';
 
@@ -32,19 +32,29 @@ const ROOM = 0.75 * CELL;
 /** Any bird still about after this long is gone (steps), so that the shot always ends. */
 const STAY_MAX = 15 * 240;
 
-/** `n` release spots: the best one, then the next best that are well apart from those before. Empty when no spot sees a block. */
-function spotsFor(w: World, near: { x: number; y: number }, n: number, taken: { x: number; y: number }[] = []): { x: number; y: number }[] {
-  let all = releaseSpots(w, 0, near);
-  if (!all.length) all = releaseSpots(w, 0, near, 0);
+type Place = { x: number; y: number; plane?: 0 | 1 };
+
+/**
+ * `n` release spots: the best one, then the next best that are well apart from those before. Empty when no spot sees a block.
+ * On two boards they are on the ball's own board where they can be, then on the other, then on its own near the trap.
+ */
+function spotsFor(w: World, plane: 0 | 1, near: { x: number; y: number }, n: number, taken: Place[] = []): Place[] {
+  const other = plane ? 0 : 1;
+  let all: ReturnType<typeof releaseSpots> = [], on: 0 | 1 = plane;
+  for (const [p, away] of [[plane, AWAY], ...(w.back ? [[other, 0]] : []), [plane, 0]] as [0 | 1, number][]) {
+    all = releaseSpots(w, on = p, near, away);
+    if (all.length) break;
+  }
   if (!all.length) return [];
+  taken = taken.filter((u) => (u.plane ?? 0) === on);
   const high = all.filter((s) => s.y < cellY(LOW_ROW - 1));
   if (high.length) all = high;
   all.sort((p, q) => q.score - p.score || p.d - q.d || q.y - p.y || p.x - q.x);
-  const used = [...taken], out: { x: number; y: number }[] = [];
+  const used: { x: number; y: number }[] = [...taken], out: Place[] = [];
   while (out.length < n) {
     const s = all.find((p) => used.every((u) => sq(p.x - u.x) + sq(p.y - u.y) >= APART * APART)) ?? all[out.length % all.length];
     used.push(s);
-    out.push({ x: s.x, y: s.y });
+    out.push({ x: s.x, y: s.y, ...(w.back ? { plane: on } : {}) });
   }
   return out;
 }
@@ -61,7 +71,8 @@ export const gullsCome = (w: World): boolean => new Rng(w.rng.state ^ Math.imul(
 
 /** Call the flock for these balls. False if there is nowhere to take them. */
 export function summonFlock(w: World, group: Ball[], at: { x: number; y: number }, rescue: FlockKind | 'birds', ev: GameEvent[]): boolean {
-  const spots = spotsFor(w, at, group.length);
+  const plane = group[0].plane ?? 0, two = w.back ? { plane } : {};
+  const spots = spotsFor(w, plane, at, group.length);
   if (!spots.length) return false;
   const side = at.x < W / 2 ? -1 : 1, n = Math.max(FLOCK_MIN, group.length + FLOCK_SPARE);
   const birds: FlockBird[] = [];
@@ -71,10 +82,10 @@ export function summonFlock(w: World, group: Ball[], at: { x: number; y: number 
     const y = Math.max(CELL, at.y + (((i * 5) % 7) - 3) * 0.6 * CELL);
     const o = rotate({ x: (1.5 + 0.35 * (i % 3)) * CELL, y: 0 }, Math.max(-20, Math.min(20, i - n / 2 + 0.25)));
     const b = group[i];
-    birds.push({ id: newId(w), x, y, vx: -side * FLOCK_SPEED, vy: 0, dir: side < 0 ? 1 : -1, ball: null, ox: o.x, oy: o.y, ...(b ? { target: b.id, aim: { x: b.x, y: b.y }, dest: spots[i] } : {}) });
+    birds.push({ id: newId(w), x, y, vx: -side * FLOCK_SPEED, vy: 0, dir: side < 0 ? 1 : -1, ball: null, ox: o.x, oy: o.y, ...two, ...(b ? { target: b.id, aim: { x: b.x, y: b.y }, dest: spots[i] } : {}) });
   }
   const kind = rescue !== 'birds' ? rescue : gullsCome(w) ? 'gulls' : 'starlings';
-  w.flock = { kind, side, x: at.x, y: at.y, t: 0, birds };
+  w.flock = { kind, side, x: at.x, y: at.y, t: 0, birds, ...two };
   w.tornadoes = (w.tornadoes ?? 0) + 1;
   ev.push({ type: kind, x: birds[0].x, y: at.y });
   return true;
@@ -85,7 +96,7 @@ export function joinFlock(w: World, b: Ball): void {
   const f = w.flock!;
   if (f.birds.some((d) => d.target === b.id)) return;
   const free = f.birds.find((d) => d.target === undefined && !d.ball && !d.leaving);
-  const spot = free && spotsFor(w, b, 1, f.birds.flatMap((d) => (d.dest ? [d.dest] : [])))[0];
+  const spot = free && spotsFor(w, b.plane ?? 0, b, 1, f.birds.flatMap((d) => (d.dest ? [d.dest] : [])))[0];
   if (free && spot) { free.target = b.id; free.aim = { x: b.x, y: b.y }; free.dest = spot; }
 }
 
@@ -114,12 +125,23 @@ function steer(f: Flock, d: FlockBird, x: number, y: number, through = false): v
   let gx = (dx / n) * s, gy = (dy / n) * s;
   if (!d.ball) for (const o of f.birds) {
     const ex = d.x - o.x, ey = d.y - o.y, m = Math.sqrt(ex * ex + ey * ey);
-    if (o !== d && m > 1e-6 && m < ROOM) { gx += (ex / m) * (1 - m / ROOM) * 320; gy += (ey / m) * (1 - m / ROOM) * 320; }
+    if (o !== d && o.plane === d.plane && m > 1e-6 && m < ROOM) { gx += (ex / m) * (1 - m / ROOM) * 320; gy += (ey / m) * (1 - m / ROOM) * 320; }
   }
   const ax = gx - d.vx, ay = gy - d.vy, a = Math.sqrt(ax * ax + ay * ay), k = a > TURN * DT ? (TURN * DT) / a : 1;
   d.vx += ax * k; d.vy += ay * k;
   d.x += d.vx * DT; d.y += d.vy * DT;
   if (Math.abs(d.vx) > 80) d.dir = d.vx > 0 ? 1 : -1;
+}
+
+/** Make for (x, y) on a board. From the other one it goes out past the nearer side and comes in from the opposite one, as the tornado does (REQ-099). */
+function flyTo(f: Flock, d: FlockBird, x: number, y: number, plane: 0 | 1 | undefined): void {
+  if (d.plane === plane) return steer(f, d, x, y);
+  const left = d.x < W / 2;
+  steer(f, d, left ? -SIDE_OUT - CELL : W + SIDE_OUT + CELL, y, true);
+  if (left ? d.x > -SIDE_OUT : d.x < W + SIDE_OUT) return;
+  d.x = W - d.x;
+  d.plane = plane;
+  if (d.ball) d.ball.plane = plane;
 }
 
 /** One sim step of the flock; call after the balls have moved. */
@@ -131,11 +153,11 @@ export function stepFlock(w: World, ev: GameEvent[]): void {
   let turn = 0;
   for (const d of f.birds) {
     if (d.ball) {
-      steer(f, d, d.dest!.x, d.dest!.y - CLAWS);
+      flyTo(f, d, d.dest!.x, d.dest!.y - CLAWS, d.dest!.plane);
       d.swing = Math.max(0, (d.swing ?? 0) - 1);
       const k = d.swing / SWING;
       d.ball.x = d.x + d.ox * k; d.ball.y = d.y + CLAWS + d.oy * k;
-      if (sq(d.dest!.x - d.x) + sq(d.dest!.y - CLAWS - d.y) < 16 && !d.swing) {
+      if (d.plane === d.dest!.plane && sq(d.dest!.x - d.x) + sq(d.dest!.y - CLAWS - d.y) < 16 && !d.swing) {
         // In its own pseudo-random direction, like the tornado's (REQ-079).
         ev.push({ type: 'birdRelease', x: d.ball.x, y: d.ball.y });
         fling(w, d.ball, d.dest!.x, d.dest!.y, 0);
@@ -147,7 +169,9 @@ export function stepFlock(w: World, ev: GameEvent[]): void {
       if (!b) { delete d.target; delete d.aim; delete d.dest; continue; } // it got out by itself
       // It makes for the middle of the ball's path, not after every bounce.
       d.aim!.x += (b.x - d.aim!.x) * 0.02; d.aim!.y += (b.y - d.aim!.y) * 0.02;
-      steer(f, d, d.aim!.x, d.aim!.y - CLAWS);
+      const on = w.back ? b.plane ?? 0 : undefined;
+      flyTo(f, d, d.aim!.x, d.aim!.y - CLAWS, on);
+      if (d.plane !== on) continue;
       d.wait = (d.wait ?? 0) + 1;
       if (sq(b.x - d.x) + sq(b.y - d.y - CLAWS) < SNATCH * SNATCH || d.wait >= FETCH_MAX) {
         w.balls = w.balls.filter((o) => o !== b);
@@ -161,7 +185,7 @@ export function stepFlock(w: World, ev: GameEvent[]): void {
       if (!fetching && f.t > 1) { leave(d); continue; }
       const o = rotate({ x: d.ox, y: d.oy }, WHEEL_T);
       d.ox = o.x; d.oy = o.y;
-      steer(f, d, f.x + o.x, f.y + o.y * 0.7);
+      flyTo(f, d, f.x + o.x, f.y + o.y * 0.7, f.plane);
     }
   }
   f.birds = f.birds.filter((d) => d.ball || !d.leaving || (d.x > -CELL && d.x < W + CELL && d.y > -2 * CELL));

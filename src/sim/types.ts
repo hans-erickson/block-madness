@@ -468,7 +468,7 @@ export interface Level {
   seal?: boolean;
   /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */
   cross?: TornadoCross;
-  /** Who comes for trapped balls instead of the tornado (REQ-143); one-board levels only. `birds`: starlings, or now and then seagulls. */
+  /** Who comes for trapped balls instead of the tornado (REQ-143). `birds`: starlings, or now and then seagulls. */
   rescue?: FlockKind | 'birds';
   hint?: string;
   /** Midnight (REQ-070): the board is dark except near light. Drawing only; the sim ignores it. */
@@ -619,7 +619,9 @@ export interface Tornado {
 
 export type FlockKind = 'starlings' | 'gulls' | 'bats';
 /** A rescue flock (REQ-143, DES-076): the side it came from (-1 left), the trap it wheels about, and its age (steps). */
-export interface Flock { kind: FlockKind; side: 1 | -1; x: number; y: number; t: number; birds: FlockBird[] }
+export interface Flock { kind: FlockKind; side: 1 | -1; x: number; y: number; t: number; birds: FlockBird[];
+  /** The board the trap is on, on a two-board level. */
+  plane?: 0 | 1 }
 /** Held balls are out of `World.balls` until the bird lets go. */
 export interface FlockBird {
   id: number;
@@ -633,7 +635,9 @@ export interface FlockBird {
   target?: number;
   aim?: { x: number; y: number };
   wait?: number;
-  dest?: { x: number; y: number };
+  dest?: { x: number; y: number; plane?: 0 | 1 };
+  /** Two boards: the one it is on. It gets to the other around the side. */
+  plane?: 0 | 1;
   /** Its place in the circle around the trap; with a ball, where it snatched it, off its claws, for `swing` more steps. */
   ox: number;
   oy: number;

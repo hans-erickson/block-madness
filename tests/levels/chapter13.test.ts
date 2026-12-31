@@ -4,6 +4,7 @@ import { hasGem } from '../../src/app/game';
 import { CAMPAIGN_LEVELS, CAMPAIGN_SOLUTIONS } from '../../src/levels/campaign';
 import { cloneWorld } from '../../src/sim/clone';
 import { playShot } from '../../src/sim/replay';
+import { isRescue } from '../../src/sim/flock';
 import { fire, step } from '../../src/sim/sim';
 import { CELL, cellX, cellY, type GameEvent, type Level, type Token, type World } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
@@ -81,23 +82,26 @@ describe('chapter 13 mechanisms (REQ-072, DES-039)', () => {
     const ends = L.back!.flatMap((row, r) => [2, 12].filter((c) => vault(row[c])).map((c) => [r, c]));
     expect(ends).toHaveLength(8);
     for (const [r, c] of ends) {
-      // Only this block is left, and the spinners that the others hid are out.
-      const w = createWorld(L);
-      let last = -1;
-      for (const [g, back] of [[w.grid, false], [w.back!.grid, true]] as const) g.forEach((row, k) => row.forEach((x, m) => {
-        if (x?.t !== 'block' || x.kind === 'steel') return;
-        if (back && k === L.lowestRow + L.back!.length - 1 - r && m === c) { x.hp = x.maxHp = 999; last = x.id; }
-        else row[m] = x.hidesSpinner ? { t: 'spinner', id: x.id, spin: 0, angle: 0 } : null;
-      }));
-      for (let shot = L.lowestRow + L.back!.length - 1 - floor; shot > 0; shot--) playShot(w, { dir: toward(20) }, 1, undefined, true);
-      expect(w.phase).toBe('aiming');
+      // Only this block is left, and the spinners that the others hid are out. Two ways to spend the shots before, since where the
+      // birds then are matters a lot.
       let aims = 0;
-      for (let deg = 30; deg <= 150; deg += 10) {
-        let hit = false, tornado = false;
-        playShot(cloneWorld(w), { dir: toward(deg) }, 1, 240 * 14, true, undefined, (ev) => { for (const e of ev) { tornado ||= e.type === 'tornado'; hit ||= !tornado && e.type === 'hit' && e.id === last; } });
-        if (hit) aims++;
+      for (const start of [20, 50]) {
+        const w = createWorld(L);
+        let last = -1;
+        for (const [g, back] of [[w.grid, false], [w.back!.grid, true]] as const) g.forEach((row, k) => row.forEach((x, m) => {
+          if (x?.t !== 'block' || x.kind === 'steel') return;
+          if (back && k === L.lowestRow + L.back!.length - 1 - r && m === c) { x.hp = x.maxHp = 999; last = x.id; }
+          else row[m] = x.hidesSpinner ? { t: 'spinner', id: x.id, spin: 0, angle: 0 } : null;
+        }));
+        for (let shot = L.lowestRow + L.back!.length - 1 - floor; shot > 0; shot--) playShot(w, { dir: toward(start) }, 1, undefined, true);
+        expect(w.phase).toBe('aiming');
+        for (let deg = 30; deg <= 150; deg += 10) {
+          let hit = false, rescue = false;
+          playShot(cloneWorld(w), { dir: toward(deg) }, 1, 240 * 14, true, undefined, (ev) => { for (const e of ev) { rescue ||= isRescue(e); hit ||= !rescue && e.type === 'hit' && e.id === last; } });
+          if (hit) aims++;
+        }
       }
-      expect(aims, `row ${r}, column ${c}`).toBeGreaterThanOrEqual(7); // of 13
+      expect(aims, `row ${r}, column ${c}`).toBeGreaterThanOrEqual(13); // of 26
     }
   }, 60_000);
   it('Cold Storage: balls that come back through the freezer break more than without its ice or its tunnels', () => {
@@ -190,7 +194,7 @@ describe('chapter 13 mechanisms (REQ-072, DES-039)', () => {
         }));
         for (const c of w.grid.flat()) if (c?.t === 'switch' && c.ch === '1') c.lastShot = w.shot; // the magnets stay as they are
         fire(w, { x: toward(deg)[0], y: toward(deg)[1] });
-        for (let i = 0; i < 240 * 8 && w.phase === 'flying' && !w.tornado; i++) { // balls a tornado drops don't count
+        for (let i = 0; i < 240 * 8 && w.phase === 'flying' && !w.tornado && !w.flock; i++) { // balls a rescuer drops don't count
           step(w);
           for (const b of w.balls) if (b.plane === 1 && b.state === 'flying' && filters.some((f) => b.x >= cellX(f.c) && b.x < cellX(f.c) + CELL && b.y >= cellY(f.r) && b.y < cellY(f.r) + CELL)) inside.add(b.id);
         }
@@ -265,8 +269,8 @@ describe('chapter 13 mechanisms (REQ-072, DES-039)', () => {
       for (const flipped of [false, true]) for (let deg = 10; deg <= 170; deg += 4) {
         const w = createWorld(shut);
         w.flipped = flipped;
-        let tornado = false, got = false; // a tornado drops balls anywhere
-        playShot(w, { dir: toward(deg) }, 1, 240 * 10, true, undefined, (ev) => { for (const e of ev) { tornado ||= e.type === 'tornado'; if (!tornado && e.type === 'hit' && inside.has(e.id)) got = true; } });
+        let rescue = false, got = false; // a rescuer drops balls anywhere
+        playShot(w, { dir: toward(deg) }, 1, 240 * 10, true, undefined, (ev) => { for (const e of ev) { rescue ||= isRescue(e); if (!rescue && e.type === 'hit' && inside.has(e.id)) got = true; } });
         expect(got, `${name} at ${deg}° from board ${flipped ? 'B' : 'A'}`).toBe(false);
       }
     }

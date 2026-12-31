@@ -2,6 +2,7 @@
   "id": "night-watchman",
   "name": "Night Watchman",
   "seed": 3127,
+  "rescue": "bats",
   "volley": 25,
   "stars": {
     "three": 7,

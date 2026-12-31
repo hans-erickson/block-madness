@@ -263,7 +263,7 @@ export function summonTornado(w: World, b: Ball, ev: GameEvent[]): boolean {
     .sort((p, q) => (q.idle ?? 0) - (p.idle ?? 0) || p.id - q.id);
   const group = [b, ...mates, ...riders].slice(0, TORNADO_MAX);
   const at = centroid(group);
-  if (w.level.rescue && !w.back && summonFlock(w, group, at, w.level.rescue, ev)) return true;
+  if (w.level.rescue && summonFlock(w, group, at, w.level.rescue, ev)) return true;
   const here = findRelease(w, plane, at);
   const cross = here ? null : crossing(w, plane, at);
   // In a small room every spot is near; with nowhere else to go, one of those will do (the directions are random).
