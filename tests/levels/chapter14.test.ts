@@ -64,7 +64,7 @@ describe('Feeding Frenzy (140)', () => {
 
 describe('chapter 14, Wildlife (REQ-072, DES-039)', () => {
   it('is in the agreed order, with its gem in Nest Egg', () => {
-    expect(CH14.map((l) => l.name)).toEqual(['Bird in the Hand', 'The Meddling Magpie', 'Pest Control', 'Jailbreak', 'Turnstile Justice', 'Creatures of the Night', 'Pecking Order', 'Bait and Switch', 'Nest Egg', 'Feeding Frenzy']);
+    expect(CH14.map((l) => l.name)).toEqual(['Free as a Bird', 'The Meddling Magpie', 'Pest Control', 'Jailbreak', 'Turnstile Justice', 'Creatures of the Night', 'Pecking Order', 'Bait and Switch', 'Nest Egg', 'Feeding Frenzy']);
     expect(CH14.filter(hasGem).map((l) => l.name)).toEqual(['Nest Egg']);
   });
   it('every level has birds and one board, and only one is dark', () => {

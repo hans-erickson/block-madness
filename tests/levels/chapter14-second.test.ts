@@ -6,8 +6,8 @@ import type { Level } from '../../src/sim/types';
 import { createWorld } from '../../src/sim/world';
 import { hits, ids, named, play } from './wildlife-lib';
 
-describe('Bird in the Hand (131)', () => {
-  const L = named('Bird in the Hand');
+describe('Free as a Bird (131)', () => {
+  const L = named('Free as a Bird');
   const isShelf = (row: number, col: number) => row === 4 && col >= 4 && col <= 10;
   const isRoof = (row: number, col: number) => row <= 2 && col >= 3 && col <= 11;
   /** Hits on the shelf over a sweep of first shots with some cages open; `whole`: only shots that leave the roof whole. */
