@@ -20,15 +20,17 @@ test('steel and moving walls are drawn from pictures, not clipped and shaded afr
   await expect(page.locator('.hud')).toContainText('56. Moving Day');
   await page.waitForTimeout(300);
   const n = await page.evaluate(async () => {
-    const P = CanvasRenderingContext2D.prototype, seen = { clip: 0, grad: 0, pics: 0 }, { clip, createLinearGradient: grad, drawImage: pic } = P;
+    const P = CanvasRenderingContext2D.prototype, seen = { clip: 0, grad: 0, pics: 0, canvases: 0 }, { clip, createLinearGradient: grad, drawImage: pic } = P;
     P.clip = function (this: CanvasRenderingContext2D, ...a: unknown[]) { seen.clip++; return (clip as (...a: unknown[]) => void).apply(this, a); } as typeof clip;
     P.createLinearGradient = function (...a) { seen.grad++; return grad.apply(this, a); };
-    P.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) { seen.pics++; return (pic as (...a: unknown[]) => void).apply(this, a); } as typeof pic;
+    P.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) { seen.pics++; if (a[0] instanceof HTMLCanvasElement) seen.canvases++; return (pic as (...a: unknown[]) => void).apply(this, a); } as typeof pic;
     await new Promise<void>((done) => { let k = 0; const f = () => (++k < 10 ? requestAnimationFrame(f) : done()); requestAnimationFrame(f); });
     Object.assign(P, { clip, createLinearGradient: grad, drawImage: pic });
     return seen;
   });
   expect(n.pics).toBeGreaterThan(200);
+  expect(n.canvases).toBeLessThan(5); // by now the pictures' pages are bitmaps
+
   expect(n.clip + n.grad).toBeLessThan(40); // it was 80 a frame; a picture's first drawing may fall in these frames
 });
 
@@ -68,9 +70,9 @@ test('the benchmark measures its scenes, shows them, and sends them (REQ-151)', 
   await expect(out).toContainText('Saved: snapshots/perf/x.json');
   expect(got).toHaveLength(1);
   const [plain, steel] = got[0].scenes;
-  expect(Object.keys(plain.cost)).toEqual(['now', 'afresh', 'no glow']);
-  expect(Object.keys(steel.cost)).toEqual(['now', 'afresh', 'no glow']);
+  expect(Object.keys(plain.cost)).toEqual(['now', 'pages', 'separate']);
+  expect(Object.keys(steel.cost)).toEqual(['now', 'pages', 'separate']);
   expect(steel.cost.now.ms).toBeGreaterThan(0);
   expect(steel.play.sim.mean + steel.play.effects + steel.play.draw.mean).toBeCloseTo(steel.play.script.mean, 1);
-  expect(steel.cost.afresh.script).toBeGreaterThan(steel.cost.now.script);
+  expect(Object.keys(steel.plays)).toEqual(['now', 'pages', 'separate']);
 });

@@ -6,7 +6,7 @@ import { summarize } from '../../tools/perf-report';
 const { FrameMeter, sceneOf } = await import('../../src/app/perf');
 
 describe('performance reports (REQ-150)', () => {
-  it('measures the rate and the missed refreshes against the screen\'s own rate', () => {
+  it('measures the rate and the frames missing from 60 a second', () => {
     const m = new FrameMeter();
     for (let i = 0; i < 60; i++) m.seen(1000 / 60);
     for (let i = 0; i < 100; i++) m.flying(1000 / 30, 1, 4, 6, 1, i, 5); // every other refresh missed
@@ -24,6 +24,12 @@ describe('performance reports (REQ-150)', () => {
     expect(r.frames).toBe(7);
     expect(r.worst.map((x) => [x.t, x.gap])).toEqual([[3, 90], [4, 70], [1, 50]]);
     expect(r.fast).toBeCloseTo(4 / 7, 1);
+  });
+  it('counts a steady 60 as smooth on a screen that can show 90', () => {
+    const m = new FrameMeter();
+    for (let i = 0; i < 60; i++) m.seen(1000 / 90);
+    for (let i = 0; i < 100; i++) m.flying(1000 / 60, 0, 0, 0, 1, i, 1);
+    expect(m.take()).toMatchObject({ hz: 90, fps: 60, missed: 0 });
   });
   it('says what was on the board', async () => {
     const { loadLevel } = await import('../../src/sim/level'), { createWorld } = await import('../../src/sim/world');

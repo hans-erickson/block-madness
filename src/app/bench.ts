@@ -9,21 +9,20 @@ import { AudioFx } from './audio';
 import { playEffects } from './fx';
 import { FixedStepper } from './loop';
 import { codeVersion, device, FrameMeter, sendReport } from './perf';
-import { spread, type BenchReport, type BenchScene } from './perf-data';
+import { spread, type BenchPlay, type BenchReport, type BenchScene } from './perf-data';
 import { Renderer, type Overlay } from './render/renderer';
 import { el } from './ui/screens';
 
 /** The ways of drawing to compare; the first is the game's own. Each run sets up a new renderer. */
 export const WAYS: Record<string, (r: Renderer) => void> = {
   now: () => {},
-  afresh: (r) => { r.fresh = true; }, // nothing copied from pictures, as it once was
-  'no glow': (r) => { r.noGlow = true; },
-  'no dark': (r) => { r.noDark = true; },
+  pages: (r) => { r.pics.packing = 'pages'; },
+  separate: (r) => { r.pics.packing = 'separate'; },
 };
 const SCENES = scenesJson as unknown as { name: string; dir: [number, number]; level: unknown }[];
 const OVERLAY: Overlay = { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: false, showFps: null };
 /** Steps into the shot at which a scene is held still to measure it, and the world step its real-time play ends at. */
-const HOLD = 300, PLAY = 600;
+const HOLD = 300, PLAY = 360;
 /** Frames in a measurement must last this many refreshes: waiting for the screen must no longer hide the cost, and a frame's end on a refresh rounds it by less. */
 const BUSY = 5;
 const MAX_TIMES = 64;
@@ -36,6 +35,7 @@ export class Bench {
   private info = el('pre', { 'data-testid': 'bench', style: 'position:fixed;left:0;bottom:0;margin:0;padding:8px;max-width:100vw;max-height:100vh;overflow:auto;box-sizing:border-box;font:12px/1.4 monospace;user-select:text;background:#0e1220' });
   private meter = new FrameMeter();
   private audio = new AudioFx();
+  private last: Renderer | null = null;
   private hidden = document.hidden;
 
   /** `quick` measures two scenes briefly (the tests); `?bench=quick`. */
@@ -52,21 +52,20 @@ export class Bench {
     let drift = 1;
     for (const [i, s] of scenes.entries()) {
       this.say(`Benchmark: keep this page in front.\n${i + 1} of ${scenes.length}: ${s.name}`);
-      const w = createWorld(loadLevel(s.level));
-      const play = await this.play(w, s.dir);
       const held = createWorld(loadLevel(s.level));
       fire(held, { x: s.dir[0], y: s.dir[1] });
       for (let k = 0; k < HOLD && held.phase === 'flying'; k++) step(held);
-      const names = Object.keys(WAYS).filter((n) => n !== 'no dark' || !!held.level.midnight), cost: BenchScene['cost'] = {};
+      const names = Object.keys(WAYS), plays: Record<string, BenchPlay> = {}, cost: BenchScene['cost'] = {};
       const times: Record<string, number> = {}, runs: Record<string, number[]> = {}, scripts: Record<string, number[]> = {};
-      // There and back (A B B A), so that a device slowing down hurts every way alike.
-      for (const n of [...names, ...[...names].reverse()]) {
+      for (const n of names) plays[n] = await this.play(createWorld(loadLevel(s.level)), s.dir, WAYS[n]);
+      // The game's own way first and last, so that a device slowing down shows.
+      for (const n of [...names, 'now']) {
         const c = await this.cost(held, WAYS[n], times[n]);
         times[n] = c.times;
         (runs[n] ??= []).push(c.ms); (scripts[n] ??= []).push(c.script);
       }
       for (const n of names) cost[n] = { ms: mean(runs[n]), runs: runs[n], script: mean(scripts[n]) };
-      out.push({ name: s.name, play, cost });
+      out.push({ name: s.name, play: plays.now, plays, cost });
     }
     if (scenes.length) {
       const s = scenes[0], w = createWorld(loadLevel(s.level));
@@ -84,7 +83,8 @@ export class Bench {
   private say(s: string): void { this.info.textContent = s; }
 
   private renderer(w: World, set: (r: Renderer) => void): Renderer {
-    const r = new Renderer(this.canvas);
+    this.last?.pics.clear();
+    const r = this.last = new Renderer(this.canvas);
     set(r);
     r.resize();
     r.setLevel(w);
@@ -92,8 +92,8 @@ export class Bench {
   }
 
   /** Play the shot in real time, as the game does. */
-  private async play(w: World, dir: [number, number]): Promise<BenchScene['play']> {
-    const r = this.renderer(w, WAYS.now), stepper = new FixedStepper(), end = this.quick ? 120 : PLAY;
+  private async play(w: World, dir: [number, number], set: (r: Renderer) => void): Promise<BenchPlay> {
+    const r = this.renderer(w, set), stepper = new FixedStepper(), end = this.quick ? 120 : PLAY;
     for (let i = 0; i < 30; i++) { await frame(); r.draw(w, OVERLAY, 1 / 60); } // as while the player aims
     fire(w, { x: dir[0], y: dir[1] });
     let last = await frame();
@@ -150,15 +150,18 @@ const mean = (v: number[]) => round(v.reduce((a, b) => a + b, 0) / v.length);
 
 /** The results as a small table. */
 export function benchText(r: BenchReport): string {
-  const ways = [...new Set(r.scenes.flatMap((s) => Object.keys(s.cost)))], w = Math.max(5, ...r.scenes.map((s) => s.name.length));
+  const ways = [...new Set(r.scenes.flatMap((s) => Object.keys(s.cost)))], w = Math.max(24, ...r.scenes.map((s) => s.name.length));
   const cell = (s: string) => s.padStart(13);
   return [
     `${r.device.name ?? r.device.id}, ${r.device.canvas.join(' × ')}, ${r.hz} Hz, code ${r.code ?? '?'}`,
     r.device.gpu ?? 'graphics chip not named', '',
-    `${'Scene'.padEnd(w)}${cell('fps in play')}${cell('missed')}${cell('longest gap')}${cell('our code')}${ways.map((n) => cell(n)).join('')}`,
-    ...r.scenes.map((s) => `${s.name.padEnd(w)}${cell(s.play.fps.toFixed(0))}${cell(`${Math.round(s.play.missed * 100)}%`)}${cell(`${s.play.gap.max.toFixed(0)} ms`)}${cell(`${s.play.script.mean.toFixed(1)} ms`)}${ways.map((n) => cell(s.cost[n] ? `${s.cost[n].ms.toFixed(1)} ms` : '')).join('')}`),
-    '', 'Our code, in play: simulation + effects + drawing commands', ...r.scenes.map((s) => `${s.name.padEnd(w)}  ${s.play.sim?.mean.toFixed(1)} + ${s.play.effects?.toFixed(1)} + ${s.play.draw?.mean.toFixed(1)} ms`),
-    '', `now, afresh, ...: to draw the scene once; a frame at ${r.hz} Hz has ${(1000 / r.hz).toFixed(1)} ms.`,
+    `${'Frames a second in play'.padEnd(w)}${ways.map(cell).join('')}${cell('longest gap')}`,
+    ...r.scenes.map((s) => `${s.name.padEnd(w)}${ways.map((n) => cell(s.plays?.[n]?.fps.toFixed(0) ?? '')).join('')}${cell(`${s.play.gap.max.toFixed(0)} ms`)}`),
+    '', `${'Our code, in play'.padEnd(w)}${ways.map(cell).join('')}`,
+    ...r.scenes.map((s) => `${s.name.padEnd(w)}${ways.map((n) => cell(s.plays?.[n] ? `${s.plays[n].script.mean.toFixed(1)} ms` : '')).join('')}`),
+    '', `${'To draw it once'.padEnd(w)}${ways.map(cell).join('')}`,
+    ...r.scenes.map((s) => `${s.name.padEnd(w)}${ways.map((n) => cell(s.cost[n] ? `${s.cost[n].ms.toFixed(1)} ms` : '')).join('')}`),
+    '', 'now: pictures packed on pages, as bitmaps; pages: the pages as canvases; separate: a canvas each.',
     `The first scene at the end took ${r.drift.toFixed(2)} times what it took at the start.`,
     ...(r.hidden ? ['The page was hidden at some point: run it again.'] : []),
   ].join('\n');

@@ -34,10 +34,10 @@ export interface ShotReport {
   ended: boolean;
   frames: number;
   seconds: number;
-  /** Frames shown a second, and the screen's own rate as far as it was seen. */
+  /** Frames shown a second, and the screen's own rate at its quickest. */
   fps: number;
   hz: number;
-  /** Screen refreshes that went by without a new frame, as a share of all. */
+  /** Frames missing from 60 a second, as a share (until 2027-01-01, from the screen's own rate). */
   missed: number;
   /** Time between frames; time in the simulation; time giving drawing commands; all of our time in a frame. */
   gap: Spread;
@@ -52,12 +52,18 @@ export interface ShotReport {
   scene: { balls: number; blocks: number; steel: number; walls: number; creatures: number; dark: boolean; boards: 1 | 2 };
 }
 
+export interface BenchPlay {
+  fps: number; missed: number; gap: Spread; script: Spread;
+  /** The parts of `script`: the simulation, starting effects, and drawing commands. Absent in the first reports. */
+  sim?: Spread; effects?: number; draw?: Spread;
+}
+
 export interface BenchScene {
   name: string;
-  /** Playing its shot in real time. */
-  play: { fps: number; missed: number; gap: Spread; script: Spread;
-    /** The parts of `script`: the simulation, starting effects, and drawing commands. Absent in the first reports. */
-    sim?: Spread; effects?: number; draw?: Spread };
+  /** Playing its shot in real time, the game's own way. */
+  play: BenchPlay;
+  /** The same for each way of drawing. What a browser does once a frame shows only here: `cost` spreads it over many drawings. Absent in the first reports. */
+  plays?: Record<string, BenchPlay>;
   /** Milliseconds to draw the scene once, the graphics chip's share included, for each way of drawing, measured in turns. */
   cost: Record<string, { ms: number; runs: number[]; script: number }>;
 }

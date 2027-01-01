@@ -38,9 +38,9 @@ export class Midnight {
   /** Blocks glowing after a hit: id → 1 fading to 0 over GLOW_S. */
   private glow = new Map<number, number>();
   private mask: HTMLCanvasElement | null = null;
-  private white: HTMLCanvasElement | null = null;
-  private warm: HTMLCanvasElement | null = null;
-  private cool: HTMLCanvasElement | null = null;
+  private white: CanvasImageSource | null = null;
+  private warm: CanvasImageSource | null = null;
+  private cool: CanvasImageSource | null = null;
   /** Blocks hit during a Moonlight volley (REQ-102): id → the last shot it stays lit through, and its light (1, fading to 0 after). */
   private moonlit = new Map<number, { until: number; a: number }>();
   /** Blocks hit since the last draw, to be moonlit if the shot has Moonlight madness. */
@@ -110,6 +110,8 @@ export class Midnight {
       this.white = sprite('255,255,255');
       this.warm = sprite('255,176,96');
       this.cool = sprite('190,210,255');
+      // As bitmaps when they are ready: see pictures.ts.
+      if (typeof createImageBitmap === 'function') for (const k of ['white', 'warm', 'cool'] as const) void createImageBitmap(this[k] as HTMLCanvasElement).then((b) => { this[k] = b; }, () => { /* it stays a canvas */ });
     }
     // Moonlight (REQ-102): what the volley hits stays lit until the shot ends, then fades.
     const moon = w.madness.includes('moonlight');

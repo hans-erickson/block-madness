@@ -11,6 +11,8 @@ export const PERF = import.meta.env.DEV && DEV_TOOLS && (!navigator.webdriver ||
 /** Longer gaps are a hidden page or a sleeping device, not a slow frame. */
 const AWAY = 1000;
 const MAX_FRAMES = 20_000;
+/** Frames a second that count as smooth. A screen may show 90 or 120 and change its rate as it likes, so a steady 60 misses nothing. */
+const TARGET = 60;
 
 /** Collects the frames of one shot. All times in milliseconds. */
 export class FrameMeter {
@@ -50,7 +52,7 @@ export class FrameMeter {
 
   /** The shot's numbers; starts afresh. */
   take(): Pick<ShotReport, 'frames' | 'seconds' | 'fps' | 'hz' | 'missed' | 'gap' | 'sim' | 'draw' | 'script' | 'fast' | 'worst'> {
-    const n = this.gaps.length, ms = this.gaps.reduce((a, b) => a + b, 0), due = Math.max(n, Math.round(ms / this.refresh));
+    const n = this.gaps.length, ms = this.gaps.reduce((a, b) => a + b, 0), due = Math.max(n, Math.round(ms / (1000 / TARGET)));
     const out = {
       frames: n, seconds: Math.round(ms / 10) / 100, fps: ms ? Math.round((n / ms) * 10_000) / 10 : 0, hz: Math.round(1000 / this.refresh), missed: due ? Math.round((1 - n / due) * 1000) / 1000 : 0,
       gap: spread(this.gaps), sim: spread(this.sims), draw: spread(this.draws), script: spread(this.scripts), fast: n ? Math.round((this.fast / n) * 100) / 100 : 0, worst: this.worst,

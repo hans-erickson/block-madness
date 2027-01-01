@@ -11,6 +11,7 @@ import { OUT_STEPS, SETTLE_STEPS, tornadoScale } from '../../sim/tornado';
 import { HUB_R, PADDLE_R, SWING_TIME, paddleAngle, paddleLen } from '../../sim/paddles';
 import { frontPlane } from '../../sim/world';
 import { LIGHT, Midnight } from './midnight';
+import { Pictures, type Pic } from './pictures';
 import { COIN_DARK, COIN_GOLD, COIN_INK, COIN_LIGHT, COIN_RIM, COIN_SPIRAL } from '../coin';
 import { moneyText } from '../money';
 
@@ -241,11 +242,7 @@ export class Renderer {
   private backFail: HTMLCanvasElement | null = null;
   private backKey = '';
   /** Things drawn once and then copied (DES-013), by look: see `picture`. All are for the present scale. */
-  private pics = new Map<string, HTMLCanvasElement>();
-  /** For the benchmark only (REQ-151): draw everything that has a picture afresh in every frame; leave out the red line's glow; leave out the darkness. */
-  fresh = false;
-  noGlow = false;
-  noDark = false;
+  readonly pics = new Pictures();
   /** Midnight darkness and lights (REQ-070). */
   private midnight = new Midnight();
 
@@ -297,7 +294,7 @@ export class Renderer {
     this.slides = [];
     this.shake = 0;
     this.advanceT = 0;
-    this.midnight.reset(!this.noDark && (w.level.midnight ?? false));
+    this.midnight.reset(w.level.midnight ?? false);
     this.fireflies = [];
     this.spots.clear();
     this.coin = !!w.level.coin;
@@ -306,7 +303,6 @@ export class Renderer {
 
   /** Make the pictures a level needs before its first shot, so that none is made while balls fly (REQ-038). */
   private prepare(w: World): void {
-    if (this.fresh) return;
     const s = CELL - 2 * CELL_INSET;
     this.failGlow();
     for (const grid of [w.grid, ...(w.back ? [w.back.grid] : [])]) grid.forEach((row, r) => row.forEach((c, k) => {
@@ -315,39 +311,33 @@ export class Renderer {
       else if (c?.t === 'block') for (const b of [c, c.other]) if (b && (b.kind === 'steel' || b.steel)) { this.steelPicture(b.id % STEEL_GRAINS, b.slope, s); this.sheenSheet(b.slope, s); }
     }));
     for (const m of [...w.walls, ...(w.back?.walls ?? [])]) this.beamPicture(m.len * CELL - 2 * CELL_INSET, s);
-    // A browser may put off drawing a picture until it is used. The next frame paints over this.
-    this.ctx.save();
-    for (const cv of this.pics.values()) this.ctx.drawImage(cv, 0, 0, 1, 1);
-    this.ctx.restore();
   }
 
   /** The picture kept under `key`, or a new one, w × h logical units at `over` times the screen's sharpness, painted by `paint`. */
-  private picture(key: string, w: number, h: number, over: number, paint: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  private picture(key: string, w: number, h: number, over: number, paint: (g: CanvasRenderingContext2D) => void): Pic {
     const known = this.pics.get(key);
     if (known) return known;
-    const cv = document.createElement('canvas'), k = this.scale * over;
-    cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k));
-    this.into(cv, k, paint);
-    this.pics.set(key, cv);
-    return cv;
+    const k = this.scale * over, pic = this.pics.add(key, Math.max(1, Math.ceil(w * k)), Math.max(1, Math.ceil(h * k)));
+    this.into(pic, k, paint);
+    return pic;
   }
   /** Copy a picture made by `picture` with its top left corner at (x, y). */
-  private stamp(cv: HTMLCanvasElement, x: number, y: number, over: number): void {
+  private stamp(p: Pic, x: number, y: number, over: number): void {
     const k = this.scale * over;
-    this.ctx.drawImage(cv, x, y, cv.width / k, cv.height / k);
+    this.ctx.drawImage(p.page.image, p.x, p.y, p.w, p.h, x, y, p.w / k, p.h / k);
   }
 
   /** The fail line with its glow, on the screen's own pixels: blurring it in every frame costs a graphics chip dearly. */
-  private failGlow(): HTMLCanvasElement {
+  private failGlow(): Pic {
     const top = this.failTop();
-    return this.picture('fail', W, 2 * CELL, 1, (g) => { g.translate(0, -top); this.drawFailLine(true); });
+    return this.picture('fail', W, 2 * CELL, 1, (g) => { g.translate(0, -top); this.drawFailLine(); });
   }
   /** The top of that picture: a cell above the line, on a whole pixel. */
   private failTop(): number { return Math.floor((cellY(0) - CELL) * this.scale) / this.scale; }
-  private drawFailLine(glow: boolean): void {
+  private drawFailLine(): void {
     const g = this.ctx;
     g.save();
-    if (glow) { g.shadowColor = PAL.failLine; g.shadowBlur = px(24); }
+    g.shadowColor = PAL.failLine; g.shadowBlur = px(24);
     g.strokeStyle = PAL.failLine;
     g.lineWidth = px(7);
     g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
@@ -1287,8 +1277,7 @@ export class Renderer {
     // The bottom row is out of bounds; the fail line is its top edge (REQ-009): the only limit drawn.
     g.fillStyle = PAL.danger;
     g.fillRect(0, cellY(0), W, CELL);
-    if (this.fresh || this.noGlow) this.drawFailLine(!this.noGlow);
-    else this.stamp(this.failGlow(), 0, this.failTop(), 1);
+    this.stamp(this.failGlow(), 0, this.failTop(), 1);
 
     // Row-advance tween: draw the grid shifted up and ease down.
     this.advanceT = Math.max(0, this.advanceT - dt / 0.2);
@@ -1861,9 +1850,8 @@ export class Renderer {
 
   /** Steel: cold steel is a picture drawn once plus a picture of its sheen, since a frame can hold 60 of them (REQ-038); hot steel is drawn afresh. */
   private drawSteel(b: Block, x: number, y: number, s: number): void {
-    if ((b.heat ?? 0) > 0 || this.fresh) { this.drawSteelLive(b, x, y, s); return; }
-    const g = this.ctx;
-    g.drawImage(this.steelPicture(b.id % STEEL_GRAINS, b.slope, s), x, y, s, s);
+    if ((b.heat ?? 0) > 0) { this.drawSteelLive(b, x, y, s); return; }
+    this.stamp(this.steelPicture(b.id % STEEL_GRAINS, b.slope, s), x, y, 2);
     // A sheen sweeping across now and then, offset by position so neighbors don't flash together.
     const f = Math.floor(((sheenAt(this.time, x, y) - SHEEN_FROM) / (SHEEN_TO - SHEEN_FROM)) * SHEEN_FRAMES);
     if (f < 0 || f >= SHEEN_FRAMES) return;
@@ -1874,26 +1862,28 @@ export class Renderer {
     else this.drawSteelSquare(b, x, y, s, sheen);
   }
 
-  /** Run `fn` with the drawing going to `cv`, where one logical unit is `k` pixels. */
-  private into(cv: HTMLCanvasElement, k: number, fn: (g: CanvasRenderingContext2D) => void): void {
-    const was = this.ctx, g = cv.getContext('2d')!;
-    g.setTransform(k, 0, 0, k, 0, 0);
+  /** Run `fn` with the drawing going to a picture's place on its page, where one logical unit is `k` pixels. */
+  private into(p: Pic, k: number, fn: (g: CanvasRenderingContext2D) => void): void {
+    const was = this.ctx, g = p.page.canvas.getContext('2d')!;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip();
+    g.setTransform(k, 0, 0, k, p.x, p.y);
     this.ctx = g;
-    try { fn(g); } finally { this.ctx = was; }
+    try { fn(g); } finally { this.ctx = was; g.restore(); }
   }
 
   /** A cold steel block without its sheen, at twice the screen's size so that it stays sharp between pixels. */
-  private steelPicture(grain: number, slope: Block['slope'], s: number): HTMLCanvasElement {
+  private steelPicture(grain: number, slope: Block['slope'], s: number): Pic {
     return this.picture(`steel ${grain} ${slope ?? '-'} ${s}`, s, s, 2, () => this.drawSteelLive({ id: grain, heat: 0, slope }, 0, 0, s, false));
   }
 
   /** `frames` frames of something moving, in one square picture of `cols` by `cols` (a long strip could be wider than a tablet's graphics chip takes). Each is on whole pixels. */
-  private sheet(key: string, s: number, cols: number, paint: (g: CanvasRenderingContext2D, f: number) => void): HTMLCanvasElement {
+  private sheet(key: string, s: number, cols: number, paint: (g: CanvasRenderingContext2D, f: number) => void): Pic {
     const known = this.pics.get(key);
     if (known) return known;
-    const cv = document.createElement('canvas'), n = Math.max(1, Math.ceil(s * this.scale));
-    cv.width = cv.height = n * cols;
-    this.into(cv, n / s, (g) => {
+    const n = Math.max(1, Math.ceil(s * this.scale)), pic = this.pics.add(key, n * cols, n * cols);
+    this.into(pic, n / s, (g) => {
       for (let f = 0; f < cols * cols; f++) {
         g.save();
         g.translate((f % cols) * s, Math.floor(f / cols) * s);
@@ -1901,16 +1891,15 @@ export class Renderer {
         g.restore();
       }
     });
-    this.pics.set(key, cv);
-    return cv;
+    return pic;
   }
-  private stampFrame(sheet: HTMLCanvasElement, cols: number, f: number, x: number, y: number, s: number): void {
-    const n = sheet.width / cols;
-    this.ctx.drawImage(sheet, (f % cols) * n, Math.floor(f / cols) * n, n, n, x, y, s, s);
+  private stampFrame(p: Pic, cols: number, f: number, x: number, y: number, s: number): void {
+    const n = p.w / cols;
+    this.ctx.drawImage(p.page.image, p.x + (f % cols) * n, p.y + Math.floor(f / cols) * n, n, n, x, y, s, s);
   }
 
   /** Every frame of the sheen, cut to the block's shape. */
-  private sheenSheet(slope: number | undefined, s: number): HTMLCanvasElement {
+  private sheenSheet(slope: number | undefined, s: number): Pic {
     return this.sheet(`sheen ${slope ?? '-'} ${s}`, s, SHEEN_COLS, (g, f) => {
       if (slope !== undefined) { const [r, a, c] = slopeCorners(0, 0, s, slope); g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.closePath(); g.clip(); }
       g.beginPath(); g.roundRect(0, 0, s, s, px(10)); g.clip();
@@ -2495,12 +2484,10 @@ export class Renderer {
   private drawFuseLine(cell: FuseLine, grid: (Cell | null)[][], r: number, c: number, x0: number, y0: number): void {
     const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2, mask = fuseArms(grid, r, c);
     if (cell.lit === undefined) {
-      if (this.fresh) { this.drawFusePlate(x0, y0); this.drawCord(x0, y0, mask, 1, false); }
-      else this.stamp(this.fusePicture(mask), x0, y0, 2);
+      this.stamp(this.fusePicture(mask), x0, y0, 2);
       return;
     }
-    if (this.fresh) this.drawFusePlate(x0, y0);
-    else this.stamp(this.picture('fuse plate', CELL, CELL, 2, () => this.drawFusePlate(0, 0)), x0, y0, 2);
+    this.stamp(this.picture('fuse plate', CELL, CELL, 2, () => this.drawFusePlate(0, 0)), x0, y0, 2);
     this.drawCord(x0, y0, mask, cell.lit / SPARK_STEPS, true); // a lit cell burns down from full to nothing over SPARK_STEPS
     const flick = 0.75 + 0.25 * Math.sin(this.time * 40 + r * 3 + c);
     const glow = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.45);
@@ -2513,7 +2500,7 @@ export class Renderer {
     g.beginPath(); g.arc(cx, cy, px(4), 0, Math.PI * 2); g.fill();
   }
   /** An unlit fuse line cell with its cord toward the sides in `mask`. */
-  private fusePicture(mask: number): HTMLCanvasElement {
+  private fusePicture(mask: number): Pic {
     return this.picture(`fuse ${mask}`, CELL, CELL, 2, () => { this.drawFusePlate(0, 0); this.drawCord(0, 0, mask, 1, false); });
   }
   private drawFusePlate(x0: number, y0: number): void {
@@ -2556,7 +2543,7 @@ export class Renderer {
     this.turns.set(cell.id, now);
     const cx = x0 + CELL / 2, cy = y0 + CELL / 2, h = CELL / 2 - px(4), phase = (this.time * 1.6) % 1;
     // A tile that isn't turning is copied from its direction's sheet: a clip for each was most of what such a level cost (REQ-038).
-    if (now === target && !this.fresh) this.stampFrame(this.channelSheet(cell.dir), LANE_COLS, Math.floor(phase * LANE_COLS * LANE_COLS), x0, y0, CELL);
+    if (now === target) this.stampFrame(this.channelSheet(cell.dir), LANE_COLS, Math.floor(phase * LANE_COLS * LANE_COLS), x0, y0, CELL);
     else this.drawLane(x0, y0, now, phase);
     if (cell.alt !== undefined) {
       // A splitter (REQ-135): a small hollow arrowhead at the edge where the ball after next goes.
@@ -2571,7 +2558,7 @@ export class Renderer {
   }
 
   /** Every frame of a channel tile's drifting chevrons, for one of the eight directions. */
-  private channelSheet(dir: number): HTMLCanvasElement {
+  private channelSheet(dir: number): Pic {
     const d = ((dir % 8) + 8) % 8;
     return this.sheet(`channel ${d}`, CELL, LANE_COLS, (_, f) => this.drawLane(0, 0, (d * Math.PI) / 4, (f + 0.5) / (LANE_COLS * LANE_COLS)));
   }
@@ -2794,8 +2781,7 @@ export class Renderer {
     g.fillStyle = 'rgba(150,160,185,0.5)';
     for (const rx of [r0 + px(10), r1 - px(10)]) { g.beginPath(); g.arc(rx, 0, px(7), 0, Math.PI * 2); g.fill(); }
     // The body is a picture drawn once (REQ-038): on a tablet its clip and stripes cost more than all the rest.
-    if (this.fresh) { g.save(); g.translate(x, y); this.drawBeamBody(0, 0, wd, h); g.restore(); }
-    else this.stamp(this.beamPicture(wd, h), x, y, 2);
+    this.stamp(this.beamPicture(wd, h), x, y, 2);
     // Chevrons showing the direction of travel.
     if (dir) {
       g.strokeStyle = 'rgba(255,255,255,0.85)';
@@ -2808,7 +2794,7 @@ export class Renderer {
     }
   }
 
-  private beamPicture(wd: number, h: number): HTMLCanvasElement { return this.picture(`beam ${wd} ${h}`, wd, h, 2, () => this.drawBeamBody(0, 0, wd, h)); }
+  private beamPicture(wd: number, h: number): Pic { return this.picture(`beam ${wd} ${h}`, wd, h, 2, () => this.drawBeamBody(0, 0, wd, h)); }
 
   /** A beam's metal, stripes, end caps, and rivets, with its top left corner at (x, y). */
   private drawBeamBody(x: number, y: number, wd: number, h: number): void {
