@@ -178,6 +178,14 @@ const PLUMAGE: Record<BirdKind | 'blue' | 'starling' | 'gull', { body: string; h
   magpie: { body: '#2f5fc4', head: '#3a3f58', belly: '#ffffff', far: '#262b40', near: '#f1f4fb', beak: '#8a90a6', eye: '#ffffff' },
 };
 
+/** A channel tile's frames: this many squared, over the 0.6 s its chevrons take to repeat. */
+const LANE_COLS = 6;
+/** The sides a fuse line can run on to, in the order of `fuseArms`' bits: up, down, left, right on the screen. */
+const FUSE_SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
+/** Which sides of a fuse line cell have another one, as bits. Row numbers grow upward and screen y downward: the cell drawn above is row r + 1. */
+const fuseArms = (grid: (Cell | null)[][], r: number, c: number): number =>
+  FUSE_SIDES.reduce((m, [dx, dy], k) => m | (grid[r - dy]?.[c + dx]?.t === 'fuseLine' ? 1 << k : 0), 0);
+
 /** Cold steel's pictures: how many grains there are, and the frames of the sheen between two places on its way over a block. */
 const STEEL_GRAINS = 8, SHEEN_COLS = 8, SHEEN_FRAMES = SHEEN_COLS * SHEEN_COLS, SHEEN_FROM = -0.3, SHEEN_TO = 1.3;
 /** How far the sheen is over a steel block at (x, y); outside SHEEN_FROM..SHEEN_TO it isn't on it. */
@@ -232,10 +240,12 @@ export class Renderer {
   private backLive: HTMLCanvasElement[] | null = null;
   private backFail: HTMLCanvasElement | null = null;
   private backKey = '';
-  /** Cold steel drawn ahead of time, by look and size (see `drawSteel`). */
-  private steelPics = new Map<string, HTMLCanvasElement>();
-  /** Draw steel and moving walls afresh in every frame, as before they had pictures: only for the benchmark to compare (REQ-151). */
-  freshSteel = false;
+  /** Things drawn once and then copied (DES-013), by look: see `picture`. All are for the present scale. */
+  private pics = new Map<string, HTMLCanvasElement>();
+  /** For the benchmark only (REQ-151): draw everything that has a picture afresh in every frame; leave out the red line's glow; leave out the darkness. */
+  fresh = false;
+  noGlow = false;
+  noDark = false;
   /** Midnight darkness and lights (REQ-070). */
   private midnight = new Midnight();
 
@@ -256,8 +266,9 @@ export class Renderer {
     this.canvas.style.height = `${cssH}px`;
     this.canvas.width = Math.floor(cssW * dpr);
     this.canvas.height = Math.floor(cssH * dpr);
-    this.scale = (cssW * dpr) / LOGICAL_W;
-    this.steelPics.clear();
+    const scale = (cssW * dpr) / LOGICAL_W;
+    if (scale !== this.scale) this.pics.clear();
+    this.scale = scale;
   }
 
   /** The current frame as an image (the effects viewer's thumbnails). */
@@ -286,10 +297,61 @@ export class Renderer {
     this.slides = [];
     this.shake = 0;
     this.advanceT = 0;
-    this.midnight.reset(w.level.midnight ?? false);
+    this.midnight.reset(!this.noDark && (w.level.midnight ?? false));
     this.fireflies = [];
     this.spots.clear();
     this.coin = !!w.level.coin;
+    this.prepare(w);
+  }
+
+  /** Make the pictures a level needs before its first shot, so that none is made while balls fly (REQ-038). */
+  private prepare(w: World): void {
+    if (this.fresh) return;
+    const s = CELL - 2 * CELL_INSET;
+    this.failGlow();
+    for (const grid of [w.grid, ...(w.back ? [w.back.grid] : [])]) grid.forEach((row, r) => row.forEach((c, k) => {
+      if (c?.t === 'channel') this.channelSheet(c.dir);
+      else if (c?.t === 'fuseLine') this.fusePicture(fuseArms(grid, r, k));
+      else if (c?.t === 'block') for (const b of [c, c.other]) if (b && (b.kind === 'steel' || b.steel)) { this.steelPicture(b.id % STEEL_GRAINS, b.slope, s); this.sheenSheet(b.slope, s); }
+    }));
+    for (const m of [...w.walls, ...(w.back?.walls ?? [])]) this.beamPicture(m.len * CELL - 2 * CELL_INSET, s);
+    // A browser may put off drawing a picture until it is used. The next frame paints over this.
+    this.ctx.save();
+    for (const cv of this.pics.values()) this.ctx.drawImage(cv, 0, 0, 1, 1);
+    this.ctx.restore();
+  }
+
+  /** The picture kept under `key`, or a new one, w × h logical units at `over` times the screen's sharpness, painted by `paint`. */
+  private picture(key: string, w: number, h: number, over: number, paint: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+    const known = this.pics.get(key);
+    if (known) return known;
+    const cv = document.createElement('canvas'), k = this.scale * over;
+    cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k));
+    this.into(cv, k, paint);
+    this.pics.set(key, cv);
+    return cv;
+  }
+  /** Copy a picture made by `picture` with its top left corner at (x, y). */
+  private stamp(cv: HTMLCanvasElement, x: number, y: number, over: number): void {
+    const k = this.scale * over;
+    this.ctx.drawImage(cv, x, y, cv.width / k, cv.height / k);
+  }
+
+  /** The fail line with its glow, on the screen's own pixels: blurring it in every frame costs a graphics chip dearly. */
+  private failGlow(): HTMLCanvasElement {
+    const top = this.failTop();
+    return this.picture('fail', W, 2 * CELL, 1, (g) => { g.translate(0, -top); this.drawFailLine(true); });
+  }
+  /** The top of that picture: a cell above the line, on a whole pixel. */
+  private failTop(): number { return Math.floor((cellY(0) - CELL) * this.scale) / this.scale; }
+  private drawFailLine(glow: boolean): void {
+    const g = this.ctx;
+    g.save();
+    if (glow) { g.shadowColor = PAL.failLine; g.shadowBlur = px(24); }
+    g.strokeStyle = PAL.failLine;
+    g.lineWidth = px(7);
+    g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
+    g.restore();
   }
 
   // Effect primitives, called from the effect registry (DES-022, src/app/fx.ts).
@@ -1225,13 +1287,8 @@ export class Renderer {
     // The bottom row is out of bounds; the fail line is its top edge (REQ-009): the only limit drawn.
     g.fillStyle = PAL.danger;
     g.fillRect(0, cellY(0), W, CELL);
-    g.save();
-    g.shadowColor = PAL.failLine;
-    g.shadowBlur = px(24);
-    g.strokeStyle = PAL.failLine;
-    g.lineWidth = px(7);
-    g.beginPath(); g.moveTo(0, cellY(0)); g.lineTo(W, cellY(0)); g.stroke();
-    g.restore();
+    if (this.fresh || this.noGlow) this.drawFailLine(!this.noGlow);
+    else this.stamp(this.failGlow(), 0, this.failTop(), 1);
 
     // Row-advance tween: draw the grid shifted up and ease down.
     this.advanceT = Math.max(0, this.advanceT - dt / 0.2);
@@ -1804,14 +1861,13 @@ export class Renderer {
 
   /** Steel: cold steel is a picture drawn once plus a picture of its sheen, since a frame can hold 60 of them (REQ-038); hot steel is drawn afresh. */
   private drawSteel(b: Block, x: number, y: number, s: number): void {
-    if ((b.heat ?? 0) > 0 || this.freshSteel) { this.drawSteelLive(b, x, y, s); return; }
+    if ((b.heat ?? 0) > 0 || this.fresh) { this.drawSteelLive(b, x, y, s); return; }
     const g = this.ctx;
     g.drawImage(this.steelPicture(b.id % STEEL_GRAINS, b.slope, s), x, y, s, s);
     // A sheen sweeping across now and then, offset by position so neighbors don't flash together.
     const f = Math.floor(((sheenAt(this.time, x, y) - SHEEN_FROM) / (SHEEN_TO - SHEEN_FROM)) * SHEEN_FRAMES);
     if (f < 0 || f >= SHEEN_FRAMES) return;
-    const sheet = this.sheenSheet(b.slope, s), n = sheet.width / SHEEN_COLS;
-    g.drawImage(sheet, (f % SHEEN_COLS) * n, Math.floor(f / SHEEN_COLS) * n, n, n, x, y, s, s);
+    this.stampFrame(this.sheenSheet(b.slope, s), SHEEN_COLS, f, x, y, s);
   }
   private drawSteelLive(b: Pick<Block, 'id' | 'heat' | 'slope'>, x: number, y: number, s: number, sheen = true): void {
     if (b.slope !== undefined) this.drawAngledSteel(b, x, y, s, b.slope, sheen);
@@ -1828,32 +1884,38 @@ export class Renderer {
 
   /** A cold steel block without its sheen, at twice the screen's size so that it stays sharp between pixels. */
   private steelPicture(grain: number, slope: Block['slope'], s: number): HTMLCanvasElement {
-    const key = `${grain} ${slope ?? '-'} ${s} ${this.scale}`, known = this.steelPics.get(key);
-    if (known) return known;
-    const cv = document.createElement('canvas'), n = cv.width = cv.height = Math.max(1, Math.ceil(s * this.scale * 2));
-    this.into(cv, n / s, () => this.drawSteelLive({ id: grain, heat: 0, slope }, 0, 0, s, false));
-    this.steelPics.set(key, cv);
-    return cv;
+    return this.picture(`steel ${grain} ${slope ?? '-'} ${s}`, s, s, 2, () => this.drawSteelLive({ id: grain, heat: 0, slope }, 0, 0, s, false));
   }
 
-  /** Every frame of the sheen in one square picture (a long strip could be wider than a tablet's GPU takes), cut to the block's shape. */
-  private sheenSheet(slope: number | undefined, s: number): HTMLCanvasElement {
-    const key = `sheen ${slope ?? '-'} ${s} ${this.scale}`, known = this.steelPics.get(key);
+  /** `frames` frames of something moving, in one square picture of `cols` by `cols` (a long strip could be wider than a tablet's graphics chip takes). Each is on whole pixels. */
+  private sheet(key: string, s: number, cols: number, paint: (g: CanvasRenderingContext2D, f: number) => void): HTMLCanvasElement {
+    const known = this.pics.get(key);
     if (known) return known;
     const cv = document.createElement('canvas'), n = Math.max(1, Math.ceil(s * this.scale));
-    cv.width = cv.height = n * SHEEN_COLS;
+    cv.width = cv.height = n * cols;
     this.into(cv, n / s, (g) => {
-      for (let f = 0; f < SHEEN_FRAMES; f++) {
+      for (let f = 0; f < cols * cols; f++) {
         g.save();
-        g.translate((f % SHEEN_COLS) * s, Math.floor(f / SHEEN_COLS) * s);
-        if (slope !== undefined) { const [r, a, c] = slopeCorners(0, 0, s, slope); g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.closePath(); g.clip(); }
-        g.beginPath(); g.roundRect(0, 0, s, s, px(10)); g.clip();
-        this.sheen(SHEEN_FROM + ((f + 0.5) / SHEEN_FRAMES) * (SHEEN_TO - SHEEN_FROM), 0, 0, s);
+        g.translate((f % cols) * s, Math.floor(f / cols) * s);
+        paint(g, f);
         g.restore();
       }
     });
-    this.steelPics.set(key, cv);
+    this.pics.set(key, cv);
     return cv;
+  }
+  private stampFrame(sheet: HTMLCanvasElement, cols: number, f: number, x: number, y: number, s: number): void {
+    const n = sheet.width / cols;
+    this.ctx.drawImage(sheet, (f % cols) * n, Math.floor(f / cols) * n, n, n, x, y, s, s);
+  }
+
+  /** Every frame of the sheen, cut to the block's shape. */
+  private sheenSheet(slope: number | undefined, s: number): HTMLCanvasElement {
+    return this.sheet(`sheen ${slope ?? '-'} ${s}`, s, SHEEN_COLS, (g, f) => {
+      if (slope !== undefined) { const [r, a, c] = slopeCorners(0, 0, s, slope); g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.closePath(); g.clip(); }
+      g.beginPath(); g.roundRect(0, 0, s, s, px(10)); g.clip();
+      this.sheen(SHEEN_FROM + ((f + 0.5) / SHEEN_FRAMES) * (SHEEN_TO - SHEEN_FROM), 0, 0, s);
+    });
   }
 
   /** The sheen's band across a block, `u` of the way over it. */
@@ -2431,43 +2493,54 @@ export class Renderer {
    */
   /** A fuse line (REQ-124): a steel plate with a cord in a groove, joined to its neighbors; a lit cell shows the spark eating along it. */
   private drawFuseLine(cell: FuseLine, grid: (Cell | null)[][], r: number, c: number, x0: number, y0: number): void {
-    const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2;
-    const plate = g.createLinearGradient(x0, y0, x0, y0 + CELL);
+    const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2, mask = fuseArms(grid, r, c);
+    if (cell.lit === undefined) {
+      if (this.fresh) { this.drawFusePlate(x0, y0); this.drawCord(x0, y0, mask, 1, false); }
+      else this.stamp(this.fusePicture(mask), x0, y0, 2);
+      return;
+    }
+    if (this.fresh) this.drawFusePlate(x0, y0);
+    else this.stamp(this.picture('fuse plate', CELL, CELL, 2, () => this.drawFusePlate(0, 0)), x0, y0, 2);
+    this.drawCord(x0, y0, mask, cell.lit / SPARK_STEPS, true); // a lit cell burns down from full to nothing over SPARK_STEPS
+    const flick = 0.75 + 0.25 * Math.sin(this.time * 40 + r * 3 + c);
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.45);
+    glow.addColorStop(0, `rgba(255,240,180,${0.95 * flick})`);
+    glow.addColorStop(0.35, `rgba(255,170,60,${0.6 * flick})`);
+    glow.addColorStop(1, 'rgba(255,120,30,0)');
+    g.fillStyle = glow;
+    g.beginPath(); g.arc(cx, cy, CELL * 0.45, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff6d8';
+    g.beginPath(); g.arc(cx, cy, px(4), 0, Math.PI * 2); g.fill();
+  }
+  /** An unlit fuse line cell with its cord toward the sides in `mask`. */
+  private fusePicture(mask: number): HTMLCanvasElement {
+    return this.picture(`fuse ${mask}`, CELL, CELL, 2, () => { this.drawFusePlate(0, 0); this.drawCord(0, 0, mask, 1, false); });
+  }
+  private drawFusePlate(x0: number, y0: number): void {
+    const g = this.ctx, plate = g.createLinearGradient(x0, y0, x0, y0 + CELL);
     plate.addColorStop(0, '#8a919f'); plate.addColorStop(1, '#5c6370');
     g.fillStyle = plate;
     g.beginPath(); g.roundRect(x0 + CELL_INSET, y0 + CELL_INSET, CELL - 2 * CELL_INSET, CELL - 2 * CELL_INSET, px(4)); g.fill();
-    // Row numbers grow upward and screen y downward: the cell drawn above is row r + 1.
-    const dirs = ([[0, -1, r + 1, c], [0, 1, r - 1, c], [-1, 0, r, c - 1], [1, 0, r, c + 1]] as const)
-      .filter(([, , nr, nc]) => grid[nr]?.[nc]?.t === 'fuseLine');
-    const arms = dirs.length ? dirs.map(([dx, dy]) => [dx, dy] as const) : [[-1, 0], [1, 0]] as const;
-    const reach = dirs.length ? CELL / 2 : CELL * 0.3;
-    // How much of the cell is left: a lit cell burns down from full to nothing over SPARK_STEPS.
-    const left = cell.lit === undefined ? 1 : cell.lit / SPARK_STEPS;
+  }
+  /** The cord from the middle toward each side in `mask` (or a short loose one), `left` of it still unburned. */
+  private drawCord(x0: number, y0: number, mask: number, left: number, lit: boolean): void {
+    const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2;
+    const arms = mask ? FUSE_SIDES.filter((_, k) => mask & (1 << k)) : [[-1, 0], [1, 0]] as const, reach = mask ? CELL / 2 : CELL * 0.3;
     g.save();
     g.lineCap = 'round';
-    for (const [w, col] of [[px(11), 'rgba(20,12,6,0.85)'], [px(7), cell.lit === undefined ? '#b98a4e' : '#6b4a2a']] as const) {
+    for (const [w, col] of [[px(11), 'rgba(20,12,6,0.85)'], [px(7), lit ? '#6b4a2a' : '#b98a4e']] as const) {
       g.strokeStyle = col; g.lineWidth = w;
       g.beginPath();
       for (const [dx, dy] of arms) { g.moveTo(cx, cy); g.lineTo(cx + dx * reach * left, cy + dy * reach * left); }
       g.stroke();
     }
-    if (cell.lit === undefined) {
+    if (!lit) {
       // Twist marks, so it reads as a cord.
       g.strokeStyle = 'rgba(70,45,20,0.8)'; g.lineWidth = px(1.5);
       for (const [dx, dy] of arms) for (const t of [0.3, 0.7]) {
         const x = cx + dx * reach * t, y = cy + dy * reach * t;
         g.beginPath(); g.moveTo(x - dy * px(3) - dx * px(2), y - dx * px(3) - dy * px(2)); g.lineTo(x + dy * px(3) + dx * px(2), y + dx * px(3) + dy * px(2)); g.stroke();
       }
-    } else {
-      const flick = 0.75 + 0.25 * Math.sin(this.time * 40 + r * 3 + c);
-      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, CELL * 0.45);
-      glow.addColorStop(0, `rgba(255,240,180,${0.95 * flick})`);
-      glow.addColorStop(0.35, `rgba(255,170,60,${0.6 * flick})`);
-      glow.addColorStop(1, 'rgba(255,120,30,0)');
-      g.fillStyle = glow;
-      g.beginPath(); g.arc(cx, cy, CELL * 0.45, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fff6d8';
-      g.beginPath(); g.arc(cx, cy, px(4), 0, Math.PI * 2); g.fill();
     }
     g.restore();
   }
@@ -2481,7 +2554,31 @@ export class Renderer {
     if (d < -Math.PI) d += Math.PI * 2;
     const now = Math.abs(d) < 1e-3 ? target : shown + d * Math.min(1, this.frameDt * 12);
     this.turns.set(cell.id, now);
-    const cx = x0 + CELL / 2, cy = y0 + CELL / 2, h = CELL / 2 - px(4);
+    const cx = x0 + CELL / 2, cy = y0 + CELL / 2, h = CELL / 2 - px(4), phase = (this.time * 1.6) % 1;
+    // A tile that isn't turning is copied from its direction's sheet: a clip for each was most of what such a level cost (REQ-038).
+    if (now === target && !this.fresh) this.stampFrame(this.channelSheet(cell.dir), LANE_COLS, Math.floor(phase * LANE_COLS * LANE_COLS), x0, y0, CELL);
+    else this.drawLane(x0, y0, now, phase);
+    if (cell.alt !== undefined) {
+      // A splitter (REQ-135): a small hollow arrowhead at the edge where the ball after next goes.
+      const a = (cell.alt * Math.PI) / 4, ux = Math.sin(a), uy = -Math.cos(a), r = h * 0.72, tx = cx + ux * r, ty = cy + uy * r;
+      g.save();
+      g.strokeStyle = 'rgba(170,255,238,0.7)'; g.lineWidth = px(4); g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(tx + ux * px(7), ty + uy * px(7)); g.lineTo(tx - ux * px(5) - uy * px(9), ty - uy * px(5) + ux * px(9));
+      g.lineTo(tx - ux * px(5) + uy * px(9), ty - uy * px(5) - ux * px(9)); g.closePath(); g.stroke();
+      g.restore();
+    }
+    if (cell.ch) this.badge(cx, cy, cell.ch);
+  }
+
+  /** Every frame of a channel tile's drifting chevrons, for one of the eight directions. */
+  private channelSheet(dir: number): HTMLCanvasElement {
+    const d = ((dir % 8) + 8) % 8;
+    return this.sheet(`channel ${d}`, CELL, LANE_COLS, (_, f) => this.drawLane(0, 0, (d * Math.PI) / 4, (f + 0.5) / (LANE_COLS * LANE_COLS)));
+  }
+
+  /** A channel tile pointing `now` radians clockwise from up, its chevrons `phase` (0..1) of the way to the next one's place. */
+  private drawLane(x0: number, y0: number, now: number, phase: number): void {
+    const g = this.ctx, cx = x0 + CELL / 2, cy = y0 + CELL / 2, h = CELL / 2 - px(4);
     g.save();
     g.fillStyle = 'rgba(30,150,135,0.28)';
     g.strokeStyle = 'rgba(80,230,205,0.75)';
@@ -2496,7 +2593,7 @@ export class Renderer {
     g.strokeStyle = 'rgba(80,230,205,0.6)';
     g.lineWidth = px(3);
     g.beginPath(); g.moveTo(-px(14), -CELL); g.lineTo(-px(14), CELL); g.moveTo(px(14), -CELL); g.lineTo(px(14), CELL); g.stroke();
-    const step = CELL * 0.34, phase = (this.time * 1.6) % 1;
+    const step = CELL * 0.34;
     g.lineWidth = px(5);
     for (let i = -2; i <= 2; i++) {
       const y = -(i + phase) * step;
@@ -2506,16 +2603,6 @@ export class Renderer {
       g.beginPath(); g.moveTo(-px(7), y + px(8)); g.lineTo(0, y - px(4)); g.lineTo(px(7), y + px(8)); g.stroke();
     }
     g.restore();
-    if (cell.alt !== undefined) {
-      // A splitter (REQ-135): a small hollow arrowhead at the edge where the ball after next goes.
-      const a = (cell.alt * Math.PI) / 4, ux = Math.sin(a), uy = -Math.cos(a), r = h * 0.72, tx = cx + ux * r, ty = cy + uy * r;
-      g.save();
-      g.strokeStyle = 'rgba(170,255,238,0.7)'; g.lineWidth = px(4); g.lineJoin = 'round';
-      g.beginPath(); g.moveTo(tx + ux * px(7), ty + uy * px(7)); g.lineTo(tx - ux * px(5) - uy * px(9), ty - uy * px(5) + ux * px(9));
-      g.lineTo(tx - ux * px(5) + uy * px(9), ty - uy * px(5) - ux * px(9)); g.closePath(); g.stroke();
-      g.restore();
-    }
-    if (cell.ch) this.badge(cx, cy, cell.ch);
   }
 
   /** A rotating block, eased toward its current 45° step (REQ-059). */
@@ -2707,16 +2794,8 @@ export class Renderer {
     g.fillStyle = 'rgba(150,160,185,0.5)';
     for (const rx of [r0 + px(10), r1 - px(10)]) { g.beginPath(); g.arc(rx, 0, px(7), 0, Math.PI * 2); g.fill(); }
     // The body is a picture drawn once (REQ-038): on a tablet its clip and stripes cost more than all the rest.
-    const key = `beam ${wd} ${this.scale}`, k = this.scale * 2;
-    let pic = this.steelPics.get(key);
-    if (this.freshSteel) { g.save(); g.translate(x, y); this.drawBeamBody(0, 0, wd, h); g.restore(); }
-    else if (!pic) {
-      pic = document.createElement('canvas');
-      pic.width = Math.max(1, Math.ceil(wd * k)); pic.height = Math.max(1, Math.ceil(h * k));
-      this.into(pic, k, () => this.drawBeamBody(0, 0, wd, h));
-      this.steelPics.set(key, pic);
-    }
-    if (pic && !this.freshSteel) g.drawImage(pic, x, y, pic.width / k, pic.height / k);
+    if (this.fresh) { g.save(); g.translate(x, y); this.drawBeamBody(0, 0, wd, h); g.restore(); }
+    else this.stamp(this.beamPicture(wd, h), x, y, 2);
     // Chevrons showing the direction of travel.
     if (dir) {
       g.strokeStyle = 'rgba(255,255,255,0.85)';
@@ -2728,6 +2807,8 @@ export class Renderer {
       }
     }
   }
+
+  private beamPicture(wd: number, h: number): HTMLCanvasElement { return this.picture(`beam ${wd} ${h}`, wd, h, 2, () => this.drawBeamBody(0, 0, wd, h)); }
 
   /** A beam's metal, stripes, end caps, and rivets, with its top left corner at (x, y). */
   private drawBeamBody(x: number, y: number, wd: number, h: number): void {

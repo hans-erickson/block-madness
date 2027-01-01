@@ -55,7 +55,9 @@ export interface ShotReport {
 export interface BenchScene {
   name: string;
   /** Playing its shot in real time. */
-  play: { fps: number; missed: number; gap: Spread; script: Spread };
+  play: { fps: number; missed: number; gap: Spread; script: Spread;
+    /** The parts of `script`: the simulation, starting effects, and drawing commands. Absent in the first reports. */
+    sim?: Spread; effects?: number; draw?: Spread };
   /** Milliseconds to draw the scene once, the graphics chip's share included, for each way of drawing, measured in turns. */
   cost: Record<string, { ms: number; runs: number[]; script: number }>;
 }

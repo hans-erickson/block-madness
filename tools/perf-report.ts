@@ -30,7 +30,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const r = JSON.parse(readFileSync(join(dir, f), 'utf8')) as BenchReport;
       if (!mine(r.device)) continue;
       console.log(`\n${f}: ${r.device.name ?? r.device.id}, ${r.device.canvas.join('x')}, ${r.hz} Hz, code ${r.code}, drift ${r.drift}${r.hidden ? ', HIDDEN' : ''}\n  ${r.device.gpu}`);
-      for (const s of r.scenes) console.log(`  ${s.name.padEnd(26)} play ${s.play.fps.toFixed(0)} fps, ${(100 * s.play.missed).toFixed(0)}% missed;  ${Object.entries(s.cost).map(([k, c]) => `${k} ${c.ms} ms (${c.runs.join(', ')}; commands ${c.script})`).join(';  ')}`);
+      for (const s of r.scenes) console.log(`  ${s.name.padEnd(26)} play ${s.play.fps.toFixed(0)} fps, ${(100 * s.play.missed).toFixed(0)}% missed, longest ${s.play.gap.max.toFixed(0)} ms, code ${s.play.script.mean} ms${s.play.sim ? ` (sim ${s.play.sim.mean}, effects ${s.play.effects}, draw ${s.play.draw!.mean})` : ''};  ${Object.entries(s.cost).map(([k, c]) => `${k} ${c.ms} ms (${c.runs.join(', ')}; commands ${c.script})`).join(';  ')}`);
     }
   } else {
     const shots = files.filter((x) => x.endsWith('.jsonl')).slice(-Number(opt('days') ?? 1000)).flatMap((f) => readFileSync(join(dir, f), 'utf8').trim().split('\n').flatMap((l) => { try { return [JSON.parse(l) as ShotReport]; } catch { return []; } }));

@@ -28,7 +28,7 @@ Options (before the mode, in any order):
 Performance (with the development tools on):
   Each shot's frame times are saved in snapshots/perf/. Add to the page's address:
     ?device=Tablet  name this browser in the reports; it remembers the name
-    ?bench          run the benchmark, about a minute and a half
+    ?bench          run the benchmark, about two minutes
   Read them with: ./build.sh npx tsx tools/perf-report.ts [--bench] [--device NAME] [--level N]
 
 Environment:

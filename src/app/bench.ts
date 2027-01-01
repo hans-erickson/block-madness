@@ -3,12 +3,12 @@
 import scenesJson from '../levels/bench/scenes.json';
 import { loadLevel } from '../sim/level';
 import { fire, step } from '../sim/sim';
-import type { World } from '../sim/types';
+import type { GameEvent, World } from '../sim/types';
 import { createWorld } from '../sim/world';
 import { AudioFx } from './audio';
 import { playEffects } from './fx';
 import { FixedStepper } from './loop';
-import { codeVersion, device, FrameMeter, sceneOf, sendReport } from './perf';
+import { codeVersion, device, FrameMeter, sendReport } from './perf';
 import { spread, type BenchReport, type BenchScene } from './perf-data';
 import { Renderer, type Overlay } from './render/renderer';
 import { el } from './ui/screens';
@@ -16,7 +16,9 @@ import { el } from './ui/screens';
 /** The ways of drawing to compare; the first is the game's own. Each run sets up a new renderer. */
 export const WAYS: Record<string, (r: Renderer) => void> = {
   now: () => {},
-  'steel afresh': (r) => { r.freshSteel = true; },
+  afresh: (r) => { r.fresh = true; }, // nothing copied from pictures, as it once was
+  'no glow': (r) => { r.noGlow = true; },
+  'no dark': (r) => { r.noDark = true; },
 };
 const SCENES = scenesJson as unknown as { name: string; dir: [number, number]; level: unknown }[];
 const OVERLAY: Overlay = { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: false, showFps: null };
@@ -45,7 +47,7 @@ export class Bench {
 
   async run(): Promise<void> {
     const code = await codeVersion(), scenes = this.quick ? SCENES.slice(0, 2) : SCENES, out: BenchScene[] = [];
-    this.say('Benchmark: keep this page in front for about a minute and a half.');
+    this.say('Benchmark: keep this page in front for about two minutes.');
     for (let i = 0, last = await frame(); i < 90; i++) { const t = await frame(); this.meter.seen(t - last); last = t; } // the screen's own rate
     let drift = 1;
     for (const [i, s] of scenes.entries()) {
@@ -55,7 +57,7 @@ export class Bench {
       const held = createWorld(loadLevel(s.level));
       fire(held, { x: s.dir[0], y: s.dir[1] });
       for (let k = 0; k < HOLD && held.phase === 'flying'; k++) step(held);
-      const names = Object.keys(WAYS).filter((n) => n === 'now' || sceneOf(held).steel > 0), cost: BenchScene['cost'] = {};
+      const names = Object.keys(WAYS).filter((n) => n !== 'no dark' || !!held.level.midnight), cost: BenchScene['cost'] = {};
       const times: Record<string, number> = {}, runs: Record<string, number[]> = {}, scripts: Record<string, number[]> = {};
       // There and back (A B B A), so that a device slowing down hurts every way alike.
       for (const n of [...names, ...[...names].reverse()]) {
@@ -92,20 +94,25 @@ export class Bench {
   /** Play the shot in real time, as the game does. */
   private async play(w: World, dir: [number, number]): Promise<BenchScene['play']> {
     const r = this.renderer(w, WAYS.now), stepper = new FixedStepper(), end = this.quick ? 120 : PLAY;
+    for (let i = 0; i < 30; i++) { await frame(); r.draw(w, OVERLAY, 1 / 60); } // as while the player aims
     fire(w, { x: dir[0], y: dir[1] });
     let last = await frame();
     while (w.phase === 'flying' && w.time < end && !document.hidden) {
       const t = await frame(), gap = t - last, t0 = performance.now();
       last = t;
       this.meter.seen(gap);
-      for (let n = stepper.steps(gap / 1000); n > 0 && w.phase === 'flying'; n--) { const ev = step(w); if (ev.length) playEffects(r, this.audio, ev); }
+      // As in the game: every step first, then the effects of all of them.
+      const evs: GameEvent[] = [];
+      for (let n = stepper.steps(gap / 1000); n > 0 && w.phase === 'flying'; n--) evs.push(...step(w));
+      const ts = performance.now();
+      playEffects(r, this.audio, evs);
       const t1 = performance.now();
       r.draw(w, OVERLAY, gap / 1000);
       const t2 = performance.now();
-      this.meter.flying(gap, t1 - t0, t2 - t1, t2 - t0, 1, w.time, w.balls.length);
+      this.meter.flying(gap, ts - t0, t2 - t1, t2 - t0, 1, w.time, w.balls.length);
     }
     const m = this.meter.take();
-    return { fps: m.fps, missed: m.missed, gap: m.gap, script: m.script };
+    return { fps: m.fps, missed: m.missed, gap: m.gap, script: m.script, sim: m.sim, effects: Math.max(0, round(m.script.mean - m.sim.mean - m.draw.mean)), draw: m.draw };
   }
 
   /**
@@ -148,9 +155,10 @@ export function benchText(r: BenchReport): string {
   return [
     `${r.device.name ?? r.device.id}, ${r.device.canvas.join(' × ')}, ${r.hz} Hz, code ${r.code ?? '?'}`,
     r.device.gpu ?? 'graphics chip not named', '',
-    `${'Scene'.padEnd(w)}${cell('fps in play')}${cell('missed')}${ways.map((n) => cell(n)).join('')}`,
-    ...r.scenes.map((s) => `${s.name.padEnd(w)}${cell(s.play.fps.toFixed(0))}${cell(`${Math.round(s.play.missed * 100)}%`)}${ways.map((n) => cell(s.cost[n] ? `${s.cost[n].ms.toFixed(1)} ms` : '')).join('')}`),
-    '', `ms: to draw the scene once; a frame at ${r.hz} Hz has ${(1000 / r.hz).toFixed(1)} ms.`,
+    `${'Scene'.padEnd(w)}${cell('fps in play')}${cell('missed')}${cell('longest gap')}${cell('our code')}${ways.map((n) => cell(n)).join('')}`,
+    ...r.scenes.map((s) => `${s.name.padEnd(w)}${cell(s.play.fps.toFixed(0))}${cell(`${Math.round(s.play.missed * 100)}%`)}${cell(`${s.play.gap.max.toFixed(0)} ms`)}${cell(`${s.play.script.mean.toFixed(1)} ms`)}${ways.map((n) => cell(s.cost[n] ? `${s.cost[n].ms.toFixed(1)} ms` : '')).join('')}`),
+    '', 'Our code, in play: simulation + effects + drawing commands', ...r.scenes.map((s) => `${s.name.padEnd(w)}  ${s.play.sim?.mean.toFixed(1)} + ${s.play.effects?.toFixed(1)} + ${s.play.draw?.mean.toFixed(1)} ms`),
+    '', `now, afresh, ...: to draw the scene once; a frame at ${r.hz} Hz has ${(1000 / r.hz).toFixed(1)} ms.`,
     `The first scene at the end took ${r.drift.toFixed(2)} times what it took at the start.`,
     ...(r.hidden ? ['The page was hidden at some point: run it again.'] : []),
   ].join('\n');

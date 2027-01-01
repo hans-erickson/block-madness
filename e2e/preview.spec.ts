@@ -68,8 +68,9 @@ test('the benchmark measures its scenes, shows them, and sends them (REQ-151)', 
   await expect(out).toContainText('Saved: snapshots/perf/x.json');
   expect(got).toHaveLength(1);
   const [plain, steel] = got[0].scenes;
-  expect(Object.keys(plain.cost)).toEqual(['now']);
-  expect(Object.keys(steel.cost)).toEqual(['now', 'steel afresh']);
+  expect(Object.keys(plain.cost)).toEqual(['now', 'afresh', 'no glow']);
+  expect(Object.keys(steel.cost)).toEqual(['now', 'afresh', 'no glow']);
   expect(steel.cost.now.ms).toBeGreaterThan(0);
-  expect(steel.cost['steel afresh'].script).toBeGreaterThan(steel.cost.now.script);
+  expect(steel.play.sim.mean + steel.play.effects + steel.play.draw.mean).toBeCloseTo(steel.play.script.mean, 1);
+  expect(steel.cost.afresh.script).toBeGreaterThan(steel.cost.now.script);
 });
