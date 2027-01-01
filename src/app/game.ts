@@ -19,6 +19,8 @@ import { MADNESS_NAME, combinedMadnessText, madnessText } from './madness';
 import { GEMS_NEEDED, Hud, Overlay, comingSoon, el, levelSelect, noteScreen, pauseScreen, snapshotScreen, resultScreen, titleScreen, WatchBar, watchRate, watchRateLabel, type Nav } from './ui/screens';
 import type { SnapshotItem } from './snapshot-list';
 import { DEV_TOOLS } from './devtools';
+import { FrameMeter, PERF, codeVersion, device, sceneOf, sendReport } from './perf';
+import type { ShotReport } from './perf-data';
 import { Replay } from './replay';
 import { hashWorld } from '../sim/hash';
 
@@ -63,6 +65,9 @@ export class Game {
   private lastT = 0;
   private fps: number | null;
   private frames: number[] = [];
+  /** Frame times for the performance reports (REQ-150), and what the shot being timed began with. */
+  private meter = PERF ? new FrameMeter() : null;
+  private timed: Pick<ShotReport, 'set' | 'levelNo' | 'levelId' | 'levelName' | 'shot' | 'scene'> | null = null;
   private nav: Nav;
   /** Number of points in the drawn aim preview (0 = none); read by e2e tests. */
   lastPreviewLength = 0;
@@ -87,6 +92,7 @@ export class Game {
     this.store = new Store(undefined, set?.storeKey);
     const params = new URLSearchParams(location.search);
     this.fps = params.has('fps') ? 0 : null;
+    if (PERF) void codeVersion(); // asked now, before the files can change
     // `&midnight=1` (or `=0`) turns Midnight on (or off) for any level while testing (REQ-070).
     const mid = params.get('midnight');
     this.midnightOverride = mid === null ? null : mid !== '0';
@@ -177,12 +183,25 @@ export class Game {
   /** The number shown for the set's nth level (REQ-064). */
   private num(n: number): number { return this.set?.numbers?.[n - 1] ?? n; }
 
+  /** Send the timed shot's numbers, if it lasted long enough to say anything (REQ-150). */
+  private reportShot(ended: boolean): void {
+    const m = this.meter, about = this.timed;
+    this.timed = null;
+    if (!m || !about) return;
+    const numbers = m.take();
+    if (numbers.frames < 30) return;
+    const created = new Date().toISOString(), dev = device(this.canvas);
+    void codeVersion().then((code) => sendReport({ format: 'block-madness-perf', version: 1, created, code, device: dev, ...about, ended, ...numbers }));
+  }
+
   private showTitle(): void {
+    this.reportShot(false);
     this.endReplay();
     this.world = null;
     titleScreen(this.overlay, this.nav, this.store.muted, this.set?.title, this.store.money());
   }
   private showLevels(): void {
+    this.reportShot(false);
     this.endReplay();
     this.stepper.paused = false;
     levelSelect(this.overlay, this.nav, this.levels, (n) => !!this.set?.allUnlocked || unlockedAt(this.store, this.levels.map((L) => L.id), n), (n) => this.store.best(this.levels[n - 1].id), this.set?.title, this.set?.chapters,
@@ -199,6 +218,7 @@ export class Game {
     // A gem collected before shows as a coin (REQ-074); a snapshot brings its own level.
     const base = !custom && n > 0 && this.store.gem(base0.id) ? { ...base0, coin: true } : base0;
     const L = this.midnightOverride === null ? base : { ...base, midnight: this.midnightOverride };
+    this.reportShot(false);
     this.endReplay();
     this.levelNo = n;
     this.level = L;
@@ -230,6 +250,10 @@ export class Game {
     if (!w || !a.dir) return;
     let ev: GameEvent[] = [];
     const dir = { x: a.dir.x, y: a.dir.y };
+    if (this.meter && w.phase === 'aiming') {
+      const L = this.levelNo > 0 ? this.levels[this.levelNo - 1] : null;
+      this.timed = { set: this.set?.title ?? 'Campaign', levelNo: this.num(this.levelNo), levelId: L?.id ?? null, levelName: w.level.name, shot: w.shot, scene: sceneOf(w) };
+    }
     if (w.phase === 'aiming') { this.inputs.push({ t: w.time, kind: 'fire', dir }); ev = fire(w, a.dir); }
     else if (canFireMutual(w)) { this.inputs.push({ t: w.time, kind: 'mutual', dir }); ev = fireMutual(w, a.dir); }
     this.showToast('');
@@ -474,7 +498,9 @@ export class Game {
   }
 
   private frame(t: number): void {
+    const meter = this.meter, t0 = meter ? performance.now() : 0;
     const dt = this.lastT ? (t - this.lastT) / 1000 : 0;
+    meter?.seen(dt * 1000);
     this.lastT = t;
     if (this.fps !== null && dt > 0) {
       this.frames.push(dt);
@@ -504,6 +530,7 @@ export class Game {
         const n = w.phase === 'flying' ? this.stepper.steps(dt) : 0;
         for (let i = 0; i < n && w.phase === 'flying'; i++) ev.push(...step(w));
       }
+      const t1 = meter ? performance.now() : 0, speed = this.stepper.speed, timing = !!meter && !!this.timed && wasFlying && !r && !this.stepper.paused;
       this.handle(ev);
       if (wasFlying && w.phase !== 'flying') {
         // Blocks broken in madness volleys are paid at the end of each shot (REQ-082).
@@ -532,10 +559,16 @@ export class Game {
       const twins = preview && aimDir ? twinAims(w, aimDir) : [];
       const cw = w; // narrowed, for the closure
       const mirrorPreview = twins.length ? twins.map((t) => ({ pts: previewPath(t.behind ? { ...cw, flipped: !cw.flipped } : cw, t.dir, 2, 900, t.start), behind: t.behind })) : null;
+      const t2 = meter ? performance.now() : 0;
       this.renderer.draw(w, {
         preview, mirrorPreview, aiming: r ? !!preview : this.aim !== null, cancel: !r && this.aim !== null && !this.aim.dir, aimingMutual: !r && mutual && this.aim !== null,
         mutualHeld: w.mutual.held, showFps: this.fps,
       }, sdt);
+      if (timing) {
+        const t3 = performance.now();
+        meter!.flying(dt * 1000, t1 - t0, t3 - t2, t3 - t0, speed, w.time, w.balls.length);
+        if (w.phase !== 'flying') this.reportShot(true);
+      }
     }
     requestAnimationFrame((tt) => this.frame(tt));
   }

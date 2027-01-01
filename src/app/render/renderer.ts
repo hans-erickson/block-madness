@@ -234,6 +234,8 @@ export class Renderer {
   private backKey = '';
   /** Cold steel drawn ahead of time, by look and size (see `drawSteel`). */
   private steelPics = new Map<string, HTMLCanvasElement>();
+  /** Draw steel and moving walls afresh in every frame, as before they had pictures: only for the benchmark to compare (REQ-151). */
+  freshSteel = false;
   /** Midnight darkness and lights (REQ-070). */
   private midnight = new Midnight();
 
@@ -1802,7 +1804,7 @@ export class Renderer {
 
   /** Steel: cold steel is a picture drawn once plus a picture of its sheen, since a frame can hold 60 of them (REQ-038); hot steel is drawn afresh. */
   private drawSteel(b: Block, x: number, y: number, s: number): void {
-    if ((b.heat ?? 0) > 0) { this.drawSteelLive(b, x, y, s); return; }
+    if ((b.heat ?? 0) > 0 || this.freshSteel) { this.drawSteelLive(b, x, y, s); return; }
     const g = this.ctx;
     g.drawImage(this.steelPicture(b.id % STEEL_GRAINS, b.slope, s), x, y, s, s);
     // A sheen sweeping across now and then, offset by position so neighbors don't flash together.
@@ -2707,13 +2709,14 @@ export class Renderer {
     // The body is a picture drawn once (REQ-038): on a tablet its clip and stripes cost more than all the rest.
     const key = `beam ${wd} ${this.scale}`, k = this.scale * 2;
     let pic = this.steelPics.get(key);
-    if (!pic) {
+    if (this.freshSteel) { g.save(); g.translate(x, y); this.drawBeamBody(0, 0, wd, h); g.restore(); }
+    else if (!pic) {
       pic = document.createElement('canvas');
       pic.width = Math.max(1, Math.ceil(wd * k)); pic.height = Math.max(1, Math.ceil(h * k));
       this.into(pic, k, () => this.drawBeamBody(0, 0, wd, h));
       this.steelPics.set(key, pic);
     }
-    g.drawImage(pic, x, y, pic.width / k, pic.height / k);
+    if (pic && !this.freshSteel) g.drawImage(pic, x, y, pic.width / k, pic.height / k);
     // Chevrons showing the direction of travel.
     if (dir) {
       g.strokeStyle = 'rgba(255,255,255,0.85)';

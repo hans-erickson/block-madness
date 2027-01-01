@@ -1,11 +1,15 @@
 import './app/ui/style.css';
+import { DEV_TOOLS } from './app/devtools';
 import { Game } from './app/game';
 
 const root = document.getElementById('app');
 if (root) {
   // The effects viewer (REQ-053) exists only in a dev server started with `./run.sh fx`. Vite replaces
   // the env constant at build time, so a normal build drops this branch and the viewer module.
-  if (import.meta.env.VITE_FX === '1') {
+  if (import.meta.env.DEV && DEV_TOOLS && new URLSearchParams(location.search).has('bench')) {
+    // The benchmark (REQ-151), in any mode of a dev server with the development tools on: `?bench`.
+    void import('./app/bench').then(({ Bench }) => { void new Bench(root).run(); });
+  } else if (import.meta.env.VITE_FX === '1') {
     void import('./app/fx-viewer').then(({ FxViewer }) => {
       (window as unknown as { __fx: unknown }).__fx = new FxViewer(root);
     });

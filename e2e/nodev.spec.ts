@@ -17,3 +17,13 @@ test('with the development tools off, S, N, the buttons, and ?snapshot= do nothi
   await page.waitForTimeout(500);
   await expect(page.getByText(/snapshot/i)).toHaveCount(0);
 });
+
+test('without the development tools there are no performance reports and no benchmark (REQ-150, REQ-151)', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('__perf')) asked.push(r.url()); });
+  await page.goto('/?perf&bench');
+  await expect(page.getByTestId('play')).toBeVisible();
+  await page.goto('/?perf&level=1');
+  await expect(page.locator('.hud')).toContainText('Shot 1');
+  expect(asked).toEqual([]);
+});

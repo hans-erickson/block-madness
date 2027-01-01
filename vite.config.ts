@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { fileStamp, fxNoteText, noteText, type FxNote, type NoteSource } from './src/app/note-text';
+import { perfFile } from './src/app/perf-data';
 import { snapshotItem, sortItems, type SnapshotItem } from './src/app/snapshot-list';
 
 /** Answer 400 when a request's body lacks something, instead of letting the error stop the dev server. */
@@ -15,6 +16,7 @@ function guard(send: (code: number, body: unknown) => void, run: () => void): vo
  * GET /__snapshot/<name> returns a saved one (`?snapshot=<name>`); GET /__snapshot lists them, with what the
  * pause screen's browser shows of each (REQ-119), from snapshots/ and snapshots/done/. POST /__note saves a note written in the
  * effects viewer as snapshots/<time>-fx-<entry>.txt, with no snapshot (its entries are staged the same every time).
+ * POST /__perf files a performance report in snapshots/perf/ (REQ-150, REQ-151); GET /__perf tells the code's version.
  */
 function snapshots(): Plugin {
   const dir = join(import.meta.dirname, 'snapshots');
@@ -41,6 +43,25 @@ function snapshots(): Plugin {
           for (let k = 2; existsSync(join(dir, file)); k++) file = `${when}-fx-${id}-${k}.txt`;
           writeFileSync(join(dir, file), fxNoteText(n as FxNote));
           send(200, { name: file });
+        }));
+      });
+      server.middlewares.use('/__perf', (req, res) => {
+        const send = (code: number, body: unknown) => {
+          res.statusCode = code;
+          res.setHeader('content-type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        if (req.method === 'GET') return send(200, { code: codeVersion() });
+        if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
+        let body = '';
+        req.on('data', (c: Buffer) => { if (body.length < 1_000_000) body += c; });
+        req.on('end', () => guard(send, () => {
+          const f = perfFile(body, fileStamp());
+          if (!f) return send(400, { error: 'not a report' });
+          const pdir = join(dir, 'perf');
+          mkdirSync(pdir, { recursive: true });
+          (f.append ? appendFileSync : writeFileSync)(join(pdir, f.file), f.text);
+          send(200, { name: f.file });
         }));
       });
       // Level editor drafts (REQ-136, DES-073): GET /__level lists snapshots/levels/, GET /__level/<name> returns one, and
@@ -113,6 +134,19 @@ function snapshots(): Plugin {
       });
     },
   };
+}
+
+/** The commit checked out, with a + when something in src/ was saved after it; null without git. Read from .git, since the container has no git. */
+function codeVersion(): string | null {
+  const root = import.meta.dirname, git = join(root, '.git');
+  try {
+    const head = readFileSync(join(git, 'HEAD'), 'utf8').trim(), ref = /^ref: (.+)$/.exec(head)?.[1];
+    const id = !ref ? head : existsSync(join(git, ref)) ? readFileSync(join(git, ref), 'utf8').trim()
+      : readFileSync(join(git, 'packed-refs'), 'utf8').split('\n').find((l) => l.endsWith(` ${ref}`))!.split(' ')[0];
+    const at = statSync(join(git, 'logs', 'HEAD')).mtimeMs;
+    const edited = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' }).some((f) => statSync(join(root, 'src', f)).mtimeMs > at);
+    return id.slice(0, 7) + (edited ? '+' : '');
+  } catch { return null; }
 }
 
 /** Every snapshot in snapshots/ and snapshots/done/, newest first (REQ-119); a file that can't be read is left out. */
