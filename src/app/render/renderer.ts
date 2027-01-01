@@ -324,7 +324,7 @@ export class Renderer {
   /** Copy a picture made by `picture` with its top left corner at (x, y). */
   private stamp(p: Pic, x: number, y: number, over: number): void {
     const k = this.scale * over;
-    this.ctx.drawImage(p.page.image, p.x, p.y, p.w, p.h, x, y, p.w / k, p.h / k);
+    this.ctx.drawImage(p.page.canvas, p.x, p.y, p.w, p.h, x, y, p.w / k, p.h / k);
   }
 
   /** The fail line with its glow, on the screen's own pixels: blurring it in every frame costs a graphics chip dearly. */
@@ -1895,7 +1895,7 @@ export class Renderer {
   }
   private stampFrame(p: Pic, cols: number, f: number, x: number, y: number, s: number): void {
     const n = p.w / cols;
-    this.ctx.drawImage(p.page.image, p.x + (f % cols) * n, p.y + Math.floor(f / cols) * n, n, n, x, y, s, s);
+    this.ctx.drawImage(p.page.canvas, p.x + (f % cols) * n, p.y + Math.floor(f / cols) * n, n, n, x, y, s, s);
   }
 
   /** Every frame of the sheen, cut to the block's shape. */

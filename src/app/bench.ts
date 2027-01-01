@@ -16,8 +16,7 @@ import { el } from './ui/screens';
 /** The ways of drawing to compare; the first is the game's own. Each run sets up a new renderer. */
 export const WAYS: Record<string, (r: Renderer) => void> = {
   now: () => {},
-  pages: (r) => { r.pics.packing = 'pages'; },
-  separate: (r) => { r.pics.packing = 'separate'; },
+  separate: (r) => { r.pics.separate = true; },
 };
 const SCENES = scenesJson as unknown as { name: string; dir: [number, number]; level: unknown }[];
 const OVERLAY: Overlay = { preview: null, aiming: false, cancel: false, aimingMutual: false, mutualHeld: false, showFps: null };
@@ -47,7 +46,7 @@ export class Bench {
 
   async run(): Promise<void> {
     const code = await codeVersion(), scenes = this.quick ? SCENES.slice(0, 2) : SCENES, out: BenchScene[] = [];
-    this.say('Benchmark: keep this page in front for about two minutes.');
+    this.say('Benchmark: keep this page in front for about a minute and a half.');
     for (let i = 0, last = await frame(); i < 90; i++) { const t = await frame(); this.meter.seen(t - last); last = t; } // the screen's own rate
     let drift = 1;
     for (const [i, s] of scenes.entries()) {
@@ -161,7 +160,7 @@ export function benchText(r: BenchReport): string {
     ...r.scenes.map((s) => `${s.name.padEnd(w)}${ways.map((n) => cell(s.plays?.[n] ? `${s.plays[n].script.mean.toFixed(1)} ms` : '')).join('')}`),
     '', `${'To draw it once'.padEnd(w)}${ways.map(cell).join('')}`,
     ...r.scenes.map((s) => `${s.name.padEnd(w)}${ways.map((n) => cell(s.cost[n] ? `${s.cost[n].ms.toFixed(1)} ms` : '')).join('')}`),
-    '', 'now: pictures packed on pages, as bitmaps; pages: the pages as canvases; separate: a canvas each.',
+    '', 'now: pictures packed on pages; separate: a canvas for each.',
     `The first scene at the end took ${r.drift.toFixed(2)} times what it took at the start.`,
     ...(r.hidden ? ['The page was hidden at some point: run it again.'] : []),
   ].join('\n');

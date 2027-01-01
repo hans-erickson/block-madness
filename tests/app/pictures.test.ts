@@ -1,15 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Pictures, type Pic } from '../../src/app/render/pictures';
 
-const settle = () => new Promise((r) => setTimeout(r, 0));
-
 describe('pictures drawn once (REQ-038)', () => {
-  let made: { close: ReturnType<typeof vi.fn> }[];
-  beforeEach(() => {
-    made = [];
-    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0 }) });
-    vi.stubGlobal('createImageBitmap', async () => { const b = { close: vi.fn() }; made.push(b); return b; });
-  });
+  beforeEach(() => { vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0 }) }); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('packs pictures of all sizes without overlap and inside their pages', () => {
@@ -26,33 +19,18 @@ describe('pictures drawn once (REQ-038)', () => {
     const a = new Pictures().add('wide', 3000, 90);
     expect(a.page.canvas.width).toBe(3000);
   });
-  it('turns a page into one bitmap after the last picture, and goes back to the canvas when one is added', async () => {
+  it('forgets everything when cleared, and frees its pages', () => {
     const p = new Pictures(), a = p.add('a', 50, 50);
-    p.add('b', 50, 50);
-    expect(a.page.image).toBe(a.page.canvas);
-    await settle();
-    expect(made).toHaveLength(1);
-    expect(a.page.image).toBe(made[0]);
-    p.add('c', 50, 50);
-    expect(a.page.image).toBe(a.page.canvas); // the bitmap lacks the new one
-    expect(made[0].close).toHaveBeenCalled();
-    await settle();
-    expect(a.page.image).toBe(made[1]);
-  });
-  it('drops a bitmap that comes after everything was cleared', async () => {
-    const p = new Pictures(), a = p.add('a', 50, 50);
-    await Promise.resolve();
+    expect(p.get('a')).toBe(a);
     p.clear();
-    await settle();
     expect(p.get('a')).toBeUndefined();
-    expect(a.page.image).toBe(a.page.canvas);
+    expect(a.page.canvas.width).toBe(0);
   });
-  it('can keep a canvas for each picture, to compare', async () => {
+  it('can keep a canvas for each picture, to compare', () => {
     const p = new Pictures();
-    p.packing = 'separate';
+    p.separate = true;
     const a = p.add('a', 50, 40), b = p.add('b', 50, 40);
-    await settle();
     expect(a.page).not.toBe(b.page);
-    expect([a.page.canvas.width, a.page.canvas.height, made.length]).toEqual([50, 40, 0]);
+    expect([a.page.canvas.width, a.page.canvas.height]).toEqual([50, 40]);
   });
 });
