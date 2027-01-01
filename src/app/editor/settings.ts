@@ -14,7 +14,7 @@ const FLAGS: Record<string, string> = {
   'easy-gem': 'The gem comes by luck', 'gem-sight': 'The gem is in plain sight', 'rare-madness': 'Madness seldom comes', 'lone-chain': 'Chain blocks with no chain',
 };
 /** Fields the editor shows or that belong to the format's bookkeeping; any other is listed as kept. */
-const KNOWN = ['name', 'seed', 'volley', 'madness', 'stars', 'hint', 'idea', 'meter', 'midnight', 'owls', 'bombBlast', 'chainDamage', 'seal', 'cross', 'refill', 'refillBack', 'intro', 'handStars', 'waive', 'walls', 'paddles', 'birds', 'spiders', 'webs'];
+const KNOWN = ['name', 'seed', 'volley', 'madness', 'stars', 'hint', 'idea', 'meter', 'midnight', 'owls', 'bombBlast', 'chainDamage', 'seal', 'locked', 'cross', 'refill', 'refillBack', 'intro', 'handStars', 'waive', 'walls', 'paddles', 'birds', 'spiders', 'webs'];
 export const keptFields = (d: Draft): string[] => Object.keys(d.rest).filter((k) => !KNOWN.includes(k));
 
 const kinds = (d: Draft): MadnessKind[] => [d.rest.madness ?? 'mitosis'].flat().map((k: string) => (['rotating', 'cycle'].includes(k) ? 'myriad' : k)) as MadnessKind[];
@@ -50,6 +50,7 @@ export function sections(d: Draft): Section[] {
     }] },
     ...(effects.length ? [{ id: 'effects', title: 'Pieces on this level', fields: effects }] : []),
     { id: 'tornado', title: 'Tornado', folded: true, about: 'The tornado comes for balls trapped where they can do nothing.', fields: [
+      { key: 'locked', label: 'Skips locked rooms', type: 'toggle', hint: 'It sets no ball down in a room that can\'t be reached from below yet.' },
       { key: 'seal', label: 'Seals emptied rooms', type: 'toggle', hint: 'It fills the gates into an empty room with rubble, so no ball gets back in.' },
       ...(d.b ? [{ key: 'cross', label: 'Way to the other board', type: 'choice' as const, options: [{ value: '', label: 'The usual' }, { value: 'side', label: 'Around the side' }, { value: 'tunnel', label: 'Through a tunnel' }, { value: 'drop', label: 'Drops the balls into a tunnel' }] }] : []),
     ] },
@@ -78,7 +79,7 @@ export function getSetting(d: Draft, key: string): Value {
     case 'midnight': return o.midnight === true ? 'on' : o.midnight || '';
     case 'bombBlast': return o.bombBlast ?? 5;
     case 'chainDamage': return o.chainDamage ?? 3;
-    case 'seal': case 'owls': case 'intro': return o[key] === true;
+    case 'seal': case 'locked': case 'owls': case 'intro': return o[key] === true;
     case 'volley': case 'seed': return o[key] ?? 1;
   }
   if (key.startsWith('waive:')) return o.waive?.[key.slice(6)] !== undefined;

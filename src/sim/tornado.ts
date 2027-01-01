@@ -1,6 +1,7 @@
 // The tornado (REQ-079, REQ-099, DES-041): it rescues balls trapped where they can do nothing. It sweeps in from
 // the nearer side, gathers the trapped ball and other long-idle balls, carries them to a spot that can
 // see a breakable block, and flings them out in pseudo-random directions before it dissipates.
+import { paddleAt } from './paddles';
 import { joinFlock, summonFlock } from './flock';
 import { cellAt, centerX, centerY, neighbors, rowLength } from './hex';
 import { PI, dir, rotate, sq } from './math';
@@ -145,13 +146,35 @@ function sees(w: World, x0: number, y0: number, r: number, c: number): boolean {
 }
 
 /**
+ * The cells no ball can reach from below yet (REQ-154), on a level whose rooms have to be opened in order. Open doors and raised or
+ * lowered paddles let the search through; a one-way gate never does.
+ */
+function lockedRooms(w: World): Set<number> {
+  const STEP = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // right, down, left, up, as in paddles.ts
+  const bars = new Set<number>();
+  for (const p of w.paddles ?? []) { const [dr, dc] = STEP[(p.from + (p.on ? p.turn : 0) + 4) % 4]; for (let i = 0; i < p.len; i++) bars.add(key(p.row + dr * i, p.col + dc * i)); }
+  const free = (r: number, c: number): boolean => { const g = w.grid[r]?.[c]; return (!g || g.t === 'pickup' || g.t === 'laser' || g.t === 'channel' || (g.t === 'door' && !!g.open)) && !bars.has(key(r, c)) && (paddleAt(w, r, c) || !wallOccupies(w, r, c)); }; // of a paddle's sweep, only the bar is in the way
+  const reached = new Set<number>(), stack: [number, number][] = [];
+  for (let c = 0; c < COLS; c++) stack.push([0, c]);
+  while (stack.length) {
+    const [r, c] = stack.pop()!;
+    if (r < 0 || c < 0 || r >= VISIBLE_ROWS || c >= COLS || reached.has(key(r, c)) || !free(r, c)) continue;
+    reached.add(key(r, c));
+    stack.push(...neighbors(w, r, c));
+  }
+  const out = new Set<number>();
+  for (let r = 0; r < VISIBLE_ROWS; r++) for (let c = 0; c < COLS; c++) if (!reached.has(key(r, c))) out.add(key(r, c));
+  return out;
+}
+
+/**
  * The cells of every closed room with a gem on its edge (REQ-079): a rescue sets no ball down there, since the way in is what the
  * player has to find. A flood fill from the free cells beside each gem; every object is an edge, and so is a door, open or not.
  * A gem that can be reached from below the grid through free cells has no room.
  */
 export function gemRooms(w: World): Set<number> {
   const free = (r: number, c: number): boolean => { const t = w.grid[r]?.[c]?.t; return (!t || t === 'pickup' || t === 'laser') && !wallOccupies(w, r, c); };
-  const closed = new Set<number>(), seen = new Set<number>();
+  const closed = w.level.locked ? lockedRooms(w) : new Set<number>(), seen = new Set<number>();
   const rows = Math.min(VISIBLE_ROWS, w.grid.length);
   for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) {
     const gem = w.grid[r][c];

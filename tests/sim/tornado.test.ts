@@ -252,3 +252,20 @@ describe("a gem's closed room is no place to be set down (REQ-079, REQ-143)", ()
     expect(inRoom(w).length).toBeGreaterThan(0);
   });
 });
+
+describe('a level with locked rooms (REQ-154)', () => {
+  const rows = (door: string) => ['9 . . . . . . . . # # # # # .', '. . . . . . . . . # 9 . . # .', '. . . . . . . . . # . . . # .', `. . . . . . . . . # # ${door} # # .`, '. . . . . S1 . . . . . . . . .'];
+  const inRoom = (door: string, locked: boolean) => releaseSpots(board(rows(door), { lowestRow: 11, ...(locked ? { locked: true } : {}) }), 0, { x: X(1), y: cellY(3) }, 0).filter((s) => s.x > X(9) && s.x < X(13) && s.y < cellY(12) && s.y > cellY(15)).length;
+  it('no rescue sets a ball down in a room until its door opens; one-way gates never count as a way in', () => {
+    expect(inRoom('D@1', true)).toBe(0);
+    expect(inRoom('d@1', true)).toBeGreaterThan(0);
+    expect(inRoom('D@1', false)).toBeGreaterThan(0);
+  });
+  it('a trap door locks the room above it until it swings', () => {
+    const w = board(['9 . . # . . . . . . . . . . .', '. . . # . . . . . . . . . . .', '. . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . .', '. . . . . . . . . . . . . . .', '. . . . . S1 . . . . . . . . .'], { lowestRow: 14, locked: true, paddles: [{ row: 17, col: 3, len: 4, from: 'left', to: 'down', ch: '1' }] });
+    const spots = () => releaseSpots(w, 0, { x: X(12), y: cellY(3) }, 0).filter((s) => s.x < X(3) && s.y < cellY(17)).length;
+    expect(spots()).toBe(0);
+    w.paddles![0].on = true;
+    expect(spots()).toBeGreaterThan(0);
+  });
+});

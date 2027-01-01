@@ -310,7 +310,7 @@ export class Renderer {
       else if (c?.t === 'fuseLine') this.fusePicture(fuseArms(grid, r, k));
       else if (c?.t === 'block') for (const b of [c, c.other]) if (b && (b.kind === 'steel' || b.steel)) { this.steelPicture(b.id % STEEL_GRAINS, b.slope, s); this.sheenSheet(b.slope, s); }
     }));
-    for (const m of [...w.walls, ...(w.back?.walls ?? [])]) this.beamPicture(m.len * CELL - 2 * CELL_INSET, s);
+    for (const m of [...w.walls, ...(w.back?.walls ?? [])]) this.beamPicture(m.len * CELL - 2 * CELL_INSET, s, (m.axis === 'h' || m.axis === 'v') && m.min === m.max);
   }
 
   /** The picture kept under `key`, or a new one, w × h logical units at `over` times the screen's sharpness, painted by `paint`. */
@@ -2774,6 +2774,7 @@ export class Renderer {
   private drawBeam(bx: number, len: number, r0: number, r1: number, dir: number): void {
     const g = this.ctx;
     const wd = len - 2 * CELL_INSET, x = bx + CELL_INSET, h = CELL - 2 * CELL_INSET, y = -h / 2;
+    if (r1 > r0 && r1 - r0 <= len) { this.stamp(this.beamPicture(wd, h, true), x, y, 2); return; } // it can't move: bolted plate, with no rail or stripes
     // Rail showing the range of travel.
     g.strokeStyle = 'rgba(150,160,185,0.35)';
     g.lineWidth = px(6);
@@ -2794,16 +2795,25 @@ export class Renderer {
     }
   }
 
-  private beamPicture(wd: number, h: number): Pic { return this.picture(`beam ${wd} ${h}`, wd, h, 2, () => this.drawBeamBody(0, 0, wd, h)); }
+  private beamPicture(wd: number, h: number, plate = false): Pic { return this.picture(`beam ${wd} ${h}${plate ? ' plate' : ''}`, wd, h, 2, () => this.drawBeamBody(0, 0, wd, h, plate)); }
 
   /** A beam's metal, stripes, end caps, and rivets, with its top left corner at (x, y). */
-  private drawBeamBody(x: number, y: number, wd: number, h: number): void {
+  private drawBeamBody(x: number, y: number, wd: number, h: number, plate = false): void {
     const g = this.ctx;
     // Beam body with a metallic gradient.
     const grad = g.createLinearGradient(0, y, 0, y + h);
     grad.addColorStop(0, '#c9d0de'); grad.addColorStop(0.5, '#7d869b'); grad.addColorStop(1, '#4b5264');
     g.fillStyle = grad;
     g.beginPath(); g.roundRect(x, y, wd, h, px(10)); g.fill();
+    if (plate) {
+      g.strokeStyle = 'rgba(30,34,46,0.55)'; g.lineWidth = px(4);
+      g.beginPath(); g.roundRect(x + px(8), y + px(8), wd - px(16), h - px(16), px(6)); g.stroke();
+      for (const ry of [y + px(20), y + h - px(20)]) for (let rx = x + px(22); rx < x + wd - px(10); rx += CELL / 2) {
+        g.fillStyle = '#353a48'; g.beginPath(); g.arc(rx, ry, px(6), 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#dfe4ee'; g.beginPath(); g.arc(rx - px(1), ry - px(1), px(3.5), 0, Math.PI * 2); g.fill();
+      }
+      return;
+    }
     // Hazard stripes along both long bands.
     g.save();
     g.beginPath(); g.rect(x + px(14), y + px(6), wd - px(28), px(18)); g.rect(x + px(14), y + h - px(24), wd - px(28), px(18)); g.clip();

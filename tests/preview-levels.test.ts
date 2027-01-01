@@ -159,9 +159,20 @@ describe('concept preview levels (REQ-064)', () => {
     const L = named('Rube Goldberg'), steps = ['paddle', 'push', 'fuseLit', 'keyDone'];
     const order = (ev: GameEvent[]) => [...new Set(ev.map((e) => e.type as string).filter((t) => steps.includes(t)))];
     let whole = 0;
-    sweep(L, (ev) => { const o = order(ev); expect(o).toEqual(steps.slice(0, o.length)); return false; });
-    for (let deg = 29.5; deg <= 34; deg += 0.1) { const got: GameEvent[] = []; watch(createWorld(L), deg, (ev) => got.push(...ev)); const o = order(got); expect(o).toEqual(steps.slice(0, o.length)); if (o.length === 4) whole++; }
-    expect(whole).toBeGreaterThanOrEqual(1);
+    sweep(L, (ev) => { const o = order(ev); expect(o).toEqual(steps.slice(0, o.length)); if (o.length === 4) whole++; return false; });
+    for (let deg = 151; deg < 170; deg += 1) { const got: GameEvent[] = []; watch(createWorld(L), deg, (ev) => got.push(...ev)); if (order(got).length === 4) whole++; }
+    expect(whole).toBeGreaterThanOrEqual(2);
+    // An aim that shoves the plug is worth repeating: at least half of them go on to light the fuse within five shots.
+    let plug = 0, lit = 0;
+    for (let deg = 10; deg <= 170; deg += 4) {
+      const w = createWorld(L), got: GameEvent[] = [];
+      for (let n = 0; n < 5 && w.phase === 'aiming'; n++) watch(w, deg, (ev) => got.push(...ev));
+      const o = order(got);
+      if (o.includes('push')) plug++;
+      if (o.includes('fuseLit')) lit++;
+    }
+    expect(plug).toBeGreaterThanOrEqual(6); // of 41
+    expect(lit / plug).toBeGreaterThanOrEqual(0.5);
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'paddle'))).toBeGreaterThanOrEqual(25); // of 81
   }, 90_000);
   it('Crown Jewels: only the timer opens the last door, and only once both other locks are open (REQ-153)', () => {

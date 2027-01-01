@@ -472,6 +472,8 @@ export interface Level {
   refillBack?: Token[];
   /** The tornado seals emptied rooms with rubble (REQ-091). */
   seal?: boolean;
+  /** Rescues set no ball down in a room that can't be reached from below yet (REQ-154). */
+  locked?: boolean;
   /** Names the tornado's way to the other board (REQ-099). Unset: drops into a tunnel, or around the side without one. */
   cross?: TornadoCross;
   /** Who comes for trapped balls instead of the tornado (REQ-143). `birds`: starlings, or now and then seagulls. */
