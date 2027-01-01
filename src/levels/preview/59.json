@@ -1,0 +1,80 @@
+{
+  "id": "p59",
+  "name": "Haunted House",
+  "seed": 2059,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "volley": 19,
+  "meter": 0.12,
+  "lowestRow": 9,
+  "midnight": true,
+  "rescue": "bats",
+  "madness": [
+    "moonlight",
+    "mirror"
+  ],
+  "rows": [
+    ". O . . . . ◢ # # # ◣ . . O .",
+    ". . . . . . # 15 o15 15 # . . . .",
+    ". . O . . . # 15 . 15 # . O . .",
+    ". . ◢ v # v # . . . # v # ◣ .",
+    ". # 15 15 15 . . . . . 15 15 o15 # .",
+    ". # 15 15 15 . . . . . . 15 15 # .",
+    ". # o15 15 . 15 . . . . 15 . 15 # .",
+    ". # # # . # # . . # # . # # .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "15 15 . . . o15 . . . . . . 15 15 15"
+  ],
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 13,
+      "col": 4,
+      "len": 1,
+      "dir": "right"
+    },
+    {
+      "axis": "creep",
+      "row": 13,
+      "col": 11,
+      "len": 1,
+      "dir": "left"
+    }
+  ],
+  "birds": [
+    {
+      "row": 11,
+      "col": 3
+    },
+    {
+      "row": 19,
+      "col": 12,
+      "dir": "left"
+    }
+  ],
+  "spiders": [
+    {
+      "atShot": 1,
+      "col": 8,
+      "type": "standard",
+      "webHp": 8
+    },
+    {
+      "atShot": 3,
+      "col": 3,
+      "type": "small",
+      "webHp": 8
+    },
+    {
+      "atShot": 5,
+      "col": 11,
+      "type": "standard",
+      "webHp": 8
+    }
+  ],
+  "idea": "In the dark, steel doors creep sideways across the doorways of a haunted house whenever the blocks in their way break, spiders wait above its moon blocks, and owls hunt by your light.",
+  "hint": "Concept: walls creep across the doorways when nothing is in their way. Moon blocks let you see what you hit."
+}

@@ -1,0 +1,39 @@
+{
+  "id": "p57",
+  "name": "Scrapyard",
+  "seed": 2057,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "volley": 13,
+  "meter": 0.15,
+  "lowestRow": 8,
+  "madness": "magnet",
+  "rows": [
+    ". . . . . . . . . e@1 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . . #w . . . . . . . . #w",
+    ". . . . . # 18 18 18 c18 . p18 18 18 #",
+    ". . . . . # 18 18 u18 c18 c18 18 u18 18 #",
+    ". . . . . # 18 18 18 w18 c18 c18 18 18 #",
+    ". . . . . # # v # # # # v # #",
+    "c7 7 . . S1 . . . . . . . . . .",
+    "c7 7 . . . . . . O . . . 7 c7 c7"
+  ],
+  "walls": [
+    {
+      "axis": "creep",
+      "row": 14,
+      "col": 6,
+      "len": 8,
+      "dir": "down",
+      "speed": 120
+    }
+  ],
+  "idea": "A crane's electromagnet lifts the steel lid off the scrap heap, and the next switch hit drops it again, so the heap is open only every other time.",
+  "hint": "Concept: the switch turns the crane's magnet on, and it lifts the lid off the heap. The next hit drops it."
+}

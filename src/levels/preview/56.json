@@ -1,0 +1,53 @@
+{
+  "id": "p56",
+  "name": "Moving Day",
+  "seed": 2056,
+  "stars": {
+    "three": 7,
+    "two": 11
+  },
+  "volley": 19,
+  "meter": 0.5,
+  "lowestRow": 8,
+  "madness": "mutual",
+  "rows": [
+    ". . . . . . ◢ # ◣ . . . . . .",
+    ". . . . . ◢ # # # ◣ . . . . .",
+    ". . . . # c11 11 11 11 11 # . . . .",
+    ". . . . 11 c11 . . 11◢ 11 . . . . .",
+    ". . . . # v 11◤ . # v # . . . .",
+    ". . . . # 11 11 . 11 11 # . . . .",
+    ". . . . 11 11◣ . . 11 11 . . . . .",
+    ". . . . # v . 11◥ # v # . . . .",
+    ". . . . # 11 . 11 c11 11 # . . . .",
+    ". . . . 11 11◢ . . c11 11 . . . . .",
+    ". . . . # v # 11◤ # v # . . . .",
+    "8 8 . . . . . . . . . . 8 8 8"
+  ],
+  "walls": [
+    {
+      "axis": "v",
+      "row": 10,
+      "col": 3,
+      "len": 2,
+      "range": [
+        10,
+        16
+      ],
+      "speed": 48
+    },
+    {
+      "axis": "v",
+      "row": 16,
+      "col": 11,
+      "len": 2,
+      "range": [
+        10,
+        16
+      ],
+      "speed": 48
+    }
+  ],
+  "idea": "Two elevators ride past a three-story house, each covering one doorway at a time, and the breakable half blocks inside are its stairs, so the way up changes as they break.",
+  "hint": "Concept: the elevators cover a doorway at a time, so get in on another floor. The slopes inside are the stairs, and they break."
+}

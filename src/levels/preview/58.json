@@ -1,0 +1,32 @@
+{
+  "id": "p58",
+  "name": "Powder Keg",
+  "seed": 2058,
+  "stars": {
+    "three": 5,
+    "two": 8
+  },
+  "volley": 10,
+  "meter": 0.25,
+  "lowestRow": 8,
+  "bombBlast": 6,
+  "madness": [
+    "magma",
+    "mitosis"
+  ],
+  "rows": [
+    "20 b3 20 20 20 # . . O . 20 20 b3 20 20",
+    "20 20 s20 20 b3 # . . . . # ~ 20 s20 20",
+    "# # ~ ~ ~ ~ . . . . # ~ # b3 20",
+    "20 b3 20 20 # ~ . . f20 . . ~ # 20 .",
+    "20 c20 c20 b3 . ~ L- . . . . ~ # . .",
+    ". . . . . . . . . . . . . . .",
+    ". b3 20 . . 20 b3 20 . . . . . . .",
+    ". 20 s20 . . c20 c20 c20 . . . . b3 20 .",
+    ". . . . . . . . . . . . 20 s20 .",
+    ". . . . . . . . . . . . . . .",
+    ". . . . f20 . . . . . . . . . ."
+  ],
+  "idea": "Bombs, fuse lines, and a laser stand so close together that nearly any shot starts a chain, and aim decides how far it goes before the vines grow over what is left.",
+  "hint": "Concept: pick up fire, light a fuse, and stand back. The vines grow after every shot."
+}

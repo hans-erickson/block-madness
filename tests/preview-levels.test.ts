@@ -7,7 +7,7 @@ import { CAMPAIGN_LEVELS } from '../src/levels/campaign';
 import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from '../src/levels/preview';
 import { isRescue } from '../src/sim/flock';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
-import { type GameEvent, type World } from '../src/sim/types';
+import { CELL, cellY, type GameEvent, type World } from '../src/sim/types';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
@@ -104,4 +104,54 @@ describe('concept preview levels (REQ-064)', () => {
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'paddle'))).toBeGreaterThanOrEqual(40);
     expect(sweep(L, (ev) => ev.some((e) => e.type === 'web'))).toBe(81);
   }, 60_000);
+  /** The ids of the breakable blocks in a box: simulation rows r0 to r1, columns c0 to c1. */
+  const idsIn = (w: World, r0: number, r1: number, c0: number, c1: number) => new Set(w.grid.slice(r0, r1 + 1).flatMap((row) => row.slice(c0, c1 + 1)).flatMap((c) => (c?.t === 'block' && c.kind !== 'steel' && !c.steel ? [c.id] : [])));
+  /** Play one shot at a fixed angle and look at the world after every step. */
+  const watch = (w: World, deg: number, each: (ev: GameEvent[]) => void) => playShot(w, { dir: [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)] }, 1, 240 * 20, true, undefined, each);
+  it('Moving Day: each elevator rides past all three doorways, and covers one at a time (REQ-146)', () => {
+    const L = named('Moving Day'), doors = [2, 5, 8].map((r) => L.lowestRow + r);
+    const w = createWorld(L), seen = w.walls.map(() => new Set<number>());
+    const steel = (r: number, c: number) => { const t = w.grid[r][c]; return t?.t === 'block' && t.kind === 'steel'; };
+    for (const c of [4, 10]) for (let r = doors[0]; r <= doors[2] + 1; r++) expect(steel(r, c), `row ${r}, column ${c}`).toBe(!doors.includes(r)); // the only ways in at the sides
+    let most = 0;
+    for (const deg of [60, 120, 75]) {
+      if (w.phase !== 'aiming') break;
+      const shot = w.shot;
+      watch(w, deg, () => w.walls.forEach((m, k) => {
+        const at = doors.filter((r) => { const y = cellY(r - (shot - 1)); return m.y < y + CELL / 2 && m.y + m.len * CELL > y + CELL / 2; });
+        most = Math.max(most, at.length);
+        at.forEach((r) => seen[k].add(r));
+      }));
+    }
+    expect(most).toBe(1);
+    for (const s of seen) expect(s.size).toBe(3);
+  });
+  it('Scrapyard: nothing touches the heap until the magnet lifts the lid (REQ-147)', () => {
+    const L = named('Scrapyard');
+    let heap = new Set<number>();
+    const prep = (w: World) => { heap = idsIn(w, L.lowestRow + 3, L.lowestRow + 5, 6, 13); };
+    const before = (ev: GameEvent[]) => { const k = ev.findIndex((e) => e.type === 'switch' || isRescue(e)); return k < 0 ? ev : ev.slice(0, k); };
+    const touches = (ev: GameEvent[]) => ev.some((e) => e.type === 'hit' && heap.has(e.id));
+    expect(sweep(L, (ev) => touches(before(ev)), prep)).toBe(0);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'switch'))).toBeGreaterThanOrEqual(8); // of 81
+    // The lid rises slowly, so it is the next shot that gets in.
+    const dir = (deg: number): [number, number] => [Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)];
+    const first = Array.from({ length: 81 }, (_, k) => 10 + 2 * k).find((deg) => { const w = createWorld(L); let n = 0; playShot(w, { dir: dir(deg) }, 1, 240 * 15, true, undefined, (ev) => { n += ev.filter((e) => e.type === 'switch').length; }); return n === 1; })!;
+    expect(sweep(L, touches, prep, first)).toBeGreaterThanOrEqual(5);
+  }, 60_000);
+  it('Powder Keg: many aims set off a bomb, and some light a fuse, on the first shot (REQ-148)', () => {
+    const L = named('Powder Keg');
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'break'))).toBeGreaterThanOrEqual(25); // of 81
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'fuseLit'))).toBeGreaterThanOrEqual(4);
+    expect(sweep(L, (ev) => ev.filter((e) => e.type === 'break').length >= 8)).toBeGreaterThanOrEqual(5);
+  }, 60_000);
+  it('Haunted House: a side door stays shut until the block that holds it breaks, then creeps off its doorway (REQ-149)', () => {
+    const L = named('Haunted House'), r = L.lowestRow + 4;
+    const col = (w: World, k: number) => (w.walls[k].x + CELL / 2) / CELL - 0.5;
+    const ride = (free: boolean) => { const w = createWorld(L); if (free) { w.grid[r][5] = null; w.grid[r][9] = null; w.grid[r][10] = null; } watch(w, 20, () => {}); return [col(w, 0), col(w, 1)]; };
+    expect(ride(false)).toEqual([4, 11]);
+    const [a, b] = ride(true);
+    expect(a).toBeGreaterThanOrEqual(5);
+    expect(b).toBeLessThanOrEqual(10);
+  });
 });
