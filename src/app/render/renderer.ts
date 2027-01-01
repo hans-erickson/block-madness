@@ -178,6 +178,16 @@ const PLUMAGE: Record<BirdKind | 'blue' | 'starling' | 'gull', { body: string; h
   magpie: { body: '#2f5fc4', head: '#3a3f58', belly: '#ffffff', far: '#262b40', near: '#f1f4fb', beak: '#8a90a6', eye: '#ffffff' },
 };
 
+/** Cold steel's pictures: how many grains there are, and the frames of the sheen between two places on its way over a block. */
+const STEEL_GRAINS = 8, SHEEN_COLS = 8, SHEEN_FRAMES = SHEEN_COLS * SHEEN_COLS, SHEEN_FROM = -0.3, SHEEN_TO = 1.3;
+/** How far the sheen is over a steel block at (x, y); outside SHEEN_FROM..SHEEN_TO it isn't on it. */
+const sheenAt = (t: number, x: number, y: number) => ((t * 0.22 + (x * 0.7 + y) / (W * 2.2)) % 1.8) - 0.4;
+/** A slope's solid corner, then the two ends of its diagonal. */
+function slopeCorners(x: number, y: number, s: number, slope: number): [number, number][] {
+  const at: [number, number][] = [[x, y + s], [x + s, y + s], [x, y], [x + s, y]];
+  return [at[slope], at[slope ^ 1], at[slope ^ 2]];
+}
+
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private scale = 1;
@@ -222,6 +232,8 @@ export class Renderer {
   private backLive: HTMLCanvasElement[] | null = null;
   private backFail: HTMLCanvasElement | null = null;
   private backKey = '';
+  /** Cold steel drawn ahead of time, by look and size (see `drawSteel`). */
+  private steelPics = new Map<string, HTMLCanvasElement>();
   /** Midnight darkness and lights (REQ-070). */
   private midnight = new Midnight();
 
@@ -243,6 +255,7 @@ export class Renderer {
     this.canvas.width = Math.floor(cssW * dpr);
     this.canvas.height = Math.floor(cssH * dpr);
     this.scale = (cssW * dpr) / LOGICAL_W;
+    this.steelPics.clear();
   }
 
   /** The current frame as an image (the effects viewer's thumbnails). */
@@ -1787,19 +1800,77 @@ export class Renderer {
     g.lineTo(cx - q(22), y + q(38)); g.closePath(); g.fill();
   }
 
+  /** Steel: cold steel is a picture drawn once plus a picture of its sheen, since a frame can hold 60 of them (REQ-038); hot steel is drawn afresh. */
   private drawSteel(b: Block, x: number, y: number, s: number): void {
-    if (b.slope !== undefined) { this.drawAngledSteel(b, x, y, s, b.slope); return; }
-    this.drawSteelSquare(b, x, y, s);
+    if ((b.heat ?? 0) > 0) { this.drawSteelLive(b, x, y, s); return; }
+    const g = this.ctx;
+    g.drawImage(this.steelPicture(b.id % STEEL_GRAINS, b.slope, s), x, y, s, s);
+    // A sheen sweeping across now and then, offset by position so neighbors don't flash together.
+    const f = Math.floor(((sheenAt(this.time, x, y) - SHEEN_FROM) / (SHEEN_TO - SHEEN_FROM)) * SHEEN_FRAMES);
+    if (f < 0 || f >= SHEEN_FRAMES) return;
+    const sheet = this.sheenSheet(b.slope, s), n = sheet.width / SHEEN_COLS;
+    g.drawImage(sheet, (f % SHEEN_COLS) * n, Math.floor(f / SHEEN_COLS) * n, n, n, x, y, s, s);
+  }
+  private drawSteelLive(b: Pick<Block, 'id' | 'heat' | 'slope'>, x: number, y: number, s: number, sheen = true): void {
+    if (b.slope !== undefined) this.drawAngledSteel(b, x, y, s, b.slope, sheen);
+    else this.drawSteelSquare(b, x, y, s, sheen);
+  }
+
+  /** Run `fn` with the drawing going to `cv`, where one logical unit is `k` pixels. */
+  private into(cv: HTMLCanvasElement, k: number, fn: (g: CanvasRenderingContext2D) => void): void {
+    const was = this.ctx, g = cv.getContext('2d')!;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    this.ctx = g;
+    try { fn(g); } finally { this.ctx = was; }
+  }
+
+  /** A cold steel block without its sheen, at twice the screen's size so that it stays sharp between pixels. */
+  private steelPicture(grain: number, slope: Block['slope'], s: number): HTMLCanvasElement {
+    const key = `${grain} ${slope ?? '-'} ${s} ${this.scale}`, known = this.steelPics.get(key);
+    if (known) return known;
+    const cv = document.createElement('canvas'), n = cv.width = cv.height = Math.max(1, Math.ceil(s * this.scale * 2));
+    this.into(cv, n / s, () => this.drawSteelLive({ id: grain, heat: 0, slope }, 0, 0, s, false));
+    this.steelPics.set(key, cv);
+    return cv;
+  }
+
+  /** Every frame of the sheen in one square picture (a long strip could be wider than a tablet's GPU takes), cut to the block's shape. */
+  private sheenSheet(slope: number | undefined, s: number): HTMLCanvasElement {
+    const key = `sheen ${slope ?? '-'} ${s} ${this.scale}`, known = this.steelPics.get(key);
+    if (known) return known;
+    const cv = document.createElement('canvas'), n = Math.max(1, Math.ceil(s * this.scale));
+    cv.width = cv.height = n * SHEEN_COLS;
+    this.into(cv, n / s, (g) => {
+      for (let f = 0; f < SHEEN_FRAMES; f++) {
+        g.save();
+        g.translate((f % SHEEN_COLS) * s, Math.floor(f / SHEEN_COLS) * s);
+        if (slope !== undefined) { const [r, a, c] = slopeCorners(0, 0, s, slope); g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.closePath(); g.clip(); }
+        g.beginPath(); g.roundRect(0, 0, s, s, px(10)); g.clip();
+        this.sheen(SHEEN_FROM + ((f + 0.5) / SHEEN_FRAMES) * (SHEEN_TO - SHEEN_FROM), 0, 0, s);
+        g.restore();
+      }
+    });
+    this.steelPics.set(key, cv);
+    return cv;
+  }
+
+  /** The sheen's band across a block, `u` of the way over it. */
+  private sheen(u: number, x: number, y: number, s: number): void {
+    if (u <= SHEEN_FROM || u >= SHEEN_TO) return;
+    const g = this.ctx, bx = x + u * s * 1.4 - s * 0.2, bw = s * 0.22;
+    const sg = g.createLinearGradient(bx, 0, bx + bw, 0);
+    sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.38)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sg;
+    g.beginPath(); g.moveTo(bx + s * 0.3, y); g.lineTo(bx + s * 0.3 + bw, y); g.lineTo(bx + bw - s * 0.3, y + s); g.lineTo(bx - s * 0.3, y + s); g.fill();
   }
 
   /** Angled steel (REQ-084): the steel look clipped to a right triangle, with a bevel along the diagonal. */
-  private drawAngledSteel(b: Block, x: number, y: number, s: number, slope: number): void {
+  private drawAngledSteel(b: Pick<Block, 'id' | 'heat'>, x: number, y: number, s: number, slope: number, sheen = true): void {
     const g = this.ctx;
-    const corners: [number, number][] = [[x, y + s], [x + s, y + s], [x, y], [x + s, y]];
-    const r = corners[slope], a = corners[slope ^ 1], c = corners[slope ^ 2];
+    const [r, a, c] = slopeCorners(x, y, s, slope);
     g.save();
     g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.closePath(); g.clip();
-    this.drawSteelSquare(b, x, y, s);
+    this.drawSteelSquare(b, x, y, s, sheen);
     g.restore();
     // The diagonal face: a bright edge on top of a dark one, so it reads as a polished slope.
     const inset = px(2);
@@ -1889,7 +1960,7 @@ export class Renderer {
     g.beginPath(); g.moveTo(cx, cy - q(26)); g.lineTo(cx + q(17), cy - q(6)); g.lineTo(cx + q(7), cy - q(6)); g.lineTo(cx + q(7), cy + q(25)); g.lineTo(cx - q(7), cy + q(25)); g.lineTo(cx - q(7), cy - q(6)); g.lineTo(cx - q(17), cy - q(6)); g.closePath(); g.fill();
   }
 
-  private drawSteelSquare(b: Block, x: number, y: number, s: number): void {
+  private drawSteelSquare(b: Pick<Block, 'id' | 'heat'>, x: number, y: number, s: number, sheen = true): void {
     const g = this.ctx, q = px, t = this.time;
     const grad = g.createLinearGradient(x, y, x + s, y + s);
     grad.addColorStop(0, '#d5dce6'); grad.addColorStop(0.45, '#8c95a6'); grad.addColorStop(0.55, '#a3acbb'); grad.addColorStop(1, '#4b5262');
@@ -1904,15 +1975,7 @@ export class Renderer {
       const yy = y + (s * i) / 9 + (hash01(b.id, i) - 0.5) * q(4);
       g.beginPath(); g.moveTo(x, yy); g.lineTo(x + s, yy); g.stroke();
     }
-    // A sheen sweeping across now and then, offset by position so neighbors don't flash together.
-    const u = ((t * 0.22 + (x * 0.7 + y) / (W * 2.2)) % 1.8) - 0.4;
-    if (u > -0.3 && u < 1.3) {
-      const bx = x + u * s * 1.4 - s * 0.2, bw = s * 0.22;
-      const sg = g.createLinearGradient(bx, 0, bx + bw, 0);
-      sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.38)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = sg;
-      g.beginPath(); g.moveTo(bx + s * 0.3, y); g.lineTo(bx + s * 0.3 + bw, y); g.lineTo(bx + bw - s * 0.3, y + s); g.lineTo(bx - s * 0.3, y + s); g.fill();
-    }
+    if (sheen) this.sheen(sheenAt(t, x, y), x, y, s); // a picture leaves it out
     // Drawn heat rises with the square of the real heat, so steel starts with only a faint warmth.
     const h = (b.heat ?? 0) ** 2;
     if (h > 0) {
@@ -2641,6 +2704,31 @@ export class Renderer {
     g.beginPath(); g.moveTo(r0 + px(10), 0); g.lineTo(r1 - px(10), 0); g.stroke();
     g.fillStyle = 'rgba(150,160,185,0.5)';
     for (const rx of [r0 + px(10), r1 - px(10)]) { g.beginPath(); g.arc(rx, 0, px(7), 0, Math.PI * 2); g.fill(); }
+    // The body is a picture drawn once (REQ-038): on a tablet its clip and stripes cost more than all the rest.
+    const key = `beam ${wd} ${this.scale}`, k = this.scale * 2;
+    let pic = this.steelPics.get(key);
+    if (!pic) {
+      pic = document.createElement('canvas');
+      pic.width = Math.max(1, Math.ceil(wd * k)); pic.height = Math.max(1, Math.ceil(h * k));
+      this.into(pic, k, () => this.drawBeamBody(0, 0, wd, h));
+      this.steelPics.set(key, pic);
+    }
+    g.drawImage(pic, x, y, pic.width / k, pic.height / k);
+    // Chevrons showing the direction of travel.
+    if (dir) {
+      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.lineWidth = px(5);
+      const mid = x + wd / 2;
+      for (const n of [-1, 0, 1]) {
+        const ax = mid + n * px(22);
+        g.beginPath(); g.moveTo(ax - dir * px(7), -px(9)); g.lineTo(ax + dir * px(7), 0); g.lineTo(ax - dir * px(7), px(9)); g.stroke();
+      }
+    }
+  }
+
+  /** A beam's metal, stripes, end caps, and rivets, with its top left corner at (x, y). */
+  private drawBeamBody(x: number, y: number, wd: number, h: number): void {
+    const g = this.ctx;
     // Beam body with a metallic gradient.
     const grad = g.createLinearGradient(0, y, 0, y + h);
     grad.addColorStop(0, '#c9d0de'); grad.addColorStop(0.5, '#7d869b'); grad.addColorStop(1, '#4b5264');
@@ -2661,16 +2749,6 @@ export class Renderer {
     g.beginPath(); g.roundRect(x, y, px(12), h, px(6)); g.roundRect(x + wd - px(12), y, px(12), h, px(6)); g.fill();
     g.fillStyle = '#dfe4ee';
     for (const rx of [x + px(6), x + wd - px(6)]) for (const ry of [y + px(12), y + h - px(12)]) { g.beginPath(); g.arc(rx, ry, px(3), 0, Math.PI * 2); g.fill(); }
-    // Chevrons showing the direction of travel.
-    if (dir) {
-      g.strokeStyle = 'rgba(255,255,255,0.85)';
-      g.lineWidth = px(5);
-      const mid = x + wd / 2;
-      for (const k of [-1, 0, 1]) {
-        const ax = mid + k * px(22);
-        g.beginPath(); g.moveTo(ax - dir * px(7), -px(9)); g.lineTo(ax + dir * px(7), 0); g.lineTo(ax - dir * px(7), px(9)); g.stroke();
-      }
-    }
   }
 
   private drawWebs(w: World): void {
