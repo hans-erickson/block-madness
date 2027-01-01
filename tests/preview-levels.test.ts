@@ -8,6 +8,7 @@ import { PREVIEW_LEVELS, PREVIEW_NUMBERS, PREVIEW_SET, PREVIEW_SOLUTIONS } from 
 import { isRescue } from '../src/sim/flock';
 import { PATIENT, playShot, replay } from '../src/sim/replay';
 import { CELL, cellY, type GameEvent, type World } from '../src/sim/types';
+import { toggleChannel } from '../src/sim/rules';
 import { createWorld } from '../src/sim/world';
 
 describe('concept preview levels (REQ-064)', () => {
@@ -154,4 +155,33 @@ describe('concept preview levels (REQ-064)', () => {
     expect(a).toBeGreaterThanOrEqual(5);
     expect(b).toBeLessThanOrEqual(10);
   });
+  it('Rube Goldberg: a first shot never skips a step, and a lucky one runs the whole machine (REQ-152)', () => {
+    const L = named('Rube Goldberg'), steps = ['paddle', 'push', 'fuseLit', 'keyDone'];
+    const order = (ev: GameEvent[]) => [...new Set(ev.map((e) => e.type as string).filter((t) => steps.includes(t)))];
+    let whole = 0;
+    sweep(L, (ev) => { const o = order(ev); expect(o).toEqual(steps.slice(0, o.length)); return false; });
+    for (let deg = 29.5; deg <= 34; deg += 0.1) { const got: GameEvent[] = []; watch(createWorld(L), deg, (ev) => got.push(...ev)); const o = order(got); expect(o).toEqual(steps.slice(0, o.length)); if (o.length === 4) whole++; }
+    expect(whole).toBeGreaterThanOrEqual(1);
+    expect(sweep(L, (ev) => ev.some((e) => e.type === 'paddle'))).toBeGreaterThanOrEqual(25); // of 81
+  }, 90_000);
+  it('Crown Jewels: only the timer opens the last door, and only once both other locks are open (REQ-153)', () => {
+    const L = named('Crown Jewels');
+    const tries = (...open: string[]) => {
+      let gem = -1, early = 0;
+      const n = sweep(L, (ev) => {
+        const hit = ev.findIndex((e) => e.type === 'hit' && e.id === gem), timer = ev.findIndex((e) => e.type === 'switch' && e.ch === '3');
+        if (hit >= 0 && (timer < 0 || timer > hit)) early++;
+        return hit >= 0;
+      }, (w) => {
+        gem = w.grid.flat().flatMap((c) => (c?.t === 'block' && c.kind === 'gem' ? [c.id] : []))[0];
+        for (const ch of open) { for (const row of w.grid) row.forEach((c, k) => { if (c?.t === 'block' && c.key === ch) row[k] = null; }); toggleChannel(w, ch, []); }
+      });
+      return [n, early];
+    };
+    expect(tries('1')).toEqual([0, 0]);
+    expect(tries('2')).toEqual([0, 0]);
+    const [n, early] = tries('1', '2');
+    expect(n).toBeGreaterThanOrEqual(4); // of 81, on a full board
+    expect(early).toBe(0);
+  }, 90_000);
 });

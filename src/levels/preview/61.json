@@ -1,0 +1,28 @@
+{
+  "id": "p61",
+  "name": "Crown Jewels",
+  "seed": 2061,
+  "stars": {
+    "three": 4,
+    "two": 6
+  },
+  "volley": 13,
+  "meter": 0.3,
+  "lowestRow": 9,
+  "madness": "mirrorTop",
+  "rows": [
+    "# # # # # # # # # # # ◣ . . .",
+    "c14 c14 . # . *5 . . # ◤ 14!2 # . . .",
+    "c14 . 14 # M . . M # . 14 # . . .",
+    "14!1 . 14!1 # v D@1&2 D@1&2 D@1&2 # . 14!2 # . . .",
+    "[+] [+] [+] # v D@3 D@3 D@3 # ^ v # . . .",
+    ". . . S3t . . . . S3t Cw@4 . . . . .",
+    ". . . . . . . . . . . . . . .",
+    "(-) . . . . (+) . (+) . . . . . . (-)",
+    ". . . . . . . . c10 10 . . . . S4x",
+    "S4x . c10 c10 . . . . c10 . . 10 c10 . .",
+    ". . 10 10 . . . . . . . 10 c10 . ."
+  ],
+  "idea": "Gem: three locks from three chapters guard it: a polarity gate, a dial that two switches turn, and a timer that has to come last.",
+  "hint": "Concept: plus balls open the left lock, the turned dial feeds the right one, and the timer opens the last door for 4 seconds."
+}
